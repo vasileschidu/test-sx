@@ -130,6 +130,7 @@
   var ADD_OWNER = "group/add inline-flex cursor-pointer items-center gap-2 rounded-full border border-gray-200 bg-white py-1 pr-4 pl-1 type-button text-blue-600 transition-colors hover:text-blue-700 active:bg-gray-50 " + FOCUS +
     " dark:border-white/10 dark:bg-white/5 dark:text-blue-400 dark:hover:text-blue-300 dark:active:bg-white/10";
   var ADD_OWNER_ICON = "inline-flex size-8 shrink-0 items-center justify-center rounded-full text-gray-400 ring-2 ring-gray-300 transition-colors group-hover/add:ring-blue-400 dark:text-gray-500 dark:ring-white/15 dark:group-hover/add:ring-blue-400/60";
+  var ADD_OWNER_LINK = "-ml-2 inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 type-button text-blue-600 hover:bg-blue-50 hover:text-blue-700 " + FOCUS + " dark:text-blue-400 dark:hover:bg-white/5 dark:hover:text-blue-300";
   // Link secondary (Remove) — text button, hover tint like the shell's footer nav.
   var BTN_REMOVE = "inline-flex shrink-0 cursor-pointer items-center rounded-md px-2 py-1 type-button text-gray-700 hover:bg-gray-100 hover:text-gray-900 " + FOCUS + " dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white";
   // Button/Gray 28px icon button (expand / collapse).
@@ -151,7 +152,7 @@
     "dark:disabled:border-white/10 dark:disabled:bg-white/10 dark:disabled:before:bg-white/30";
   // Select trigger: skill snippet at the OBField height (h-10, text-base), every state (card-manager-linked-add.js).
   var SELECT_TRIGGER =
-    "group/select grid h-10 w-full cursor-default grid-cols-1 items-center rounded-md bg-white py-0 pr-2 pl-3 text-left text-base/6 font-medium text-gray-900 shadow-xs " +
+    "group/select grid h-10 w-full cursor-default grid-cols-1 items-center rounded-md bg-white py-0 pr-3 pl-3 text-left text-base/6 font-medium text-gray-900 shadow-xs " +
     "outline-1 -outline-offset-1 outline-gray-300 hover:outline-gray-400 " +
     "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 " +
     "aria-expanded:outline-2 aria-expanded:-outline-offset-2 aria-expanded:outline-blue-600 " +
@@ -162,21 +163,21 @@
     "dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus-visible:outline-red-500 dark:aria-invalid:aria-expanded:outline-red-500 " +
     "dark:disabled:bg-white/10 dark:disabled:text-gray-400 dark:disabled:outline-white/5";
   var SELECT_OPTIONS =
-    "max-h-60 w-(--button-width) overflow-auto rounded-md bg-white py-1 text-base shadow-lg outline-1 outline-black/5 " +
+    "max-h-60 w-(--button-width) overflow-auto rounded-md bg-white py-1 divide-y divide-gray-100 dark:divide-white/5 text-base shadow-lg outline-1 outline-black/5 " +
     "[--anchor-gap:--spacing(1)] transition transition-discrete data-closed:opacity-0 " +
     "data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in " +
     "motion-reduce:transition-none sm:text-sm dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10";
   var SELECT_OPTION =
-    "group/option relative block cursor-default py-2 pr-9 pl-3 text-gray-900 select-none focus:bg-blue-600 focus:text-white focus:outline-hidden dark:text-white dark:focus:bg-blue-500";
+    "group/option relative block cursor-default py-3 pr-11 pl-4 text-sm/5 font-medium text-gray-900 select-none focus:bg-gray-50 focus:outline-hidden aria-selected:bg-gray-100 dark:text-white dark:focus:bg-white/5 dark:aria-selected:bg-white/10";
 
   /* ---------- icons (Heroicons v2 mini unless noted) ---------- */
 
   var ICON = {
     plus: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" /></svg>',
     chevron: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 transition-transform duration-200 group-aria-expanded/tg:rotate-180 motion-reduce:transition-none"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" /></svg>',
-    selector: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="col-start-1 row-start-1 size-5 self-center justify-self-end text-gray-500 group-hover/select:text-gray-700 sm:size-4 dark:text-gray-400 dark:group-hover/select:text-gray-200"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z" /></svg>',
+    selector: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="col-start-1 row-start-1 size-5 self-center justify-self-end text-gray-400 group-hover/select:text-gray-500 dark:text-gray-500 dark:group-hover/select:text-gray-300"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" /></svg>',
     check: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg>',
-    checkCircle: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-green-500 dark:text-green-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" /></svg>',
+    checkCircle: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-emerald-500 dark:text-emerald-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" /></svg>',
     alertCircle: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-red-500 dark:text-red-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" /></svg>',
     // Heroicons v2 outline user-plus (Figma empty state, dashed circle).
     userPlus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="size-5"><path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" /></svg>',
@@ -334,8 +335,8 @@
       return (
         '<el-option value="' + esc(o.value) + '" class="' + SELECT_OPTION + '">' +
         '<span class="flex items-center gap-2">' + (o.flag ? flag(o.flag) : "") +
-        '<span class="block truncate font-normal group-aria-selected/option:font-semibold in-[el-selectedcontent]:font-medium">' + esc(o.label) + "</span></span>" +
-        '<span class="absolute inset-y-0 right-0 flex items-center pr-3 text-blue-600 group-not-aria-selected/option:hidden group-focus/option:text-white in-[el-selectedcontent]:hidden dark:text-blue-400">' + ICON.check + "</span>" +
+        '<span class="block truncate font-medium group-aria-selected/option:font-semibold in-[el-selectedcontent]:font-medium">' + esc(o.label) + "</span></span>" +
+        '<span class="absolute inset-y-0 right-0 flex items-center pr-4 text-green-500 group-not-aria-selected/option:hidden in-[el-selectedcontent]:hidden dark:text-green-400">' + ICON.check + "</span>" +
         "</el-option>"
       );
     }).join("");
@@ -493,8 +494,9 @@
     var flagged = !done && (state.owners.length > 0 || Object.keys(state.tried).length > 0);
     return (
       '<span class="type-body-large text-tertiary">Total breakdown</span>' +
+      // Figma R1 2. Ownership: label 16 gap → number (semibold; red-500 when off) 4px → "/ 100%" (gray-700) 8px → 20px icon.
       '<span class="inline-flex items-center gap-2">' +
-      '<span class="type-body-large text-secondary"><span class="font-semibold ' + (flagged ? "text-red-600 dark:text-red-400" : "text-default") + '">' + pct(total) + "</span> / 100%</span>" +
+      '<span class="inline-flex items-baseline gap-1 type-body-large text-secondary"><span class="font-semibold ' + (flagged ? "text-red-500 dark:text-red-400" : "text-gray-900 dark:text-white") + '">' + pct(total) + "</span><span>/ 100%</span></span>" +
       (done ? ICON.checkCircle + '<span class="sr-only">(complete)</span>' : flagged ? ICON.alertCircle + '<span class="sr-only">(must be exactly 100%)</span>' : "") +
       "</span>"
     );
@@ -502,8 +504,9 @@
 
   function emptyHtml() {
     return (
-      '<div class="flex items-center gap-4 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4 dark:border-white/15 dark:bg-white/5">' +
-      '<span aria-hidden="true" class="inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-dashed border-gray-300 text-gray-400 dark:border-white/20 dark:text-gray-500">' + ICON.userPlus + "</span>" +
+      // Figma R1 Add Owner row: 1px gray-200 dash 8/8 r8; the 48px circle 1px gray-300 dash 4/4 (SVG outlines).
+      '<div class="relative flex items-center gap-4 rounded-lg bg-gray-50 p-4 dark:bg-white/5">' + dashOutline("text-gray-200 dark:text-white/15", 8, 1, "8 8") +
+      '<span aria-hidden="true" class="relative inline-flex size-12 shrink-0 items-center justify-center rounded-full text-gray-400  dark:text-gray-500">' + dashOutline("text-gray-300 dark:text-white/20", "50%", 1, "4 4") + ICON.userPlus + "</span>" +
       '<div class="flex min-w-0 flex-col gap-1"><h2 id="se-own-breakdown-title" class="type-title-card text-default">Add owners to provide the business ownership breakdown</h2>' +
       '<p class="type-description text-tertiary">The total must be of 100%.</p></div></div>'
     );
@@ -526,7 +529,8 @@
           '<ul role="list" class="flex flex-col gap-2">' + list.map(ownerHtml).join("") + "</ul>"
         : emptyHtml()) +
       '<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-2">' +
-      (showAddOwner() ? '<button type="button" data-own-add class="' + ADD_OWNER + '"><span aria-hidden="true" class="' + ADD_OWNER_ICON + '">' + ICON.userPlus + "</span>Add Owner</button>" : "<span></span>") +
+      // Figma R1 2. Ownership 29761:29724 (Andrian 2026-11-30): a plain "+ Add Owner" link (the SE pill, DS-060, is gone).
+      (showAddOwner() ? '<button type="button" data-own-add class="' + ADD_OWNER_LINK + '">' + ICON.plus + "Add Owner</button>" : "<span></span>") +
       '<p data-own-total aria-live="polite" class="ml-auto flex items-center gap-4">' + totalHtml() + "</p>" +
       "</div></section>" +
       '<section aria-labelledby="se-own-legal-title" class="flex flex-col gap-4">' +
@@ -753,6 +757,15 @@
     return out;
   }
 
+
+  // Dashed outline drawn as SVG so the dash length matches Figma (CSS border-dashed can't set it). Parent: relative.
+  // w = stroke width, dash = "8 8", cls = colour classes (currentColor; group states / dark work as usual).
+  function dashOutline(cls, rx, w, dash) {
+    var half = w / 2;
+    return '<svg aria-hidden="true" class="pointer-events-none absolute inset-0 size-full overflow-visible ' + cls + '">' +
+      '<rect x="' + half + '" y="' + half + '" rx="' + rx + '" class="[height:calc(100%-' + w + 'px)] [width:calc(100%-' + w + 'px)]" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-dasharray="' + dash + '" /></svg>';
+  }
+
   function bindForm(form) {
     var id = form.getAttribute("data-own-form");
     var o = ownerById(id);
@@ -944,7 +957,8 @@
     if (SE.isReadOnly()) return;
     state.docTried = true;
     if (state.openId) state.tried[state.openId] = true;
-    else if (state.owners.length || state.draft) state.tried.total = true;
+    // Also with no owner yet: Total breakdown 0 / 100% turns red with the "!" (Andrian 2026-11-30).
+    else state.tried.total = true;
     if (view.root && view.loaded) {
       render();
       var open = state.openId && view.root.querySelector('[data-own-form="' + state.openId + '"]');
@@ -955,6 +969,7 @@
     if (e.target.closest && e.target.closest("[data-se-next]") && SE.getActiveTab() === TAB) flagMissing();
   }, true);
   SE.on("submit", flagMissing);
+  SE.on("show-missing", function (d) { if (d.tabId === TAB) flagMissing(); });
 
   // Progress from the saved values even before the tab is opened.
   SE.ready.then(function () {

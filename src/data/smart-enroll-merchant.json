@@ -2,8 +2,8 @@
   "version": 1,
   "_comment": "SMART Enroll Merchant Services add-on (TCDM-5248, T8): Financial and Business Plan tabs. Copy from Figma jLooCmHwqJcYV5p5d8BHnO (Financial 28582:53698, BlueSnap 30397:62328, change processor 28582:56003, Business Plan 28141:35114). Script: src/scripts/smart-enroll/merchant-services.js. Spec: wiki/products/smart-enroll/flows/merchant-services.md (D-3, D-4). Every name and number is invented.",
   "upload": {
-    "accept": ".pdf,.png,.jpg,.jpeg",
-    "acceptLabel": "PDF, PNG, JPG up to 8MB",
+    "accept": ".png,.pdf,.jpg,.jpeg,.doc,.docx",
+    "acceptLabel": "PNG, PDF, JPG, DOC up to 8MB",
     "maxSizeMb": 8,
     "_comment": "Same file rules as the T1 File Upload demo. Figma draws the library default 'PNG, JPG, GIF up to 10MB' (no PDF): TODO(confirm)."
   },

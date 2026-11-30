@@ -34,7 +34,7 @@
     "Limited Liability Company (LLC)",
     "Corporations (C-Corp and S-Corp)",
   ];
-  // TIN is only an option here — no separate TIN field (Figma comments 2026-10-20).
+  // TIN is only an option here — no separate TIN field (Figma comments 2026-10-20). Order + items = Figma R1 28476:47757 (Andrian 2026-11-30).
   var ORG_ID_TYPES = [
     "Tax Identification Number",
     "Bank Party Identification",
@@ -44,11 +44,11 @@
     "GS1GLN Identifier",
     "Employer Identification Number",
     "Data Universal Numbering System",
+    "Customer Number",
     "Country Identification Code",
     "Certificate Of Incorporation Number",
     "Clearing Identification Number",
-    "Customer Number",
-    "Business Number",
+    "VAR Sheet",
   ];
   var STATES = {
     AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut",
@@ -86,15 +86,15 @@
   var FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
   // Select field trigger (components skill) at Text Field [New] size: h-10, text-base/6, + error / disabled states.
   var SELECT_TRIGGER =
-    "group/select grid h-10 w-full cursor-default grid-cols-1 rounded-md bg-white py-1.5 pr-2 pl-3 text-left text-base/6 text-gray-900 shadow-xs outline-1 -outline-offset-1 outline-gray-300 hover:outline-gray-400 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 " +
+    "group/select grid h-10 w-full cursor-default grid-cols-1 rounded-md bg-white py-1.5 pr-3 pl-3 text-left text-base/6 text-gray-900 shadow-xs outline-1 -outline-offset-1 outline-gray-300 hover:outline-gray-400 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 " +
     "aria-invalid:outline-red-300 aria-invalid:hover:outline-red-400 aria-invalid:focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500 disabled:hover:outline-gray-300 " +
     "dark:bg-white/5 dark:text-white dark:outline-white/10 dark:hover:outline-white/20 dark:focus-visible:outline-blue-500 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus-visible:outline-red-500 dark:disabled:bg-white/10 dark:disabled:text-gray-400 dark:disabled:hover:outline-white/10";
   var SELECT_CHEVRON =
-    "col-start-1 row-start-1 size-5 self-center justify-self-end text-gray-500 group-hover/select:text-gray-700 group-disabled/select:text-gray-400 sm:size-4 dark:text-gray-400 dark:group-hover/select:text-gray-200 dark:group-disabled/select:text-gray-500";
+    "col-start-1 row-start-1 size-5 self-center justify-self-end text-gray-400 group-hover/select:text-gray-500 group-disabled/select:text-gray-300 dark:text-gray-500 dark:group-hover/select:text-gray-300 dark:group-disabled/select:text-gray-500";
   var OPTIONS =
-    "max-h-72 w-(--button-width) overflow-auto rounded-md bg-white py-1 text-base shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(1)] transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none sm:text-sm dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10";
+    "max-h-72 w-(--button-width) overflow-auto rounded-md bg-white py-1 divide-y divide-gray-100 dark:divide-white/5 text-base shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(1)] transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none sm:text-sm dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10";
   var OPTION =
-    "group/option relative block cursor-default py-2 pr-9 pl-3 text-gray-900 select-none focus:bg-blue-600 focus:text-white focus:outline-hidden dark:text-white dark:focus:bg-blue-500";
+    "group/option relative block cursor-default py-3 pr-11 pl-4 text-sm/5 font-medium text-gray-900 select-none focus:bg-gray-50 focus:outline-hidden aria-selected:bg-gray-100 dark:text-white dark:focus:bg-white/5 dark:aria-selected:bg-white/10";
   // Input with leading add-on (components skill, `$ 0.00`) at Text Field [New] size, for "http://".
   var ADDON_WRAP =
     "relative flex h-10 items-center rounded-md bg-white pl-3 shadow-xs outline-1 -outline-offset-1 outline-gray-300 hover:outline-gray-400 " +
@@ -120,8 +120,8 @@
   var ICON = {
     info: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4.5"><path fill-rule="evenodd" clip-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" /></svg>',
     infoBanner: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-blue-500 dark:text-blue-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" /></svg>',
-    selector: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="' + SELECT_CHEVRON + '"><path d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z" clip-rule="evenodd" fill-rule="evenodd" /></svg>',
-    check: '<span class="absolute inset-y-0 right-0 flex items-center pr-3 text-blue-600 group-not-aria-selected/option:hidden group-focus/option:text-white in-[el-selectedcontent]:hidden dark:text-blue-400"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg></span>',
+    selector: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + SELECT_CHEVRON + '"><path d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" fill-rule="evenodd" /></svg>',
+    check: '<span class="absolute inset-y-0 right-0 flex items-center pr-4 text-green-500 group-not-aria-selected/option:hidden in-[el-selectedcontent]:hidden dark:text-green-400"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg></span>',
     phone: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-gray-400 peer-aria-[invalid=true]:hidden dark:text-gray-500"><path fill-rule="evenodd" d="M2 3.5A1.5 1.5 0 0 1 3.5 2h1.148a1.5 1.5 0 0 1 1.465 1.175l.716 3.223a1.5 1.5 0 0 1-1.052 1.767l-.933.267c-.41.117-.643.555-.48.95a11.542 11.542 0 0 0 6.254 6.254c.395.163.833-.07.95-.48l.267-.933a1.5 1.5 0 0 1 1.767-1.052l3.223.716A1.5 1.5 0 0 1 18 15.352V16.5a1.5 1.5 0 0 1-1.5 1.5H15c-1.149 0-2.263-.15-3.326-.43A13.022 13.022 0 0 1 2.43 8.326 13.019 13.019 0 0 1 2 5V3.5Z" clip-rule="evenodd" /></svg>',
     warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="size-6 text-red-600 dark:text-red-400"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>',
     close: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>',
@@ -147,6 +147,17 @@
 
   function str(v) {
     return v == null ? "" : String(v).trim();
+  }
+
+  function maskPhone(value) {
+    var d = String(value || "").replace(/\D/g, "");
+    if (d.charAt(0) === "1") d = d.slice(1);
+    d = d.slice(0, 10);
+    if (!d) return "";
+    var out = "+1 (" + d.slice(0, 3);
+    if (d.length > 3) out += ") " + d.slice(3, 6);
+    if (d.length > 6) out += "-" + d.slice(6);
+    return out;
   }
 
   function pick(list, value) {
@@ -235,8 +246,9 @@
     };
     return {
       legalName: str(src.legalName),
+      country: countryCode((sb && sb.country) || biz.country),
       referenceId: "",
-      structure: pick(STRUCTURES, src.structure),
+      structure: "", // starts on the placeholder "Select entity form" (Andrian 2026-11-30)
       stockSymbol: "",
       address: addr.address,
       address2: addr.address2,
@@ -248,7 +260,7 @@
       website: stripScheme(src.website),
       csEmail: "",
       csPhone: "",
-      orgIdType: pick(ORG_ID_TYPES, src.orgIdType),
+      orgIdType: "", // starts on the placeholder "Please select ID type" (Andrian 2026-11-30)
       orgIdNumber: str(src.orgIdNumber),
       dba: "",
       dbaName: "",
@@ -307,10 +319,10 @@
   /** SMART System Info Bubble + Tooltip (SE 4929:492616: hover gray-100 r6, focus white + 2px blue-600; components skill). */
   function infoTip(id, label, text) {
     return (
-      '<span class="group/info relative inline-flex size-6 shrink-0 items-center justify-center">' +
-      '<span tabindex="0" role="button" aria-describedby="' + esc(id) + '" class="inline-flex size-full cursor-help items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:bg-white focus-visible:text-gray-500 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:focus-visible:bg-transparent dark:focus-visible:text-gray-300 dark:focus-visible:outline-blue-400">' +
+      '<span data-se-bi-tip class="group/info relative inline-flex size-6 shrink-0 items-center justify-center">' +
+      '<span tabindex="0" role="button" aria-describedby="' + esc(id) + '" class="inline-flex size-full cursor-help items-center justify-center rounded-md text-gray-400 hover:text-gray-900 focus-visible:text-gray-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:text-white dark:focus-visible:text-white dark:focus-visible:outline-blue-400">' +
       '<span class="sr-only">' + esc(label) + "</span>" + ICON.info + "</span>" +
-      '<span id="' + esc(id) + '" role="tooltip" class="pointer-events-none invisible absolute top-full left-1/2 z-30 mt-3 w-max max-w-64 -translate-x-2/5 rounded-lg bg-gray-900 p-3 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-xs transition-opacity duration-150 group-hover/info:visible group-hover/info:opacity-100 group-has-focus-visible/info:visible group-has-focus-visible/info:opacity-100 before:absolute before:-top-1 before:left-2/5 before:size-3 before:-translate-x-1/2 before:rotate-45 before:rounded-[2px] before:bg-inherit sm:max-w-[343px] dark:bg-gray-950 dark:ring-1 dark:ring-white/10">' +
+      '<span id="' + esc(id) + '" role="tooltip" class="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-3 w-max max-w-64 -translate-x-1/2 rounded-lg bg-gray-900 p-3 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-xs transition-opacity duration-150 group-hover/info:visible group-hover/info:opacity-100 group-has-focus-visible/info:visible group-has-focus-visible/info:opacity-100 before:absolute before:-bottom-1 before:left-[calc(50%-var(--tip-dx,0px))] before:size-3 before:-translate-x-1/2 before:rotate-45 before:rounded-[2px] before:bg-inherit sm:max-w-[343px] dark:bg-gray-950 dark:ring-1 dark:ring-white/10">' +
       esc(text) + "</span></span>"
     );
   }
@@ -375,7 +387,7 @@
   function selectField(key, label, options, value, placeholder) {
     var id = "se-bi-" + key;
     var opts = options.map(function (o) {
-      return '<el-option value="' + esc(o) + '" class="' + OPTION + '"><span class="block truncate font-normal group-aria-selected/option:font-semibold">' + esc(o) + "</span>" + ICON.check + "</el-option>";
+      return '<el-option value="' + esc(o) + '" class="' + OPTION + '"><span class="block truncate font-medium group-aria-selected/option:font-semibold">' + esc(o) + "</span>" + ICON.check + "</el-option>";
     }).join("");
     return (
       '<div class="flex min-w-0 flex-col gap-1">' +
@@ -394,19 +406,38 @@
     );
   }
 
-  function countryField() {
+  // Country (Andrian 2026-11-30): active select with flags, same countries and labels as Sign up Step 1.
+  var COUNTRIES = [
+    { value: "CA", name: "Canada", label: "Canada", flag: "ca-20.svg" },
+    { value: "GB", name: "United Kingdom", label: "United Kingdom of Great Britain and Northern Ireland (the)", flag: "gb-20.svg" },
+    { value: "US", name: "United States", label: "United States of America (the)", flag: "us-20.svg" },
+  ];
+  var FLAGS = "../../../assets/icons/consumer-portal/flags/";
+
+  function countryCode(v) {
+    var t = str(v).toLowerCase();
+    var hit = COUNTRIES.filter(function (c) { return c.value.toLowerCase() === t || c.name.toLowerCase() === t || c.label.toLowerCase() === t; })[0];
+    return hit ? hit.value : "US";
+  }
+
+  function countryField(m) {
     var id = "se-bi-country";
+    var value = countryCode(m && m.country);
+    var ro = view.ctx && view.ctx.readOnly;
+    var opts = COUNTRIES.map(function (c) {
+      return '<el-option value="' + c.value + '" class="' + OPTION + '"><span class="flex min-w-0 items-center gap-2">' +
+        '<img src="' + FLAGS + c.flag + '" alt="" width="28" height="20" class="h-5 w-7 shrink-0" />' +
+        '<span class="truncate font-medium group-aria-selected/option:font-semibold">' + esc(c.label) + "</span></span>" + ICON.check + "</el-option>";
+    }).join("");
     return (
       '<div class="flex min-w-0 flex-col gap-1">' +
       '<span class="flex items-center gap-1"><label for="' + id + '" class="' + window.OBField.LABEL + '">Country</label></span>' +
-      '<el-select name="country" value="US" class="block">' +
-      '<button type="button" id="' + id + '" disabled class="' + SELECT_TRIGGER + '">' +
-      '<el-selectedcontent class="col-start-1 row-start-1 flex items-center gap-2 pr-6 font-medium text-gray-500 dark:text-gray-400"></el-selectedcontent>' +
+      '<el-select name="country" data-se-bi-select="country" value="' + value + '" class="block">' +
+      '<button type="button" id="' + id + '"' + (ro ? " disabled" : "") + ' class="' + SELECT_TRIGGER + '">' +
+      '<el-selectedcontent class="col-start-1 row-start-1 flex min-w-0 items-center gap-2 pr-6 font-medium text-gray-900 group-disabled/select:text-gray-500 dark:text-white dark:group-disabled/select:text-gray-400"></el-selectedcontent>' +
       ICON.selector +
       "</button>" +
-      '<el-options anchor="bottom start" popover class="' + OPTIONS + '">' +
-      '<el-option value="US" class="' + OPTION + '"><span class="flex items-center gap-2"><img src="../../assets/onboarding/flag-us.svg" alt="" width="20" height="14" class="h-3.5 w-5 shrink-0 rounded-xs" /><span class="truncate">United States</span></span></el-option>' +
-      "</el-options></el-select>" +
+      '<el-options anchor="bottom start" popover class="' + OPTIONS + '">' + opts + "</el-options></el-select>" +
       "</div>"
     );
   }
@@ -419,17 +450,93 @@
       labelRow(id, label, { noFor: true, optional: true, tip: tip }) +
       '<p class="type-description-small text-tertiary">' + esc(description) + "</p>" +
       "</div>" +
-      '<div data-se-bi-upload="' + esc(key) + '"></div>' +
+      (IMAGE_PICK[key] ? imagePickerHtml(key, id) : '<div data-se-bi-upload="' + esc(key) + '"></div>') +
       "</div>"
     );
+  }
+
+  /* Image picker for Business Icon / Logo — Figma [R1] Business Information (28374:25979): dashed gray-50 placeholder
+     (icon: 48px circle; logo: 195x48, r8) with a 28px image mark, then an Upload button 20px to the right
+     (Andrian 2026-11-30). After a pick: the image fills the placeholder, Change + Remove. */
+  var IMAGE_PICK = {
+    icon: { box: "size-12 rounded-full", img: "object-cover" },
+    logo: { box: "h-12 w-48.75 rounded-lg", img: "object-contain p-1" },
+  };
+  var BTN_SECONDARY_MD =
+    "inline-flex cursor-pointer items-center justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
+    " disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
+  var IMAGE_MARK = '<svg viewBox="0 0 28 28" fill="none" aria-hidden="true" class="size-7"><circle cx="21" cy="8" r="2" class="fill-gray-300 dark:fill-gray-600" /><path d="M2 23 10 12l5 7H2Z" class="fill-gray-300 dark:fill-gray-600" /><path d="M8 23l7.5-9L23 23H8Z" class="fill-gray-500 dark:fill-gray-400" /></svg>';
+
+  var TRASH = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path fill-rule="evenodd" d="M5 3.25V4H2.75a.75.75 0 0 0 0 1.5h.3l.815 8.15A1.5 1.5 0 0 0 5.357 15h5.285a1.5 1.5 0 0 0 1.493-1.35l.815-8.15h.3a.75.75 0 0 0 0-1.5H11v-.75A2.25 2.25 0 0 0 8.75 1h-1.5A2.25 2.25 0 0 0 5 3.25Zm2.25-.75a.75.75 0 0 0-.75.75V4h3v-.75a.75.75 0 0 0-.75-.75h-1.5ZM6.05 6a.75.75 0 0 1 .787.713l.275 5.5a.75.75 0 0 1-1.498.075l-.275-5.5A.75.75 0 0 1 6.05 6Zm3.9 0a.75.75 0 0 1 .712.787l-.275 5.5a.75.75 0 0 1-1.498-.075l.275-5.5a.75.75 0 0 1 .786-.712Z" clip-rule="evenodd" /></svg>';
+  var BTN_SECONDARY_XS =
+    "inline-flex cursor-pointer items-center justify-center rounded-sm bg-white px-2 py-1 text-sm font-medium text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
+    " dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
+
+  function imagePickerHtml(key, id) {
+    var cfg = IMAGE_PICK[key];
+    var f = ((model().files || {})[key] || [])[0];
+    var ro = view.ctx && view.ctx.readOnly;
+    var name = esc(UPLOADS[key].label);
+    var input = '<input type="file" id="' + esc(id) + '" accept="' + esc(UPLOADS[key].accept) + '" class="sr-only" tabindex="-1" aria-describedby="' + esc(id) + '-error" data-se-bi-image-input="' + esc(key) + '"' + (ro ? " disabled" : "") + " />";
+    // Uploaded (Andrian 2026-11-30 screenshot): the image on its own (icon = 48px circle, logo = 48px high, natural width),
+    // then Remove (red, trash) and a small Change button.
+    var row = f && f.url
+      ? '<img src="' + esc(f.url) + '" alt="' + esc(f.name || UPLOADS[key].label) + '" class="' + (key === "icon" ? "size-12 shrink-0 rounded-full object-cover" : "h-12 w-auto max-w-60 shrink-0 object-contain") + '" />' +
+        input +
+        '<div class="flex items-center gap-4">' +
+        (ro ? "" : '<button type="button" data-se-bi-image-remove="' + esc(key) + '" class="inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-sm font-medium text-red-600 hover:text-red-700 ' + FOCUS + ' dark:text-red-400 dark:hover:text-red-300">' + TRASH + 'Remove<span class="sr-only"> ' + name + "</span></button>") +
+        '<button type="button" data-se-bi-image-pick="' + esc(key) + '" class="' + BTN_SECONDARY_XS + '"' + (ro ? " disabled" : "") + '>Change<span class="sr-only"> ' + name + "</span></button></div>"
+      // Figma Upload Container: gray-50, 1px gray-300 dash 5/5 (circle for the icon, r8 for the logo).
+      : '<span class="relative flex shrink-0 items-center justify-center bg-gray-50 dark:bg-white/5 ' + cfg.box + '">' + dashOutline("text-gray-300 dark:text-white/15", key === "icon" ? "50%" : 8, 1, "5 5") + IMAGE_MARK + "</span>" +
+        input +
+        '<button type="button" data-se-bi-image-pick="' + esc(key) + '" class="' + BTN_SECONDARY_MD + '"' + (ro ? " disabled" : "") + '>Upload<span class="sr-only"> ' + name + "</span></button>";
+    return (
+      '<div data-se-bi-image="' + esc(key) + '" class="flex flex-col gap-2">' +
+      '<div class="flex flex-wrap items-center gap-5">' + row + "</div>" +
+      '<p id="' + esc(id) + '-error" role="alert" class="hidden ' + window.OBField.ERROR_TEXT + '"></p>' +
+      "</div>"
+    );
+  }
+
+  function redrawImage(key) {
+    var box = view.el && view.el.querySelector('[data-se-bi-image="' + key + '"]');
+    if (box) box.outerHTML = imagePickerHtml(key, "se-bi-" + key);
+  }
+
+  function imageError(key, msg) {
+    var p = view.el && view.el.querySelector("#se-bi-" + key + "-error");
+    if (!p) return;
+    p.textContent = msg || "";
+    p.classList.toggle("hidden", !msg);
+  }
+
+  function pickImage(key, file) {
+    var u = UPLOADS[key];
+    var ext = "." + String(file.name.split(".").pop() || "").toLowerCase();
+    if (u.accept.split(",").indexOf(ext) === -1) { imageError(key, "Upload a " + u.acceptLabel.replace(/ up to.*$/, "") + " file."); return; }
+    if (file.size > 8 * 1024 * 1024) { imageError(key, "The file is larger than 8MB."); return; }
+    var done = function (url) {
+      model().files[key] = [{ name: file.name, size: file.size, type: file.type, url: url }];
+      changed();
+      redrawImage(key);
+      var btn = view.el.querySelector('[data-se-bi-image-pick="' + key + '"]');
+      if (btn) btn.focus();
+    };
+    // Keep small images across reloads (sessionStorage); a large one shows for this page only.
+    if (file.size <= 600 * 1024 && window.FileReader) {
+      var r = new FileReader();
+      r.onload = function () { done(String(r.result)); };
+      r.onerror = function () { done(URL.createObjectURL(file)); };
+      r.readAsDataURL(file);
+    } else done(URL.createObjectURL(file));
   }
 
   function dbaChoice(m) {
     return (
       '<div class="flex flex-col gap-1">' +
       '<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">' +
-      '<p id="se-bi-dba-label" class="' + window.OBField.LABEL + ' text-default">Do you operate under a fictitious name / Doing Business As (DBA)?</p>' +
-      '<div role="radiogroup" aria-labelledby="se-bi-dba-label" aria-describedby="se-bi-dba-error" data-se-bi-dba-group class="group/yn flex shrink-0 gap-3">' +
+      '<p id="se-bi-dba-label" class="text-sm/5 font-medium text-gray-900 dark:text-white">Do you operate under a fictitious name / Doing Business As (DBA)?</p>' +
+      '<div role="radiogroup" aria-labelledby="se-bi-dba-label" aria-describedby="se-bi-dba-error" data-se-bi-dba-group class="group/yn flex shrink-0 gap-4">' +
       // Shared YES / NO pill (shell.js SmartEnroll.ui, Figma SE Buttons-Toggle 4929:491507).
       window.SmartEnroll.ui.yesNo({ name: "se-bi-dba", value: m.dba, attrs: " data-se-bi-dba" }) +
       "</div></div>" +
@@ -441,13 +548,131 @@
   function dbaFields(m) {
     var id = "se-bi-dbaStatement";
     return (
-      '<div data-se-bi-dba-fields class="flex flex-col gap-5' + (m.dba === "yes" ? "" : " hidden") + '">' +
+      '<div data-se-bi-dba-fields class="flex flex-col gap-4.5' + (m.dba === "yes" ? "" : " hidden") + '">' +
       textField("dbaName", "Please input your Fictitious / Doing Business As (DBA) name:", m.dbaName, { placeholder: "DBA Name" }) +
-      '<div class="flex min-w-0 flex-col gap-2">' +
-      '<span id="' + id + '-label" class="' + window.OBField.LABEL + '">Fictitious / DBA business name statement</span>' +
-      '<div data-se-bi-upload="dbaStatement"></div>' +
-      "</div></div>"
+      dbaAttachHtml(m) +
+      "</div>"
     );
+  }
+
+  /* DBA statement — Figma R1 30609:41878 laid out with the SMART System "File Upload" attach row (PdvEp0MAIlof6O8MYaXCcy
+     2557:47350, Andrian 2026-11-30): 48px document icon + title (16 medium) + formats (14 gray-500); 312x80 dashed drop zone
+     (48px add-image icon, "Upload a file" blue / "or drag and drop", 12px hint). States: Default, Error (red caption + zone),
+     Uploading ("Preparing your file" + %), Success ("Successfully uploaded: …" + green check, 1.2s), Done (name • size •
+     Uploaded Date, Upload another + red Delete → confirm), read-only (No document attached / gray icon). Mobile: zone and
+     actions (Re-upload / Delete) under the text. */
+  // SMART System "(old)Doc icon" (2557:47352 › 8019:7483), exported: page blue-600 at 30 %, two blue-600 lines; gray when read-only.
+  var DOC_ICON = function (gray) {
+    var tone = gray ? "fill-gray-500 dark:fill-gray-400" : "fill-blue-600 dark:fill-blue-400";
+    return '<svg viewBox="0 0 48 48" aria-hidden="true" class="size-12 shrink-0">' +
+      '<path opacity="0.3" class="' + tone + '" d="M11.7143 4H27.4728C28.1822 4 28.8686 4.25137 29.4102 4.70948L38.9374 12.7679C39.6113 13.3379 40 14.1758 40 15.0584V40.1667C40 43.7478 39.9591 44 36.2857 44H11.7143C8.0409 44 8 43.7478 8 40.1667V7.83333C8 4.25225 8.0409 4 11.7143 4Z" />' +
+      '<path class="' + tone + '" d="M28 22H14C12.8954 22 12 22.8954 12 24C12 25.1046 12.8954 26 14 26H28C29.1046 26 30 25.1046 30 24C30 22.8954 29.1046 22 28 22Z" />' +
+      '<path class="' + tone + '" d="M20 30H14C12.8954 30 12 30.8954 12 32C12 33.1046 12.8954 34 14 34H20C21.1046 34 22 33.1046 22 32C22 30.8954 21.1046 30 20 30Z" /></svg>';
+  };
+  var UPLOAD_ICON = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0"><path d="M9.25 13.25a.75.75 0 0 0 1.5 0V4.636l2.955 3.129a.75.75 0 0 0 1.09-1.03l-4.25-4.5a.75.75 0 0 0-1.09 0l-4.25 4.5a.75.75 0 1 0 1.09 1.03L9.25 4.636v8.614Z" /><path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z" /></svg>';
+  var ADD_IMAGE = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-12 shrink-0"><path d="M28 10H10a3 3 0 0 0-3 3v22a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3V24" /><path d="m7 32 9-9 8 8 4-4 11 11" /><circle cx="27" cy="20" r="1.5" fill="currentColor" stroke="none" /><path d="M37 6v10M32 11h10" /></svg>';
+  var CHECK_GREEN = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-green-500 dark:text-green-400"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" /></svg>';
+  var dbaUpload = null; // { name, pct, done } while a pick is being "uploaded" (simulated)
+  var dbaErr = "";
+
+
+  // Dashed outline drawn as SVG so the dash length matches Figma (CSS border-dashed can't set it). Parent: relative.
+  // w = stroke width, dash = "8 8", cls = colour classes (currentColor; group states / dark work as usual).
+  function dashOutline(cls, rx, w, dash) {
+    var half = w / 2;
+    return '<svg aria-hidden="true" class="pointer-events-none absolute inset-0 size-full overflow-visible ' + cls + '">' +
+      '<rect x="' + half + '" y="' + half + '" rx="' + rx + '" class="[height:calc(100%-' + w + 'px)] [width:calc(100%-' + w + 'px)]" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-dasharray="' + dash + '" /></svg>';
+  }
+
+  function fileSize(bytes) {
+    var mb = bytes / (1024 * 1024);
+    return mb >= 1 ? (Math.round(mb * 10) / 10) + " mb" : Math.max(1, Math.round(bytes / 1024)) + " kb";
+  }
+
+  function dbaAttachHtml(m) {
+    var f = ((m.files || {}).dbaStatement || [])[0];
+    var ro = view && view.ctx && view.ctx.readOnly;
+    var id = "se-bi-dbaStatement";
+    var u = UPLOADS.dbaStatement;
+    var input = '<input type="file" id="' + id + '-input" accept="' + esc(u.accept) + '" class="sr-only" tabindex="-1" data-se-bi-dba-input' + (ro ? " disabled" : "") + " />";
+    var text = function (title, sub, subCls) {
+      return '<div class="flex min-w-0 flex-1 flex-col gap-1"><p id="' + id + '-label" class="text-base/6 font-medium break-words text-gray-900 dark:text-white">' + title + "</p>" +
+        (sub ? '<p class="text-sm/5 ' + (subCls || "text-gray-500 dark:text-gray-400") + '">' + sub + "</p>" : "") + "</div>";
+    };
+    var meta = f ? esc(f.name) + "  •  " + esc(fileSize(f.size || 0)) + (f.date ? "  •  Uploaded Date " + esc(f.date) : "") : "";
+    var actions = function () {
+      return '<div class="flex shrink-0 items-center justify-between gap-5 sm:justify-end">' +
+        '<button type="button" data-se-bi-dba-pick class="inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-sm/5 font-medium text-gray-700 hover:text-gray-900 ' + FOCUS + ' dark:text-gray-300 dark:hover:text-white">' + UPLOAD_ICON + '<span class="hidden sm:inline">Upload another</span><span class="sm:hidden">Re-upload</span></button>' +
+        '<button type="button" data-se-bi-dba-remove class="inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-sm/5 font-medium text-red-600 hover:text-red-700 ' + FOCUS + ' dark:text-red-400 dark:hover:text-red-300">' + TRASH.replace('class="size-4 shrink-0"', 'class="size-5 shrink-0"') + "Delete</button></div>";
+    };
+    var row;
+    if (dbaUpload && !dbaUpload.done) {
+      row = '<div class="flex items-center gap-2.5">' + DOC_ICON() + '<div class="flex min-w-0 flex-1 flex-col gap-2" role="status" aria-live="polite">' +
+        '<div class="flex items-center justify-between gap-3 text-sm/5 font-medium text-gray-900 dark:text-white"><span>Preparing your file</span><span class="tabular-nums">' + dbaUpload.pct + "%</span></div>" +
+        '<div class="h-1.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-white/10"><div class="h-full rounded-full bg-blue-600 transition-[width] duration-150 dark:bg-blue-500" style="width:' + dbaUpload.pct + '%"></div></div></div></div>';
+    } else if (dbaUpload && dbaUpload.done) {
+      row = '<div class="flex items-center gap-2.5">' + DOC_ICON() + text("Successfully uploaded: " + esc(dbaUpload.name), meta) + CHECK_GREEN + "</div>";
+    } else if (f) {
+      row = '<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6"><div class="flex min-w-0 flex-1 items-center gap-2.5">' + DOC_ICON(ro) + text("Fictitious / DBA business name statement", meta) + "</div>" + (ro ? "" : actions()) + "</div>";
+    } else if (ro) {
+      row = '<div class="flex items-center justify-between gap-4">' + text("Attach the Fictitious / DBA business name statement", "Upload .PDF or .DOC file") + '<p class="shrink-0 text-sm/5 text-gray-500 dark:text-gray-400">No document attached</p></div>';
+    } else {
+      var bad = !!dbaErr;
+      row = '<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6"><div class="flex min-w-0 flex-1 items-center gap-2.5">' + DOC_ICON() +
+        text("Attach the Fictitious / DBA business name statement", "Upload .PDF or .DOC file", bad ? "text-red-600 dark:text-red-400" : "") + "</div>" +
+        '<button type="button" data-se-bi-dba-pick data-se-bi-dba-drop aria-describedby="' + id + '-error"' + (bad ? ' aria-invalid="true"' : "") + ' class="group/dz relative flex h-20 w-full shrink-0 cursor-pointer items-center gap-4 rounded-[0.625rem] bg-transparent px-6 text-left hover:bg-gray-100 data-drag:bg-blue-50/60 sm:w-78 dark:hover:bg-white/5 dark:data-drag:bg-blue-400/10 ' + FOCUS + '">' +
+        // Transparent zone, Figma dash 2px 8/8 r10 (SVG outline; Andrian 2026-11-30).
+        dashOutline(bad ? "text-red-300 group-hover/dz:text-red-400 dark:text-red-400/50" : "text-gray-300 group-hover/dz:text-gray-400 group-data-drag/dz:text-blue-500 dark:text-white/15 dark:group-hover/dz:text-white/25 dark:group-data-drag/dz:text-blue-400", 10, 2, "8 8") +
+        '<span class="' + (bad ? "text-red-300 dark:text-red-400/60" : "text-gray-500 dark:text-gray-400") + '">' + ADD_IMAGE + "</span>" +
+        '<span class="flex min-w-0 flex-col gap-1"><span class="text-sm/5 font-medium whitespace-nowrap"><span class="text-blue-600 dark:text-blue-400">Upload a file</span> <span class="text-gray-700 dark:text-gray-300">or drag and drop</span></span>' +
+        '<span class="text-xs/4 text-gray-500 dark:text-gray-400">' + esc(u.acceptLabel) + "</span></span></button></div>";
+    }
+    return (
+      '<div data-se-bi-dba-attach class="flex flex-col gap-2">' + row + input +
+      '<p id="' + id + '-error" role="alert" class="' + (dbaErr ? "" : "hidden ") + window.OBField.ERROR_TEXT + '">' + esc(dbaErr) + "</p></div>"
+    );
+  }
+
+  function redrawDba() {
+    var box = view.el && view.el.querySelector("[data-se-bi-dba-attach]");
+    if (box) box.outerHTML = dbaAttachHtml(model());
+  }
+
+  function dbaError(msg) {
+    if ((msg || "") === dbaErr) return;
+    dbaErr = msg || "";
+    redrawDba();
+  }
+
+  function pickDba(file) {
+    var u = UPLOADS.dbaStatement;
+    var ext = "." + String(file.name.split(".").pop() || "").toLowerCase();
+    if (u.accept.split(",").indexOf(ext) === -1) { dbaError("Upload a PDF, DOC or DOCX file."); return; }
+    if (file.size > 10 * 1024 * 1024) { dbaError("The file is larger than 10MB."); return; }
+    dbaErr = "";
+    var d = new Date();
+    var date = ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) + "-" + d.getFullYear();
+    dbaUpload = { name: file.name, pct: 1, done: false };
+    redrawDba();
+    // Simulated upload: 1% → 100% in about a second, then "Successfully uploaded" for 1.2s, then the Done row.
+    var timer = setInterval(function () {
+      dbaUpload.pct = Math.min(100, dbaUpload.pct + 11 + Math.floor(Math.random() * 10));
+      if (dbaUpload.pct >= 100) {
+        clearInterval(timer);
+        model().files.dbaStatement = [{ name: file.name, size: file.size, type: file.type, date: date }];
+        changed();
+        dbaUpload.done = true;
+        redrawDba();
+        setTimeout(function () {
+          dbaUpload = null;
+          redrawDba();
+          var again = view.el.querySelector("[data-se-bi-dba-pick]");
+          if (again) again.focus();
+        }, 1200);
+        return;
+      }
+      redrawDba();
+    }, 110);
   }
 
   function banner(m, readOnly) {
@@ -456,7 +681,7 @@
       '<div data-se-bi-banner class="flex items-center gap-3 rounded-md bg-blue-50 px-4 py-2.5 dark:bg-blue-500/10 dark:outline dark:outline-blue-500/20">' +
       ICON.infoBanner +
       '<p class="min-w-0 flex-1 type-label text-blue-700 dark:text-blue-300">Not your business?</p>' +
-      '<a href="' + SIGNUP_STEP2 + '" class="shrink-0 rounded-sm type-link text-blue-600 hover:text-blue-800 ' + FOCUS + ' dark:text-blue-400 dark:hover:text-blue-200">Change<span class="sr-only"> business</span></a>' +
+      '<a href="' + SIGNUP_STEP2 + '" data-se-loading class="shrink-0 rounded-sm type-link text-blue-600 hover:text-blue-800 ' + FOCUS + ' dark:text-blue-400 dark:hover:text-blue-200">Change<span class="sr-only"> business</span></a>' +
       '<button type="button" data-se-bi-banner-close class="' + CLOSE_X + '"><span class="sr-only">Close</span>' + ICON.close + "</button>" +
       "</div>"
     );
@@ -496,7 +721,7 @@
       '<div class="grid grid-cols-1 gap-x-16 gap-y-5 md:grid-cols-2">' +
       '<div class="flex min-w-0 flex-col gap-5">' +
       selectField("structure", "Business Structure", STRUCTURES, m.structure, "Select entity form") +
-      countryField() +
+      countryField(m) +
       textField("address", "Legal Address", m.address, { autocomplete: "address-line1" }) +
       textField("address2", "Address Line 2", m.address2, { optional: true, autocomplete: "address-line2" }) +
       textField("city", "City", m.city, { autocomplete: "address-level2" }) +
@@ -521,7 +746,9 @@
       textField("orgIdNumber", "ID number", m.orgIdNumber) +
       "</div>" +
       // DBA
-      '<div class="flex flex-col gap-5 ' + GRAY_BOX + '">' + dbaChoice(m) + dbaFields(m) + "</div>" +
+      // Figma R1 30609:43781 (SE/Info Tabs/Business Information/Questions, Type=DBA): gray-50 r8, question row pt-3 px-4,
+      // 24px to the DBA name, 18px to the attach row, pb-4.
+      '<div class="flex flex-col gap-6 rounded-lg bg-gray-50 px-4 pt-3 pb-4 dark:bg-white/5">' + dbaChoice(m) + dbaFields(m) + "</div>" +
       // Applicant Information (read-only)
       '<section aria-labelledby="se-bi-applicant-title" class="mt-6 flex flex-col gap-5">' +
       '<div class="flex flex-col gap-1 border-b border-default pb-5">' +
@@ -548,6 +775,7 @@
   function setFieldError(f, on) {
     var msg = on ? f.label + " is required." : "";
     if (f.file) {
+      if (f.key === "dbaStatement") { dbaError(on ? msg : ""); return; }
       var up = view.uploads[f.key];
       if (up) up.setError(on ? msg : null);
       return;
@@ -585,7 +813,7 @@
     if (view && missed.length) {
       var f = missed[0];
       var target = f.file
-        ? view.el.querySelector('[data-se-bi-upload="' + f.key + '"]')
+        ? view.el.querySelector(f.key === "dbaStatement" ? "[data-se-bi-dba-attach]" : '[data-se-bi-upload="' + f.key + '"]')
         : f.choice ? view.el.querySelector("[data-se-bi-dba-group]") : fieldEl(f.key);
       if (target && target.scrollIntoView) target.scrollIntoView({ block: "center", behavior: "smooth" });
       var live = view.el.querySelector("[data-se-bi-live]");
@@ -629,13 +857,15 @@
   var UPLOADS = {
     icon: { label: "Business Icon", accept: ".png,.jpg,.jpeg,.svg,.ico", acceptLabel: "PNG, JPG, SVG, ICO up to 8MB" }, // TODO(confirm) formats
     logo: { label: "Business Logo", accept: ".png,.jpg,.jpeg,.svg", acceptLabel: "PNG, JPG, SVG up to 8MB" }, // TODO(confirm) formats
-    dbaStatement: { label: "Fictitious / DBA business name statement", accept: ".pdf,.xls,.xlsx,.csv", acceptLabel: "PDF, Excel (.xls, .xlsx), CSV up to 8MB" },
+    // TODO(confirm): Figma 30609:41878 says ".PDF or .DOCS" on the left and "PNG, JPG, GIF up to 10MB" in the drop zone.
+    dbaStatement: { label: "Fictitious / DBA business name statement", accept: ".pdf,.doc,.docx", acceptLabel: "PDF, DOC, DOCX up to 10MB" },
   };
 
   function mountUploads(el, m, readOnly) {
     view.uploads = {};
     if (!window.FileUpload) return;
     Object.keys(UPLOADS).forEach(function (key) {
+      if (IMAGE_PICK[key] || key === "dbaStatement") return; // Icon / Logo / DBA statement have their own blocks
       var mountEl = el.querySelector('[data-se-bi-upload="' + key + '"]');
       if (!mountEl) return;
       var u = UPLOADS[key];
@@ -695,9 +925,94 @@
     // rerender() reuses the same element: bind once.
     if (el.hasAttribute("data-se-bi-bound")) return;
     el.setAttribute("data-se-bi-bound", "");
+    // Info tooltips open above, centred on the (i); near the card edge they slide inwards and the arrow stays on the icon.
+    var nudgeTip = function (e) {
+      var g = e.target.closest && e.target.closest("[data-se-bi-tip]");
+      var tip = g && g.querySelector('[role="tooltip"]');
+      if (!tip) return;
+      tip.style.removeProperty("--tip-dx");
+      tip.style.translate = "";
+      var card = el.getBoundingClientRect();
+      var r = tip.getBoundingClientRect();
+      var dx = r.left < card.left + 8 ? card.left + 8 - r.left : r.right > card.right - 8 ? card.right - 8 - r.right : 0;
+      if (!dx) return;
+      tip.style.translate = "calc(-50% + " + Math.round(dx) + "px) 0";
+      tip.style.setProperty("--tip-dx", Math.round(dx) + "px");
+    };
+    el.addEventListener("pointerover", nudgeTip);
+    el.addEventListener("focusin", nudgeTip);
+    el.addEventListener("click", function (e) {
+      var pick = e.target.closest && e.target.closest("[data-se-bi-image-pick]");
+      if (pick) {
+        var input = el.querySelector('[data-se-bi-image-input="' + pick.getAttribute("data-se-bi-image-pick") + '"]');
+        if (input) { input.value = ""; input.click(); }
+        return;
+      }
+      var rm = e.target.closest && e.target.closest("[data-se-bi-image-remove]");
+      if (rm) {
+        var key = rm.getAttribute("data-se-bi-image-remove");
+        confirmDelete(function () {
+          model().files[key] = [];
+          changed();
+          redrawImage(key);
+          var b = el.querySelector('[data-se-bi-image-pick="' + key + '"]');
+          if (b) b.focus();
+        });
+      }
+    });
+    el.addEventListener("click", function (e) {
+      if (!e.target.closest) return;
+      if (e.target.closest("[data-se-bi-dba-pick]")) {
+        var inp = el.querySelector("[data-se-bi-dba-input]");
+        if (inp && !inp.disabled) { inp.value = ""; inp.click(); }
+        return;
+      }
+      if (e.target.closest("[data-se-bi-dba-remove]")) {
+        confirmDelete(function () {
+          model().files.dbaStatement = [];
+          changed();
+          redrawDba();
+          var z = el.querySelector("[data-se-bi-dba-pick]");
+          if (z) z.focus();
+        });
+      }
+    });
+    el.addEventListener("dragover", function (e) {
+      var z = e.target.closest && e.target.closest("[data-se-bi-dba-drop]");
+      if (!z || z.disabled) return;
+      e.preventDefault();
+      z.setAttribute("data-drag", "");
+    });
+    el.addEventListener("dragleave", function (e) {
+      var z = e.target.closest && e.target.closest("[data-se-bi-dba-drop]");
+      if (z) z.removeAttribute("data-drag");
+    });
+    el.addEventListener("drop", function (e) {
+      var z = e.target.closest && e.target.closest("[data-se-bi-dba-drop]");
+      if (!z || z.disabled) return;
+      e.preventDefault();
+      z.removeAttribute("data-drag");
+      var file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) { dbaError(""); pickDba(file); }
+    });
+    el.addEventListener("change", function (e) {
+      if (e.target.hasAttribute && e.target.hasAttribute("data-se-bi-dba-input")) {
+        if (e.target.files && e.target.files[0]) { dbaError(""); pickDba(e.target.files[0]); }
+        return;
+      }
+      var key = e.target.getAttribute && e.target.getAttribute("data-se-bi-image-input");
+      if (!key || !e.target.files || !e.target.files[0]) return;
+      imageError(key, "");
+      pickImage(key, e.target.files[0]);
+    });
     el.addEventListener("input", function (e) {
       var key = e.target.getAttribute && e.target.getAttribute("data-se-bi-field");
       if (!key) return;
+      // Phone fields format as you type: +1 (512) 555-0182 (same mask as Ownership; Andrian 2026-11-30).
+      if (key === "phone" || key === "csPhone") {
+        var masked = maskPhone(e.target.value);
+        if (masked !== e.target.value) e.target.value = masked;
+      }
       model()[key] = e.target.value;
       changed();
     });
@@ -736,6 +1051,10 @@
     businessId = read(BUSINESS_KEY) || ((d.businesses || [])[0] || {}).id;
     var stored = read(window.SmartEnroll.storageKey(TAB));
     if (stored && typeof stored === "object") models = stored;
+    // "Business Number" left the Organization Identification Type list (Figma R1 28476:47757): keep saved answers filled.
+    Object.keys(models).forEach(function (id) {
+      if (models[id] && models[id].orgIdType === "Business Number") models[id].orgIdType = "Tax Identification Number";
+    });
   }
 
   window.SmartEnroll.registerTab(TAB, render);
@@ -759,6 +1078,10 @@
   });
 
   // Submit (last tab): mark the missing fields so they show when the user comes back here.
+  window.SmartEnroll.on("show-missing", function (d) {
+    if (d.tabId === TAB && !window.SmartEnroll.isReadOnly()) { showErrors = true; renderErrors(); }
+  });
+
   window.SmartEnroll.on("submit", function () {
     if (!window.SmartEnroll.isReadOnly()) { showErrors = true; renderErrors(); }
   });
