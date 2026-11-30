@@ -170,7 +170,7 @@
           "Business Information",
           P.textField("pb-legal", "Business Legal Name", b.name, { autocomplete: "organization" }) +
             '<div class="flex flex-col gap-2">' +
-            P.textField("pb-dba", "Doing Business As (DBA)", b.dbaSameAsLegal ? b.name : b.dba, {
+            P.textField("pb-dba", U ? "TBC for UK" : "Doing Business As (DBA)", b.dbaSameAsLegal ? b.name : b.dba, {
               tip: DBA_TIP,
               disabled: !!b.dbaSameAsLegal,
             }) +
@@ -272,7 +272,7 @@
         "pb-email": "Email Address is required",
         "pb-legal": "Business Legal Name is required",
         // TODO(confirm): Figma doesn't mark DBA optional; the checkbox fills it.
-        "pb-dba": "Doing Business As (DBA) is required",
+        "pb-dba": (U ? "TBC for UK" : "Doing Business As (DBA)") + " is required",
       };
       function check(id) {
         var el = $(id);
