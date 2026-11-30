@@ -75,7 +75,7 @@ window.SXRegion = (function () {
     },
   };
 
-  var api = { region: "us", config: CONFIG.us, CONFIG: CONFIG, lang: "en-US", missing: function () { return []; }, t: function (s) { return s; } };
+  var api = { region: "us", language: "en", config: CONFIG.us, CONFIG: CONFIG, lang: "en-US", missing: function () { return []; }, t: function (s) { return s; } };
 
   var params = new URLSearchParams(window.location.search);
   var asked = (params.get("region") || "").toLowerCase();
@@ -88,6 +88,27 @@ window.SXRegion = (function () {
   }
   api.config = CONFIG[region] || CONFIG.us;
   if (!REGIONS[region]) return api;
+
+  // Canada has two languages: `?lang=en|fr` (remembered for the tab, default fr). English is the
+  // source text, so en-CA loads no pack: the region config (CAD, Province, A0A 0A0, +1) still applies.
+  var LANG_KEY = "sx-lang";
+  var askedLang = (params.get("lang") || "").toLowerCase();
+  var language = "en";
+  if (region === "ca") {
+    try {
+      if (askedLang === "en" || askedLang === "fr") sessionStorage.setItem(LANG_KEY, askedLang);
+      language = sessionStorage.getItem(LANG_KEY) || "fr";
+    } catch (e) {
+      language = askedLang === "en" ? "en" : "fr";
+    }
+  }
+  api.language = language;
+  if (region === "ca" && language === "en") {
+    api.region = region;
+    api.lang = "en-CA";
+    document.documentElement.setAttribute("lang", "en-CA");
+    return api;
+  }
 
   // ---- Pack ---------------------------------------------------------------
 

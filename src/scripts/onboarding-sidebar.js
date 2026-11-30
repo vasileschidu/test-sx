@@ -154,7 +154,7 @@
   var COUNTRIES = [
     { region: 'us', flag: 'flag-us.svg', name: 'United States', lang: 'English' },
     { region: 'uk', flag: 'flag-gb.svg', name: 'United Kingdom', lang: 'English (UK)' },
-    { region: 'ca', flag: 'flag-ca.svg', name: 'Canada', lang: 'Fran\u00e7ais' }
+    { region: 'ca', flag: 'flag-ca.svg', name: 'Canada', langs: [{ code: 'en', label: 'English' }, { code: 'fr', label: 'Fran\u00e7ais' }] }
   ];
 
   function isSx() {
@@ -166,15 +166,21 @@
   }
 
   function countryRow(c) {
-    var current = ((window.SXRegion && window.SXRegion.region) || 'us') === c.region;
-    return '<div data-no-i18n class="flex items-start gap-3 rounded-md px-4 py-3 ' + (current ? 'bg-gray-100 dark:bg-white/10' : '') + '">' +
+    var R = window.SXRegion || {};
+    var region = R.region || 'us';
+    var buttons = (c.langs || [{ code: '', label: c.lang }]).map(function (l) {
+      var current = region === c.region && (!l.code || (R.language || 'en') === l.code);
+      return '<button type="button" data-ob-lang-option data-ob-region="' + c.region + '"' + (l.code ? ' data-ob-lang-code="' + l.code + '"' : '') + ' aria-pressed="' + current + '" ' +
+        'class="flex cursor-pointer items-center gap-1 rounded-md ' + (current ? 'bg-gray-200 dark:bg-white/10' : 'hover:bg-gray-100 dark:hover:bg-white/10') + ' px-2.5 py-1.5 text-sm leading-5 font-semibold text-gray-900 dark:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
+        l.label + (current ? '<img src="' + ASSETS + 'icon-check.svg" alt="" width="18" height="18" class="size-[18px] shrink-0">' : '') +
+      '</button>';
+    }).join('');
+    var here = region === c.region;
+    return '<div data-no-i18n class="flex items-start gap-3 rounded-md px-4 py-3 ' + (here ? 'bg-gray-100 dark:bg-white/10' : '') + '">' +
       flag(c.flag, 'size-5') +
       '<div class="flex flex-col items-start gap-1">' +
         '<p class="text-sm leading-5 font-medium text-gray-900 dark:text-white">' + c.name + '</p>' +
-        '<button type="button" data-ob-lang-option data-ob-region="' + c.region + '" aria-pressed="' + current + '" ' +
-          'class="flex cursor-pointer items-center gap-1 rounded-md ' + (current ? 'bg-gray-200 dark:bg-white/10' : 'hover:bg-gray-100 dark:hover:bg-white/10') + ' px-2.5 py-1.5 text-sm leading-5 font-semibold text-gray-900 dark:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
-          c.lang + (current ? '<img src="' + ASSETS + 'icon-check.svg" alt="" width="18" height="18" class="size-[18px] shrink-0">' : '') +
-        '</button>' +
+        '<div class="flex flex-col items-start gap-1">' + buttons + '</div>' +
       '</div>' +
     '</div>';
   }
@@ -199,11 +205,14 @@
     Array.prototype.forEach.call(wrap.querySelectorAll('[data-ob-lang-option]'), function (option) {
       option.addEventListener('click', function () {
         var picked = option.getAttribute('data-ob-region');
+        var code = option.getAttribute('data-ob-lang-code');
         var now = (window.SXRegion && window.SXRegion.region) || 'us';
+        var nowLang = (window.SXRegion && window.SXRegion.language) || 'en';
         setOpen(false);
-        if (picked && picked !== now && isSx()) {
+        if (picked && (picked !== now || (code && code !== nowLang)) && isSx()) {
           var url = new URL(location.href);
           url.searchParams.set('region', picked);
+          if (code) url.searchParams.set('lang', code);
           location.href = url.toString();
           return;
         }

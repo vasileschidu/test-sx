@@ -6,7 +6,7 @@ Code: `src/scripts/sx-region.js` (`SXRegion.region`, `SXRegion.config`, `SXRegio
 
 | | US | Canada | UK |
 | --- | --- | --- | --- |
-| Language | English | fr-CA pack (en-CA TBC) | English (UK) |
+| Language | English | Canadian French (`?region=ca`) and English (`?region=ca&lang=en`, no pack, remembered per tab) | English (UK) |
 | Currency | USD | CAD | GBP (amounts via `SXEnroll.money`, `SXEnroll.currency`) |
 | Business ID | TIN | Business Number (9 digits) | Company Registration Number |
 | Region field | State | Province / Territory | none |
@@ -18,4 +18,4 @@ Done: config table, currency, business ID label / validation, Canada address + p
 form and summary, UK fields (TCDM-5268).
 Open (follow-ups): per-region payment methods (UK FPS + External Check, CA EFT / External Check / Virtual Card: no Figma),
 Canada in Onboarding with payment (Business Details, Update dialog), the SMART Exchange portal (supplier-portal.html has
-no region script, so amounts there stay USD), demo-case country picker, en-CA language pack.
+no region script, so amounts there stay USD), demo-case country picker.
