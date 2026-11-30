@@ -112,6 +112,15 @@
     var b = P.business(s);
     var form = document.querySelector("[data-pb-business-form]");
     var STATE_LABELS = { country: "USA", state: "State / Province", zip: "Zip / Postal Code" };
+    // UK (?region=uk, TCDM-5268): UK address (Postcode, City/Town), +44 phone, Company Registration Number.
+    var U = window.SXUkBusiness && window.SXUkBusiness.isUk() ? window.SXUkBusiness : null;
+    if (U && (!b.address || b.address.country !== "GB")) {
+      b = Object.assign({}, b, {
+        phone: U.SAMPLE.phone,
+        tin: U.SAMPLE.regNumber,
+        address: { country: "GB", line1: U.SAMPLE.line1, line2: U.SAMPLE.line2, line3: U.SAMPLE.line3, city: U.SAMPLE.city, zip: U.SAMPLE.postcode },
+      });
+    }
     setName(b.name);
     return loadStates().then(function (states) {
       form.innerHTML =
@@ -122,12 +131,14 @@
             P.textField("pb-last", "Last Name", b.contactLast, { autocomplete: "family-name" }) +
             "</div>" +
             P.textField("pb-email", "Email Address", b.email, { type: "email", autocomplete: "email", lead: "envelope" }) +
-            P.textField("pb-phone", "Phone Number", b.phone, {
-              type: "tel",
-              autocomplete: "tel-national",
-              optional: true,
-              lead: "flag",
-            }),
+            (U
+              ? U.phoneField("pb-phone", b.phone).replace("Business Phone Number", "Phone Number")
+              : P.textField("pb-phone", "Phone Number", b.phone, {
+                  type: "tel",
+                  autocomplete: "tel-national",
+                  optional: true,
+                  lead: "flag",
+                })),
         ) +
         section(
           "Business Information",
@@ -141,14 +152,18 @@
             (b.dbaSameAsLegal ? " checked" : "") +
             "></app-checkbox></div>" +
             "</div>" +
-            P.textField("pb-tin", "Taxpayer Identification Number (TIN)", P.digits(b.tin), {
-              optional: true,
-              inputmode: "numeric",
-              maxLength: 9,
-              placeholder: "000000000",
-            }),
+            (U
+              ? // TODO(confirm): Preboarding UK has no Figma; Company Registration Number replaces the TIN.
+                P.textField("pb-tin", "Company Registration Number", b.tin || "", { optional: true, maxLength: 8, placeholder: "00000000" })
+              : P.textField("pb-tin", "Taxpayer Identification Number (TIN)", P.digits(b.tin), {
+                  optional: true,
+                  inputmode: "numeric",
+                  maxLength: 9,
+                  placeholder: "000000000",
+                })),
         ) +
-        section("Business Address", addressFields("pb-addr", b.address, states, STATE_LABELS), { tip: ADDRESS_TIP });
+        section("Business Address", U ? U.addressFields("pb-addr", Object.assign({}, b.address, { postcode: b.address.zip })) : addressFields("pb-addr", b.address, states, STATE_LABELS), { tip: ADDRESS_TIP });
+      if (U) U.wire("pb-addr", "pb-phone");
 
       var $ = function (id) {
         return document.getElementById(id);
@@ -185,7 +200,9 @@
         var msg = "";
         if (REQUIRED[id] && !v) msg = REQUIRED[id];
         else if (id === "pb-email" && !P.isEmail(v)) msg = "Enter a valid email address";
+        else if (id === "pb-phone" && U) msg = U.phone.error(v);
         else if (id === "pb-phone" && v && P.digits(v).length !== 10) msg = "Enter a 10-digit phone number";
+        else if (id === "pb-tin" && U) msg = v && !/^[A-Za-z0-9]{8}$/.test(v) ? "Enter the 8-character Company Registration Number" : "";
         else if (id === "pb-tin" && v && P.digits(v).length !== 9) msg = "Enter the 9-digit TIN";
         P.fieldError(el, msg);
         return !msg;
@@ -200,7 +217,7 @@
             if ($(id).getAttribute("aria-invalid") === "true") check(id);
           });
         });
-      ["line1", "city", "zip"].forEach(function (key) {
+      (U ? [] : ["line1", "city", "zip"]).forEach(function (key) {
         var el = $("pb-addr-" + key);
         el.addEventListener("blur", function () {
           paintAddressErrors("pb-addr", addressErrors("pb-addr", readAddress("pb-addr"), STATE_LABELS), key);
@@ -218,9 +235,19 @@
         var bad = ids.filter(function (id) {
           return !check(id);
         });
-        var address = readAddress("pb-addr");
-        var addrErr = addressErrors("pb-addr", address, STATE_LABELS);
-        paintAddressErrors("pb-addr", addrErr);
+        var address;
+        var addrErr;
+        if (U) {
+          var ua = U.read("pb-addr");
+          addrErr = U.errors(ua);
+          U.paint("pb-addr", addrErr);
+          // The postcode is saved with the space ("CH4 8SS"): third parties depend on it.
+          address = { country: "GB", line1: ua.line1, line2: ua.line2, line3: ua.line3, city: ua.city, zip: ua.postcode };
+        } else {
+          address = readAddress("pb-addr");
+          addrErr = addressErrors("pb-addr", address, STATE_LABELS);
+          paintAddressErrors("pb-addr", addrErr);
+        }
         var firstBad = bad.length
           ? $(bad[0])
           : Object.keys(addrErr).length
@@ -236,6 +263,7 @@
             contactLast: $("pb-last").value.trim(),
             email: $("pb-email").value.trim(),
             phone: $("pb-phone").value.trim(),
+            phoneE164: U ? U.phone.e164($("pb-phone").value) : "",
             name: legal.value.trim(),
             dba: dba.value.trim(),
             dbaSameAsLegal: !!(same && same.checked),

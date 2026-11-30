@@ -441,6 +441,36 @@
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
   }
 
+  // ---- UK Business Details (TCDM-5268, sx-uk-business.js) -----------------
+
+  function isUkBusiness() {
+    return !!(window.SXUkBusiness && window.SXUkBusiness.isUk());
+  }
+
+  /** UK: the supplier carries structured UK party data; seeded once from the UK sample. */
+  function ensureUkSupplier(c) {
+    var U = window.SXUkBusiness;
+    if (c.supplier.uk) return c;
+    var uk = {
+      line1: U.SAMPLE.line1,
+      line2: U.SAMPLE.line2,
+      line3: U.SAMPLE.line3,
+      city: U.SAMPLE.city,
+      postcode: U.SAMPLE.postcode,
+      regNumber: U.SAMPLE.regNumber,
+    };
+    return (
+      update({
+        supplier: {
+          uk: uk,
+          address: U.addressText(uk),
+          phone: U.phone.display(U.SAMPLE.phone),
+          phoneE164: U.phone.e164(U.SAMPLE.phone),
+        },
+      }) || c
+    );
+  }
+
   // ---- Shared bits of markup -----------------------------------------------
 
   /** Description list row (components skill). */
@@ -794,7 +824,9 @@
       body.innerHTML =
         row("Business Legal Name", '<span data-ob-skeleton>' + esc(c.supplier.name) + "</span>") +
         row("Business Address", '<span data-ob-skeleton>' + esc(c.supplier.address) + "</span>", "whitespace-pre-line") +
-        row("Taxpayer Identification Number (TIN)", tinHtml()) +
+        (isUkBusiness()
+          ? row("Company Registration Number", '<span data-ob-skeleton>' + esc(c.supplier.uk.regNumber) + "</span>")
+          : row("Taxpayer Identification Number (TIN)", tinHtml())) +
         row("Primary Contact Name", '<span data-ob-skeleton>' + esc(contactName(c)) + "</span>") +
         row("Primary Contact Email Address", '<span data-ob-skeleton>' + esc(c.supplier.email) + "</span>") +
         row("Primary Contact Phone Number", '<span data-ob-skeleton>' + esc(c.supplier.phone) + "</span>");
@@ -879,7 +911,44 @@
       renderView();
       body.querySelector("[data-sx-tin-toggle]").focus();
     });
-    editBtn.addEventListener("click", renderEdit);
+    // UK: Edit opens "Update Your Information" (pre-populated); saving updates the party.
+    function openUkUpdate() {
+      var U = window.SXUkBusiness;
+      var uk = c.supplier.uk;
+      U.openUpdate({
+        data: {
+          name: c.supplier.name,
+          line1: uk.line1,
+          line2: uk.line2,
+          line3: uk.line3,
+          city: uk.city,
+          postcode: uk.postcode,
+          email: c.supplier.email,
+          phone: c.supplier.phoneE164 || c.supplier.phone,
+        },
+        onSave: function (data) {
+          var next = { line1: data.line1, line2: data.line2, line3: data.line3, city: data.city, postcode: data.postcode, regNumber: uk.regNumber };
+          c =
+            update({
+              supplier: {
+                name: data.name,
+                uk: next,
+                address: U.addressText(next),
+                email: data.email,
+                phone: U.phone.display(data.phone),
+                phoneE164: data.phoneE164,
+              },
+            }) || c;
+          renderView();
+          editBtn.focus();
+        },
+      });
+    }
+    if (isUkBusiness()) {
+      c = ensureUkSupplier(c);
+      editBtn.parentNode.classList.remove("hidden");
+      editBtn.addEventListener("click", openUkUpdate);
+    } else editBtn.addEventListener("click", renderEdit);
     next.addEventListener("click", function () {
       if (!next.disabled) go("review-documents.html");
     });
@@ -1177,11 +1246,14 @@
     var parts = amountParts(c.payment.amount, c.payment.currency);
     document.querySelector("[data-pay-integer]").textContent = parts.integer;
     document.querySelector("[data-pay-decimal]").textContent = parts.decimal;
+    if (isUkBusiness()) c = ensureUkSupplier(c);
     var digits = String(c.supplier.tin || "").replace(/\D/g, "");
     document.querySelector("[data-sx-business]").innerHTML =
       row("Business Legal Name", esc(c.supplier.name)) +
       row("Business Address", esc(c.supplier.address), "whitespace-pre-line") +
-      row("Taxpayer Identification Number (TIN)", "•••••" + esc(digits.slice(-4))) +
+      (isUkBusiness()
+        ? row("Company Registration Number", esc((c.supplier.uk || {}).regNumber))
+        : row("Taxpayer Identification Number (TIN)", "•••••" + esc(digits.slice(-4)))) +
       row("Primary Contact Name", esc(contactName(c))) +
       row("Primary Contact Email Address", esc(c.supplier.email)) +
       row("Primary Contact Phone Number", esc(c.supplier.phone));

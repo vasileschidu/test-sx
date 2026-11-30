@@ -177,6 +177,12 @@
   /** { line1, line2, line3, city, state, zip, country } → 4-line address. */
   function addressText(a) {
     if (!a) return "";
+    if (a.country === "GB")
+      return [a.line1, a.line2, a.line3, a.city, a.zip, "United Kingdom"]
+        .filter(function (line) {
+          return line && String(line).trim();
+        })
+        .join("\n");
     var cityLine = [a.city, [STATE_NAMES[a.state] || a.state, a.zip].filter(Boolean).join(" ")]
       .filter(Boolean)
       .join(", ");
@@ -1015,10 +1021,12 @@
       bizBox.innerHTML =
         row("Business Legal Name", esc(b.name)) +
         row("Business Address", esc(addressText(b.address)), "whitespace-pre-line") +
-        row("Taxpayer Identification Number (TIN)", tinHtml(b.tin, revealed)) +
+        (b.address && b.address.country === "GB"
+          ? row("Company Registration Number", esc(b.tin || "—"))
+          : row("Taxpayer Identification Number (TIN)", tinHtml(b.tin, revealed))) +
         row("Primary Contact Name", esc(contactName(b))) +
         row("Primary Contact Email Address", esc(b.email)) +
-        row("Primary Contact Phone Number", esc(b.phone ? "+1 " + b.phone.replace(/^\+1\s*/, "") : "—"));
+        row("Primary Contact Phone Number", esc(b.phone ? (b.address && b.address.country === "GB" ? "+44 " + b.phone.replace(/^\+44\s*/, "") : "+1 " + b.phone.replace(/^\+1\s*/, "")) : "—"));
     }
     bizBox.addEventListener("click", function (event) {
       if (!event.target.closest("[data-pb-tin-toggle]")) return;
