@@ -36,7 +36,7 @@ window.SXRegion = (function () {
 
   var KEY = "sx-region";
   var REGIONS = { uk: "en-GB", ca: "fr-CA" };
-  var FLOW_FOLDERS = { "sx-preboarding": "sx-preboarding-regions", "sx-onboarding": "sx-onboarding-regions" };
+  var FLOW_FOLDERS = { "sx-preboarding": "sx-preboarding-regions", "sx-onboarding": "sx-onboarding-regions", "sx-portal-uk": "sx-portal-uk" };
   var ATTRS = ["placeholder", "aria-label", "title", "alt", "data-tooltip", "aria-description"];
 
   // ---- Region setting (TCDM-5267) -----------------------------------------------
@@ -72,6 +72,8 @@ window.SXRegion = (function () {
       address: { region: null, city: "City/Town", postal: "Postcode", postalError: "Enter a valid UK postcode, for example SW1A 1AA", postalMask: "SW1A 1AA", postalMax: 8 },
       phone: { prefix: "+44", digits: 10, placeholder: "0000 000000", error: "Enter a 10-digit phone number" },
       sample: { line1: "14 Westbourne Grove", line2: "Suite 1010", line3: "", city: "London", zip: "W2 5RH", phone: "7741 875498", businessId: "01234567" },
+      // The payer (buyer) in the UK showcases, and the SMART Exchange portal customers (src/data/exchanges-uk.json).
+      payerAddress: "30 St Mary Axe\nFloor 12\nLondon EC3A 8EP\nUnited Kingdom",
     },
   };
 

@@ -412,6 +412,10 @@
       .replace(/'/g, "&#39;");
   }
 
+  // Page currency (UK portal, TCDM-5273: "GBP"): shown for every payable instead of the data's USD.
+  var PAGE_CURRENCY = typeof PAGE_CONFIG.currency === "string" ? PAGE_CONFIG.currency : "";
+  var CURRENCY_SYMBOLS = { GBP: "£", CAD: "$", USD: "$" };
+
   function formatCurrency(amount, currency) {
     try {
       return Number(amount).toLocaleString("en-US", {
@@ -594,7 +598,7 @@
 
   function formatAmountBound(value) {
     if (value === "") return "Any";
-    return "$" + Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (CURRENCY_SYMBOLS[PAGE_CURRENCY] || "$") + Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   var FILTER_CATEGORY_COLUMNS = {
@@ -1558,7 +1562,7 @@
     var methodType = normalizeMethodTypeValue(entry);
     var normalized = {
       amount: Number(entry.amount) || 0,
-      currency: typeof entry.currency === "string" ? entry.currency : "USD",
+      currency: PAGE_CURRENCY || (typeof entry.currency === "string" ? entry.currency : "USD"),
       vendorEntry:
         typeof entry.vendorEntry === "string" ? entry.vendorEntry : "",
       invoice: typeof entry.invoice === "string" ? entry.invoice : "",
@@ -7380,6 +7384,7 @@
         columns: columns,
         entries: entries,
         myBusiness: payload.myBusiness || null,
+        customers: Array.isArray(payload.customers) ? payload.customers : [],
       };
     });
   }
@@ -7669,6 +7674,8 @@
       "paper-check": "Check",
     };
     methodEl.textContent = methodLabels[paymentValue] || "—";
+    // UK: Bank Transfer shows its currency (TCDM-5273, TODO(confirm) exact wording).
+    if (PAGE_CURRENCY === "GBP" && paymentValue === "bank-account") methodEl.textContent += " (GBP)";
     destinationEl.textContent =
       getConfirmSummaryDestination(paymentValue) || "—";
   }
@@ -9146,6 +9153,12 @@
       var city = cityStateMatch ? cityStateMatch[1] : cityStateLine;
       var state = cityStateMatch ? cityStateMatch[2] : "";
       var zip = cityStateMatch ? cityStateMatch[3] : "";
+      // UK: "London W2 5RH" is city + postcode (no state).
+      var ukMatch = !cityStateMatch && cityStateLine.match(/^(.+?)\s+([A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2})$/);
+      if (ukMatch) {
+        city = ukMatch[1];
+        zip = ukMatch[2];
+      }
 
       var setVal = function (id, val) {
         var el = document.getElementById(id);
@@ -9369,6 +9382,7 @@
           dateEl.textContent = formatDate(_activeGetPaidEntry.dateInitiated);
         if (methodEl)
           methodEl.textContent = methodLabels[paymentValue] || paymentValue;
+        if (PAGE_CURRENCY === "GBP" && paymentValue === "bank-account") methodEl.textContent += " (GBP)"; // TODO(confirm) wording
         if (cardLast4El) cardLast4El.textContent = cardLast4 || "0000";
 
         // Show card section only for payer's card
@@ -10405,7 +10419,12 @@
           );
         }
         if (!_myBusiness.id) _myBusiness.id = "my-business";
-        _customers = Array.isArray(customers) ? customers : [];
+        _customers =
+          Array.isArray(customers) && customers.length
+            ? customers
+            : (result.customers || []) // a page with its own dataset carries its customers (UK portal)
+                .map(normalizeCustomer)
+                .filter(Boolean);
         paginationState.sourceEntries = entries;
         updateTabBadges(entries);
         var initialFilteredEntries = getVisibleEntriesForActiveTab();

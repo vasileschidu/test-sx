@@ -17,8 +17,7 @@ Code: `src/scripts/sx-region.js` (`SXRegion.region`, `SXRegion.config`, `SXRegio
 Done: config table, currency, business ID label / validation, Canada address + phone + postal fields in the Preboarding
 form and summary, UK fields (TCDM-5268).
 Open (follow-ups): per-region payment methods (UK FPS + External Check, CA EFT / External Check / Virtual Card: no Figma),
-Canada in Onboarding with payment (Business Details, Update dialog), the SMART Exchange portal (supplier-portal.html has
-no region script, so amounts there stay USD), demo-case country picker.
+Canada in Onboarding with payment (Business Details, Update dialog), the SMART Exchange portal in Canada (amounts stay USD there; UK is done, see below), demo-case country picker.
 
 ## Canada EFT (TCDM-5270, same pattern as UK FPS)
 - Send to Bank Account = **EFT** in Canada (`src/scripts/sx-ca-bank.js`, `SXCaBank`): bank step with **Company Name (Account Holder)**, **Transit Number** (5 digits), **Institution Number** (3), **Account Number** (7-12) and Confirm Account Number; no CoP. French: Nom de l'entreprise (titulaire du compte), Numéro de transit, Numéro d'institution, Numéro de compte.
@@ -41,3 +40,12 @@ Matches the ticket table, in Onboarding with payment and Preboarding:
 - **US**: Card only.
 - **UK**: Send to Bank Account (FPS) + Request an External Check (no Card; Preboarding preselects the bank row).
 - **Canada**: Accept Virtual Card (the card row, "Accept Payer's Virtual Card" in Preboarding) + Send to Bank Account (EFT) + Request an External Check (fr: Demander un chèque externe).
+
+## SMART Exchange portal, UK (TCDM-5273)
+- UK copy of the portal: `src/pages/sx-portal-uk/supplier-portal.html` (own folder so the filename the shell keys on stays; `<base href="../dashboard/">` points links and assets back at `dashboard/`). The US page is unchanged. Keep the copy in step with it.
+- **Data**: its own dataset `src/data/exchanges-uk.json` (`dataset: "exchanges-uk"`, own overrides key): UK customers with UK addresses (London, Manchester, Edinburgh...), supplier Pinnacle Group at 14 Westbourne Grove, London W2 5RH (the UK flow sample), payer Horizon Inc at 30 St Mary Axe, London EC3A 8EP (`SXRegion.CONFIG.uk.payerAddress`, now also used by the UK Onboarding / Preboarding flows), bank accounts with Sort Code + account number (Barclays, HSBC UK), cheque addresses in London / Manchester. The invoice PG-3526 of Horizon Inc is the £3,526.00 payment of the UK flow.
+- **Currency**: `EXCHANGES_TABLE_CONFIG.currency = "GBP"` (`exchanges-table.js`, `PAGE_CURRENCY`): **£1,234.56 GBP** in the Payments table (all tabs), the extended row, Get paid, the confirm step, the submit success dialog, and the amount filter (£).
+- **Payment methods = the UK flow**: no card (the card rows of the US data are FPS, the Payer's Card / Quick Pay option is removed); Get paid offers **Bank Account (FPS)** and **Request an External Cheque**. Wording from `src/pages/sx-portal-uk/uk.json` via `sx-region.js` (ACH -> FPS, Routing Number -> Sort Code, Check -> Cheque, Zip / Postal Code -> Postcode). Check address dialog: no State, country GB, "London W2 5RH" split into city + postcode.
+- Bank Transfer shows **(GBP)** on the confirm step and the success dialog. TODO(confirm): wording; FPS processing notes in `uk.json` are TODO(confirm).
+- Entry points: after Onboarding with payment / Preboarding in `?region=uk`, "Go to SMART Exchange" / the link on Account Created open the UK portal.
+- Not in scope: sidebar links from the UK portal go to the US pages; the shell's "Automated Card Processing" banner (STP) still shows; terms text and the activity-log users are the US sample.
