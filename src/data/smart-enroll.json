@@ -19,7 +19,7 @@
       "phone": "+1 (503) 555-0147",
       "email": "office@brightline-supply.example",
       "website": "www.brightline-supply.example",
-      "orgIdType": "Business Number",
+      "orgIdType": "Tax Identification Number",
       "orgIdNumber": "4723250093"
     },
     {
@@ -33,7 +33,7 @@
       "phone": "+1 (614) 555-0192",
       "email": "hello@northwind-garden.example",
       "website": "www.northwind-garden.example",
-      "orgIdType": "Business Number",
+      "orgIdType": "Tax Identification Number",
       "orgIdNumber": "5183920041"
     },
     {
@@ -47,7 +47,7 @@
       "phone": "+1 (860) 555-0163",
       "email": "admin@harbor-point.example",
       "website": "www.harbor-point.example",
-      "orgIdType": "Business Number",
+      "orgIdType": "Tax Identification Number",
       "orgIdNumber": "816037418"
     },
     {
@@ -62,7 +62,7 @@
       "phone": "+1 (303) 555-0124",
       "email": "finance@cedar-ridge.example",
       "website": "www.cedar-ridge.example",
-      "orgIdType": "Business Number",
+      "orgIdType": "Tax Identification Number",
       "orgIdNumber": "692730137"
     },
     {
@@ -76,7 +76,7 @@
       "phone": "+1 (512) 555-0186",
       "email": "hello@lumen-flowers.example",
       "website": "www.lumen-flowers.example",
-      "orgIdType": "Business Number",
+      "orgIdType": "Tax Identification Number",
       "orgIdNumber": "502568093"
     }
   ],

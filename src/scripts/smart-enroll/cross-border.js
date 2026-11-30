@@ -505,6 +505,7 @@ window.SmartEnrollCrossBorder = (function () {
 
   function init() {
     if (!SE) return;
+    SE.on("show-missing", function (d) { if (d.tabId === TAB && !SE.isReadOnly()) validate(); });
     SE.registerTab(TAB, { render: function (el) { if (data) renderTab(el); else ready.then(function () { renderTab(el); }); } });
     document.addEventListener("smart-enroll:connectors-rendered", function (e) { renderFx(e.detail && e.detail.slot); });
     SE.on("addon-change", function (d) {

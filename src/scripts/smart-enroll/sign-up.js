@@ -195,16 +195,19 @@ window.SmartEnrollSignUp = (function () {
     { value: "United Kingdom", label: "United Kingdom of Great Britain and Northern Ireland (the)", flag: "gb-20.svg" },
     { value: "United States", label: "United States of America (the)", flag: "us-20.svg" },
   ];
+  // Select chevron = Figma Text Field [New] 30609:43779: Icon20/Solid/Chevron down, 20px, gray-400 (hover gray-500),
+  // same as Business Information (Andrian 2026-11-30: "verifică icon selector").
+  var SELECT_CHEVRON = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="pointer-events-none col-start-1 row-start-1 size-5 self-center justify-self-end text-gray-400 group-hover/select:text-gray-500 group-disabled/select:text-gray-300 dark:text-gray-500 dark:group-hover/select:text-gray-300 dark:group-disabled/select:text-gray-500"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" /></svg>';
   var SELECT_TRIGGER =
     "grid h-10 w-full cursor-default grid-cols-1 items-center rounded-md bg-white py-0 pr-3 pl-3 text-left text-base/6 text-gray-900 shadow-xs " +
     "outline-1 -outline-offset-1 outline-gray-300 hover:outline-gray-400 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 " +
     "aria-invalid:outline-red-300 dark:bg-white/5 dark:text-white dark:outline-white/15 dark:hover:outline-white/20 dark:focus-visible:outline-blue-500";
   var SELECT_OPTIONS =
-    "max-h-60 w-(--button-width) overflow-auto rounded-md bg-white py-1 text-base shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(1)] " +
+    "max-h-60 w-(--button-width) overflow-auto rounded-md bg-white py-1 divide-y divide-gray-100 dark:divide-white/5 text-base shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(1)] " +
     "transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none " +
     "dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10";
   var SELECT_OPTION =
-    "group/option relative block cursor-default py-2 pr-9 pl-3 text-gray-900 select-none focus:bg-gray-100 focus:outline-hidden dark:text-white dark:focus:bg-white/10";
+    "group/option relative block cursor-default py-3 pr-11 pl-4 text-sm/5 font-medium text-gray-900 select-none focus:bg-gray-50 focus:outline-hidden aria-selected:bg-gray-100 dark:text-white dark:focus:bg-white/5 dark:aria-selected:bg-white/10";
   var CHECK = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg>';
 
   // el-select field (Country with flags, State / Province plain). Empty value = empty trigger (no placeholder).
@@ -214,8 +217,8 @@ window.SmartEnrollSignUp = (function () {
         '<el-option value="' + esc(o.value) + '" class="' + SELECT_OPTION + '">' +
         '<span class="flex min-w-0 items-center gap-2">' +
         (o.flag ? '<span class="relative inline-flex h-5 w-7 shrink-0 overflow-hidden rounded-xs ring-1 ring-black/10 dark:ring-white/10"><img src="' + FLAGS + o.flag + '" alt="" class="size-full object-cover"></span>' : "") +
-        '<span class="block truncate font-normal group-aria-selected/option:font-semibold in-[el-selectedcontent]:font-normal!">' + esc(o.label) + "</span></span>" +
-        '<span class="absolute inset-y-0 right-0 flex items-center pr-3 text-blue-600 group-not-aria-selected/option:hidden in-[el-selectedcontent]:hidden dark:text-blue-400">' + CHECK + "</span>" +
+        '<span class="block truncate font-medium group-aria-selected/option:font-semibold in-[el-selectedcontent]:font-normal!">' + esc(o.label) + "</span></span>" +
+        '<span class="absolute inset-y-0 right-0 flex items-center pr-4 text-green-500 group-not-aria-selected/option:hidden in-[el-selectedcontent]:hidden dark:text-green-400">' + CHECK + "</span>" +
         "</el-option>"
       );
     }).join("");
@@ -223,7 +226,7 @@ window.SmartEnrollSignUp = (function () {
       '<el-select' + common + (value ? ' value="' + esc(value) + '"' : "") + ' class="block">' +
       '<button type="button" aria-labelledby="' + id + '-label" aria-invalid="false" class="' + SELECT_TRIGGER + '">' +
       '<el-selectedcontent class="col-start-1 row-start-1 flex min-w-0 items-center gap-2 pr-7"></el-selectedcontent>' +
-      ICON.chevronDown.replace("pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2", "pointer-events-none col-start-1 row-start-1 size-5 justify-self-end") +
+      SELECT_CHEVRON +
       "</button>" +
       '<el-options anchor="bottom start" popover class="' + SELECT_OPTIONS + '">' + options + "</el-options>" +
       "</el-select>"
@@ -672,10 +675,26 @@ window.SmartEnrollSignUp = (function () {
 
   /* ---------- events ---------- */
 
+  function maskPhone(value) {
+    var d = String(value || "").replace(/\D/g, "");
+    if (d.charAt(0) === "1") d = d.slice(1);
+    d = d.slice(0, 10);
+    if (!d) return "";
+    var out = "+1 (" + d.slice(0, 3);
+    if (d.length > 3) out += ") " + d.slice(3, 6);
+    if (d.length > 6) out += "-" + d.slice(6);
+    return out;
+  }
+
   function onInput(event) {
     var field = event.target.closest("[data-su-field]");
     if (!field) return;
     var parts = field.getAttribute("data-su-field").split(".");
+    // Phone fields format as you type: +1 (512) 555-0182 (same mask as the application; Andrian 2026-11-30).
+    if (field.type === "tel") {
+      var masked = maskPhone(field.value);
+      if (masked !== field.value) field.value = masked;
+    }
     state[parts[0]][parts[1]] = field.value;
     if (field.tagName === "SELECT") field.setAttribute("data-empty", String(!field.value));
     // Clear the error as soon as the field is fixed (re-checked on Next Step).

@@ -120,10 +120,13 @@ data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none`.
 ```html
 <button type="button" class="grid w-full cursor-default grid-cols-1 rounded-md bg-white py-1.5 pr-2 pl-3 text-left text-gray-900 outline-1 -outline-offset-1 outline-gray-300 hover:outline-gray-400 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 aria-invalid:outline-red-300 aria-invalid:focus-visible:outline-red-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:hover:outline-white/20 dark:focus-visible:outline-blue-500 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus-visible:outline-red-500">
   <el-selectedcontent class="col-start-1 row-start-1 flex items-center gap-2 pr-6 text-gray-900 dark:text-white"><span class="truncate text-gray-400 dark:text-gray-500">Placeholder</span></el-selectedcontent>
-  <!-- chevron-up-down svg: col-start-1 row-start-1 size-5 self-center justify-self-end text-gray-500 sm:size-4 -->
+  <!-- SMART Enroll (Figma Text Field [New] 30609:43779): Heroicons mini chevron-down 20 (viewBox 20), col-start-1 row-start-1 size-5 self-center justify-self-end text-gray-400 group-hover/select:text-gray-500 dark:text-gray-500 -->
 </button>
 ```
-Options: name `font-normal group-aria-selected/option:font-semibold`. Two-line option with a
+Options: name `font-normal group-aria-selected/option:font-semibold`. Option rows = SMART System **Dropdown Item** (`PdvEp0MAIlof6O8MYaXCcy` 120:2633, Andrian 2026-11-30):
+`py-3 pr-11 pl-4 text-sm/5 font-medium text-gray-900` (44px); hover / keyboard focus `focus:bg-gray-50`
+(dark `white/5`); selected `aria-selected:bg-gray-100` (dark `white/10`) + semibold + 20px check **green-500**
+(dark `green-400`) at `pr-4`. Never a blue / indigo row with white text. Rows are separated (Dropdown Menu `Separators=On`): `divide-y divide-gray-100 dark:divide-white/5` on `el-options`. Two-line option with a
 one-line selected value: two-line block `in-[el-selectedcontent]:hidden` + a
 `hidden in-[el-selectedcontent]:block truncate` span.
 

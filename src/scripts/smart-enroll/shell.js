@@ -16,6 +16,7 @@
  *
  * API (window.SmartEnroll) — for the tab tasks (T2+):
  *   ready                      Promise → data (the JSON)
+ *   events: show-missing {tabId} — the user came back to a tab left incomplete; the tab flags its missing fields.
  *   registerTab(id, renderer)  renderer = fn(el, ctx) or { render(el, ctx) }; ctx = { tabId, readOnly, status,
  *                              data, addons }. Called once when the tab is first shown (and again via rerender(id)).
  *                              The body is wrapped in a <fieldset> that is `disabled` while read-only.
@@ -47,7 +48,7 @@ window.SmartEnroll = (function () {
 
   var DATA_PATH = "../../data/smart-enroll.json";
   var ROOT = "../../";
-  var KEY = { status: "se_status_v1", addons: "se_addons_v1", business: "se_business_v1", role: "se_role_v1" };
+  var KEY = { status: "se_status_v1", addons: "se_addons_v1", business: "se_business_v1", role: "se_role_v1", left: "se_left_tabs_v1" };
   var CONTRIBUTOR_REASON = "Only the applicant can submit this application";
   var LG = window.matchMedia("(min-width: 1024px)");
 
@@ -272,10 +273,16 @@ window.SmartEnroll = (function () {
     return !(s && s.editable);
   }
 
+  // Tabs the user left with required fields still empty (Andrian 2026-11-30): they turn amber "!" until complete.
+  function leftTabs() {
+    return store("sessionStorage", KEY.left) || {};
+  }
+
   function tabState(id) {
     var p = state.progress[id] || { required: 0, filled: 0 };
     if (p.error) return "error";
     if (p.required > 0 && p.filled >= p.required) return "complete";
+    if (p.required > 0 && leftTabs()[id] && !isReadOnly()) return "attention";
     if (p.filled > 0) return "progress";
     return "empty";
   }
@@ -290,7 +297,14 @@ window.SmartEnroll = (function () {
       filled += Math.min(p.filled, p.required);
       tabs[t.id] = { required: p.required, filled: p.filled, state: tabState(t.id) };
     });
-    var percent = required ? Math.floor((filled / required) * 100) : 0;
+    // Every visible tab weighs the same, add-on tabs included as soon as they are added (Andrian 2026-11-30; Figma R1
+    // shows 25% = 1 of 4 tabs done). A tab counts filled / required; a tab with nothing required counts as done.
+    var list = visibleTabs();
+    var share = list.reduce(function (sum, t) {
+      var p = state.progress[t.id] || { required: 0, filled: 0 };
+      return sum + (p.required ? Math.min(p.filled, p.required) / p.required : 1);
+    }, 0);
+    var percent = list.length ? Math.floor((share / list.length) * 100) : 0;
     return { percent: percent, required: required, filled: filled, tabs: tabs };
   }
 
@@ -467,13 +481,14 @@ window.SmartEnroll = (function () {
     var fill = refs.panel.querySelector("[data-se-progress-fill]");
     var done = state.status === "approved" || p.percent >= 100;
     // Figma State=Approved: green badge with a 14px check circle (pl-1), green bar fill.
-    badge.innerHTML = (done ? ICON.checkCircle("size-3.5 shrink-0 text-green-500 dark:text-green-400") : "") + esc(p.percent + "%");
-    badge.className = BADGE + " " + (done ? BADGE_TONE.green + " pl-1" : BADGE_TONE.blue);
+    badge.innerHTML = (done ? ICON.checkCircle("size-3.5 shrink-0 text-emerald-500 dark:text-emerald-400") : "") + esc(p.percent + "%");
+    // Figma Application Progress badge: fully rounded (r512).
+    badge.className = BADGE.replace("rounded-sm", "rounded-full") + " " + (done ? "border-emerald-200 bg-emerald-100 text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-400/10 dark:text-emerald-400 pl-1" : BADGE_TONE.blue);
     bar.setAttribute("aria-valuenow", String(p.percent));
     bar.setAttribute("aria-valuetext", p.percent + "% · " + p.filled + " of " + p.required + " required fields");
     // Tailwind v4 fraction width (w-37/100), so the bar stays class-only (no inline style).
     fill.className = fill.className.replace(/\bw-(0|full|\d+\/100)\b/g, "").replace(/\s*\b(dark:)?bg-(blue|emerald|green)-\d+\b/g, "").trim() + " " + pctClass(p.percent) +
-      (done ? " bg-green-500 dark:bg-green-400" : " bg-blue-600 dark:bg-blue-500");
+      (done ? " bg-emerald-500 dark:bg-emerald-400" : " bg-blue-600 dark:bg-blue-500");
     emit("progress", p);
   }
 
@@ -591,17 +606,25 @@ window.SmartEnroll = (function () {
   var TAB_STATUS = {
     empty: { label: "Not started", text: "No required field filled yet." },
     progress: { label: "In progress", text: "At least one field is filled." },
+    // Left with required fields still empty: amber "!" like Error, but the tooltip still says In progress (Andrian 2026-11-30).
+    attention: { label: "In progress", text: "Some required fields are still empty." },
     error: { label: "Error", text: "Required fields are missing or have a wrong format." },
     complete: { label: "Completed", text: "All required fields are filled in with no format errors." },
     pending: { label: "Pending Approval", text: "Submitted and under review." },
     approved: { label: "Approved", text: "Verified and approved." },
   };
 
-  function tabIcon(id) {
+  // A tab not started yet shows the same In progress mark as a started one (Andrian 2026-11-30: no gray dot).
+  function shownTabState(id) {
     var s = state.status === "pending-approval" ? "pending" : state.status === "approved" ? "approved" : tabState(id);
+    return s === "empty" ? "progress" : s;
+  }
+
+  function tabIcon(id) {
+    var s = shownTabState(id);
     var cls = "size-4.5 shrink-0 ";
-    var icon = s === "error" ? ICON.exclamationCircle(cls + "text-amber-500 dark:text-amber-400")
-      : s === "complete" || s === "approved" ? ICON.checkCircle(cls + "text-green-500 dark:text-green-400")
+    var icon = s === "error" || s === "attention" ? ICON.exclamationCircle(cls + "text-amber-500 dark:text-amber-400")
+      : s === "complete" || s === "approved" ? ICON.checkCircle(cls + "text-emerald-500 dark:text-emerald-400") // Figma R1 Tab Menu 29761:29762: #10b981
       : s === "progress" ? ICON.spinner(cls + "text-blue-500 dark:text-blue-400")
       : s === "pending" ? ICON.clock(cls + "text-blue-500 dark:text-blue-400")
       : ICON.dot(cls + "text-gray-400 dark:text-gray-500");
@@ -609,8 +632,9 @@ window.SmartEnroll = (function () {
     var meta = TAB_STATUS[s];
     var counts = p.required > 0 && s !== "pending" && s !== "approved" ? " " + Math.min(p.filled, p.required) + " / " + p.required + " required fields." : "";
     var tip = meta.label + ". " + meta.text + counts;
-    // The tooltip sits on the icon (SE: hover on the status icon); the sr-only text gives the same to screen readers.
-    return '<span data-tooltip="' + esc(tip) + '" class="inline-flex shrink-0">' + icon + '</span><span class="sr-only">(' + esc(tip) + ")</span>";
+    // Hover / keyboard focus shows the tab status tooltip (Andrian 2026-11-30): "In progress 7 / 14", or for a tab with a
+    // checklist (Connectors, Configuration) a card of its items. The sr-only text gives the same to screen readers.
+    return '<span data-se-tabtip="' + esc(id) + '" class="inline-flex shrink-0">' + icon + '</span><span class="sr-only">(' + esc(tip) + ")</span>";
   }
 
   function renderTabs() {
@@ -710,6 +734,14 @@ window.SmartEnroll = (function () {
   function goToTab(id, opts) {
     if (!visibleTabs().some(function (t) { return t.id === id; })) return false;
     var previous = state.activeTab;
+    if (previous && previous !== id) {
+      var pp = state.progress[previous] || { required: 0, filled: 0 };
+      if (pp.required > 0 && pp.filled < pp.required) {
+        var left = leftTabs();
+        left[previous] = true;
+        store("sessionStorage", KEY.left, left);
+      }
+    }
     state.activeTab = id;
     var url = new URL(window.location.href);
     url.searchParams.set("tab", id);
@@ -724,6 +756,8 @@ window.SmartEnroll = (function () {
     var tabBtn = document.getElementById("se-tab-" + id);
     if (tabBtn && tabBtn.scrollIntoView) tabBtn.scrollIntoView({ block: "nearest", inline: "nearest" });
     if (previous !== id) emit("tab-change", { tabId: id, previous: previous });
+    // Back on a tab left incomplete (amber "!"): ask it to show what is still missing (Andrian 2026-11-30).
+    if (previous !== id && tabState(id) === "attention") emit("show-missing", { tabId: id });
     return true;
   }
 
@@ -775,7 +809,7 @@ window.SmartEnroll = (function () {
       legalName: b.legalName || b.name, referenceId: "", structure: /LLC/.test(b.structure) ? "Limited Liability Company (LLC)" : "Corporations (C-Corp and S-Corp)",
       stockSymbol: "", address: parts[0] || "", address2: parts.length > 3 ? parts.slice(1, -2).join(", ") : "", city: parts[parts.length - 2] || "",
       zip: last[2] || "", state: STATE_NAMES[last[1]] || "", phone: b.phone || "", email: b.email || "", website: b.website || "",
-      csEmail: "support@" + host, csPhone: b.phone || "", orgIdType: "Business Number", orgIdNumber: b.orgIdNumber || "4723250093",
+      csEmail: "support@" + host, csPhone: b.phone || "", orgIdType: "Tax Identification Number", orgIdNumber: b.orgIdNumber || "4723250093",
       dba: "no", dbaName: "", files: { icon: [], logo: [], dbaStatement: [] }, bannerDismissed: true,
     };
   }
@@ -1197,8 +1231,9 @@ window.SmartEnroll = (function () {
    * Disabled: off ring gray-400 + text gray-500; on blue-100 / blue-400 + text gray-500.
    * Focus: SE draws none; keeps the shared focus-visible outline (a11y). Error: `group/yn` wrapper with data-invalid.
    */
+  // Figma R1 Buttons-Toggle in the DBA question (30609:43781): px-2.5, YES 48 / NO 42 wide (no min width).
   var CHOICE =
-    "relative inline-flex h-8 min-w-12 cursor-pointer items-center justify-center rounded-md bg-white px-3 type-button uppercase text-gray-700 inset-ring inset-ring-gray-300 hover:text-gray-900 hover:inset-ring-gray-400 " +
+    "relative inline-flex h-8 cursor-pointer items-center justify-center rounded-md bg-white px-2.5 type-button uppercase text-gray-700 inset-ring inset-ring-gray-300 hover:text-gray-900 hover:inset-ring-gray-400 " +
     "has-checked:bg-blue-50 has-checked:text-blue-700 has-checked:inset-ring-blue-300 has-checked:hover:bg-blue-100 has-checked:hover:text-blue-800 has-checked:hover:inset-ring-blue-400 " +
     "group-data-invalid/yn:inset-ring-red-300 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 " +
     "has-disabled:cursor-not-allowed has-disabled:text-gray-500 has-disabled:inset-ring-gray-400 has-disabled:hover:text-gray-500 has-disabled:hover:inset-ring-gray-400 " +
@@ -1232,10 +1267,140 @@ window.SmartEnroll = (function () {
 
   function setProgress(id, counts) {
     if (!counts) return;
-    state.progress[id] = { required: Math.max(0, counts.required | 0), filled: Math.max(0, counts.filled | 0), error: !!counts.error };
+    state.progress[id] = {
+      required: Math.max(0, counts.required | 0),
+      filled: Math.max(0, counts.filled | 0),
+      error: !!counts.error,
+      // Optional checklist for the tab status tooltip: [{ title, text, done }] (Connectors, Configuration).
+      items: Array.isArray(counts.items) ? counts.items : null,
+    };
     if (!state.data) return;
     renderTabs();
     renderProgress();
+  }
+
+  /* ---------- tab status tooltip ---------- */
+
+  var TIP_COUNT_TONE = {
+    progress: "text-blue-400", error: "text-amber-400", attention: "text-amber-400", complete: "text-emerald-400", empty: "text-gray-400",
+  };
+  var TIP_X = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-gray-400"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM8.28 7.22a.75.75 0 0 0-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 1 0 1.06 1.06L10 11.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L11.06 10l1.72-1.72a.75.75 0 0 0-1.06-1.06L10 8.94 8.28 7.22Z" clip-rule="evenodd" /></svg>';
+  var tabTip = null;
+  var tabTipTimer = null;
+
+  function tabTipHtml(id) {
+    var p = state.progress[id] || { required: 0, filled: 0 };
+    var s = shownTabState(id);
+    if (p.items && p.items.length && s !== "pending" && s !== "approved") {
+      // Compact checklist card (Andrian 2026-11-30 screenshots): 14px title + text, p-3 rows, 16px status icon.
+      return '<div class="flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2 p-2">' + p.items.map(function (it) {
+        return '<div class="flex gap-2.5 rounded-md bg-gray-800 p-3 dark:bg-white/5">' +
+          (it.done ? ICON.checkCircle("mt-0.5 size-4 shrink-0 text-emerald-400") : TIP_X) +
+          '<div class="flex min-w-0 flex-col gap-0.5"><p class="text-sm/5 font-medium text-white">' + esc(it.title) + "</p>" +
+          '<p class="text-sm/5 text-gray-400">' + esc(it.text) + "</p></div></div>";
+      }).join("") + "</div>";
+    }
+    var label = (TAB_STATUS[s] || TAB_STATUS.empty).label;
+    var count = p.required > 0 && s !== "pending" && s !== "approved"
+      ? '<span class="tabular-nums"><span class="' + (TIP_COUNT_TONE[s] || "text-gray-300") + '">' + Math.min(p.filled, p.required) + '</span><span class="text-gray-300"> / ' + p.required + "</span></span>"
+      : "";
+    return '<div class="flex items-center gap-3 px-3 py-2 text-sm/5 font-medium whitespace-nowrap text-white">' + esc(label) + count + "</div>";
+  }
+
+  function showTabTip(anchor) {
+    var id = anchor.getAttribute("data-se-tabtip");
+    if (!tabTip) {
+      tabTip = document.createElement("div");
+      tabTip.setAttribute("popover", "manual");
+      tabTip.setAttribute("role", "tooltip");
+      tabTip.id = "se-tab-tip";
+      tabTip.className = "inset-auto m-0 overflow-visible rounded-lg bg-gray-900 p-0 shadow-lg ring-1 ring-black/5 dark:bg-gray-950 dark:ring-white/10";
+      document.body.appendChild(tabTip);
+    }
+    tabTip.innerHTML = tabTipHtml(id);
+    try { if (!tabTip.matches(":popover-open")) tabTip.showPopover(); } catch (e) { /* no popover support */ }
+    var r = anchor.getBoundingClientRect();
+    var box = tabTip.getBoundingClientRect();
+    var card = !!tabTip.querySelector(".rounded-md");
+    // Count chip above the icon (tabs sit under the card header); checklist card below the tab strip.
+    var top = card ? r.bottom + 14 : r.top - box.height - 12;
+    if (top < 8) top = r.bottom + 12;
+    var left = Math.max(16, Math.min(r.left + r.width / 2 - box.width / 2, window.innerWidth - box.width - 16));
+    tabTip.style.position = "fixed";
+    tabTip.style.left = Math.round(left) + "px";
+    tabTip.style.top = Math.round(top) + "px";
+  }
+
+  function hideTabTip() {
+    clearTimeout(tabTipTimer);
+    if (tabTip) { try { tabTip.hidePopover(); } catch (e) { /* closed */ } }
+  }
+
+  function bindTabTip() {
+    refs.tabs.addEventListener("pointerover", function (e) {
+      var a = e.target.closest("[data-se-tabtip]");
+      if (!a) return;
+      clearTimeout(tabTipTimer);
+      tabTipTimer = setTimeout(function () { showTabTip(a); }, 150);
+    });
+    refs.tabs.addEventListener("pointerout", function (e) {
+      if (e.target.closest("[data-se-tabtip]")) hideTabTip();
+    });
+    refs.tabs.addEventListener("focusin", function (e) {
+      var tab = e.target.closest("[data-se-tab]");
+      var a = tab && tab.querySelector("[data-se-tabtip]");
+      if (a && tab.matches(":focus-visible")) showTabTip(a);
+    });
+    refs.tabs.addEventListener("focusout", hideTabTip);
+    refs.tabs.addEventListener("click", hideTabTip);
+    window.addEventListener("scroll", hideTabTip, { passive: true });
+  }
+
+  /* ---------- page loader (Figma "SMART Loading (Spinner)" 28465:1240, same as Sign in #si-loading) ---------- */
+  // Any link with data-se-loading shows the full-screen loader, then navigates (Andrian 2026-11-30: "Change" on Business
+  // Information). The Figma loader is a video; the prototype pulses the SMART suite mark like Sign in.
+  var LOADING_MS = 600;
+
+  function showLoader() {
+    var el = document.getElementById("se-loading");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "se-loading";
+      el.setAttribute("role", "status");
+      el.className = "fixed inset-0 z-[100] flex items-center justify-center bg-gray-100 dark:bg-gray-950";
+      // Figma 28465:1240 shows the SMART Hub mark (32px) in the middle of a gray-100 screen.
+      // Motion from the Figma video frames: the tile shrinks into a small diamond, turns, and grows back (1.4s loop).
+      if (!document.getElementById("se-loading-style")) {
+        var st = document.createElement("style");
+        st.id = "se-loading-style";
+        st.textContent = "@keyframes se-loading{0%{transform:rotate(0deg) scale(1)}35%{transform:rotate(45deg) scale(.45)}65%{transform:rotate(120deg) scale(.7)}100%{transform:rotate(360deg) scale(1)}}" +
+          ".se-loading-mark{animation:se-loading 1.4s cubic-bezier(.65,0,.35,1) infinite}@media (prefers-reduced-motion:reduce){.se-loading-mark{animation:none}}";
+        document.head.appendChild(st);
+      }
+      el.innerHTML = '<img src="' + ROOT + 'assets/illustrations/smart-hub-tile.svg" width="40" height="40" alt="" class="se-loading-mark size-10 rounded-lg ring-4 ring-gray-300/60 dark:ring-white/10" /><span class="sr-only">Loading…</span>';
+      document.body.appendChild(el);
+    }
+    el.hidden = false;
+    return el;
+  }
+
+  function navigateWithLoader(href) {
+    showLoader();
+    setTimeout(function () { window.location.href = href; }, LOADING_MS);
+  }
+
+  function bindLoaderLinks() {
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[data-se-loading]");
+      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === "_blank") return;
+      e.preventDefault();
+      navigateWithLoader(a.href);
+    });
+    // Back from the next page (bfcache): never come back to a stuck loader.
+    window.addEventListener("pageshow", function () {
+      var el = document.getElementById("se-loading");
+      if (el) el.hidden = true;
+    });
   }
 
   /* ---------- boot ---------- */
@@ -1267,7 +1432,9 @@ window.SmartEnroll = (function () {
     state.data = withSignupName(data);
     var params = new URLSearchParams(window.location.search);
     var fromUrl = params.get("status");
-    state.status = statusById(fromUrl) ? fromUrl : statusById(store("sessionStorage", KEY.status)) ? store("sessionStorage", KEY.status) : "not-submitted";
+    // No ?status= and nothing chosen yet: open on the first Demo status, Pending Enrollment Data (Andrian 2026-11-30).
+    // Sign up → application and Sign in still pass their own ?status= (a new sign-up stays before submission).
+    state.status = statusById(fromUrl) ? fromUrl : statusById(store("sessionStorage", KEY.status)) ? store("sessionStorage", KEY.status) : "pending-enrollment-data";
     store("sessionStorage", KEY.status, state.status);
     var roleParam = params.get("role");
     state.role = (roleParam || store("sessionStorage", KEY.role)) === "contributor" ? "contributor" : "applicant";
@@ -1304,6 +1471,8 @@ window.SmartEnroll = (function () {
     bind();
     document.addEventListener("smart-enroll:connectors-change", syncConnectorsAlert);
     renderTabAlert();
+    bindTabTip();
+    bindLoaderLinks();
     resolveReady(state.data); // with the Sign up business (withSignupName), so the tabs see the same list
   }
 
@@ -1332,6 +1501,7 @@ window.SmartEnroll = (function () {
     getPeople: function () { return ((state.data || {}).people || []).slice(); },
     addPerson: addPerson,
     removePerson: removePerson,
+    navigateWithLoader: navigateWithLoader,
     updatePerson: updatePerson,
     getRole: function () { return state.role; },
     setRole: setRole,

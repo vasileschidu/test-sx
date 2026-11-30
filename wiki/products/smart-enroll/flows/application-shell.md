@@ -63,7 +63,7 @@ Hovering the icon shows a dark tooltip with the status and "filled / required" (
 | Configuration | always | [configuration.md](configuration.md) |
 
 ## Progress (D-12)
-`progress % = required fields filled ÷ all required fields`, over every visible tab, rounded down.
+`progress % = average of every visible tab's (required filled ÷ required)`, rounded down — each tab weighs the same, add-on tabs count from the moment they are added (Andrian 2026-11-30; Figma R1 shows 25% = 1 of 4 tabs). A tab with nothing required counts as done. The badge is fully rounded (Figma r512).
 Optional fields don't count. A tab is ✓ when all its required fields are filled and valid.
 
 ## Statuses (D-12)
