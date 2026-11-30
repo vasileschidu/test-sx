@@ -1055,9 +1055,9 @@
           "</p>",
       );
     });
-    // Payment method radio group (Figma list 37236:77372): picking a row saves the
-    // method and moves on, as the single card row did. Arrow keys only move the
-    // selection (native radio group); Enter / Space or a click on a row continues.
+    // Payment method radio group (Figma list 37236:77372): choose a row first, then the
+    // Next button appears (same as Preboarding Payment Preference). Next saves the method
+    // and moves on.
     // UK (?region=uk): Send to Bank Account asks for the bank details first, with the CoP check (TCDM-5266).
     var NEXT = {
       card: "card-processing.html",
@@ -1066,34 +1066,22 @@
     };
     var group = document.querySelector("[data-sx-methods]");
     var radios = group.querySelectorAll('input[name="sx-payment-method"]');
+    var nextBtn = document.querySelector("[data-sx-next]");
     var saved = paymentMethod();
     for (var i = 0; i < radios.length; i += 1) radios[i].checked = radios[i].value === saved;
-    var arrowKey = false;
-    var leaving = false;
-    function choose(radio) {
-      if (leaving || !NEXT[radio.value]) return;
-      leaving = true;
-      radio.checked = true;
-      saveState({ paymentMethod: radio.value });
-      go(NEXT[radio.value]);
+    function sync() {
+      nextBtn.hidden = !group.querySelector('input[name="sx-payment-method"]:checked');
     }
-    group.addEventListener("keydown", function (event) {
-      arrowKey = /^Arrow/.test(event.key);
-      if ((event.key === "Enter" || event.key === " ") && event.target.name === "sx-payment-method") {
-        event.preventDefault();
-        choose(event.target);
-      }
+    group.addEventListener("change", sync);
+    var leaving = false;
+    nextBtn.addEventListener("click", function () {
+      var picked = group.querySelector('input[name="sx-payment-method"]:checked');
+      if (leaving || !picked || !NEXT[picked.value]) return;
+      leaving = true;
+      saveState({ paymentMethod: picked.value });
+      go(NEXT[picked.value]);
     });
-    group.addEventListener("keyup", function () {
-      arrowKey = false;
-    });
-    group.addEventListener("click", function (event) {
-      var radio = event.target;
-      if (radio.name !== "sx-payment-method") return;
-      // An arrow key also fires a click on the newly checked radio: selection only.
-      if (arrowKey) return;
-      choose(radio);
-    });
+    sync();
   });
 
   // ---- 7. Create SMART Exchange --------------------------------------------

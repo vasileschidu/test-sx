@@ -24,7 +24,7 @@
   <script src="../../scripts/data-source.js"></script>
   <script src="../../scripts/sx-demo-case.js?v=20261127rn"></script>
   <script src="../../scripts/onboarding-transitions.js?v=20261127sb"></script>
-  <script src="../../scripts/sx-onboarding.js?v=20261130ug"></script>
+  <script src="../../scripts/sx-onboarding.js?v=20261130uh"></script>
   <script src="../../scripts/onboarding-sidebar.js?v=20261127lg"></script>
   <script src="../../scripts/onboarding-field.js?v=20261106a"></script>
   <script src="../../scripts/onboarding-modal.js?v=20261124fix"></script>
@@ -123,6 +123,12 @@
             <div class="grid w-full grid-cols-1 gap-8 lg:grid-cols-2">
               <a href="review-documents.html"
                 class="hidden flex-1 items-center justify-center rounded-md border border-gray-300 dark:border-white/10 bg-white dark:bg-gray-900 px-[25px] py-[15px] text-base leading-6 font-medium text-gray-700 dark:text-gray-300 shadow-xs hover:bg-gray-50 dark:hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 lg:flex">Back</a>
+              <!-- Shown once a method is chosen (same as Preboarding: choose, then Next) -->
+              <button type="button" data-sx-next hidden
+                class="flex flex-1 cursor-pointer items-center justify-center gap-3 rounded-md bg-[linear-gradient(153deg,#3773ff_3.3%,#2254ca_99.2%)] py-4 pr-[23px] pl-[25px] text-base leading-6 font-medium text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100">
+                Next
+                <img src="../../assets/onboarding/icon-arrow-narrow-right.svg" alt="" width="20" height="20" class="size-5">
+              </button>
             </div>
           </div>
         </div>
