@@ -130,7 +130,9 @@
     var next = document.querySelector("[data-pb-next]");
     // UK / Canada: regional demo party (same data as Confirm Business Details in Onboarding).
     var U = window.SXUkBusiness && window.SXUkBusiness.isUk() ? window.SXUkBusiness : null;
-    var UB = window.SXUkBusiness && window.SXUkBusiness.isActive() ? window.SXUkBusiness : null;
+    // "This isn't my business" -> Update Your Information works in every region (US with State / ZIP Code);
+    // Edit is UK / Canada only (no Figma for the US).
+    var UB = window.SXUkBusiness || null;
     if (U && (!b.address || b.address.country !== "GB")) {
       b = Object.assign({}, b, {
         phone: U.SAMPLE.phone,
@@ -218,7 +220,7 @@
             email: d.email,
             phone: d.phone,
             phoneE164: d.phoneE164,
-            address: { country: CA ? "CA" : "GB", line1: d.line1, line2: d.line2, line3: d.line3, city: d.city, state: d.state || "", zip: d.postcode },
+            address: { country: window.SXRegion ? window.SXRegion.config.code : "US", line1: d.line1, line2: d.line2, line3: d.line3, city: d.city, state: d.state || "", zip: d.postcode },
           });
           if (flow) {
             P.saveState({ businessUpdated: { at: new Date().toISOString() } });
@@ -239,10 +241,12 @@
     });
     if (UB) {
       // Edit (top right of the gray box): UK and Canada only, as in Confirm Business Details (Figma has none for the US).
-      editWrap.classList.remove("hidden");
-      editBtn.addEventListener("click", function () {
-        openUpdate(false);
-      });
+      if (UB.isActive()) {
+        editWrap.classList.remove("hidden");
+        editBtn.addEventListener("click", function () {
+          openUpdate(false);
+        });
+      }
       var notMine = document.querySelector("[data-pb-not-mine]");
       if (notMine) {
         notMine.removeAttribute("data-ob-contact");

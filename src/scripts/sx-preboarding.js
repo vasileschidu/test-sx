@@ -98,7 +98,7 @@
       if (!isPlainObject(parsed) || !parsed.id) return null;
       // Canada: the buyer address is a Canadian one too, not the US sample.
       var R = window.SXRegion;
-      if (parsed.buyer && R && R.region === "ca" && R.config.payerAddress) parsed.buyer.address = R.config.payerAddress;
+      if (parsed.buyer && R && (R.region === "ca" || R.region === "uk") && R.config.payerAddress) parsed.buyer.address = R.config.payerAddress;
       return parsed;
     } catch (error) {
       return null;
@@ -733,8 +733,9 @@
     var next = document.querySelector("[data-pb-next]");
     card.insertAdjacentHTML(
       "afterbegin",
-      textField("pb-tax-id", "Tax ID", identity.taxId || "", { inputmode: "numeric", maxLength: 20 }) +
-        textField("pb-vendor-id", "Your Vendor ID", identity.vendorId || "", { maxLength: 20 }),
+      // Always prefilled from the supplier (never the previous session's input): Tax ID = 9 digits, Vendor ID = last 4.
+      textField("pb-tax-id", "Tax ID", digits(s.supplier.tin).slice(0, 9), { inputmode: "numeric", maxLength: 9, placeholder: "000000000" }) +
+        textField("pb-vendor-id", "Your Vendor ID", digits(s.supplier.tin).slice(-4), { inputmode: "numeric", maxLength: 4, placeholder: "0000" }),
     );
     var inputs = [document.getElementById("pb-tax-id"), document.getElementById("pb-vendor-id")];
     var labels = { "pb-tax-id": "Tax ID", "pb-vendor-id": "Your Vendor ID" };
@@ -829,6 +830,17 @@
     // Figma shows a row always selected; the first one by default.
     var initial = METHOD_PAGE[saved] && offered.indexOf(saved) !== -1 ? saved : offered[0];
     for (var i = 0; i < radios.length; i += 1) radios[i].checked = radios[i].value === initial;
+    // US (card is the only method): selecting it goes straight to the next step, no Next button.
+    if (!window.SXRegion || window.SXRegion.region === "us") {
+      document.querySelector("[data-pb-next]").style.display = "none";
+      for (var j = 0; j < radios.length; j += 1) {
+        radios[j].checked = false;
+        radios[j].addEventListener("click", function (e) {
+          saveState({ method: e.target.value });
+          go(METHOD_PAGE[e.target.value]);
+        });
+      }
+    }
     document.querySelector("[data-pb-next]").addEventListener("click", function () {
       var picked = document.querySelector('input[name="pb-method"]:checked');
       if (!picked) return;
@@ -1215,6 +1227,9 @@
   page("complete", function (s) {
     var account = getState().account || {};
     setText("[data-pb-username]", account.username || business(s).email);
+    // UK (TCDM-5273): the link goes to the portal copy that shows GBP.
+    var portalLink = document.querySelector('a[href$="dashboard/supplier-portal.html"]');
+    if (portalLink && window.SXRegion && window.SXRegion.region === "uk") portalLink.href = "../sx-portal-uk/supplier-portal.html";
     var widget = document.querySelector("[data-pb-feedback]");
     if (!widget) return;
     widget.addEventListener("click", function (event) {

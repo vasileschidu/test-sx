@@ -46,6 +46,15 @@ window.SXUkBusiness = (function () {
   function isActive() {
     return isUk() || isCa();
   }
+  /** US (default region): the same dialog with State / ZIP Code and +1 numbers ("This isn't my business"). */
+  function isUs() {
+    return !isUk() && !isCa();
+  }
+  /** Phone numbers are NANP (+1) in the US and Canada. */
+  function nanp() {
+    return !isUk();
+  }
+  var US_STATES = {AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"District of Columbia",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"};
   function cfg() {
     return (window.SXRegion && window.SXRegion.config) || { address: {}, phone: {}, businessId: {}, sample: {} };
   }
@@ -82,6 +91,10 @@ window.SXUkBusiness = (function () {
   var postcode = {
     /** "ch48ss" / "CH48SS" / "ch4  8ss" -> "CH4 8SS" (space before the last 3 characters). */
     format: function (v) {
+      if (isUs()) {
+        var z = String(v || "").replace(/\D/g, "").slice(0, 9);
+        return z.length > 5 ? z.slice(0, 5) + "-" + z.slice(5) : z;
+      }
       var raw = String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
       // Canada "A0A 0A0": the space after the first 3 characters.
       if (isCa()) raw = raw.slice(0, 6);
@@ -89,6 +102,7 @@ window.SXUkBusiness = (function () {
       return isCa() ? raw.slice(0, 3) + " " + raw.slice(3) : raw.slice(0, raw.length - 3) + " " + raw.slice(-3);
     },
     valid: function (v) {
+      if (isUs()) return /^\d{5}(-\d{4})?$/.test(postcode.format(v));
       if (isCa()) return new RegExp(cfg().address.postalRe, "i").test(postcode.format(v));
       return POSTCODE_RE.test(postcode.format(v));
     },
@@ -100,7 +114,7 @@ window.SXUkBusiness = (function () {
     /** Digits of the national number, without +44 / leading 44. */
     national: function (v) {
       var d = String(v || "").replace(/\D/g, "");
-      var code = isCa() ? "1" : "44";
+      var code = nanp() ? "1" : "44";
       var plus = String(v || "").trim().indexOf("+" + code) === 0;
       if (plus || (d.indexOf(code) === 0 && d.length > 10)) d = d.slice(code.length);
       return d;
@@ -108,18 +122,18 @@ window.SXUkBusiness = (function () {
     /** UK "7741 875498" -> "+447741875498"; Canada "(416) 555-0123" -> "+14165550123" */
     e164: function (v) {
       var d = phone.national(v);
-      return d ? (isCa() ? "+1" : "+44") + d : "";
+      return d ? (nanp() ? "+1" : "+44") + d : "";
     },
     /** Typing mask: UK `0000 000000`, Canada `(000) 000-0000`. */
     mask: function (v) {
       var d = phone.national(v).slice(0, 10);
-      if (isCa()) return !d ? "" : d.length <= 3 ? "(" + d : d.length <= 6 ? "(" + d.slice(0, 3) + ") " + d.slice(3) : "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6);
+      if (nanp()) return !d ? "" : d.length <= 3 ? "(" + d : d.length <= 6 ? "(" + d.slice(0, 3) + ") " + d.slice(3) : "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6);
       return d.length > 4 ? d.slice(0, 4) + " " + d.slice(4) : d;
     },
     /** "+44 7741 875498" / "+1 (416) 555-0123" for read-only views. */
     display: function (v) {
       var m = phone.mask(v);
-      return m ? (isCa() ? "+1 " : "+44 ") + m : "—";
+      return m ? (nanp() ? "+1 " : "+44 ") + m : "—";
     },
     error: function (v) {
       var d = phone.national(v);
@@ -132,6 +146,12 @@ window.SXUkBusiness = (function () {
 
   function addressText(a) {
     a = a || {};
+    if (isUs())
+      return [a.line1, a.line2, a.line3, [a.city, [US_STATES[a.state] || a.state, a.postcode].filter(Boolean).join(" ")].filter(Boolean).join(", "), "United States"]
+        .filter(function (l) {
+          return l && String(l).trim();
+        })
+        .join("\n");
     if (isCa()) {
       var prov = (cfg().address.provinces || {})[a.state] || a.state;
       return [a.line1, a.line2, a.line3, [a.city, [prov, a.postcode].filter(Boolean).join(" ")].filter(Boolean).join(", "), "Canada"]
@@ -194,10 +214,10 @@ window.SXUkBusiness = (function () {
   /** Province / Territory select (Canada). Native select styled like the fields (the dialog pages don't load el-select). */
   function provinceField(id, value) {
     var F = window.OBField;
-    var list = cfg().address.provinces || {};
+    var list = isUs() ? US_STATES : cfg().address.provinces || {};
     return (
       '<div class="flex w-full min-w-0 flex-col gap-1" data-sxub-field="' + id + '">' +
-      '<div class="flex min-h-5 items-center gap-1"><label for="' + id + '" class="' + F.LABEL + '">Province / Territory</label></div>' +
+      '<div class="flex min-h-5 items-center gap-1"><label for="' + id + '" class="' + F.LABEL + '">' + (isUs() ? "State" : "Province / Territory") + "</label></div>" +
       '<div class="relative"><select id="' + id + '" aria-invalid="false" aria-describedby="' + id + '-error" autocomplete="address-level1" class="' + F.INPUT + ' appearance-none pr-10">' +
       '<option value="">Select</option>' +
       Object.keys(list).map(function (c) {
@@ -211,15 +231,19 @@ window.SXUkBusiness = (function () {
 
   function addressFields(prefix, a) {
     a = a || {};
-    var ca = isCa();
+    var ca = isCa() || isUs();
+    var us = isUs();
     var c = cfg();
     return (
       field(prefix + "-country", "Country", c.country || "United Kingdom", { disabled: true, flag: true }) +
       field(prefix + "-line1", "Address Line 1", a.line1 || "", { autocomplete: "address-line1" }) +
       field(prefix + "-line2", "Address Line 2", a.line2 || "", { autocomplete: "address-line2", optional: true }) +
-      field(prefix + "-line3", "Address Line 3", a.line3 || "", { autocomplete: "address-line3", optional: true }) +
+      (us ? "" : field(prefix + "-line3", "Address Line 3", a.line3 || "", { autocomplete: "address-line3", optional: true })) +
       field(prefix + "-city", ca ? "City" : "City/Town", a.city || "", { autocomplete: "address-level2" }) +
-      (ca
+      (us
+        ? '<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">' + provinceField(prefix + "-state", a.state || "") +
+          field(prefix + "-postcode", "ZIP Code", postcode.format(a.postcode || a.zip), { autocomplete: "postal-code", inputmode: "numeric", maxLength: 10, placeholder: "00000" }) + "</div>"
+        : ca
         ? '<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">' + provinceField(prefix + "-state", a.state || "") +
           field(prefix + "-postcode", "Postal Code", postcode.format(a.postcode || a.zip), { autocomplete: "postal-code", maxLength: 7, placeholder: "A0A 0A0" }) + "</div>"
         : field(prefix + "-postcode", "Postcode", postcode.format(a.postcode || a.zip), { autocomplete: "postal-code", maxLength: 8, placeholder: "SW1A 1AA" }))
@@ -231,8 +255,8 @@ window.SXUkBusiness = (function () {
       type: "tel",
       autocomplete: "tel-national",
       inputmode: "numeric",
-      maxLength: isCa() ? 14 : 11,
-      placeholder: cfg().phone.placeholder || "0000 000000",
+      maxLength: nanp() ? 14 : 11,
+      placeholder: isUs() ? "(000) 000-0000" : cfg().phone.placeholder || "0000 000000",
       optional: true,
       flag: true,
     });
@@ -258,9 +282,10 @@ window.SXUkBusiness = (function () {
   function errors(a) {
     var out = {};
     if (!a.line1) out.line1 = "Address Line 1 is required";
-    if (!a.city) out.city = isCa() ? "City is required" : "City/Town is required";
+    if (!a.city) out.city = isCa() || isUs() ? "City is required" : "City/Town is required";
     if (isCa() && !a.state) out.state = "Province / Territory is required";
-    if (!a.postcode) out.postcode = isCa() ? "Postal Code is required" : "Postcode is required";
+    if (isUs() && !a.state) out.state = "State is required";
+    if (!a.postcode) out.postcode = isUs() ? "ZIP Code is required" : isCa() ? "Postal Code is required" : "Postcode is required";
     else if (!postcode.valid(a.postcode)) out.postcode = cfg().address.postalError || "Enter a valid UK postcode, for example SW1A 1AA";
     return out;
   }
@@ -471,6 +496,8 @@ window.SXUkBusiness = (function () {
     isUk: isUk,
     isCa: isCa,
     isActive: isActive,
+    isUs: isUs,
+    US_STATES: US_STATES,
     postcode: postcode,
     phone: phone,
     addressText: addressText,

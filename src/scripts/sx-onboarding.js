@@ -275,7 +275,7 @@
   /** Canada: the payer (cardholder) address is a Canadian one too, not the US sample. */
   function regionalize(c) {
     var R = window.SXRegion;
-    if (c && c.payer && R && R.region === "ca" && R.config.payerAddress) c.payer = Object.assign({}, c.payer, { address: R.config.payerAddress });
+    if (c && c.payer && R && (R.region === "ca" || R.region === "uk") && R.config.payerAddress) c.payer = Object.assign({}, c.payer, { address: R.config.payerAddress });
     return c;
   }
 
@@ -308,7 +308,8 @@
     };
     return {
       enrol: abs("index.html"),
-      portal: abs("../dashboard/supplier-portal.html"),
+      // UK (TCDM-5273): the portal copy that shows GBP.
+      portal: abs(window.SXRegion && window.SXRegion.region === "uk" ? "../sx-portal-uk/supplier-portal.html" : "../dashboard/supplier-portal.html"),
       launcher: abs("../demo/stp-case.html"),
       // ?sample=1: the signer page reads the shared sample, not the stored demo case.
       sign: abs("sign-agreement.html") + "?sample=1",
@@ -527,6 +528,19 @@
         },
       }) || c
     );
+  }
+
+  /** US: the supplier address is free text ("Street\nSuite\nCity, State ZIP\nUnited States"); split it for the dialog. */
+  function usParts(c) {
+    var U = window.SXUkBusiness;
+    var lines = String(c.supplier.address || "").split("\n").filter(Boolean);
+    if (/^united states$/i.test(lines[lines.length - 1] || "")) lines.pop();
+    var m = /^(.*?),\s*(.+?)\s+(\d{5}(?:-\d{4})?)$/.exec(lines.pop() || "") || [];
+    var code = "";
+    Object.keys(U.US_STATES).forEach(function (k) {
+      if (U.US_STATES[k] === m[2] || k === m[2]) code = k;
+    });
+    return { line1: lines[0] || "", line2: lines.slice(1).join(", "), line3: "", city: m[1] || "", state: code, postcode: m[3] || "" };
   }
 
   // ---- Shared bits of markup -----------------------------------------------
@@ -987,7 +1001,8 @@
     // and the supplier lands on "Thank you for the update!" (business-updated.html).
     function openUkUpdate(flow) {
       var U = window.SXUkBusiness;
-      var uk = c.supplier.uk;
+      var us = U.isUs();
+      var uk = us ? usParts(c) : c.supplier.uk;
       U.openUpdate({
         data: {
           name: c.supplier.name,
@@ -1009,7 +1024,7 @@
             update({
               supplier: {
                 name: data.name,
-                uk: next,
+                uk: us ? undefined : next,
                 address: U.addressText(next),
                 contactFirst: data.contactFirst,
                 contactLast: data.contactLast,
@@ -1029,14 +1044,16 @@
         },
       });
     }
-    if (isUkBusiness()) {
-      c = ensureUkSupplier(c);
-      // Edit (top right of the gray box) opens "Update Your Information"; Confirm saves in place.
-      editBtn.parentNode.classList.remove("hidden");
-      editBtn.addEventListener("click", function () {
-        openUkUpdate(false);
-      });
-      // "This isn't my business": confirm, then the update dialog (replaces Contact Us in the UK).
+    if (window.SXUkBusiness) {
+      if (isUkBusiness()) {
+        c = ensureUkSupplier(c);
+        // Edit (top right of the gray box) opens "Update Your Information"; Confirm saves in place. UK / Canada only.
+        editBtn.parentNode.classList.remove("hidden");
+        editBtn.addEventListener("click", function () {
+          openUkUpdate(false);
+        });
+      } else editBtn.addEventListener("click", renderEdit);
+      // "This isn't my business": confirm, then the update dialog (replaces Contact Us; every region, the US with State / ZIP Code).
       var notMine = document.querySelector("[data-sx-not-mine]");
       if (notMine) {
         notMine.removeAttribute("data-ob-contact");
@@ -1145,6 +1162,19 @@
       saveState({ paymentMethod: picked.value });
       go(NEXT[picked.value]);
     });
+    // US (card is the only method): selecting it goes straight to the next step, no Next button.
+    if (!window.SXRegion || window.SXRegion.region === "us") {
+      nextBtn.style.display = "none";
+      for (var j = 0; j < radios.length; j += 1) {
+        radios[j].checked = false;
+        radios[j].addEventListener("click", function (e) {
+          if (leaving || !NEXT[e.target.value]) return;
+          leaving = true;
+          saveState({ paymentMethod: e.target.value });
+          go(NEXT[e.target.value]);
+        });
+      }
+    }
     sync();
   });
 
