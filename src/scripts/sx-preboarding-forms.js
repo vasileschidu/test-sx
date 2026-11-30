@@ -163,7 +163,6 @@
                   optional: true,
                   lead: "flag",
                   flagFile: CA ? RC.flag : undefined,
-                  prefix: CA ? RC.phone.prefix : undefined,
                   placeholder: CA ? RC.phone.placeholder : undefined,
                 })),
         ) +

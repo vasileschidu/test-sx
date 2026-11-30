@@ -347,17 +347,12 @@
       lead = ICON.envelope;
       pad = " pl-10";
     } else if (opts.lead === "flag") {
-      // Optional dialling code next to the flag (Canada "+1", UK "+44"); the US keeps the flag alone.
       lead =
-        '<span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-0 flex items-center justify-center gap-1.5 border-r border-gray-300 dark:border-white/10 ' +
-        (opts.prefix ? "px-3" : "w-11") +
-        '"><img src="' +
+        '<span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center border-r border-gray-300 dark:border-white/10"><img src="' +
         ASSETS +
         (opts.flagFile || "flag-us.svg") +
-        '" alt="" width="20" height="14" class="h-3.5 w-5 rounded-xs">' +
-        (opts.prefix ? '<span class="text-base/6 font-medium text-gray-500 dark:text-gray-400">' + esc(opts.prefix) + "</span>" : "") +
-        "</span>";
-      pad = opts.prefix ? (String(opts.prefix).length > 2 ? " pl-[6rem]" : " pl-[5rem]") : " pl-14";
+        '" alt="" width="20" height="14" class="h-3.5 w-5 rounded-xs"></span>';
+      pad = " pl-14";
     }
     return (
       '<div class="flex w-full min-w-0 flex-col gap-1" data-pb-field="' +
