@@ -232,6 +232,14 @@
 
   /** noDecline: the payment is already done, so only Contact Us is offered. */
   function markup(noDecline) {
+    var card = function (cls) {
+      return '<div class="' + cls + ' flex flex-col items-start justify-center gap-3 self-stretch rounded-lg border border-white/10 p-3">' +
+        action('icon-envelope.svg', 'Contact Us', 'data-ob-contact') +
+        (noDecline ? '' :
+        '<div class="h-px w-full self-stretch bg-white/10"></div>' +
+        action('icon-x-circle.svg', 'Decline Payment', 'data-ob-decline')) +
+      '</div>';
+    };
     return (
       // Top icon: shown as in the design, no behaviour yet.
       '<div class="flex shrink-0 items-center rounded-lg bg-gray-900/25 p-2.5">' +
@@ -243,16 +251,9 @@
       '<nav aria-label="Progress" data-ob-stepper class="w-full flex-1"></nav>' +
 
       '<div class="flex w-[212px] shrink-0 flex-col gap-6">' +
-        '<div class="mt-auto flex flex-col items-start justify-center gap-3 self-stretch rounded-lg border border-white/10 p-3">' +
-          action('icon-envelope.svg', 'Contact Us', 'data-ob-contact') +
-          (noDecline ? '' :
-          '<div class="h-px w-full self-stretch bg-white/10"></div>' +
-          action('icon-x-circle.svg', 'Decline Payment', 'data-ob-decline')) +
-        '</div>' +
-
-        // SX flows (Figma [R3] 40180:234795): Contact Us / Decline and the language selector stay in the
-        // menu; terms and Powered by Transcard sit at the bottom of the content zone (footerMarkup).
-        (isSx() ? '<div class="flex flex-col items-center">' + language('dark') + '</div>' :
+        // SX flows (Figma [R3] 40180:234795): the language selector (left aligned) sits above the Contact Us /
+        // Decline card; terms and Powered by Transcard are at the bottom of the content zone (footerMarkup).
+        (isSx() ? '<div class="mt-auto flex flex-col items-start">' + language('dark') + '</div>' + card('') : card('mt-auto') +
         '<div class="flex flex-col items-center gap-4">' +
           language('dark') +
           '<div class="flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 opacity-80">' + terms() + '</div>' +
