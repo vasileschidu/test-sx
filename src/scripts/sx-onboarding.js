@@ -923,9 +923,12 @@
           line3: uk.line3,
           city: uk.city,
           postcode: uk.postcode,
+          contactFirst: c.supplier.contactFirst,
+          contactLast: c.supplier.contactLast,
           email: c.supplier.email,
           phone: c.supplier.phoneE164 || c.supplier.phone,
         },
+        buyerName: c.payer.name,
         onSave: function (data) {
           var next = { line1: data.line1, line2: data.line2, line3: data.line3, city: data.city, postcode: data.postcode, regNumber: uk.regNumber };
           c =
@@ -934,6 +937,8 @@
                 name: data.name,
                 uk: next,
                 address: U.addressText(next),
+                contactFirst: data.contactFirst,
+                contactLast: data.contactLast,
                 email: data.email,
                 phone: U.phone.display(data.phone),
                 phoneE164: data.phoneE164,

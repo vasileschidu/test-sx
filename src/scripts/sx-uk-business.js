@@ -132,7 +132,10 @@ window.SXUkBusiness = (function () {
     o = o || {};
     var lead = "";
     var pad = "";
-    if (o.flag) {
+    if (o.envelope) {
+      lead = ENVELOPE;
+      pad = " pl-10";
+    } else if (o.flag) {
       lead =
         '<span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center border-r border-gray-300 dark:border-white/10' +
         (o.disabled ? " opacity-50" : "") +
@@ -250,54 +253,80 @@ window.SXUkBusiness = (function () {
   }
 
   // ---- "Update Your Information" dialog ------------------------------------------
+  // Figma SMART Exchange [R3] 26820:50461 (US version: the UK one swaps State / Zip for
+  // Postcode and the Country select for the read-only UK field, per TCDM-5268).
+
+  var ENVELOPE =
+    '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-gray-400"><path d="M3 4a2 2 0 0 0-2 2v1.161l8.441 4.221a1.25 1.25 0 0 0 1.118 0L19 7.162V6a2 2 0 0 0-2-2H3Z" /><path d="m19 8.839-7.77 3.885a2.75 2.75 0 0 1-2.46 0L1 8.839V14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.839Z" /></svg>';
 
   function section(title, body) {
     var id = "sxub-sec-" + title.toLowerCase().replace(/[^a-z]+/g, "-");
     return (
-      '<section aria-labelledby="' + id + '" class="rounded-md border border-gray-200 dark:border-white/10">' +
-      '<div class="rounded-t-md border-b border-gray-200 bg-gray-50 px-4 py-2 dark:border-white/10 dark:bg-white/5"><h3 id="' + id + '" class="type-title-small text-default">' + esc(title) + "</h3></div>" +
+      '<section aria-labelledby="' + id + '" class="overflow-clip rounded-lg border border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900">' +
+      '<div class="border-b border-gray-200 bg-gray-50 px-4 py-2 dark:border-white/10 dark:bg-white/5"><h3 id="' + id + '" class="text-sm/5 font-semibold text-gray-900 dark:text-white">' + esc(title) + "</h3></div>" +
       '<div class="flex flex-col gap-4 p-4">' + body + "</div></section>"
     );
   }
 
   /**
-   * opts: { data: { name, line1, line2, line3, city, postcode, email, phone }, onSave(data), trigger }
-   * data.phone is saved as the national number with the mask ("7741 875498");
-   * data.phoneE164 carries "+447741875498"; data.postcode keeps the space ("CH4 8SS").
+   * opts: { data: { name, line1, line2, line3, city, postcode, contactFirst, contactLast, email, phone },
+   *         buyerName, onSave(data) }
+   * Saved: postcode with the space ("CH4 8SS"), phone as the masked national number
+   * ("7741 875498") plus phoneE164 ("+447741875498").
    */
   function openUpdate(opts) {
     var M = window.OBModal;
     var d = opts.data || {};
+    var buyer = esc(opts.buyerName || "[BuyerName]");
     var header =
-      '<div class="flex shrink-0 items-start justify-between gap-4 px-6 pt-5">' +
-      '<h2 id="sxub-title" class="type-title-modal text-default">Update Your Information</h2>' +
+      '<div class="flex shrink-0 items-center gap-6 border-b border-gray-200 py-3 pr-4 pl-6 dark:border-white/10">' +
+      '<h2 id="sxub-title" class="min-w-0 flex-1 text-lg/6 font-medium text-gray-900 dark:text-white">Update Your Information</h2>' +
       M.closeButton("data-ob-modal-close") + "</div>";
     var body =
-      '<div class="flex flex-col gap-4 px-6 py-5">' +
+      '<div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">' +
+      '<div class="flex flex-col gap-2"><p class="text-base/6 font-medium text-gray-900 dark:text-white">Please provide your updated business and contact details below.</p>' +
+      '<p class="text-sm/5 text-gray-500 dark:text-gray-400">We may notify <span class="text-gray-800 dark:text-gray-200">' + buyer + "</span> with this updated information.</p></div>" +
+      '<div class="h-px bg-gray-200 dark:bg-white/10"></div>' +
+      '<div class="flex flex-col gap-4">' +
       section("Business Information", field("sxub-name", "Business Legal Name", d.name || "", { autocomplete: "organization" })) +
       section("Business Address", addressFields("sxub-addr", d)) +
       section(
         "Contact Information",
-        field("sxub-email", "Business Email Address", d.email || "", { type: "email", autocomplete: "email", placeholder: "you@email.com" }) +
+        '<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">' +
+          field("sxub-first", "First Name", d.contactFirst || "", { autocomplete: "given-name" }) +
+          field("sxub-last", "Last Name", d.contactLast || "", { autocomplete: "family-name" }) +
+          "</div>" +
+          field("sxub-email", "Business Email Address", d.email || "", { type: "email", autocomplete: "email", placeholder: "you@email.com", envelope: true }) +
           phoneField("sxub-phone", d.phone),
       ) +
+      "</div>" +
+      '<div class="rounded-md bg-gray-50 p-3 dark:bg-white/5"><app-checkbox data-sxub-agree label="I understand and agree that this information may be provided to ' + buyer + '."></app-checkbox></div>' +
       "</div>";
     var footer =
-      '<div class="flex justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-white/10">' +
+      '<div class="flex shrink-0 items-center justify-end gap-4 border-t border-gray-200 px-6 py-5 dark:border-white/10">' +
       '<button type="button" data-ob-modal-close class="' + M.SECONDARY_BUTTON_MD + '">Cancel</button>' +
-      '<button type="button" data-sxub-save class="' + M.PRIMARY_BUTTON_MD + '">Save</button></div>';
+      '<button type="button" data-sxub-save disabled class="' + M.PRIMARY_BUTTON_MD + '">Confirm</button></div>';
     M.open(body, "sxub-title", {
       bare: true,
       header: header,
       footer: footer,
-      panelClass: "max-w-lg",
+      panelClass: "relative flex max-h-[calc(100dvh-2rem)] w-full max-w-[600px] flex-col overflow-clip rounded-lg bg-white shadow-xl dark:bg-gray-900",
     });
     wire("sxub-addr", "sxub-phone");
 
-    function checkName() {
-      var n = el("sxub-name");
-      setError(n, n.value.trim() ? "" : "Business Legal Name is required");
-      return !!n.value.trim();
+    var save = document.querySelector("[data-sxub-save]");
+    var agree = document.querySelector("[data-sxub-agree]");
+    function sync() {
+      save.disabled = !agree.checked;
+    }
+    agree.addEventListener("change", sync);
+    sync();
+
+    function required(id, label) {
+      var e = el(id);
+      var ok = !!e.value.trim();
+      setError(e, ok ? "" : label + " is required");
+      return ok;
     }
     function checkEmail() {
       var e = el("sxub-email");
@@ -306,27 +335,33 @@ window.SXUkBusiness = (function () {
       setError(e, msg);
       return !msg;
     }
-    el("sxub-name").addEventListener("blur", checkName);
+    [["sxub-name", "Business Legal Name"], ["sxub-first", "First Name"], ["sxub-last", "Last Name"]].forEach(function (p) {
+      el(p[0]).addEventListener("blur", function () {
+        required(p[0], p[1]);
+      });
+    });
     el("sxub-email").addEventListener("blur", checkEmail);
 
-    document.querySelector("[data-sxub-save]").addEventListener("click", function () {
+    save.addEventListener("click", function () {
+      if (save.disabled) return;
       var a = read("sxub-addr");
       var errs = errors(a);
       paint("sxub-addr", errs);
       var phoneMsg = phone.error(el("sxub-phone").value);
       setError(el("sxub-phone"), phoneMsg);
-      var ok = [checkName(), checkEmail()].every(Boolean);
-      var firstBad = !ok
-        ? !el("sxub-name").value.trim()
-          ? el("sxub-name")
-          : el("sxub-email")
-        : Object.keys(errs).length
-          ? el("sxub-addr-" + Object.keys(errs)[0])
-          : phoneMsg
-            ? el("sxub-phone")
-            : null;
-      if (!ok || Object.keys(errs).length || phoneMsg) {
-        if (firstBad) firstBad.focus();
+      var checks = [
+        ["sxub-name", required("sxub-name", "Business Legal Name")],
+        ["sxub-first", required("sxub-first", "First Name")],
+        ["sxub-last", required("sxub-last", "Last Name")],
+        ["sxub-email", checkEmail()],
+      ];
+      var bad = checks.filter(function (c) {
+        return !c[1];
+      });
+      var addrKeys = Object.keys(errs);
+      if (bad.length || addrKeys.length || phoneMsg) {
+        var target = bad.length ? el(bad[0][0]) : addrKeys.length ? el("sxub-addr-" + addrKeys[0]) : el("sxub-phone");
+        if (target) target.focus();
         return;
       }
       var out = {
@@ -336,6 +371,8 @@ window.SXUkBusiness = (function () {
         line3: a.line3,
         city: a.city,
         postcode: a.postcode, // with the space: "CH4 8SS"
+        contactFirst: el("sxub-first").value.trim(),
+        contactLast: el("sxub-last").value.trim(),
         email: el("sxub-email").value.trim(),
         phone: phone.mask(el("sxub-phone").value),
         phoneE164: phone.e164(el("sxub-phone").value),
