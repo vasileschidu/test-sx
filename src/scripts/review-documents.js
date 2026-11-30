@@ -322,17 +322,7 @@
       });
     }
 
-    function openViewer(index) {
-      // Full height with a 16px gap on every side (same as the SX viewer and the terms dialogs).
-      var backdrop = window.OBModal.open(viewerMarkup(index), 'doc-viewer-title', {
-        bare: true,
-        header: viewerHeader(index),
-        footer: viewerFooter(index),
-        panelClass: 'relative flex h-[calc(100dvh-2rem)] w-full max-w-[1048px] flex-col overflow-hidden rounded-lg bg-white dark:bg-gray-900 shadow-lg ring-1 ring-black/5 dark:ring-white/10'
-      });
-      var frame = backdrop.querySelector('[data-ob-modal-frame]');
-      frame.classList.remove('px-4', 'py-6');
-      frame.classList.add('p-4');
+    function bindViewer(backdrop, index) {
       backdrop.querySelector('[data-doc-next]').addEventListener('click', function () {
         markReviewed(docs[index]);
         if (index < docs.length - 1) openViewer(index + 1);
@@ -345,6 +335,28 @@
       prev.addEventListener('click', function () {
         if (index > 0) openViewer(index - 1);
       });
+    }
+
+    function openViewer(index) {
+      // Previous / Next: the dialog stays in place, only its header, document and footer change.
+      var open = document.querySelector('[data-ob-modal-dialog][aria-labelledby="doc-viewer-title"]');
+      var swapped = open && window.OBModal.swap && window.OBModal.swap({
+        header: viewerHeader(index),
+        body: viewerMarkup(index),
+        footer: viewerFooter(index)
+      });
+      if (swapped) { bindViewer(swapped, index); return; }
+      // Full height with a 16px gap on every side (same as the SX viewer and the terms dialogs).
+      var backdrop = window.OBModal.open(viewerMarkup(index), 'doc-viewer-title', {
+        bare: true,
+        header: viewerHeader(index),
+        footer: viewerFooter(index),
+        panelClass: 'relative flex h-[calc(100dvh-2rem)] w-full max-w-[1048px] flex-col overflow-hidden rounded-lg bg-white dark:bg-gray-900 shadow-lg ring-1 ring-black/5 dark:ring-white/10'
+      });
+      var frame = backdrop.querySelector('[data-ob-modal-frame]');
+      frame.classList.remove('px-4', 'py-6');
+      frame.classList.add('p-4');
+      bindViewer(backdrop, index);
     }
 
     listEl.addEventListener('click', function (event) {
