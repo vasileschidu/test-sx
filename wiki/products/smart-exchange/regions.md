@@ -19,3 +19,9 @@ form and summary, UK fields (TCDM-5268).
 Open (follow-ups): per-region payment methods (UK FPS + External Check, CA EFT / External Check / Virtual Card: no Figma),
 Canada in Onboarding with payment (Business Details, Update dialog), the SMART Exchange portal (supplier-portal.html has
 no region script, so amounts there stay USD), demo-case country picker.
+
+## Canada EFT (TCDM-5270, same pattern as UK FPS)
+- Send to Bank Account = **EFT** in Canada (`src/scripts/sx-ca-bank.js`, `SXCaBank`): bank step with **Company Name (Account Holder)**, **Transit Number** (5 digits), **Institution Number** (3), **Account Number** (7-12) and Confirm Account Number; no CoP. French: Nom de l'entreprise (titulaire du compte), Numéro de transit, Numéro d'institution, Numéro de compte.
+- Almost Done (Preboarding and Onboarding with payment): Business Details (Business Number) + Payment Method Details with the same labels.
+- Successful page: Payment method "Bank Transfer - EFT" (fr: Virement bancaire - EFT), no bank rows.
+- TODO(confirm): labels and digit rules (no Figma for Canada in the SX flows).

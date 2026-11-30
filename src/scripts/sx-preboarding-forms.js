@@ -414,6 +414,30 @@
       });
       return;
     }
+    // Canada (?region=ca, TCDM-5270): Company Name, Transit, Institution, Account Number (sx-ca-bank.js).
+    if (window.SXCaBank && window.SXCaBank.isCa()) {
+      window.SXCaBank.mount({
+        fieldsEl: fieldsEl,
+        nextBtn: next,
+        saved: { holder: saved.holder, transit: saved.transit, institution: saved.institution, account: saved.account, isDefault: saved.isDefault },
+        withDefault: true,
+        onVerified: function (bank) {
+          P.saveState({
+            method: "bank-account",
+            bank: {
+              holder: bank.holder,
+              transit: bank.transit,
+              institution: bank.institution,
+              routing: bank.institution + bank.transit,
+              account: bank.account,
+              isDefault: bank.isDefault,
+            },
+          });
+          P.go("create-account.html");
+        },
+      });
+      return;
+    }
     return window.OBBank.load().then(function (data) {
       if (!data) return;
       var msg = data.messages;

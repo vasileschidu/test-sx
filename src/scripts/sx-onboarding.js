@@ -399,6 +399,12 @@
     return R && R.region === "ca" ? "Business Number" : "TIN";
   }
 
+  /** UK (FPS, with CoP) and Canada (EFT) ask for the bank details in their own step (TCDM-5266 / 5270). */
+  function hasBankStep() {
+    var R = window.SXRegion;
+    return !!R && (R.region === "uk" || R.region === "ca");
+  }
+
   function regionCurrency(currency) {
     var R = window.SXRegion;
     return R && R.region !== "us" ? R.config.currency : currency || "USD";
@@ -647,7 +653,7 @@
   function skipCardProcessingLinks() {
     if (!skipsCardProcessing()) return;
     var back = document.querySelectorAll('a[href="card-processing.html"]');
-    var ukBank = window.SXRegion && window.SXRegion.region === "uk" && paymentMethod() === "bank-account";
+    var ukBank = hasBankStep() && paymentMethod() === "bank-account";
     for (var i = 0; i < back.length; i += 1) back[i].setAttribute("href", ukBank ? "bank-account.html" : "payment.html");
   }
 
@@ -1076,7 +1082,7 @@
     // UK (?region=uk): Send to Bank Account asks for the bank details first, with the CoP check (TCDM-5266).
     var NEXT = {
       card: "card-processing.html",
-      "bank-account": window.SXRegion && window.SXRegion.region === "uk" ? "bank-account.html" : "create-account.html",
+      "bank-account": hasBankStep() ? "bank-account.html" : "create-account.html",
       check: "create-account.html",
     };
     var group = document.querySelector("[data-sx-methods]");
@@ -1160,6 +1166,22 @@
   // ---- Bank account (UK only, TCDM-5266) -------------------------------------
 
   page("bank-account", function (c) {
+    // Canada (EFT): Company Name, Transit, Institution, Account Number; no CoP.
+    if (window.SXCaBank && window.SXCaBank.isCa()) {
+      saveState({ paymentMethod: "bank-account" });
+      window.SXCaBank.mount({
+        fieldsEl: document.querySelector("[data-sx-bank]"),
+        nextBtn: document.querySelector("[data-sx-next]"),
+        saved: getState().bank || {},
+        defaultHolder: c.supplier.name,
+        withDefault: false,
+        onVerified: function (bank) {
+          saveState({ bank: bank });
+          go("create-account.html");
+        },
+      });
+      return;
+    }
     if (!window.SXUkBank || !window.SXUkBank.isUk()) {
       go("create-account.html");
       return;
@@ -1323,9 +1345,10 @@
     }
     // UK bank (FPS): Payment Method Details with the labels of the bank step.
     var bankBox = document.querySelector("[data-sx-method-box]");
-    var ukBank = window.SXUkBank && window.SXUkBank.isUk() && paymentMethod() === "bank-account" && getState().bank;
+    var bankMod = window.SXUkBank && window.SXUkBank.isUk() ? window.SXUkBank : window.SXCaBank && window.SXCaBank.isCa() ? window.SXCaBank : null;
+    var ukBank = bankMod && paymentMethod() === "bank-account" && getState().bank;
     if (bankBox && ukBank) {
-      bankBox.innerHTML = window.SXUkBank.fields(ukBank)
+      bankBox.innerHTML = bankMod.fields(ukBank)
         .map(function (f) {
           return row(f[0], esc(f[1]));
         })

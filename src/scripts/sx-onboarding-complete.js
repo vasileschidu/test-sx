@@ -37,7 +37,8 @@
   // receipts (OBFlow METHOD_LABELS in onboarding-flow.js).
   // UK (TCDM-5270): the bank transfer is FPS, not ACH.
   var UK = !!(window.SXUkBank && window.SXUkBank.isUk());
-  var METHOD_LABEL = { "bank-account": UK ? "Bank Transfer - FPS" : "Bank Transfer - ACH", check: "Check" };
+  var CA = !!(window.SXCaBank && window.SXCaBank.isCa()); // Canada (TCDM-5270): EFT, not ACH
+  var METHOD_LABEL = { "bank-account": UK ? "Bank Transfer - FPS" : CA ? "Bank Transfer - EFT" : "Bank Transfer - ACH", check: "Check" };
 
 
   function methodText(c) {

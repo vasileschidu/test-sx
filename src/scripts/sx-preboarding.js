@@ -1096,6 +1096,13 @@
         row("Cardholder Name", esc(s.buyer.name)) +
         row("Cardholder Address", esc(s.buyer.address), "whitespace-pre-line") +
         row("Type", MASTERCARD);
+    else if (m === "bank-account" && st.bank && st.bank.transit && window.SXCaBank)
+      // Canada (EFT): the labels of the bank step (TCDM-5270).
+      rows = window.SXCaBank.fields(st.bank)
+        .map(function (f) {
+          return row(f[0], esc(f[1]));
+        })
+        .join("");
     else if (m === "bank-account" && st.bank)
       rows = st.bank.sortCode
         ? window.SXUkBank
