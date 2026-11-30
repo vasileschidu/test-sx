@@ -290,6 +290,31 @@
     );
   }
 
+  // The info tip bubble leaves its scrolling content zone (it can reach over the sidebar), so it would be
+  // clipped there. While it is open it is positioned against the window (position: fixed) at the same spot.
+  function placeTip(host) {
+    var tip = host.querySelector('[role="tooltip"]');
+    if (!tip) return;
+    var r = host.getBoundingClientRect();
+    tip.style.position = "fixed";
+    tip.style.left = r.left + r.width / 2 + "px";
+    tip.style.top = r.bottom + "px";
+  }
+  ["mouseover", "focusin"].forEach(function (type) {
+    document.addEventListener(type, function (event) {
+      var host = event.target.closest && event.target.closest(".group\\/info");
+      if (host) placeTip(host);
+    });
+  });
+  document.addEventListener(
+    "scroll",
+    function () {
+      var open = document.querySelector(".group\\/info:hover, .group\\/info:focus-within");
+      if (open) placeTip(open);
+    },
+    true,
+  );
+
   /** Label row: label (+ info tip) left, "Optional" right (smart-enroll labelRow). */
   function labelRow(id, label, opts) {
     opts = opts || {};
