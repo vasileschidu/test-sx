@@ -812,6 +812,12 @@
   var METHOD_PAGE = { card: "accept-card.html", "bank-account": "bank-account.html", check: "paper-check.html" };
 
   page("payment-preference", function () {
+    // US: Card is the only payment method (UK / Canada add the bank transfer and the external check).
+    if (!window.SXRegion || window.SXRegion.region === "us")
+      ["bank-account", "check"].forEach(function (v) {
+        var r = document.querySelector('input[name="pb-method"][value="' + v + '"]');
+        if (r && r.closest("label")) r.closest("label").hidden = true;
+      });
     var radios = document.querySelectorAll('input[name="pb-method"]');
     var saved = method();
     // Figma shows a row always selected; the first one by default.

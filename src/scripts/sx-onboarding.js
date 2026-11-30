@@ -1117,6 +1117,12 @@
       check: hasBankStep() ? "request-check.html" : "create-account.html",
     };
     var group = document.querySelector("[data-sx-methods]");
+    // US: Card is the only payment method (UK / Canada add the bank transfer and the external check).
+    if (!window.SXRegion || window.SXRegion.region === "us")
+      ["bank-account", "check"].forEach(function (v) {
+        var r = group.querySelector('input[value="' + v + '"]');
+        if (r && r.closest("label")) r.closest("label").hidden = true;
+      });
     var radios = group.querySelectorAll('input[name="sx-payment-method"]');
     var nextBtn = document.querySelector("[data-sx-next]");
     var saved = paymentMethod();
