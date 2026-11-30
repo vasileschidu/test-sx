@@ -67,32 +67,49 @@ Hovering the icon shows a dark tooltip with the status and "filled / required" (
 Optional fields don't count. A tab is ✓ when all its required fields are filled and valid.
 
 ## Statuses (D-12)
-Set by compliance in the back office. The prototype simulates them with a floating "Demo status" switcher at the bottom right (also `?status=<id>`). Each status seeds a consistent state: Pending Approval / Approved / Declined / Suspended fill every tab with valid demo data (Application Progress 100%, tab icons done / clock, read-only); Not submitted / Pending enrollment data restore what the user had. The Financial and Business Plan tabs (Merchant Services add-on) are not seeded.
+Figma [R1] "Application Progress" 28370:15445 has 5 statuses; "Not submitted" (before the first submission) is not a Figma status, it is the plain application without a status box. Set by compliance in the back office. The prototype simulates them with a floating "Demo status" pill at the bottom right (the 5 statuses; "Back to before submission" link returns to the draft) (also `?status=<id>`). Each status seeds a consistent state: Pending Approval / Approved / Declined / Suspended fill every tab with valid demo data (Application Progress 100%, tab icons done / clock, read-only); Not submitted / Pending enrollment data restore what the user had. The Financial and Business Plan tabs (Merchant Services add-on) are not seeded.
 
 A tab-level warning alert (`SmartEnroll.setTabAlert`) sits above the tab strip, e.g. "Bank account name missing" on Connectors (SE `6017:347689`).
 The application is **editable only before submission and in Pending enrollment data**; every other status is read-only.
 
 | Status | Colour | Status box text | Figma |
 |---|---|---|---|
-| Pending enrollment data | amber | "Your application is under review and additional information is needed. You should have received an email from our customer service team indicating that information, if you have not received an email, please contact our Customer Service team at <support phone>" | [28471:32962](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28471-32962) |
-| Pending Approval | TODO(confirm) | "We are completing our final checks and setups for you to use SMART Hub. You'll receive an email soon when the process is complete. If you have any questions, please contact our Customer Service team at <support phone>" | [28471:31765](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28471-31765) |
-| Approved | green | "Your application to use SMART Hub has been approved. You should have received an email with your SMART Hub URL. If you did not receive an email, please contact our Customer Service team at <support phone>" | [28471:33991](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28471-33991) |
-| Declined | red | "Unfortunately, your application has been declined based on the information that we received as part of the enrollment process. If you believe that our decision was made in error, please contact a member of our Customer Service team at <support phone>" | [28471:35020](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28471-35020) |
-| Suspended | red | "Your SMART Hub account has been suspended following an internal review. If you believe this to be an error, please contact a member of our Customer Service team at <support phone>" | [28471:36047](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28471-36047) |
+| Pending Enrollment Data | amber, In Progress icon (R1 28374:25979) | "Your application is under review and additional information is needed. You should have received an email from our customer service team indicating that information, if you have not received an email, please contact our Customer Service team at <support phone>" | [28471:32962](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28471-32962) |
+| Pending Approval | blue, In Progress icon (R1 28374:25978) | "We are completing our final checks and setups for you to use SMART Hub. You'll receive an email soon when the process is complete. If you have any questions, please contact our Customer Service team at <support phone>" | [28471:31765](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28471-31765) |
+| Approved | emerald, check circle (R1 28374:25980) | "Your application to use SMART Hub has been approved. You should have received an email with your SMART Hub URL. If you did not receive an email, please contact our Customer Service team at <support phone>" | [28471:33991](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28471-33991) |
+| Declined | red, exclamation circle | "Unfortunately, your application has been declined based on the information that we received as part of the enrollment process. If you believe that our decision was made in error, please contact a member of our Customer Service team at <support phone>" | [28471:35020](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28471-35020) |
+| Suspended | red, x circle | "Your SMART Hub account has been suspended following an internal review. If you believe this to be an error, please contact a member of our Customer Service team at <support phone>" | [28471:36047](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28471-36047) |
 
 Lifecycle: *Not submitted* → (Submit) → Pending Approval → Approved / Declined / Pending enrollment data
 (→ edit → resubmit → Pending Approval). Approved → Suspended (and back) is a back-office action.
 Once Approved, sign-in shows Select Platform ([sign-in.md](sign-in.md)).
 
-## Invite people (D-14)
-Reuses the User Management **Invite People** modal (Invite / Members tabs). The invitee gets the role
-**Contributor** on this application only: can fill and edit tabs, cannot submit or sign. Their avatar appears in the top bar.
-"Invite someone to help" links inside tabs open the same modal (put `data-se-invite="<where>"` on the link).
+## Business switcher (Andrian 2026-11-30)
+Business Change menu from the top bar: current business card (initials, name, ID badge, green check), Search business,
+the other businesses (initials, name, ID badge, and "• <email>" = who invited you to that business, only on businesses
+you were invited to — `invitedBy` in smart-enroll.json / smart-enroll-sign-in.json; TODO(confirm) the meaning with design),
++ Set Up a New Business (fresh Speedy Sign up, `?new=1`; the new business joins the list and opens), Sign out.
 
-Prototype: the modal offers only Contributor (preselected, no Create Role); it has two tabs, **Invite** and **Members**
-(everyone on the application with role and an "Invited" badge until they accept). A new invitee's avatar joins the top bar
-and the card header. `?role=contributor` shows the application as a Contributor: Next Step on the last tab is disabled with
-the tooltip "Only the applicant can submit this application". The Members tab layout is not in Figma, TODO(confirm) (DS-008).
+## Invite people (D-14, revised 2026-11-30)
+Figma: [REVIEW] User Management `qiy6GvUHQMhdbC7hkXCCyb`, page "In SMART Enroll" 12:58150 (Invite TAB 271:118081,
+Members TAB 271:147553). Code: `src/scripts/smart-enroll/invite.js` (own el-dialogs; the User Management
+"Invite Business Member" modal is no longer used here). Every `[data-se-invite]` (top bar, card header, "Invite someone
+to help" links) opens it.
+
+- **Invite** tab (modal 980): "Invite via Email" = email chips (Enter / comma / space / leaving the field adds one,
+  Backspace removes the last, × removes one) + **Select Permission** (View Only / Edit). Picking a level opens
+  "<Level> Permissions" (680): the 6 permissions as chips (Data Source Integration, Bank Integration, Onboarding Business,
+  Onboarding Ownership, Onboarding Financial, Configuration; × removes, + adds back), Cancel / Confirm. The picked level
+  shows a pencil (customise again) and a green check. Checkbox "add this user to the user list of the payment portal"
+  (+ info tooltip) → **Grant Access to SMART Hub** (Cancel / Confirm). Add a Message. **Send** → **Invitation Sent**
+  (Done). Invitees become avatars in the top bar and card header.
+- **Members** tab (count badge): avatar + email, "Grant access to payment portal" checkbox (check → Grant Access,
+  uncheck → **Remove SMART Hub Access**), menu View Only / Edit (→ Edit Permissions) / **Remove User** (→ "Remove User
+  from list"). sessionStorage `se_members_v1`.
+- TODO(confirm), not in Figma: errors on Send without an email / a permission ("Add at least one email address.",
+  "Select a permission.", "Enter a valid email address."); Confirm disabled with no permission left; empty Members text.
+- `?role=contributor` still shows the application as a Contributor (Next Step on the last tab disabled, tooltip "Only the
+  applicant can submit this application").
 
 ## Responsive
 Figma is desktop only (1728). We build 375 / 768 / 1280 ourselves: below 1024 the left panel collapses into a

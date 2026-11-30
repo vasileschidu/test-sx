@@ -10,7 +10,7 @@
     Demo: ?status=not-submitted|pending-enrollment-data|pending-approval|approved|declined|suspended, ?tab=<id>.
 -->
 <!doctype html>
-<html lang="en" class="h-full bg-gray-100 dark:bg-gray-950">
+<html lang="en" class="h-full bg-gray-100 dark:bg-gray-950 overscroll-none">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -33,15 +33,11 @@
     <script src="../../scripts/onboarding-field.js?v=20261124t6" defer></script>
     <script src="../../scripts/onboarding-modal.js?v=20261124fix" defer></script>
     <script src="../../scripts/shared.js?v=20261123mrg" defer></script>
-    <script src="../../scripts/um-store.js?v=20261124t10" defer></script>
-    <script src="../../scripts/um-ui.js?v=20261113sq" defer></script>
-    <script src="../../scripts/um-email.js?v=20261113fg" defer></script>
-    <script src="../../scripts/um-invite.js?v=20261124t10" defer></script>
     <script src="../../scripts/smart-enroll/file-upload.js?v=20261123t1" defer></script>
-    <script src="../../scripts/smart-enroll/shell.js?v=20261130tb" defer></script>
+    <script src="../../scripts/smart-enroll/shell.js?v=20261130pb2" defer></script>
     <!-- Tab scripts: each registers its tab with SmartEnroll.registerTab -->
-    <script src="../../scripts/smart-enroll/invite.js?v=20261124t10" defer></script>
-    <script src="../../scripts/smart-enroll/business-information.js?v=20261126bi" defer></script>
+    <script src="../../scripts/smart-enroll/invite.js?v=20261130fig21" defer></script>
+    <script src="../../scripts/smart-enroll/business-information.js?v=20261130app" defer></script>
     <script src="../../scripts/smart-enroll/ownership.js?v=20261126ow" defer></script>
     <script src="../../scripts/smart-enroll/connectors.js?v=20261126states" defer></script>
     <script src="../../scripts/smart-enroll/configuration.js?v=20261127rn" defer></script>
@@ -75,11 +71,11 @@
       <!-- Drawer backdrop (below 1024 only) -->
       <div data-se-drawer-backdrop aria-hidden="true" class="pointer-events-none fixed inset-0 z-40 bg-gray-900/75 opacity-0 transition-opacity duration-300 ease-out motion-reduce:transition-none data-open:pointer-events-auto data-open:opacity-100 lg:hidden"></div>
 
-      <!-- Left panel: sticky under the top bar from 1024 (scrolls on its own if taller than the window), a drawer below -->
+      <!-- Left panel: from 1024 fixed under the top bar, window height, independent of the page scroll; the whole panel (card + footer) scrolls on its own when taller (overscroll-contain); a drawer below -->
       <aside
         id="se-panel"
         aria-label="Application menu"
-        class="invisible fixed inset-y-0 left-0 z-50 flex w-full max-w-sm -translate-x-full flex-col gap-6 overflow-y-auto bg-gray-100 p-4 transition-[translate,visibility] duration-300 ease-out motion-reduce:transition-none data-open:visible data-open:translate-x-0 lg:visible lg:sticky lg:top-28 lg:z-auto lg:-m-2 lg:max-h-[calc(100dvh-var(--spacing)*34)] lg:w-95 lg:max-w-none lg:shrink-0 lg:self-start lg:translate-x-0 lg:overflow-y-auto lg:overscroll-contain lg:bg-transparent lg:p-2 lg:transition-none dark:bg-gray-950 lg:dark:bg-transparent"
+        class="invisible fixed inset-y-0 left-0 z-50 flex w-full max-w-sm -translate-x-full flex-col gap-6 overflow-y-auto bg-gray-100 p-4 transition-[translate,visibility] duration-300 ease-out motion-reduce:transition-none data-open:visible data-open:translate-x-0 lg:visible lg:sticky lg:top-24 lg:z-auto lg:-mx-2 lg:-mt-6 lg:-mb-6 lg:h-[calc(100dvh-var(--spacing)*24)] lg:w-95 lg:max-w-none lg:shrink-0 lg:self-start lg:translate-x-0 lg:overflow-y-auto lg:overscroll-contain lg:bg-transparent lg:px-2 lg:pt-6 lg:pb-4 lg:transition-none dark:bg-gray-950 lg:dark:bg-transparent"
       >
         <div class="flex items-center justify-between lg:hidden">
           <span class="type-title-modal text-default">Application</span>
@@ -113,8 +109,8 @@
           <div data-se-help class="flex flex-col gap-2"></div>
         </div>
 
-        <!-- Footer (same markup as invite/accept.html) -->
-        <div class="flex flex-col items-center gap-2 py-4">
+        <!-- Footer (same markup as invite/accept.html); mt-auto keeps it at the bottom of the panel (Andrian 2026-11-30) -->
+        <div class="mt-auto flex shrink-0 flex-col items-center gap-2 py-4">
           <div class="flex items-center gap-1">
             <img src="../../../assets/icons/consumer-portal/shield.svg" alt="" class="size-4.5" />
             <span class="text-xs font-medium text-gray-800 dark:text-gray-300">Powered by</span>

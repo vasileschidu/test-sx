@@ -52,11 +52,11 @@ Proposed in the Batch 1 audit, accepted as defaults on 2026-11-18. Each is a can
 | D-7 | Sign in = email + 6-digit code for everyone; the Microsoft picker only for Microsoft-linked accounts. |
 | D-8 | Select Platform only when the business is Approved; Choose a Business only with 2+ businesses; Set Up a New Business → Speedy Sign up. |
 | D-9 | Speedy Sign up has 3 steps; "My business is not listed" → Step 3 + manual review flag. |
-| D-10 | Supply Chain Financing shown disabled, "Coming soon". |
+| D-10 | Supply Chain Financing is an add-on like the others (add / remove); it adds no tab (no Figma screens) (revised 2026-11-30 by Andrian; was "shown disabled, Coming soon"). |
 | D-11 | Add-ons can be removed after an "Information will be discarded" confirmation. |
 | D-12 | Progress % = required fields filled ÷ all required; status set by compliance (simulated); editable only before submission and in Pending enrollment data. |
 | D-13 | Connectors are not required to submit — warning only; payments stay blocked until connected. |
-| D-14 | Invite people reuses the User Management Invite modal; invitee = Contributor on this application (no submit / sign). |
+| D-14 | Invite people follows Figma User Management "In SMART Enroll" (12:58150): invite by email with View Only / Edit permissions (customisable), optional SMART Hub access, Members tab to change / remove (revised 2026-11-30; was "reuse the User Management Invite modal, Contributor only"). |
 
 Also settled by Figma comments: TIN only inside Organization Identification Type; "Date of going live" removed; ownership
 total validated in real time; uploads take one file (multi-file in R2) except the Business or Service License.

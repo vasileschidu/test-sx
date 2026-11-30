@@ -4,10 +4,10 @@
   "failedAttemptsBeforeLock": 5,
   "businesses": {
     "biz_brightline": { "name": "Brightline Supply Co.", "number": "593596832", "status": "not-submitted", "invitedBy": "maya.chen@brightline-supply.example" },
-    "biz_northwind": { "name": "Northwind Garden Market Inc.", "number": "937028371", "status": "approved", "invitedBy": "owner@northwind-garden.example" },
-    "biz_harbor": { "name": "Harbor Point Bakery", "number": "816037418", "status": "pending-approval", "invitedBy": "admin@harbor-point.example" },
+    "biz_northwind": { "name": "Northwind Garden Market Inc.", "number": "937028371", "status": "approved" },
+    "biz_harbor": { "name": "Harbor Point Bakery", "number": "816037418", "status": "pending-approval" },
     "biz_cedar": { "name": "Cedar Ridge Organic Foods", "number": "692730137", "status": "pending-enrollment-data", "invitedBy": "finance@cedar-ridge.example" },
-    "biz_lumen": { "name": "Lumen Flower Studio", "number": "502568093", "status": "declined", "invitedBy": "hello@lumen-flowers.example" }
+    "biz_lumen": { "name": "Lumen Flower Studio", "number": "502568093", "status": "declined" }
   },
   "accounts": [
     {
