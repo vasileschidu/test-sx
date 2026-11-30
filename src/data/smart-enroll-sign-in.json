@@ -11,18 +11,18 @@
   },
   "accounts": [
     {
-      "email": "multi@smart-enroll.demo",
-      "hint": "2+ businesses: Choose a Business (Northwind is Approved → Select Platform)",
-      "firstName": "Jordan",
-      "lastName": "Ellis",
-      "businesses": ["biz_brightline", "biz_northwind", "biz_harbor", "biz_cedar", "biz_lumen"]
-    },
-    {
       "email": "approved@smart-enroll.demo",
-      "hint": "one Approved business → Select Platform",
+      "hint": "One Approved business, Northwind Garden Market Inc. → Select Platform: SMART Enroll or SMART Hub",
       "firstName": "Jordan",
       "lastName": "Ellis",
       "businesses": ["biz_northwind"]
+    },
+    {
+      "email": "multi@smart-enroll.demo",
+      "hint": "5 businesses → Choose a Business. Pick **Northwind Garden Market Inc.** (Approved) → Select Platform: SMART Enroll or SMART Hub. The others open SMART Enroll at their status",
+      "firstName": "Jordan",
+      "lastName": "Ellis",
+      "businesses": ["biz_brightline", "biz_northwind", "biz_harbor", "biz_cedar", "biz_lumen"]
     },
     {
       "email": "microsoft@smart-enroll.demo",

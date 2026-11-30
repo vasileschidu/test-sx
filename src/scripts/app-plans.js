@@ -327,6 +327,21 @@ window.AppPlans = (function () {
         },
       },
     },
+    // A business that signed in through SMART Enroll and picked SMART Hub (app-enroll-business
+    // below): every customer module, no internal Transcard admin (Andrian, 2026-11-27).
+    "enroll-business": {
+      label: "Full Platform",
+      home: "insights.html",
+      capabilities: [
+        "core",
+        "insights",
+        "ap-ar",
+        "payables",
+        "receivables",
+        "supplier-portal",
+      ],
+      locked: [],
+    },
     full: {
       label: "Full Platform",
       home: "supplier-portal.html",
@@ -396,6 +411,27 @@ window.AppPlans = (function () {
       if (next && next.supplier && next.supplier.name)
         demoBusiness.name = next.supplier.name;
     });
+  }
+
+  // SMART Enroll hand-off: "Go to SMART Hub" on Select Platform (smart-enroll/sign-in.js)
+  // saves the approved business the user signed in with ({id, name}) in this tab and
+  // makes it the active one, so Hub shows the same business (e.g. Northwind). It gets
+  // every customer module (no Transcard Only) and opens on Insights (Andrian, 2026-11-27). Without the key nothing changes.
+  var ENROLL_KEY = "app-enroll-business";
+  if (!demoCase) {
+    try {
+      var enrolled = JSON.parse(sessionStorage.getItem(ENROLL_KEY) || "null");
+      if (enrolled && enrolled.id && enrolled.name) {
+        BUSINESSES.unshift({
+          id: String(enrolled.id),
+          name: String(enrolled.name),
+          view: "SMART Enroll business", // TODO(confirm): label under the name in the switcher
+          plan: "enroll-business",
+          // Who signed in to SMART Enroll: the top bar greets them, not the demo user.
+          contact: enrolled.contact || null,
+        });
+      }
+    } catch (error) {}
   }
 
   // Persistence is deliberately behind this pair so it can become a URL

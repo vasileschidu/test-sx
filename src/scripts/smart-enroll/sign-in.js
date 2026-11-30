@@ -19,7 +19,7 @@
   var SHELL_DATA_PATH = "../../data/smart-enroll.json";
   var APP_URL = "application.html";
   var SIGN_UP_URL = "sign-up.html";
-  var HUB_URL = "../dashboard/ap-ar-payments.html";
+  var HUB_URL = "../dashboard/insights.html"; // Hub home for the business (app-plans.js "enroll-business")
   var STORE_KEY = "se_signin_v1";
   var BUSINESS_KEY = "se_business_v1"; // read by smart-enroll/shell.js
   var CODE_LEN = 6;
@@ -490,12 +490,30 @@
 
   function platformCard(opts) {
     return (
-      '<a href="' + opts.href + '" class="group flex flex-col gap-8 rounded-3xl bg-white p-8 text-default shadow-lg ring-1 ring-black/5 transition hover:shadow-xl hover:ring-blue-600/30 active:ring-blue-600/50 ' + FOCUS + ' motion-reduce:transition-none dark:bg-gray-900 dark:shadow-none dark:ring-white/10 dark:hover:bg-gray-800 dark:hover:ring-blue-400/40 dark:active:ring-blue-400/60">' +
+      '<a href="' + opts.href + '"' + (opts.attrs || "") + ' class="group flex flex-col gap-8 rounded-3xl bg-white p-8 text-default shadow-lg ring-1 ring-black/5 transition hover:shadow-xl hover:ring-blue-600/30 active:ring-blue-600/50 ' + FOCUS + ' motion-reduce:transition-none dark:bg-gray-900 dark:shadow-none dark:ring-white/10 dark:hover:bg-gray-800 dark:hover:ring-blue-400/40 dark:active:ring-blue-400/60">' +
       '<div class="flex justify-center">' + LOGO_PALE + "</div>" +
       '<div class="flex flex-col gap-2"><h2 class="text-2xl/8 font-semibold text-default">SMART <span class="font-normal">' + opts.product + "</span></h2>" +
       '<p class="type-description text-tertiary">' + opts.text + "</p></div>" +
       '<span class="flex items-center justify-between gap-2 type-link text-blue-600 group-hover:text-blue-500 dark:text-blue-400 dark:group-hover:text-blue-300">' + opts.action + ICON.arrowUpRight + "</span></a>"
     );
+  }
+
+  // "Go to SMART Hub": Hub (app-plans.js) opens on the same business — it reads these two keys in this tab.
+  var HUB_BUSINESS_KEY = "app-enroll-business";
+  var HUB_ACTIVE_KEY = "app-active-business";
+  function bindHubHandOff(account, biz) {
+    var link = document.querySelector("[data-si-hub]");
+    if (!link) return;
+    link.addEventListener("click", function () {
+      var contact = {
+        name: [account.firstName, account.lastName].filter(Boolean).join(" "),
+        email: session.email || account.email || "",
+      };
+      try {
+        window.sessionStorage.setItem(HUB_BUSINESS_KEY, JSON.stringify({ id: "enroll-" + biz.id, name: biz.name, contact: contact }));
+        window.sessionStorage.setItem(HUB_ACTIVE_KEY, "enroll-" + biz.id);
+      } catch (e) {}
+    });
   }
 
   function renderPlatform(account, biz) {
@@ -507,9 +525,10 @@
       '<p class="type-body-large text-secondary">For edits to your enrollment please select SMART Enroll. To begin managing your payments, select SMART Hub:</p></div>' +
       '<div class="grid w-full grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-8">' +
       platformCard({ href: APP_URL + "?status=" + encodeURIComponent(biz.status), product: "Enroll", text: "Onboarding portal for SMART Suite access", action: "Go to Onboarding Portal" }) +
-      platformCard({ href: HUB_URL, product: "Hub", text: "Portal to initiate and manage payments", action: "Go to SMART Hub" }) +
+      platformCard({ href: HUB_URL, attrs: ' data-si-hub="' + esc(biz.id) + '"', product: "Hub", text: "Portal to initiate and manage payments", action: "Go to SMART Hub" }) +
       "</div></section>",
     );
+    bindHubHandOff(account, biz);
   }
 
   /* ---------- demo emails (floating, bottom-right) ---------- */
@@ -520,6 +539,11 @@
   var DEMO_CHEVRON = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 shrink-0 text-gray-400 transition-transform in-aria-expanded:rotate-180 motion-reduce:transition-none dark:text-gray-500"><path fill-rule="evenodd" d="M11.78 9.78a.75.75 0 0 1-1.06 0L8 7.06 5.28 9.78a.75.75 0 0 1-1.06-1.06l3.25-3.25a.75.75 0 0 1 1.06 0l3.25 3.25a.75.75 0 0 1 0 1.06Z" clip-rule="evenodd" /></svg>';
   var DEMO_CHECK = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-blue-600 dark:text-blue-400"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg>';
 
+  // Hint text from the JSON, escaped; **text** becomes bold (the business to pick).
+  function demoHint(text) {
+    return esc(text || "").replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-gray-700 dark:text-gray-200">$1</strong>');
+  }
+
   function renderDemo() {
     var mount = $("si-demo");
     if (!mount) return;
@@ -529,7 +553,7 @@
         ' class="flex w-full cursor-pointer items-start gap-3 px-4 py-2.5 text-left hover:bg-gray-50 focus:bg-gray-50 focus:outline-hidden aria-current:bg-blue-50 dark:hover:bg-white/5 dark:focus:bg-white/5 dark:aria-current:bg-blue-500/10">' +
         '<span class="flex min-w-0 flex-1 flex-col gap-0.5">' +
         '<span class="truncate text-sm font-medium text-gray-900 dark:text-white">' + esc(a.email) + "</span>" +
-        '<span class="type-caption text-tertiary first-letter:uppercase">' + esc(a.hint || "") + "</span></span>" +
+        '<span class="type-caption text-tertiary first-letter:uppercase">' + demoHint(a.hint) + "</span></span>" +
         (active ? DEMO_CHECK : "") + "</button>";
     }).join("");
     mount.innerHTML =
