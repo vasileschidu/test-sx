@@ -109,7 +109,8 @@
     vc("card-number").textContent = "•••• " + last4;
     vc("expiry").textContent = shortExpiry(c.payment.expires);
     vc("name").textContent = c.payer.name;
-    vc("pending-amount").textContent = amount + " " + X.currency(c.payment.currency);
+    // Canada: the amount already carries "CAD" (X.money).
+    vc("pending-amount").textContent = new RegExp(" " + X.currency(c.payment.currency) + "$").test(amount) ? amount : amount + " " + X.currency(c.payment.currency);
     vc("holder-name").textContent = c.payer.name;
     vc("card-address").textContent = c.payer.address;
     vc("full-number").textContent = digits.replace(/(\d{4})(?=\d)/g, "$1 ");

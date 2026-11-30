@@ -423,23 +423,44 @@
     return R && R.region === "uk" ? "en-GB" : R && R.region === "ca" ? "en-CA" : "en-US";
   }
 
+  /**
+   * Canada shows "$" like the US, so the amount carries the currency code: "$3,526.00 CAD"
+   * (TCDM-5267). UK "£" and the US "$" are clear on their own.
+   */
+  function codeSuffix(currency) {
+    var R = window.SXRegion;
+    return R && R.region === "ca" ? regionCurrency(currency) : "";
+  }
+
   function money(amount, currency) {
+    var text;
     try {
-      return new Intl.NumberFormat(regionLocale(), {
+      text = new Intl.NumberFormat(regionLocale(), {
         style: "currency",
         // Region setting (TCDM-5267): GBP for ?region=uk, CAD for ?region=ca, USD otherwise.
         currency: regionCurrency(currency),
       }).format(Number(amount) || 0);
     } catch (error) {
-      return "$" + (Number(amount) || 0).toFixed(2);
+      text = "$" + (Number(amount) || 0).toFixed(2);
     }
+    var code = codeSuffix(currency);
+    return code ? text + " " + code : text;
   }
 
-  /** 3526 → { integer: "$3,526", decimal: ".00" } */
+  /** 3526 → { integer: "$3,526", decimal: ".00", code: "" } (Canada: code "CAD") */
   function amountParts(amount, currency) {
+    var code = codeSuffix(currency);
     var text = money(amount, currency);
+    if (code) text = text.slice(0, text.length - code.length - 1);
     var m = text.match(/^(.*?)(\.\d{2})$/);
-    return m ? { integer: m[1], decimal: m[2] } : { integer: text, decimal: "" };
+    return m ? { integer: m[1], decimal: m[2], code: code } : { integer: text, decimal: "", code: code };
+  }
+
+  function paintAmount(parts) {
+    document.querySelector("[data-pay-integer]").textContent = parts.integer;
+    document.querySelector("[data-pay-decimal]").textContent = parts.decimal;
+    var cur = document.querySelector("[data-pay-currency]");
+    if (cur) cur.textContent = parts.code ? " " + parts.code : "";
   }
 
   function contactName(c) {
@@ -1039,9 +1060,7 @@
 
   page("payment", function (c) {
     var M = window.OBModal;
-    var parts = amountParts(c.payment.amount, c.payment.currency);
-    document.querySelector("[data-pay-integer]").textContent = parts.integer;
-    document.querySelector("[data-pay-decimal]").textContent = parts.decimal;
+    paintAmount(amountParts(c.payment.amount, c.payment.currency));
     document.querySelector("[data-pay-sender]").textContent = c.payer.name;
 
     function info(icon, title, html) {
@@ -1328,9 +1347,7 @@
   // ---- 8. Summary ("Almost Done") ------------------------------------------
 
   page("summary", function (c) {
-    var parts = amountParts(c.payment.amount, c.payment.currency);
-    document.querySelector("[data-pay-integer]").textContent = parts.integer;
-    document.querySelector("[data-pay-decimal]").textContent = parts.decimal;
+    paintAmount(amountParts(c.payment.amount, c.payment.currency));
     if (isUkBusiness()) c = ensureUkSupplier(c);
     var digits = String(c.supplier.tin || "").replace(/\D/g, "");
     document.querySelector("[data-sx-business]").innerHTML =
