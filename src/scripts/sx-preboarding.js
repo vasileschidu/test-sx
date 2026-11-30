@@ -129,6 +129,21 @@
     var saved = getState().business;
     if (saved) return saved;
     var sup = s.supplier;
+    // Region setting (TCDM-5267 / 5269): UK and Canada show their own demo party, not the US sample.
+    var R = window.SXRegion;
+    var rs = R && R.region !== "us" && R.config.sample;
+    if (rs)
+      return {
+        contactFirst: sup.contactFirst,
+        contactLast: sup.contactLast,
+        email: sup.email,
+        phone: rs.phone,
+        name: sup.name,
+        dba: sup.dba,
+        dbaSameAsLegal: !!sup.dbaSameAsLegal,
+        tin: rs.businessId,
+        address: { country: R.config.code, line1: rs.line1, line2: rs.line2, line3: rs.line3, city: rs.city, state: rs.state || "", zip: rs.zip },
+      };
     return {
       contactFirst: sup.contactFirst,
       contactLast: sup.contactLast,

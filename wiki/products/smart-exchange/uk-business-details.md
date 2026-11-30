@@ -34,3 +34,11 @@ reference code = the invitation's `referenceCode`); Confirm also saves the updat
 
 ## Open
 - Postcode validation reference (the source says "see here" without a link): the standard UK postcode pattern is used.
+
+## TCDM-5269 (Preboarding: Business Information on File)
+Checked against the ticket: Primary Contact Information (names, email, phone `0000 000000` -> `+44`), Business Information
+(legal name, DBA with tooltip + "Use Business Legal Name as DBA", Company Registration Number optional), Business Address
+(tooltip, read-only UK country, Lines 1-3, City/Town, Postcode with mask, validation and the space kept). Errors: required
+fields, valid email, no leading 0 in the phone, 10 digits, valid UK postcode. The summary and the form show the UK demo
+party also when opened directly (`SXPreboarding.business` reads `SXRegion.config.sample`). Out of scope here: the invite
+email, creating the Global Party (no API in the prototype).
