@@ -6,7 +6,7 @@ No Figma frame yet: layout follows the existing Preboarding form / details card;
 
 ## Business Information on File (Onboarding with payment)
 Business Legal Name, Business Address, **Company Registration Number**, Primary Contact Name / Email / Phone.
-No Edit button on the UK card.
+**Edit** (top right of the grey box, UK) opens "Update Your Information" (Figma [R3] 26820:50461), pre-populated; Confirm saves in place.
 
 **This isn't my business** (Figma 26820:50344): confirm dialog "Please Provide Your Business Information" (Update / Cancel)
 -> "Update Your Information" -> Confirm -> full page "Thank you for the update!" (`business-updated.html`: buyer name,
