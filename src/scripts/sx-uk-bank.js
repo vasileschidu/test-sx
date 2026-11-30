@@ -518,5 +518,24 @@ window.SXUkBank = (function () {
     sync();
   }
 
-  return { isUk: isUk, mount: mount, scenarios: SCENARIOS, formatSort: formatSort };
+  /**
+   * The bank details as [label, value] rows for Almost Done and the receipt, with the labels of the
+   * bank step (TCDM-5270). opts.mask: sort code and account number show their last digits only.
+   */
+  function fields(bank, opts) {
+    bank = bank || {};
+    var mask = !!(opts && opts.mask);
+    var sort = String(bank.sortCode || "").replace(/\D/g, "");
+    var sortText = sort.length === 6 ? (mask ? "\u2022\u2022-\u2022\u2022-" + sort.slice(4) : formatSort(sort)) : String(bank.sortCode || "");
+    var acct = String(bank.account || "");
+    var acctText = mask && acct.length > 4 ? "\u2022\u2022\u2022\u2022" + acct.slice(-4) : acct;
+    return [
+      ["Name on Account", bank.holder || ""],
+      ["Account Type", bank.type === "business" ? "Business" : bank.type === "personal" ? "Personal" : ""],
+      ["Sort Code", sortText],
+      ["Account Number", acctText],
+    ].filter(function (f) { return f[1]; });
+  }
+
+  return { isUk: isUk, mount: mount, scenarios: SCENARIOS, formatSort: formatSort, fields: fields, METHOD_LABEL: "Bank Transfer - FPS" };
 })();

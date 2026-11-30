@@ -1098,8 +1098,15 @@
         row("Type", MASTERCARD);
     else if (m === "bank-account" && st.bank)
       rows = st.bank.sortCode
-        ? row("Sort Code", esc(String(st.bank.sortCode).replace(/^(\d{2})(\d{2})(\d{2})$/, "$1-$2-$3"))) +
-          row("Account Number", esc(st.bank.account))
+        ? window.SXUkBank
+          ? // UK (FPS): the labels of the bank step (TCDM-5270).
+            window.SXUkBank.fields(st.bank)
+              .map(function (f) {
+                return row(f[0], esc(f[1]));
+              })
+              .join("")
+          : row("Sort Code", esc(String(st.bank.sortCode).replace(/^(\d{2})(\d{2})(\d{2})$/, "$1-$2-$3"))) +
+            row("Account Number", esc(st.bank.account))
         : row("Routing Number", esc(st.bank.routing)) + row("Account Number", esc(st.bank.account));
     else if (m === "check" && st.check)
       rows = row(

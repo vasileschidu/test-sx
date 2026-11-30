@@ -1321,6 +1321,17 @@
       chip.querySelector("[data-sx-eta-label]").textContent = ETA.label;
       document.querySelector("[data-sx-cardholder]").hidden = true;
     }
+    // UK bank (FPS): Payment Method Details with the labels of the bank step.
+    var bankBox = document.querySelector("[data-sx-method-box]");
+    var ukBank = window.SXUkBank && window.SXUkBank.isUk() && paymentMethod() === "bank-account" && getState().bank;
+    if (bankBox && ukBank) {
+      bankBox.innerHTML = window.SXUkBank.fields(ukBank)
+        .map(function (f) {
+          return row(f[0], esc(f[1]));
+        })
+        .join("");
+      bankBox.hidden = false;
+    }
     document.querySelector("[data-sx-cardholder]").innerHTML =
       row("Cardholder Name", esc(c.payer.name)) +
       row("Cardholder Address", esc(c.payer.address), "whitespace-pre-line") +
