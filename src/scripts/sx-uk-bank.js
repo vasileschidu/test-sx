@@ -537,5 +537,18 @@ window.SXUkBank = (function () {
     ].filter(function (f) { return f[1]; });
   }
 
-  return { isUk: isUk, mount: mount, scenarios: SCENARIOS, formatSort: formatSort, fields: fields, METHOD_LABEL: "Bank Transfer - FPS" };
+  /**
+   * The CoP check (dialogs, 3 attempts, demo outcome bar) for another bank form, e.g. Canada EFT
+   * (TCDM-5270). start() once with { fieldsEl, nextBtn, paymentHref, onVerified(bank) }, then
+   * run(bank) on Next; the dialogs are the same as the UK ones.
+   */
+  var cop = {
+    start: function (opts) {
+      ctx = { opts: opts, bank: null };
+      mountDemo();
+    },
+    run: run,
+  };
+
+  return { isUk: isUk, mount: mount, cop: cop, scenarios: SCENARIOS, formatSort: formatSort, fields: fields, METHOD_LABEL: "Bank Transfer - FPS" };
 })();

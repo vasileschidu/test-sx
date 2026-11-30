@@ -39,6 +39,16 @@ window.SXUkBusiness = (function () {
   function isUk() {
     return !!(window.SXRegion && window.SXRegion.region === "uk");
   }
+  function isCa() {
+    return !!(window.SXRegion && window.SXRegion.region === "ca");
+  }
+  /** UK or Canada: the regional business fields (Canada added with its "This isn't my business" flow). */
+  function isActive() {
+    return isUk() || isCa();
+  }
+  function cfg() {
+    return (window.SXRegion && window.SXRegion.config) || { address: {}, phone: {}, businessId: {}, sample: {} };
+  }
 
   function esc(v) {
     return String(v == null ? "" : v)
@@ -48,17 +58,22 @@ window.SXUkBusiness = (function () {
       .replace(/"/g, "&quot;");
   }
 
-  var SAMPLE = {
-    name: "Pinnacle Group",
-    line1: "14 Westbourne Grove",
-    line2: "Suite 1010",
-    line3: "",
-    city: "London",
-    postcode: "W2 5RH",
-    regNumber: "01234567",
-    email: "johnny@hotmail.com",
-    phone: "7741 875498",
-  };
+  /** Demo party of the current region (sx-region.js config.sample). */
+  function sample() {
+    var s = cfg().sample || {};
+    return {
+      name: "Pinnacle Group",
+      line1: s.line1 || "",
+      line2: s.line2 || "",
+      line3: s.line3 || "",
+      city: s.city || "",
+      state: s.state || "",
+      postcode: s.zip || "",
+      regNumber: s.businessId || "",
+      email: "johnny@hotmail.com",
+      phone: s.phone || "",
+    };
+  }
 
   // ---- Postcode ---------------------------------------------------------------
 
@@ -68,10 +83,13 @@ window.SXUkBusiness = (function () {
     /** "ch48ss" / "CH48SS" / "ch4  8ss" -> "CH4 8SS" (space before the last 3 characters). */
     format: function (v) {
       var raw = String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      // Canada "A0A 0A0": the space after the first 3 characters.
+      if (isCa()) raw = raw.slice(0, 6);
       if (raw.length <= 3) return raw;
-      return raw.slice(0, raw.length - 3) + " " + raw.slice(-3);
+      return isCa() ? raw.slice(0, 3) + " " + raw.slice(3) : raw.slice(0, raw.length - 3) + " " + raw.slice(-3);
     },
     valid: function (v) {
+      if (isCa()) return new RegExp(cfg().address.postalRe, "i").test(postcode.format(v));
       return POSTCODE_RE.test(postcode.format(v));
     },
   };
@@ -82,23 +100,26 @@ window.SXUkBusiness = (function () {
     /** Digits of the national number, without +44 / leading 44. */
     national: function (v) {
       var d = String(v || "").replace(/\D/g, "");
-      if (String(v || "").trim().indexOf("+44") === 0 || (d.indexOf("44") === 0 && d.length > 10)) d = d.slice(2);
+      var code = isCa() ? "1" : "44";
+      var plus = String(v || "").trim().indexOf("+" + code) === 0;
+      if (plus || (d.indexOf(code) === 0 && d.length > 10)) d = d.slice(code.length);
       return d;
     },
-    /** "7741 875498" -> "+447741875498" */
+    /** UK "7741 875498" -> "+447741875498"; Canada "(416) 555-0123" -> "+14165550123" */
     e164: function (v) {
       var d = phone.national(v);
-      return d ? "+44" + d : "";
+      return d ? (isCa() ? "+1" : "+44") + d : "";
     },
-    /** "7741875498" -> "7741 875498" (typing mask, `0000 000000`). */
+    /** Typing mask: UK `0000 000000`, Canada `(000) 000-0000`. */
     mask: function (v) {
       var d = phone.national(v).slice(0, 10);
+      if (isCa()) return !d ? "" : d.length <= 3 ? "(" + d : d.length <= 6 ? "(" + d.slice(0, 3) + ") " + d.slice(3) : "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6);
       return d.length > 4 ? d.slice(0, 4) + " " + d.slice(4) : d;
     },
-    /** "+44 7741 875498" for read-only views. */
+    /** "+44 7741 875498" / "+1 (416) 555-0123" for read-only views. */
     display: function (v) {
       var m = phone.mask(v);
-      return m ? "+44 " + m : "—";
+      return m ? (isCa() ? "+1 " : "+44 ") + m : "—";
     },
     error: function (v) {
       var d = phone.national(v);
@@ -111,6 +132,14 @@ window.SXUkBusiness = (function () {
 
   function addressText(a) {
     a = a || {};
+    if (isCa()) {
+      var prov = (cfg().address.provinces || {})[a.state] || a.state;
+      return [a.line1, a.line2, a.line3, [a.city, [prov, a.postcode].filter(Boolean).join(" ")].filter(Boolean).join(", "), "Canada"]
+        .filter(function (l) {
+          return l && String(l).trim();
+        })
+        .join("\n");
+    }
     return [a.line1, a.line2, a.line3, [a.city, a.postcode].filter(Boolean).join("\n"), "United Kingdom"]
       .filter(function (l) {
         return l && String(l).trim();
@@ -122,7 +151,7 @@ window.SXUkBusiness = (function () {
 
   function flag(extra) {
     return (
-      '<img src="' + ASSETS + 'flag-gb.svg" alt="" width="20" height="14" class="h-3.5 w-5 rounded-xs' + (extra || "") + '">'
+      '<img src="' + ASSETS + (cfg().flag || "flag-gb.svg") + '" alt="" width="20" height="14" class="h-3.5 w-5 rounded-xs' + (extra || "") + '">'
     );
   }
 
@@ -162,15 +191,38 @@ window.SXUkBusiness = (function () {
     );
   }
 
+  /** Province / Territory select (Canada). Native select styled like the fields (the dialog pages don't load el-select). */
+  function provinceField(id, value) {
+    var F = window.OBField;
+    var list = cfg().address.provinces || {};
+    return (
+      '<div class="flex w-full min-w-0 flex-col gap-1" data-sxub-field="' + id + '">' +
+      '<div class="flex min-h-5 items-center gap-1"><label for="' + id + '" class="' + F.LABEL + '">Province / Territory</label></div>' +
+      '<div class="relative"><select id="' + id + '" aria-invalid="false" aria-describedby="' + id + '-error" autocomplete="address-level1" class="' + F.INPUT + ' appearance-none pr-10">' +
+      '<option value="">Select</option>' +
+      Object.keys(list).map(function (c) {
+        return '<option value="' + c + '"' + (c === value ? " selected" : "") + ">" + esc(list[c]) + "</option>";
+      }).join("") +
+      "</select>" +
+      '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-gray-400"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg></div>' +
+      '<p id="' + id + '-error" class="hidden ' + F.ERROR_TEXT + '"></p></div>'
+    );
+  }
+
   function addressFields(prefix, a) {
     a = a || {};
+    var ca = isCa();
+    var c = cfg();
     return (
-      field(prefix + "-country", "Country", "United Kingdom", { disabled: true, flag: true }) +
+      field(prefix + "-country", "Country", c.country || "United Kingdom", { disabled: true, flag: true }) +
       field(prefix + "-line1", "Address Line 1", a.line1 || "", { autocomplete: "address-line1" }) +
       field(prefix + "-line2", "Address Line 2", a.line2 || "", { autocomplete: "address-line2", optional: true }) +
       field(prefix + "-line3", "Address Line 3", a.line3 || "", { autocomplete: "address-line3", optional: true }) +
-      field(prefix + "-city", "City/Town", a.city || "", { autocomplete: "address-level2" }) +
-      field(prefix + "-postcode", "Postcode", postcode.format(a.postcode || a.zip), { autocomplete: "postal-code", maxLength: 8, placeholder: "SW1A 1AA" })
+      field(prefix + "-city", ca ? "City" : "City/Town", a.city || "", { autocomplete: "address-level2" }) +
+      (ca
+        ? '<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">' + provinceField(prefix + "-state", a.state || "") +
+          field(prefix + "-postcode", "Postal Code", postcode.format(a.postcode || a.zip), { autocomplete: "postal-code", maxLength: 7, placeholder: "A0A 0A0" }) + "</div>"
+        : field(prefix + "-postcode", "Postcode", postcode.format(a.postcode || a.zip), { autocomplete: "postal-code", maxLength: 8, placeholder: "SW1A 1AA" }))
     );
   }
 
@@ -179,8 +231,8 @@ window.SXUkBusiness = (function () {
       type: "tel",
       autocomplete: "tel-national",
       inputmode: "numeric",
-      maxLength: 11,
-      placeholder: "0000 000000",
+      maxLength: isCa() ? 14 : 11,
+      placeholder: cfg().phone.placeholder || "0000 000000",
       optional: true,
       flag: true,
     });
@@ -200,20 +252,21 @@ window.SXUkBusiness = (function () {
       var e = el(prefix + "-" + k);
       return e ? e.value.trim() : "";
     };
-    return { line1: v("line1"), line2: v("line2"), line3: v("line3"), city: v("city"), postcode: postcode.format(v("postcode")) };
+    return { line1: v("line1"), line2: v("line2"), line3: v("line3"), city: v("city"), state: v("state"), postcode: postcode.format(v("postcode")) };
   }
 
   function errors(a) {
     var out = {};
     if (!a.line1) out.line1 = "Address Line 1 is required";
-    if (!a.city) out.city = "City/Town is required";
-    if (!a.postcode) out.postcode = "Postcode is required";
-    else if (!postcode.valid(a.postcode)) out.postcode = "Enter a valid UK postcode, for example SW1A 1AA";
+    if (!a.city) out.city = isCa() ? "City is required" : "City/Town is required";
+    if (isCa() && !a.state) out.state = "Province / Territory is required";
+    if (!a.postcode) out.postcode = isCa() ? "Postal Code is required" : "Postcode is required";
+    else if (!postcode.valid(a.postcode)) out.postcode = cfg().address.postalError || "Enter a valid UK postcode, for example SW1A 1AA";
     return out;
   }
 
   function paint(prefix, errs, only) {
-    ["line1", "city", "postcode"].forEach(function (k) {
+    ["line1", "city", "state", "postcode"].forEach(function (k) {
       if (only && only !== k) return;
       setError(el(prefix + "-" + k), errs[k] || "");
     });
@@ -228,9 +281,10 @@ window.SXUkBusiness = (function () {
         if (f !== pc.value) pc.value = f;
         if (pc.getAttribute("aria-invalid") === "true") paint(prefix, errors(read(prefix)), "postcode");
       });
-    ["line1", "city", "postcode"].forEach(function (k) {
+    ["line1", "city", "state", "postcode"].forEach(function (k) {
       var e = el(prefix + "-" + k);
       if (!e) return;
+      if (k === "state") e.addEventListener("change", function () { paint(prefix, errors(read(prefix)), "state"); });
       e.addEventListener("blur", function () {
         paint(prefix, errors(read(prefix)), k);
       });
@@ -370,7 +424,8 @@ window.SXUkBusiness = (function () {
         line2: a.line2,
         line3: a.line3,
         city: a.city,
-        postcode: a.postcode, // with the space: "CH4 8SS"
+        state: a.state, // Canada: Province / Territory code
+        postcode: a.postcode, // with the space: "CH4 8SS" / "M5H 1J9"
         contactFirst: el("sxub-first").value.trim(),
         contactLast: el("sxub-last").value.trim(),
         email: el("sxub-email").value.trim(),
@@ -412,9 +467,10 @@ window.SXUkBusiness = (function () {
     });
   }
 
-  return {
+  var api = {
     isUk: isUk,
-    SAMPLE: SAMPLE,
+    isCa: isCa,
+    isActive: isActive,
     postcode: postcode,
     phone: phone,
     addressText: addressText,
@@ -428,4 +484,7 @@ window.SXUkBusiness = (function () {
     openUpdate: openUpdate,
     openNotMine: openNotMine,
   };
+  // The demo party follows the region (read when used, the region is known by then).
+  Object.defineProperty(api, "SAMPLE", { get: sample, enumerable: true });
+  return api;
 })();

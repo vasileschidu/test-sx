@@ -203,20 +203,23 @@
       }
       // UK: "This isn't my business" -> confirm -> Update Your Information -> Thank you page (TCDM-5268,
       // Figma SMART Exchange [R3] 26820:50344). Replaces Contact Us on this page.
-      var notMine = U && document.querySelector("[data-pb-not-mine]");
+      // UK and Canada (TCDM-5270): same flow, the dialog follows the region.
+      var UB = window.SXUkBusiness && window.SXUkBusiness.isActive() ? window.SXUkBusiness : null;
+      var notMine = UB && document.querySelector("[data-pb-not-mine]");
       if (notMine) {
         notMine.removeAttribute("data-ob-contact");
         notMine.addEventListener("click", function () {
-          U.openNotMine({
+          UB.openNotMine({
             buyerName: s.buyer.name,
             onUpdate: function () {
-              U.openUpdate({
+              UB.openUpdate({
                 data: {
                   name: b.name,
                   line1: b.address.line1,
                   line2: b.address.line2,
                   line3: b.address.line3,
                   city: b.address.city,
+                  state: b.address.state,
                   postcode: b.address.zip,
                   contactFirst: b.contactFirst,
                   contactLast: b.contactLast,
@@ -233,7 +236,7 @@
                       email: d.email,
                       phone: d.phone,
                       phoneE164: d.phoneE164,
-                      address: { country: "GB", line1: d.line1, line2: d.line2, line3: d.line3, city: d.city, zip: d.postcode },
+                      address: { country: CA ? "CA" : "GB", line1: d.line1, line2: d.line2, line3: d.line3, city: d.city, state: d.state || "", zip: d.postcode },
                     }),
                     businessUpdated: { at: new Date().toISOString() },
                   });
@@ -421,6 +424,7 @@
         nextBtn: next,
         saved: { holder: saved.holder, transit: saved.transit, institution: saved.institution, account: saved.account, isDefault: saved.isDefault },
         withDefault: true,
+        paymentHref: "payment-preference.html",
         onVerified: function (bank) {
           P.saveState({
             method: "bank-account",

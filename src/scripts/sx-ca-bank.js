@@ -6,12 +6,13 @@
  * (src/pages/sx-*-regions/ca.json), so they are written in English here.
  *
  * Fields (ticket reference "Canada EFT"): Company Name (Account Holder), Transit Number,
- * Institution Number, Account Number, Confirm Account Number. No CoP (UK only).
+ * Institution Number, Account Number, Confirm Account Number. CoP runs on Next, as for the UK
+ * (the sx-uk-bank.js engine, same dialogs; sx-uk-bank.js must load first).
  * TODO(confirm): the exact labels ("Transit Number" / "Institution Number") and the digit
  * rules (transit 5, institution 3, account 7-12) have no Figma in the SX flows.
  *
  *   SXCaBank.isCa()
- *   SXCaBank.mount({ fieldsEl, nextBtn, saved, defaultHolder, withDefault, onVerified(bank) })
+ *   SXCaBank.mount({ fieldsEl, nextBtn, saved, defaultHolder, withDefault, paymentHref, onVerified(bank) })
  *      bank = { holder, transit, institution, account, isDefault }
  *   SXCaBank.fields(bank, { mask })   [label, value] rows for Almost Done (and a receipt)
  *   SXCaBank.METHOD_LABEL             "Bank Transfer - EFT"
@@ -114,17 +115,22 @@ window.SXCaBank = (function () {
         sync();
       });
     });
+    // CoP (Confirmation of Payee) runs on Next, like the UK step (sx-uk-bank.js engine, same dialogs).
+    var cop = window.SXUkBank && window.SXUkBank.cop;
+    if (cop) cop.start({ fieldsEl: opts.fieldsEl, nextBtn: opts.nextBtn, paymentHref: opts.paymentHref, onVerified: function (bank) { if (opts.onVerified) opts.onVerified(bank); } });
     opts.nextBtn.addEventListener("click", function () {
-      if (!valid()) return;
+      if (!valid() || opts.nextBtn.dataset.copLabel) return;
       var def = opts.fieldsEl.querySelector("input[data-pb-bank-default]");
-      if (opts.onVerified)
-        opts.onVerified({
-          holder: el.holder.value.trim(),
-          transit: el.transit.value.trim(),
-          institution: el.institution.value.trim(),
-          account: el.account.value.trim(),
-          isDefault: !!(def && def.checked),
-        });
+      var bank = {
+        holder: el.holder.value.trim(),
+        transit: el.transit.value.trim(),
+        institution: el.institution.value.trim(),
+        account: el.account.value.trim(),
+        isDefault: !!(def && def.checked),
+        type: "business", // a company account: the CoP name / type checks read it
+      };
+      if (cop) cop.run(bank);
+      else if (opts.onVerified) opts.onVerified(bank);
     });
     sync();
   }

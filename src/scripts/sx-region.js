@@ -60,7 +60,7 @@ window.SXRegion = (function () {
       businessId: { label: "Business Number", error: "Enter the 9-digit Business Number", digits: 9, placeholder: "000000000" },
       address: {
         region: "Province / Territory", city: "City", postal: "Postal Code", postalError: "Enter a valid postal code, for example A0A 0A0",
-        postalRe: "^[ABCEGHJ-NPRSTVXY]\\d[ABCEJ-NPRSTV-Z] ?\\d[ABCEJ-NPRSTV-Z]\\d$", postalMask: "A0A 0A0", postalMax: 7,
+        postalRe: "^[ABCEGHJ-NPRSTVXY]\\d[ABCEGHJ-NPRSTV-Z] ?\\d[ABCEGHJ-NPRSTV-Z]\\d$", postalMask: "A0A 0A0", postalMax: 7,
         provinces: { AB: "Alberta", BC: "British Columbia", MB: "Manitoba", NB: "New Brunswick", NL: "Newfoundland and Labrador", NS: "Nova Scotia", NT: "Northwest Territories", NU: "Nunavut", ON: "Ontario", PE: "Prince Edward Island", QC: "Quebec", SK: "Saskatchewan", YT: "Yukon" },
       },
       phone: { prefix: "+1", digits: 10, placeholder: "(000) 000-0000", error: "Enter a 10-digit phone number" },

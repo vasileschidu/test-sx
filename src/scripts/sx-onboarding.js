@@ -392,7 +392,8 @@
   /** Canada (region setting, TCDM-5267): the TIN is the Business Number (fr: Numéro d'entreprise). */
   function idLabel() {
     var R = window.SXRegion;
-    return R && R.region === "ca" ? R.config.businessId.label : "Taxpayer Identification Number (TIN)";
+    // Canada: Business Number (fr: Numéro d'entreprise); UK: Company Registration Number.
+    return R && R.region !== "us" ? R.config.businessId.label : "Taxpayer Identification Number (TIN)";
   }
   function idShort() {
     var R = window.SXRegion;
@@ -471,7 +472,8 @@
   // ---- UK Business Details (TCDM-5268, sx-uk-business.js) -----------------
 
   function isUkBusiness() {
-    return !!(window.SXUkBusiness && window.SXUkBusiness.isUk());
+    // UK and Canada (TCDM-5268 / 5270): regional business details, Edit and "This isn't my business".
+    return !!(window.SXUkBusiness && window.SXUkBusiness.isActive());
   }
 
   /** UK: the supplier carries structured UK party data; seeded once from the UK sample. */
@@ -483,6 +485,7 @@
       line2: U.SAMPLE.line2,
       line3: U.SAMPLE.line3,
       city: U.SAMPLE.city,
+      state: U.SAMPLE.state,
       postcode: U.SAMPLE.postcode,
       regNumber: U.SAMPLE.regNumber,
     };
@@ -865,7 +868,7 @@
         row("Business Legal Name", '<span data-ob-skeleton>' + esc(c.supplier.name) + "</span>") +
         row("Business Address", '<span data-ob-skeleton>' + esc(c.supplier.address) + "</span>", "whitespace-pre-line") +
         (isUkBusiness()
-          ? row("Company Registration Number", '<span data-ob-skeleton>' + esc(c.supplier.uk.regNumber) + "</span>")
+          ? row(idLabel(), '<span data-ob-skeleton>' + esc(c.supplier.uk.regNumber) + "</span>")
           : row(idLabel(), tinHtml())) +
         row("Primary Contact Name", '<span data-ob-skeleton>' + esc(contactName(c)) + "</span>") +
         row("Primary Contact Email Address", '<span data-ob-skeleton>' + esc(c.supplier.email) + "</span>") +
@@ -964,6 +967,7 @@
           line2: uk.line2,
           line3: uk.line3,
           city: uk.city,
+          state: uk.state,
           postcode: uk.postcode,
           contactFirst: c.supplier.contactFirst,
           contactLast: c.supplier.contactLast,
@@ -972,7 +976,7 @@
         },
         buyerName: c.payer.name,
         onSave: function (data) {
-          var next = { line1: data.line1, line2: data.line2, line3: data.line3, city: data.city, postcode: data.postcode, regNumber: uk.regNumber };
+          var next = { line1: data.line1, line2: data.line2, line3: data.line3, city: data.city, state: data.state, postcode: data.postcode, regNumber: uk.regNumber };
           c =
             update({
               supplier: {
@@ -1175,6 +1179,7 @@
         saved: getState().bank || {},
         defaultHolder: c.supplier.name,
         withDefault: false,
+        paymentHref: withCase("payment.html"),
         onVerified: function (bank) {
           saveState({ bank: bank });
           go("create-account.html");
@@ -1325,7 +1330,7 @@
       row("Business Legal Name", esc(c.supplier.name)) +
       row("Business Address", esc(c.supplier.address), "whitespace-pre-line") +
       (isUkBusiness()
-        ? row("Company Registration Number", esc((c.supplier.uk || {}).regNumber))
+        ? row(idLabel(), esc((c.supplier.uk || {}).regNumber))
         : row(idLabel(), "•••••" + esc(digits.slice(-4)))) +
       row("Primary Contact Name", esc(contactName(c))) +
       row("Primary Contact Email Address", esc(c.supplier.email)) +
