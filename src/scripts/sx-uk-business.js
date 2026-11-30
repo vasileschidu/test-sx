@@ -136,13 +136,15 @@ window.SXUkBusiness = (function () {
       lead = ENVELOPE;
       pad = " pl-10";
     } else if (o.flag) {
+      // Flag + dialling code inside the field (Figma add-on): "flag +44 | 0000 000000".
       lead =
-        '<span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center border-r border-gray-300 dark:border-white/10' +
+        '<span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-0 flex items-center justify-center gap-1.5 border-r border-gray-300 px-3 dark:border-white/10' +
         (o.disabled ? " opacity-50" : "") +
         '">' +
         flag() +
+        (o.prefix ? '<span class="text-base/6 font-medium text-gray-500 dark:text-gray-400">' + esc(o.prefix) + "</span>" : "") +
         "</span>";
-      pad = " pl-14";
+      pad = o.prefix ? " pl-[6rem]" : " pl-14";
     }
     return (
       '<div class="flex w-full min-w-0 flex-col gap-1" data-sxub-field="' + id + '">' +
@@ -183,6 +185,7 @@ window.SXUkBusiness = (function () {
       placeholder: "0000 000000",
       optional: true,
       flag: true,
+      prefix: "+44",
     });
   }
 
