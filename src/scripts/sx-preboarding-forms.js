@@ -580,6 +580,8 @@
     var box = document.querySelector("[data-pb-check]");
     var next = document.querySelector("[data-pb-next]");
     var LABELS = { country: "United States", state: "State/Province", zip: "Zip/Postal Code" };
+    // UK / Canada (TCDM-5271): the billing address uses the regional fields (sx-uk-business.js).
+    var UB = window.SXUkBusiness && window.SXUkBusiness.isActive() ? window.SXUkBusiness : null;
     return loadStates().then(function (states) {
       document.querySelector("[data-pb-business-address]").innerHTML = P.row(
         "Business Address",
@@ -594,15 +596,17 @@
         '<div data-pb-billing class="flex flex-col gap-4"' +
         (saved.sameAsBusiness ? " hidden" : "") +
         ">" +
-        addressFields("pb-bill", saved.address, states, LABELS) +
+        (UB ? UB.addressFields("pb-bill", saved.address ? Object.assign({}, saved.address, { postcode: saved.address.zip }) : {}) : addressFields("pb-bill", saved.address, states, LABELS)) +
         "</div>";
+      if (UB) UB.wire("pb-bill");
 
       var same = box.querySelector("input[data-pb-same]");
       var fields = box.querySelector("[data-pb-billing]");
       var touched = {};
 
       function errors() {
-        return same && same.checked ? {} : addressErrors("pb-bill", readAddress("pb-bill"), LABELS);
+        if (same && same.checked) return {};
+        return UB ? UB.errors(UB.read("pb-bill")) : addressErrors("pb-bill", readAddress("pb-bill"), LABELS);
       }
       function sync(onlyKey) {
         var errs = errors();
@@ -616,7 +620,11 @@
           fields.hidden = same.checked;
           sync();
         });
-      ["line1", "city", "zip"].forEach(function (key) {
+      if (UB) {
+        fields.addEventListener("input", function () { sync(); });
+        fields.addEventListener("change", function () { sync(); });
+      }
+      (UB ? [] : ["line1", "city", "zip"]).forEach(function (key) {
         var input = document.getElementById("pb-bill-" + key);
         input.addEventListener("input", function () {
           sync(key);
@@ -639,7 +647,15 @@
           method: "check",
           check: {
             sameAsBusiness: !!(same && same.checked),
-            address: same && same.checked ? null : readAddress("pb-bill"),
+            address:
+              same && same.checked
+                ? null
+                : UB
+                  ? (function () {
+                      var a = UB.read("pb-bill");
+                      return { country: window.SXRegion.config.code, line1: a.line1, line2: a.line2, line3: a.line3, city: a.city, state: a.state || "", zip: a.postcode };
+                    })()
+                  : readAddress("pb-bill"),
           },
         });
         P.go("create-account.html");

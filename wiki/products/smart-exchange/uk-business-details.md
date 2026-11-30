@@ -48,3 +48,9 @@ Decided with the product owner (2026-11-30):
 - **FPS = the Bank Account payment method.** The bank step is the standard one with the UK field names (Name on Account, Account Type, Sort Code, Account Number, Confirm Account Number) and the CoP check on Next (TCDM-5266).
 - **Almost Done** (the step after Create an Account, both flows): UK Business Details (Company Registration Number, UK address, +44 phone) and Payment Method Details with the bank step's labels: Name on Account, Account Type, Sort Code, Account Number (`SXUkBank.fields(bank)`).
 - **Successful page** (Onboarding with payment): ACH becomes FPS, so Payment method reads "Bank Transfer - FPS". No bank rows there (Name on Account, Account Type, Sort Code, Account Number are only in Almost Done).
+
+## TCDM-5271 (UK External Check: Request Check page and Almost Done)
+Built from the ticket's "Assumed (same as Canada, with UK address fields)", also for Canada:
+- **Request a Cheque** (Preboarding `paper-check.html`, Onboarding with payment `request-check.html`, new, UK / Canada only): Business Address read-only; checkbox "Billing Address is the same as Business Address"; unticked shows the regional address fields (UK: Country read-only, Address Line 1-3, City/Town, Postcode with the space; Canada: Province / Territory, Postal Code). In Onboarding the "Request a Paper Check" row now goes to this page for UK and Canada (US still goes straight to Create Account).
+- **Almost Done**: Business Details (+ Primary Contact), the banner "The cheque will be mailed to the address provided below. If address is wrong, please contact us (Contact Us dialog) or select different payment method (back to Choose Payment Method)." and the Billing Address.
+- TODO(confirm): External Check is offered in the UK token flow; the "cheque" wording (UK pack: Cheque; Canada English uses "cheque" in the banner too, the page title keeps "Check" in en-CA).

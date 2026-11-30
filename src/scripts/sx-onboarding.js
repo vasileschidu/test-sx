@@ -74,7 +74,7 @@
     { id: "confirm-identity", label: "Confirm Identity" },
     { id: "confirm-business-details", label: "Confirm Business Details" },
     { id: "review-documents", label: "Review Documents" },
-    { id: "payment", label: "Confirm Payment", alsoMatches: ["bank-account"] },
+    { id: "payment", label: "Confirm Payment", alsoMatches: ["bank-account", "request-check"] },
     { id: "card-processing", label: "Automatic Card Processing" },
     { id: "create-account", label: "Create SMART Exchange" },
     { id: "summary", label: "Complete" },
@@ -684,8 +684,8 @@
   function skipCardProcessingLinks() {
     if (!skipsCardProcessing()) return;
     var back = document.querySelectorAll('a[href="card-processing.html"]');
-    var ukBank = hasBankStep() && paymentMethod() === "bank-account";
-    for (var i = 0; i < back.length; i += 1) back[i].setAttribute("href", ukBank ? "bank-account.html" : "payment.html");
+    var step = hasBankStep() ? (paymentMethod() === "bank-account" ? "bank-account.html" : paymentMethod() === "check" ? "request-check.html" : "") : "";
+    for (var i = 0; i < back.length; i += 1) back[i].setAttribute("href", step || "payment.html");
   }
 
   /**
@@ -1113,7 +1113,8 @@
     var NEXT = {
       card: "card-processing.html",
       "bank-account": hasBankStep() ? "bank-account.html" : "create-account.html",
-      check: "create-account.html",
+      // UK / Canada: Request a Cheque (billing address) first (TCDM-5271).
+      check: hasBankStep() ? "request-check.html" : "create-account.html",
     };
     var group = document.querySelector("[data-sx-methods]");
     var radios = group.querySelectorAll('input[name="sx-payment-method"]');
@@ -1230,6 +1231,54 @@
         go("create-account.html");
       },
     });
+  });
+
+  // ---- Request a Cheque (UK, Canada; TCDM-5271) -----------------------------------
+
+  page("request-check", function (c) {
+    var U = window.SXUkBusiness;
+    if (!U || !U.isActive()) {
+      go("create-account.html");
+      return;
+    }
+    saveState({ paymentMethod: "check" });
+    if (isUkBusiness()) c = ensureUkSupplier(c);
+    var saved = getState().check || {};
+    var next = document.querySelector("[data-sx-next]");
+    document.querySelector("[data-sx-check-business]").innerHTML = row("Business Address", esc(c.supplier.address), "whitespace-pre-line");
+    var box = document.querySelector("[data-sx-check]");
+    box.innerHTML =
+      '<h2 class="type-title-small text-default">Billing Address</h2>' +
+      '<app-checkbox data-sx-same label="Billing Address is the same as Business Address"' + (saved.sameAsBusiness ? " checked" : "") + "></app-checkbox>" +
+      '<div data-sx-billing class="flex flex-col gap-4"' + (saved.sameAsBusiness ? " hidden" : "") + ">" +
+      U.addressFields("sxrc", saved.address || {}) +
+      "</div>";
+    U.wire("sxrc");
+    var same = box.querySelector("input[data-sx-same]");
+    var fields = box.querySelector("[data-sx-billing]");
+    function sync() {
+      var ok = (same && same.checked) || !Object.keys(U.errors(U.read("sxrc"))).length;
+      next.disabled = !ok;
+    }
+    if (same)
+      same.addEventListener("change", function () {
+        fields.hidden = same.checked;
+        sync();
+      });
+    fields.addEventListener("input", sync);
+    fields.addEventListener("change", sync);
+    next.addEventListener("click", function () {
+      if (next.disabled) return;
+      var onSame = !!(same && same.checked);
+      if (!onSame) {
+        var errs = U.errors(U.read("sxrc"));
+        U.paint("sxrc", errs);
+        if (Object.keys(errs).length) return;
+      }
+      saveState({ paymentMethod: "check", check: { sameAsBusiness: onSame, address: onSame ? null : U.read("sxrc") } });
+      go("create-account.html");
+    });
+    sync();
   });
 
   page("create-account", function (c) {
@@ -1383,6 +1432,22 @@
         })
         .join("");
       bankBox.hidden = false;
+    }
+    // UK / Canada check (TCDM-5271): Billing Address + the "cheque will be mailed" banner.
+    var chk = getState().check;
+    if (bankBox && hasBankStep() && paymentMethod() === "check" && chk) {
+      var billing = chk.sameAsBusiness ? c.supplier.address : window.SXUkBusiness.addressText(chk.address);
+      bankBox.innerHTML = row("Billing Address", esc(billing), "whitespace-pre-line");
+      bankBox.hidden = false;
+      var note = document.querySelector("[data-sx-check-note]");
+      if (note) {
+        note.innerHTML =
+          '<img src="../../assets/onboarding/icon-info-circle-blue.svg" alt="" width="20" height="20" class="size-5 shrink-0">' +
+          '<p class="min-w-0 flex-1 text-sm leading-5 text-blue-800 dark:text-blue-300">The cheque will be mailed to the address provided below. If address is wrong, please ' +
+          '<button type="button" data-ob-contact class="cursor-pointer font-semibold underline focus-visible:outline-2 focus-visible:outline-blue-600">contact us</button> or ' +
+          '<a href="payment.html" class="font-semibold underline focus-visible:outline-2 focus-visible:outline-blue-600">select different payment method</a>.</p>';
+        note.hidden = false;
+      }
     }
     document.querySelector("[data-sx-cardholder]").innerHTML =
       row("Cardholder Name", esc(c.payer.name)) +
