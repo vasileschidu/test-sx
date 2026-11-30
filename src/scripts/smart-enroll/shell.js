@@ -336,7 +336,7 @@ window.SmartEnroll = (function () {
         '<button type="button" data-se-invite="' + where + '" class="' + LINK + " " + size + '">Invite people ' + ICON.userPlus + "</button>" +
         infoTip("se-invite-tip-" + where, "About inviting people", (state.data.invite || {}).info, "end") +
         "</span>" +
-        '<span aria-hidden="true" class="h-8 w-px bg-gray-300 dark:bg-white/15"></span>' +
+        '<span aria-hidden="true" class="' + (where === "top" ? "h-11" : "h-8") + ' w-px bg-gray-300 dark:bg-white/15"></span>' +
         '<span class="flex -space-x-2">' + people.map(avatarHtml).join("") + "</span>";
     });
   }
