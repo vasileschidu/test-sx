@@ -389,11 +389,22 @@
     });
   }
 
+  function regionCurrency(currency) {
+    var R = window.SXRegion;
+    return R && R.region !== "us" ? R.config.currency : currency || "USD";
+  }
+
+  function regionLocale() {
+    var R = window.SXRegion;
+    return R && R.region === "uk" ? "en-GB" : R && R.region === "ca" ? "en-CA" : "en-US";
+  }
+
   function money(amount, currency) {
     try {
-      return new Intl.NumberFormat("en-US", {
+      return new Intl.NumberFormat(regionLocale(), {
         style: "currency",
-        currency: currency || "USD",
+        // Region setting (TCDM-5267): GBP for ?region=uk, CAD for ?region=ca, USD otherwise.
+        currency: regionCurrency(currency),
       }).format(Number(amount) || 0);
     } catch (error) {
       return "$" + (Number(amount) || 0).toFixed(2);
@@ -1443,6 +1454,7 @@
     skipsCardProcessing: skipsCardProcessing,
     esc: esc,
     money: money,
+    currency: regionCurrency,
     amountParts: amountParts,
     contactName: contactName,
     stamp: stamp,

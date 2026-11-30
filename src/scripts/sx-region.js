@@ -39,7 +39,43 @@ window.SXRegion = (function () {
   var FLOW_FOLDERS = { "sx-preboarding": "sx-preboarding-regions", "sx-onboarding": "sx-onboarding-regions" };
   var ATTRS = ["placeholder", "aria-label", "title", "alt", "data-tooltip", "aria-description"];
 
-  var api = { region: "us", lang: "en-US", missing: function () { return []; }, t: function (s) { return s; } };
+  // ---- Region setting (TCDM-5267) -----------------------------------------------
+  // One country setting drives what the token flows show; pages and shared field code
+  // read SXRegion.config instead of keeping per-page copies. US is the default and unchanged.
+  //   currency      ISO code of the payment amounts
+  //   businessId    label of the supplier's business id (+ digits it takes, 0 = free text)
+  //   address       labels for the region field (null = none), city and postal code,
+  //                 postal pattern + mask; provinces = Province / Territory list (CA)
+  //   phone         flag file, "+" prefix, typing mask / placeholder, digits
+  //   sample        demo party data shown for the region (the US sample is the default case)
+  var CONFIG = {
+    us: {
+      code: "US", country: "United States", flag: "flag-us.svg", currency: "USD",
+      businessId: { label: "Taxpayer Identification Number (TIN)", error: "Enter the 9-digit TIN", digits: 9, placeholder: "000000000" },
+      address: { region: "State / Province", city: "City", postal: "Zip / Postal Code", postalError: "Enter a 5-digit ZIP code", postalRe: "^\\d{5}(-\\d{4})?$", postalMask: "", postalMax: 10 },
+      phone: { prefix: "+1", digits: 10, placeholder: "", error: "Enter a 10-digit phone number" },
+    },
+    ca: {
+      code: "CA", country: "Canada", flag: "flag-ca.svg", currency: "CAD",
+      businessId: { label: "Business Number", error: "Enter the 9-digit Business Number", digits: 9, placeholder: "000000000" },
+      address: {
+        region: "Province / Territory", city: "City", postal: "Postal Code", postalError: "Enter a valid postal code, for example A0A 0A0",
+        postalRe: "^[ABCEGHJ-NPRSTVXY]\\d[ABCEJ-NPRSTV-Z] ?\\d[ABCEJ-NPRSTV-Z]\\d$", postalMask: "A0A 0A0", postalMax: 7,
+        provinces: { AB: "Alberta", BC: "British Columbia", MB: "Manitoba", NB: "New Brunswick", NL: "Newfoundland and Labrador", NS: "Nova Scotia", NT: "Northwest Territories", NU: "Nunavut", ON: "Ontario", PE: "Prince Edward Island", QC: "Quebec", SK: "Saskatchewan", YT: "Yukon" },
+      },
+      phone: { prefix: "+1", digits: 10, placeholder: "(000) 000-0000", error: "Enter a 10-digit phone number" },
+      sample: { line1: "123 King St W", line2: "Suite 1010", line3: "", city: "Toronto", state: "ON", zip: "M5H 1J9", phone: "(416) 555-0123", businessId: "123456789" },
+    },
+    uk: {
+      code: "GB", country: "United Kingdom", flag: "flag-gb.svg", currency: "GBP",
+      businessId: { label: "Company Registration Number", error: "Enter the 8-character Company Registration Number", digits: 0, placeholder: "00000000" },
+      address: { region: null, city: "City/Town", postal: "Postcode", postalError: "Enter a valid UK postcode, for example SW1A 1AA", postalMask: "SW1A 1AA", postalMax: 8 },
+      phone: { prefix: "+44", digits: 10, placeholder: "0000 000000", error: "Enter a 10-digit phone number" },
+      sample: { line1: "14 Westbourne Grove", line2: "Suite 1010", line3: "", city: "London", zip: "W2 5RH", phone: "7741 875498", businessId: "01234567" },
+    },
+  };
+
+  var api = { region: "us", config: CONFIG.us, CONFIG: CONFIG, lang: "en-US", missing: function () { return []; }, t: function (s) { return s; } };
 
   var params = new URLSearchParams(window.location.search);
   var asked = (params.get("region") || "").toLowerCase();
@@ -50,6 +86,7 @@ window.SXRegion = (function () {
   } catch (e) {
     region = REGIONS[asked] ? asked : "us";
   }
+  api.config = CONFIG[region] || CONFIG.us;
   if (!REGIONS[region]) return api;
 
   // ---- Pack ---------------------------------------------------------------

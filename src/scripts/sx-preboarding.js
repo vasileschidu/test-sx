@@ -186,7 +186,7 @@
     var cityLine = [a.city, [STATE_NAMES[a.state] || a.state, a.zip].filter(Boolean).join(" ")]
       .filter(Boolean)
       .join(", ");
-    return [a.line1, a.line2, a.line3, cityLine, a.country === "US" || !a.country ? "United States" : a.country]
+    return [a.line1, a.line2, a.line3, cityLine, a.country === "CA" ? "Canada" : a.country === "US" || !a.country ? "United States" : a.country]
       .filter(function (line) {
         return line && String(line).trim();
       })
@@ -310,7 +310,8 @@
       lead =
         '<span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center border-r border-gray-300 dark:border-white/10"><img src="' +
         ASSETS +
-        'flag-us.svg" alt="" width="20" height="14" class="h-3.5 w-5 rounded-xs"></span>';
+        (opts.flagFile || "flag-us.svg") +
+        '" alt="" width="20" height="14" class="h-3.5 w-5 rounded-xs"></span>';
       pad = " pl-14";
     }
     return (
@@ -437,14 +438,15 @@
   }
 
   /** The US flag + name for the Country select (only the US for now). */
-  function countryOption(label) {
+  function countryOption(label, code, flagFile) {
     return {
-      value: "US",
+      value: code || "US",
       label: label,
       html:
         '<span class="flex items-center gap-2"><img src="' +
         ASSETS +
-        'flag-us.svg" alt="" width="20" height="14" class="h-3.5 w-5 shrink-0 rounded-xs"><span class="truncate font-normal group-aria-selected/option:font-semibold in-[el-selectedcontent]:font-medium">' +
+        (flagFile || "flag-us.svg") +
+        '" alt="" width="20" height="14" class="h-3.5 w-5 shrink-0 rounded-xs"><span class="truncate font-normal group-aria-selected/option:font-semibold in-[el-selectedcontent]:font-medium">' +
         esc(label) +
         "</span></span>",
     };
@@ -1031,7 +1033,9 @@
         row("Business Address", esc(addressText(b.address)), "whitespace-pre-line") +
         (b.address && b.address.country === "GB"
           ? row("Company Registration Number", esc(b.tin || "—"))
-          : row("Taxpayer Identification Number (TIN)", tinHtml(b.tin, revealed))) +
+          : b.address && b.address.country === "CA"
+            ? row("Business Number", esc(b.tin || "—"))
+            : row("Taxpayer Identification Number (TIN)", tinHtml(b.tin, revealed))) +
         row("Primary Contact Name", esc(contactName(b))) +
         row("Primary Contact Email Address", esc(b.email)) +
         row("Primary Contact Phone Number", esc(b.phone ? (b.address && b.address.country === "GB" ? "+44 " + b.phone.replace(/^\+44\s*/, "") : "+1 " + b.phone.replace(/^\+1\s*/, "")) : "—"));
