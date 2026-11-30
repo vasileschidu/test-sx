@@ -164,6 +164,49 @@
         ) +
         section("Business Address", U ? U.addressFields("pb-addr", Object.assign({}, b.address, { postcode: b.address.zip })) : addressFields("pb-addr", b.address, states, STATE_LABELS), { tip: ADDRESS_TIP });
       if (U) U.wire("pb-addr", "pb-phone");
+      // UK: "This isn't my business" -> confirm -> Update Your Information -> Thank you page (TCDM-5268,
+      // Figma SMART Exchange [R3] 26820:50344). Replaces Contact Us on this page.
+      var notMine = U && document.querySelector("[data-pb-not-mine]");
+      if (notMine) {
+        notMine.removeAttribute("data-ob-contact");
+        notMine.addEventListener("click", function () {
+          U.openNotMine({
+            buyerName: s.buyer.name,
+            onUpdate: function () {
+              U.openUpdate({
+                data: {
+                  name: b.name,
+                  line1: b.address.line1,
+                  line2: b.address.line2,
+                  line3: b.address.line3,
+                  city: b.address.city,
+                  postcode: b.address.zip,
+                  contactFirst: b.contactFirst,
+                  contactLast: b.contactLast,
+                  email: b.email,
+                  phone: b.phone,
+                },
+                buyerName: s.buyer.name,
+                onSave: function (d) {
+                  P.saveState({
+                    business: Object.assign({}, b, {
+                      name: d.name,
+                      contactFirst: d.contactFirst,
+                      contactLast: d.contactLast,
+                      email: d.email,
+                      phone: d.phone,
+                      phoneE164: d.phoneE164,
+                      address: { country: "GB", line1: d.line1, line2: d.line2, line3: d.line3, city: d.city, zip: d.postcode },
+                    }),
+                    businessUpdated: { at: new Date().toISOString() },
+                  });
+                  P.go("business-updated.html");
+                },
+              });
+            },
+          });
+        });
+      }
 
       var $ = function (id) {
         return document.getElementById(id);

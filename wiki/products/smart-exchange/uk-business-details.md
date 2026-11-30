@@ -6,8 +6,7 @@ No Figma frame yet: layout follows the existing Preboarding form / details card;
 
 ## Business Information on File (Onboarding with payment)
 Business Legal Name, Business Address, **Company Registration Number**, Primary Contact Name / Email / Phone.
-**Edit** (top right of the grey box, UK only) opens "Update Your Information" (Figma SMART Exchange [R3] 26820:50461),
-pre-populated from party data; Confirm saves in place.
+No Edit button on the UK card.
 
 **This isn't my business** (Figma 26820:50344): confirm dialog "Please Provide Your Business Information" (Update / Cancel)
 -> "Update Your Information" -> Confirm -> full page "Thank you for the update!" (`business-updated.html`: buyer name,
@@ -30,7 +29,8 @@ Saving changes the Global Party (country UK, subdivision #40182): simulated here
 
 ## Preboarding (TODO(confirm))
 Same address and phone fields inline in the existing form; Company Registration Number (optional, 8 characters) replaces the TIN.
+**This isn't my business** runs the same flow as Onboarding (confirm dialog -> Update Your Information -> `sx-preboarding/business-updated.html`,
+reference code = the invitation's `referenceCode`); Confirm also saves the updated business in the Preboarding state.
 
 ## Open
 - Postcode validation reference (the source says "see here" without a link): the standard UK postcode pattern is used.
-- Whether **This isn't my business** should open the modal.

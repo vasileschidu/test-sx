@@ -924,7 +924,7 @@
       renderView();
       body.querySelector("[data-sx-tin-toggle]").focus();
     });
-    // UK: Edit opens "Update Your Information" (pre-populated); saving updates the party.
+    // UK: no Edit. "This isn't my business" -> confirm -> "Update Your Information" -> Thank you page.
     // flow: "This isn't my business" (Figma 26820:50344): after Confirm the payment is cancelled
     // and the supplier lands on "Thank you for the update!" (business-updated.html).
     function openUkUpdate(flow) {
@@ -972,10 +972,6 @@
     }
     if (isUkBusiness()) {
       c = ensureUkSupplier(c);
-      editBtn.parentNode.classList.remove("hidden");
-      editBtn.addEventListener("click", function () {
-        openUkUpdate(false);
-      });
       // "This isn't my business": confirm, then the update dialog (replaces Contact Us in the UK).
       var notMine = document.querySelector("[data-sx-not-mine]");
       if (notMine) {

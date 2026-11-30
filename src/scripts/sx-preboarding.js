@@ -753,6 +753,14 @@
     setText("[data-pb-buyer-email]", s.buyer.email);
   });
 
+  // ---- Thank you for the update! (UK "This isn't my business", Figma 26820:50737) ----
+
+  page("business-updated", function (s) {
+    setText("[data-pb-buyer]", s.buyer.name);
+    setText("[data-pb-buyer-email]", s.buyer.email);
+    setText("[data-pb-reference]", s.referenceCode || s.id);
+  });
+
   // ---- 3. Payment Preference (Figma 38223:36887 / 36966 / 37042) ------------
 
   var METHOD_PAGE = { card: "accept-card.html", "bank-account": "bank-account.html", check: "paper-check.html" };
