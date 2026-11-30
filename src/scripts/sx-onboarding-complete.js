@@ -39,11 +39,6 @@
   var UK = !!(window.SXUkBank && window.SXUkBank.isUk());
   var METHOD_LABEL = { "bank-account": UK ? "Bank Transfer - FPS" : "Bank Transfer - ACH", check: "Check" };
 
-  /** UK bank rows of the receipt: same labels as the bank step, numbers masked to the last digits. */
-  function bankFields() {
-    var bank = X.getState().bank;
-    return UK && X.paymentMethod() === "bank-account" && bank ? window.SXUkBank.fields(bank, { mask: true }) : [];
-  }
 
   function methodText(c) {
     var label = METHOD_LABEL[X.paymentMethod()];
@@ -63,11 +58,7 @@
       "Payment method: " +
         (METHOD_LABEL[X.paymentMethod()] ||
           (c.payment.cardBrand || "Visa") + " ending in " + String(c.payment.cardNumber).slice(-4)),
-    ].concat(
-      bankFields().map(function (f) {
-        return f[0] + ": " + f[1];
-      }),
-    );
+    ];
     var blob = new Blob([lines.join("\n") + "\n"], { type: "text/plain" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -102,17 +93,6 @@
     $("[data-sx-txid]").title = txid(c);
     $("[data-sx-date]").textContent = X.longDate(c.payment.dateInitiated);
     $("[data-sx-method]").textContent = methodText(c);
-    // UK bank: the bank details under Payment method, masked (same markup as the rows above).
-    var methodRow = $("[data-sx-method]").parentNode;
-    bankFields().forEach(function (f) {
-      var r = methodRow.cloneNode(true);
-      r.querySelector("dt").textContent = f[0];
-      var dd = r.querySelector("dd");
-      dd.removeAttribute("data-sx-method");
-      dd.removeAttribute("data-ob-skeleton");
-      dd.textContent = f[1];
-      methodRow.parentNode.appendChild(r);
-    });
     $("[data-sx-card-section]").hidden = !isCard;
     var username = (c.enrol.account && c.enrol.account.username) || c.supplier.email;
     var userEl = $("[data-sx-username]");

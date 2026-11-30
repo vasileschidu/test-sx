@@ -47,5 +47,4 @@ email, creating the Global Party (no API in the prototype).
 Decided with the product owner (2026-11-30):
 - **FPS = the Bank Account payment method.** The bank step is the standard one with the UK field names (Name on Account, Account Type, Sort Code, Account Number, Confirm Account Number) and the CoP check on Next (TCDM-5266).
 - **Almost Done** (the step after Create an Account, both flows): UK Business Details (Company Registration Number, UK address, +44 phone) and Payment Method Details with the bank step's labels: Name on Account, Account Type, Sort Code, Account Number (`SXUkBank.fields(bank)`).
-- **Successful page** (Onboarding with payment): same labels, ACH becomes FPS: Payment method "Bank Transfer - FPS", then Name on Account, Account Type, Sort Code `••-••-56`, Account Number `••••5678` (`fields(bank, { mask: true })`), plus Transaction ID and Payment date; Download Details carries the same lines.
-TODO(confirm): the masking pattern (last 2 digits of the sort code, last 4 of the account number) follows Canada EFT / ACH.
+- **Successful page** (Onboarding with payment): ACH becomes FPS, so Payment method reads "Bank Transfer - FPS". No bank rows there (Name on Account, Account Type, Sort Code, Account Number are only in Almost Done).
