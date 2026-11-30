@@ -272,10 +272,17 @@
     } catch (error) {}
   });
 
+  /** Canada: the payer (cardholder) address is a Canadian one too, not the US sample. */
+  function regionalize(c) {
+    var R = window.SXRegion;
+    if (c && c.payer && R && R.region === "ca" && R.config.payerAddress) c.payer = Object.assign({}, c.payer, { address: R.config.payerAddress });
+    return c;
+  }
+
   function currentCase() {
-    if (!CASE_ID) return readSample();
+    if (!CASE_ID) return regionalize(readSample());
     var c = window.SXDemoCase ? window.SXDemoCase.get() : null;
-    return c && c.id === CASE_ID ? c : null;
+    return regionalize(c && c.id === CASE_ID ? c : null);
   }
 
   /** Patch the active payment (demo case or sample); returns it, or null without one. */

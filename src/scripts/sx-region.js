@@ -86,6 +86,42 @@ window.SXRegion = (function () {
   } catch (e) {
     region = REGIONS[asked] ? asked : "us";
   }
+  // Canada: a random Canadian address for the supplier and another for the payer, picked once per tab so
+  // every page of the flow shows the same ones (no US sample address in the Canadian flows).
+  var CA_ADDRESSES = [
+    { line1: "1200 Rue Sherbrooke O", line2: "Bureau 400", city: "Montréal", state: "QC", zip: "H3A 1H6", phone: "(514) 555-0142" },
+    { line1: "350 Burrard St", line2: "Suite 1500", city: "Vancouver", state: "BC", zip: "V6C 2G8", phone: "(604) 555-0187" },
+    { line1: "801 6 Ave SW", line2: "Floor 12", city: "Calgary", state: "AB", zip: "T2P 3W2", phone: "(403) 555-0119" },
+    { line1: "10180 101 St NW", line2: "Suite 2200", city: "Edmonton", state: "AB", zip: "T5J 3S4", phone: "(780) 555-0163" },
+    { line1: "275 Portage Ave", line2: "Suite 300", city: "Winnipeg", state: "MB", zip: "R3B 2B3", phone: "(204) 555-0138" },
+    { line1: "1801 Hollis St", line2: "Suite 700", city: "Halifax", state: "NS", zip: "B3J 3N4", phone: "(902) 555-0175" },
+    { line1: "45 O’Connor St", line2: "Suite 900", city: "Ottawa", state: "ON", zip: "K1P 1A4", phone: "(613) 555-0126" },
+    { line1: "123 King St W", line2: "Suite 1010", city: "Toronto", state: "ON", zip: "M5H 1J9", phone: "(416) 555-0123" },
+  ];
+  function pickCaAddresses() {
+    var key = "sx-ca-addr";
+    var idx = null;
+    try {
+      idx = JSON.parse(sessionStorage.getItem(key) || "null");
+    } catch (e) {}
+    if (!idx || CA_ADDRESSES[idx.supplier] == null || CA_ADDRESSES[idx.payer] == null) {
+      var a = Math.floor(Math.random() * CA_ADDRESSES.length);
+      var b = (a + 1 + Math.floor(Math.random() * (CA_ADDRESSES.length - 1))) % CA_ADDRESSES.length;
+      idx = { supplier: a, payer: b };
+      try {
+        sessionStorage.setItem(key, JSON.stringify(idx));
+      } catch (e) {}
+    }
+    return idx;
+  }
+  if (region === "ca") {
+    var picked = pickCaAddresses();
+    var sup = CA_ADDRESSES[picked.supplier];
+    var pay = CA_ADDRESSES[picked.payer];
+    CONFIG.ca.sample = { line1: sup.line1, line2: sup.line2, line3: "", city: sup.city, state: sup.state, zip: sup.zip, phone: sup.phone, businessId: "123456789" };
+    var prov = CONFIG.ca.address.provinces;
+    CONFIG.ca.payerAddress = [pay.line1, pay.line2, pay.city + ", " + prov[pay.state] + " " + pay.zip, "Canada"].join("\n");
+  }
   api.config = CONFIG[region] || CONFIG.us;
   if (!REGIONS[region]) return api;
 

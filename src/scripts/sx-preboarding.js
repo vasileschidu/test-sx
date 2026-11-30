@@ -95,7 +95,11 @@
   function readSample() {
     try {
       var parsed = JSON.parse(sessionStorage.getItem(SAMPLE_KEY) || "null");
-      return isPlainObject(parsed) && parsed.id ? parsed : null;
+      if (!isPlainObject(parsed) || !parsed.id) return null;
+      // Canada: the buyer address is a Canadian one too, not the US sample.
+      var R = window.SXRegion;
+      if (parsed.buyer && R && R.region === "ca" && R.config.payerAddress) parsed.buyer.address = R.config.payerAddress;
+      return parsed;
     } catch (error) {
       return null;
     }

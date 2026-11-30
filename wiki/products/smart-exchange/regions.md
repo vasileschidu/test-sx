@@ -31,3 +31,6 @@ no region script, so amounts there stay USD), demo-case country picker.
 - **CoP on the EFT step**: Next runs the same Confirmation of Payee check and dialogs as the UK step (`SXUkBank.cop`), with a French translation; the demo outcome bar (`?cop=`) applies too. The name and type checks read a "Business" account type. TODO(confirm): CoP is a UK scheme; Canada has no equivalent.
 - **Footer**: in Canadian French the footer is two rows (Powered by Transcard, then the terms links).
 - Fixed: the Canadian postal code pattern rejected valid codes with an `H` in the third position.
+
+## Canada demo addresses
+In `?region=ca` the supplier and the payer / buyer addresses are random Canadian addresses (8 in `sx-region.js`, `CA_ADDRESSES`), picked once per tab (sessionStorage `sx-ca-addr`) so every page of a flow shows the same ones; the payer one is never the supplier one. No US sample address in the Canadian flows (the SMART Exchange portal still has no region script).
