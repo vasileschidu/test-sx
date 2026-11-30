@@ -37,5 +37,7 @@ no region script, so amounts there stay USD), demo-case country picker.
 In `?region=ca` the supplier and the payer / buyer addresses are random Canadian addresses (8 in `sx-region.js`, `CA_ADDRESSES`), picked once per tab (sessionStorage `sx-ca-addr`) so every page of a flow shows the same ones; the payer one is never the supplier one. No US sample address in the Canadian flows (the SMART Exchange portal still has no region script).
 
 ## Payment methods per region (decided 2026-11-30)
-- **US: Card is the only payment method** (the bank and check rows are hidden in Onboarding with payment and Preboarding).
-- **UK and Canada**: the check row and its page are named **Request an External Check** (fr: Demander un chèque externe). Card and the bank transfer (FPS / EFT) stay as they are; TODO(confirm): the ticket's table lists UK = FPS + External Check and Canada = EFT + External Check + Virtual Card (no Card for the UK).
+Matches the ticket table, in Onboarding with payment and Preboarding:
+- **US**: Card only.
+- **UK**: Send to Bank Account (FPS) + Request an External Check (no Card; Preboarding preselects the bank row).
+- **Canada**: Accept Virtual Card (the card row, "Accept Payer's Virtual Card" in Preboarding) + Send to Bank Account (EFT) + Request an External Check (fr: Demander un chèque externe).

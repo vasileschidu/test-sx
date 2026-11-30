@@ -812,16 +812,22 @@
   var METHOD_PAGE = { card: "accept-card.html", "bank-account": "bank-account.html", check: "paper-check.html" };
 
   page("payment-preference", function () {
-    // US: Card is the only payment method (UK / Canada add the bank transfer and the external check).
-    if (!window.SXRegion || window.SXRegion.region === "us")
-      ["bank-account", "check"].forEach(function (v) {
-        var r = document.querySelector('input[name="pb-method"][value="' + v + '"]');
-        if (r && r.closest("label")) r.closest("label").hidden = true;
-      });
+    // Payment methods per region (TCDM-5267): US = Card; UK = FPS (bank) + External Check; Canada = EFT (bank) +
+    // External Check + Virtual Card (the card row).
+    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["card", "bank-account", "check"] }[(window.SXRegion && window.SXRegion.region) || "us"];
+    ["card", "bank-account", "check"].forEach(function (v) {
+      var r = document.querySelector('input[name="pb-method"][value="' + v + '"]');
+      if (r && r.closest("label") && offered.indexOf(v) === -1) r.closest("label").hidden = true;
+    });
+    if (window.SXRegion && window.SXRegion.region === "ca") {
+      var cardRow = document.querySelector('input[name="pb-method"][value="card"]');
+      cardRow = cardRow && cardRow.closest("label").querySelector("span.font-semibold");
+      if (cardRow) cardRow.textContent = "Accept Payer’s Virtual Card";
+    }
     var radios = document.querySelectorAll('input[name="pb-method"]');
     var saved = method();
     // Figma shows a row always selected; the first one by default.
-    var initial = METHOD_PAGE[saved] ? saved : "card";
+    var initial = METHOD_PAGE[saved] && offered.indexOf(saved) !== -1 ? saved : offered[0];
     for (var i = 0; i < radios.length; i += 1) radios[i].checked = radios[i].value === initial;
     document.querySelector("[data-pb-next]").addEventListener("click", function () {
       var picked = document.querySelector('input[name="pb-method"]:checked');
