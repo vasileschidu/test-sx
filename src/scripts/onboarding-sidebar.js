@@ -287,11 +287,13 @@
       // Figma [R3] 40180:234795 (SD/Footer): one centred row at the bottom of the content zone,
       // Powered by Transcard | Terms of Use • Privacy Policy • E-Sign Consent (the language selector
       // stays in the sidebar). On phones the sidebar is hidden, so the language selector sits above the links.
-      return '<div class="flex flex-col items-center justify-end gap-6 px-4 py-6 lg:flex-row lg:justify-center lg:gap-3 lg:px-4 lg:py-4">' +
+      // Canadian French: the terms links are too long for one row next to Powered by, so they get their own row.
+      var twoRows = !!(window.SXRegion && window.SXRegion.region === 'ca' && window.SXRegion.language === 'fr');
+      return '<div class="flex flex-col items-center justify-end gap-6 px-4 py-6 ' + (twoRows ? 'lg:gap-3' : 'lg:flex-row lg:justify-center lg:gap-3') + ' lg:px-4 lg:py-4">' +
         '<div class="order-1 lg:hidden">' + language('light') + '</div>' +
         '<div class="order-3 flex h-5 items-center justify-center lg:order-1">' + powered + '</div>' +
-        '<div aria-hidden="true" class="hidden h-5 w-px bg-gray-300 dark:bg-white/20 lg:order-2 lg:block"></div>' +
-        '<div class="order-2 flex flex-wrap items-center justify-center gap-2 lg:order-3 lg:flex-nowrap lg:whitespace-nowrap">' + links + '</div>' +
+        (twoRows ? '' : '<div aria-hidden="true" class="hidden h-5 w-px bg-gray-300 dark:bg-white/20 lg:order-2 lg:block"></div>') +
+        '<div class="order-2 flex flex-wrap items-center justify-center gap-2 ' + (twoRows ? 'lg:order-2' : 'lg:order-3 lg:flex-nowrap lg:whitespace-nowrap') + '">' + links + '</div>' +
       '</div>';
     }
 
