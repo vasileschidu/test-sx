@@ -250,9 +250,9 @@
           action('icon-x-circle.svg', 'Decline Payment', 'data-ob-decline')) +
         '</div>' +
 
-        // SX flows (Figma [R3] 40180:234795): only Contact Us / Decline stay in the menu; language,
-        // terms and Powered by Transcard sit at the bottom of the content zone (footerMarkup).
-        (isSx() ? '' :
+        // SX flows (Figma [R3] 40180:234795): Contact Us / Decline and the language selector stay in the
+        // menu; terms and Powered by Transcard sit at the bottom of the content zone (footerMarkup).
+        (isSx() ? '<div class="flex flex-col items-center">' + language('dark') + '</div>' :
         '<div class="flex flex-col items-center gap-4">' +
           language('dark') +
           '<div class="flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 opacity-80">' + terms() + '</div>' +
@@ -284,15 +284,13 @@
 
     if (isSx()) {
       // Figma [R3] 40180:234795 (SD/Footer): one centred row at the bottom of the content zone,
-      // Powered by Transcard | language | Terms of Use • Privacy Policy • E-Sign Consent.
-      // Below lg it keeps the stacked phone layout (language, links, Powered by).
-      var divider = '<div aria-hidden="true" class="hidden h-5 w-px bg-gray-300 dark:bg-white/20 lg:order-2 lg:block"></div>';
+      // Powered by Transcard | Terms of Use • Privacy Policy • E-Sign Consent (the language selector
+      // stays in the sidebar). On phones the sidebar is hidden, so the language selector sits above the links.
       return '<div class="flex flex-col items-center justify-end gap-6 px-4 py-6 lg:flex-row lg:justify-center lg:gap-3 lg:px-4 lg:py-4">' +
+        '<div class="order-1 lg:hidden">' + language('light') + '</div>' +
         '<div class="order-3 flex h-5 items-center justify-center lg:order-1">' + powered + '</div>' +
-        divider +
-        '<div class="order-1 lg:order-3 lg:whitespace-nowrap">' + language('light') + '</div>' +
-        divider.replace('lg:order-2', 'lg:order-4') +
-        '<div class="order-2 flex flex-wrap items-center justify-center gap-2 lg:order-5 lg:flex-nowrap lg:whitespace-nowrap">' + links + '</div>' +
+        '<div aria-hidden="true" class="hidden h-5 w-px bg-gray-300 dark:bg-white/20 lg:order-2 lg:block"></div>' +
+        '<div class="order-2 flex flex-wrap items-center justify-center gap-2 lg:order-3 lg:flex-nowrap lg:whitespace-nowrap">' + links + '</div>' +
       '</div>';
     }
 
