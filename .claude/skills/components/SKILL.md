@@ -389,6 +389,15 @@ Store: `UMStore.getViewer()` (`?as=member` → View Only member, kept in session
   cancels, focus returns to Update. Read-only rows (Email) have no Update.
 - **Member list view** (6.5): no Add New User; only the Me row has one `rounded-md` edit link "Edit my profile"; Me first.
 
+### SMART Enroll Invite people (`smart-enroll/invite.js`; Figma User Management "In SMART Enroll" 12:58150)
+- Stacked el-dialogs (native `<dialog>`, flat backdrop, rounded-lg, `OBModal.closeButton(..., false)` X): main 980
+  (`sm:max-w-245`), permission / Grant Access 680 (`sm:max-w-170`), confirm / success 512 (`sm:max-w-lg`).
+- **Email chip field**: one outlined box (`has-[input:focus]:outline-2 outline-blue-600`, `aria-invalid:outline-red-300`) with
+  gray-100 rounded-full chips (placeholder avatar + email + ×) and a borderless input; Select Permission button joined on the
+  right (`border-l`; on phones stacked below with `border-t`), el-menu items View Only / Edit with pencil + green check.
+- **Permission chips** (toggle buttons, `aria-pressed`): on = `bg-blue-100 text-blue-800` + ×, off = `bg-gray-100 text-gray-800` + +.
+- Danger confirm = red triangle + title + text, 2 equal buttons (Secondary lg / Danger lg); success = green check-circle + Done (Primary lg, full width).
+
 ### Invite flow (`um-invite.js`, `um-email.js`, `invite/accept.html`; Figma User Management 6.9i–6.13)
 - `UMInvite.open({ email, onDone })` injects + opens "Invite Business Member" (wide two-column dialog, phone = full-height
   sheet): OBField inputs (leading icon = absolute size-5 svg + `pl-10`; read-only prefilled email `read-only:bg-gray-50`),

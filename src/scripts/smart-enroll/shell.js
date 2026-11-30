@@ -33,7 +33,7 @@
  *     tab-change {tabId, previous} · progress {percent,…} · status-change {status, previous, readOnly} ·
  *     readonly-change {readOnly} · addon-change {addon, added, tabs} · addon-discard {addon, tabs} ·
  *     business-change {business} · invite {source = the data-se-invite value} (cancelable; invite.js handles it) · submit {} (cancelable: preventDefault = handled)
- *   getPeople() / addPerson({ id, name, role, initials, color, photo })   people shown as top-bar avatars (+ card header);
+ *   getPeople() / addPerson({ id, name, role, initials, color, photo }) / removePerson(id) / updatePerson(id, patch)   people shown as top-bar avatars (+ card header);
  *                              addPerson re-renders them (no duplicate ids). Invite people itself is invite.js (T10).
  *   getRole() / setRole(id)    "applicant" (default) | "contributor" — demo viewer, also ?role=contributor (kept for the tab).
  *                              A contributor fills and edits tabs but cannot submit: Next Step on the last tab is
@@ -109,6 +109,8 @@ window.SmartEnroll = (function () {
   var STATUS_TONE = {
     amber: { box: "bg-amber-50 dark:bg-amber-400/10", title: "text-amber-800 dark:text-amber-200", text: "text-amber-700 dark:text-amber-300", icon: "text-amber-500 dark:text-amber-400" },
     blue: { box: "bg-blue-50 dark:bg-blue-400/10", title: "text-blue-800 dark:text-blue-200", text: "text-blue-700 dark:text-blue-300", icon: "text-blue-400 dark:text-blue-300" },
+    // Figma [R1] Application Progress 28370:15445 "Approved" Info Box: emerald-50 / emerald-800 / emerald-700.
+    emerald: { box: "bg-emerald-50 dark:bg-emerald-400/10", title: "text-emerald-800 dark:text-emerald-200", text: "text-emerald-700 dark:text-emerald-300", icon: "text-emerald-500 dark:text-emerald-400" },
     green: { box: "bg-green-50 dark:bg-green-400/10", title: "text-green-800 dark:text-green-200", text: "text-green-700 dark:text-green-300", icon: "text-green-500 dark:text-green-400" },
     red: { box: "bg-red-50 dark:bg-red-400/10", title: "text-red-800 dark:text-red-200", text: "text-red-700 dark:text-red-300", icon: "text-red-500 dark:text-red-400" },
   };
@@ -204,15 +206,16 @@ window.SmartEnroll = (function () {
    * p-0.5 rounded-md, hover gray-100 box). Figma Focus draws a 2px blue border; code keeps the shared outline (DS-038). `align: 'end'` anchors the bubble to
    * the icon's right edge so icons at the right of a narrow panel never push it off-screen.
    */
-  function infoTip(id, label, text, align) {
+  // narrow: inside the left panel (scrolls, clips): 256px wide and opens ABOVE the icon so the panel edge never cuts it.
+  function infoTip(id, label, text, align, narrow) {
     var pos = align === "end"
       ? "right-0 -mr-1 before:right-1.5"
       : "left-1/2 -translate-x-2/5 before:left-2/5 before:-translate-x-1/2";
     return (
       '<span class="group/info relative inline-flex shrink-0 items-center justify-center">' +
-      '<span tabindex="0" role="button" aria-describedby="' + esc(id) + '" class="inline-flex cursor-help rounded-md p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:text-gray-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:focus-visible:text-gray-300 dark:focus-visible:outline-blue-400">' +
+      '<span tabindex="0" role="button" aria-describedby="' + esc(id) + '" class="inline-flex cursor-help rounded-md p-0.5 text-gray-400 hover:text-gray-900 focus-visible:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:text-white dark:focus-visible:text-white dark:focus-visible:outline-blue-400">' +
       '<span class="sr-only">' + esc(label) + "</span>" + ICON.info + "</span>" +
-      '<span id="' + esc(id) + '" role="tooltip" class="pointer-events-none invisible absolute top-full z-30 mt-3 w-max max-w-64 sm:max-w-[343px] rounded-lg bg-gray-900 p-3 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-xs transition-opacity duration-150 group-hover/info:visible group-hover/info:opacity-100 group-has-focus-visible/info:visible group-has-focus-visible/info:opacity-100 before:absolute before:-top-1 before:size-3 before:rotate-45 before:rounded-[2px] before:bg-inherit dark:bg-gray-950 dark:ring-1 dark:ring-white/10 ' + pos + '">' +
+      '<span id="' + esc(id) + '" role="tooltip" class="pointer-events-none invisible absolute z-30 w-max max-w-64 ' + (narrow ? "bottom-full mb-3 before:-bottom-1 " : "top-full mt-3 before:-top-1 sm:max-w-[343px] ") + 'rounded-lg bg-gray-900 p-3 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-xs transition-opacity duration-150 group-hover/info:visible group-hover/info:opacity-100 group-has-focus-visible/info:visible group-has-focus-visible/info:opacity-100 before:absolute before:size-3 before:rotate-45 before:rounded-[2px] before:bg-inherit dark:bg-gray-950 dark:ring-1 dark:ring-white/10 ' + pos + '">' +
       esc(text) + "</span></span>"
     );
   }
@@ -304,10 +307,10 @@ window.SmartEnroll = (function () {
   function avatarHtml(person) {
     var ring = "ring-2 ring-white dark:ring-gray-900";
     if (person.photo) {
-      return '<img src="' + esc(ROOT + person.photo) + '" alt="' + esc(person.name) + '" data-tooltip="' + esc(person.name + " · " + person.role) + '" class="inline-block size-8 rounded-full object-cover ' + ring + '" />';
+      return '<img src="' + esc(ROOT + person.photo) + '" alt="' + esc(person.name) + '" data-tooltip="' + esc(person.role ? person.name + " · " + person.role : person.name) + '" class="inline-block size-8 rounded-full object-cover ' + ring + '" />';
     }
     return (
-      '<span role="img" aria-label="' + esc(person.name) + '" data-tooltip="' + esc(person.name + " · " + person.role) + '" class="inline-flex size-8 items-center justify-center rounded-full ' + esc(person.color || "bg-gray-500") + " type-label-small text-white " + ring + '">' +
+      '<span role="img" aria-label="' + esc(person.name) + '" data-tooltip="' + esc(person.role ? person.name + " · " + person.role : person.name) + '" class="inline-flex size-8 items-center justify-center rounded-full ' + esc(person.color || "bg-gray-500") + " type-label-small text-white " + ring + '">' +
       esc(person.initials || "") + "</span>"
     );
   }
@@ -318,6 +321,19 @@ window.SmartEnroll = (function () {
     if (state.data.people.some(function (p) { return p.id === person.id; })) return;
     state.data.people.push(person);
     renderPeople();
+  }
+
+  function updatePerson(id, patch) {
+    if (!id || !state.data || !state.data.people) return;
+    state.data.people = state.data.people.map(function (p) { return p.id === id ? Object.assign({}, p, patch) : p; });
+    renderPeople();
+  }
+
+  function removePerson(id) {
+    if (!id || !state.data || !state.data.people) return;
+    var before = state.data.people.length;
+    state.data.people = state.data.people.filter(function (p) { return p.id !== id; });
+    if (state.data.people.length !== before) renderPeople();
   }
 
   function setRole(id) {
@@ -332,7 +348,7 @@ window.SmartEnroll = (function () {
       var where = mount.getAttribute("data-se-people");
       var size = where === "top" ? "text-base" : "text-sm";
       mount.innerHTML =
-        '<span class="flex items-center gap-1">' +
+        '<span class="flex items-center gap-2.5">' +
         '<button type="button" data-se-invite="' + where + '" class="' + LINK + " " + size + '">Invite people ' + ICON.userPlus + "</button>" +
         infoTip("se-invite-tip-" + where, "About inviting people", (state.data.invite || {}).info, "end") +
         "</span>" +
@@ -348,32 +364,88 @@ window.SmartEnroll = (function () {
     return list.filter(function (b) { return b.id === state.businessId; })[0] || list[0] || { name: "" };
   }
 
+  // Business Change menu (Andrian 2026-11-30 screenshot; same pattern as the Supplier Portal switcher in
+  // topbar-component.js and Sign in "Choose a Business"): current business card (blue initials, name, ID badge, green
+  // check), Search business, the other businesses, Set Up a New Business, Sign out. el-popover (not el-menu) so the
+  // search field gets every key.
+  var ID_BADGE = "inline-flex w-fit shrink-0 items-center rounded-sm border border-gray-200 bg-gray-100 px-2 py-0.5 text-xs/4 font-medium text-gray-800 dark:border-white/15 dark:bg-white/10 dark:text-gray-300";
+  // No native search clear (×) — not in the SMART System (Andrian 2026-11-30).
+  var SEARCH_INPUT =
+    "block w-full appearance-none rounded-md [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none bg-white py-2 pr-3 pl-10 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 " +
+    "focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:focus:outline-blue-500";
+  var SEARCH_ICON = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clip-rule="evenodd" /></svg>';
+  var PLUS_ICON = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z"/></svg>';
+  var SIGN_UP_URL = "sign-up.html?new=1";
+  var SIGN_IN_URL = "sign-in.html";
+
+  function initialsOf(name) {
+    var words = String(name || "").replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
+    return ((words[0] || "")[0] || "").concat((words[1] || "")[0] || "").toUpperCase();
+  }
+
+  function businessMenuHtml(id, current, list) {
+    var others = list.filter(function (b) { return b.id !== current.id; });
+    var rows = others.map(function (b) {
+      return '<li><button type="button" data-se-business-pick="' + esc(b.id) + '" class="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-gray-50 active:bg-gray-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:hover:bg-white/5 dark:active:bg-white/10 dark:focus-visible:outline-blue-400">' +
+        '<span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-full bg-gray-500 text-base text-white">' + esc(initialsOf(b.name)) + "</span>" +
+        '<span class="flex min-w-0 flex-1 flex-col items-start gap-1"><span class="w-full truncate text-sm/5 font-medium text-gray-700 dark:text-gray-200">' + esc(b.name) + "</span>" +
+        // ID • who invited you (same as Sign in "Choose a Business"; Andrian 2026-11-30 screenshot).
+        '<span class="flex w-full min-w-0 items-center gap-2"><span class="' + ID_BADGE + '">ID: ' + esc(b.number || "") + "</span>" +
+        (b.invitedBy ? '<span aria-hidden="true" class="type-caption text-tertiary">•</span><span class="min-w-0 truncate type-caption text-secondary" title="' + esc(b.invitedBy) + '"><span class="sr-only">Invited by </span>' + esc(b.invitedBy) + "</span>" : "") +
+        "</span></span></button></li>";
+    }).join("");
+    return (
+      '<el-popover id="' + id + '" popover anchor="bottom end" role="dialog" aria-label="Choose a Business" ' +
+      'class="flex max-h-[min(44rem,calc(100dvh-6rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg bg-white shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(2)] transition transition-discrete not-open:hidden data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10">' +
+      '<div class="shrink-0 border-b border-gray-200 p-3 dark:border-white/10"><div class="flex items-center gap-3 rounded-lg bg-gray-50 p-4 dark:bg-white/5">' +
+      '<span aria-hidden="true" class="flex size-12 shrink-0 items-center justify-center rounded-full bg-blue-600 text-lg text-white dark:bg-blue-500">' + esc(initialsOf(current.name)) + "</span>" +
+      '<span class="flex min-w-0 flex-1 flex-col items-start gap-1"><span class="w-full truncate text-base/6 font-semibold text-gray-900 dark:text-white">' + esc(current.name) + "</span>" +
+      '<span class="' + ID_BADGE + '">ID: ' + esc(current.number || "") + "</span></span>" +
+      '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 self-start text-green-500 dark:text-green-400"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg>' +
+      '<span class="sr-only">Current business</span></div></div>' +
+      (others.length
+        ? '<div class="shrink-0 border-b border-gray-200 p-4 dark:border-white/10"><div class="relative">' + SEARCH_ICON +
+          '<input type="search" data-se-business-search placeholder="Search business" aria-label="Search business" class="' + SEARCH_INPUT + '" /></div></div>' +
+          '<ul role="list" data-se-business-list class="min-h-0 flex-1 divide-y divide-gray-200 overflow-y-auto dark:divide-white/10">' + rows + "</ul>" +
+          '<p data-se-business-empty role="status" class="hidden px-6 py-6 text-center type-body text-tertiary">No business matches your search.</p>'
+        : "") +
+      '<div class="flex shrink-0 justify-center border-t border-gray-200 p-4 dark:border-white/10"><a href="' + SIGN_UP_URL + '" class="' + LINK + ' px-2 py-1.5 text-base">' + PLUS_ICON + "Set Up a New Business</a></div>" +
+      '<div class="shrink-0 border-t border-gray-200 p-4 dark:border-white/10"><button type="button" data-se-sign-out class="' + BTN_SECONDARY_LG + ' w-full justify-center">Sign out</button></div>' +
+      "</el-popover>"
+    );
+  }
+
   function renderBusiness() {
     var list = state.data.businesses || [];
     var current = currentBusiness();
     document.querySelectorAll("[data-se-business]").forEach(function (mount) {
       var where = mount.getAttribute("data-se-business");
-      var trigger =
-        '<span class="sr-only">Business: </span>' + ICON.briefcase +
-        '<span class="truncate" title="' + esc(current.name) + '">' + esc(current.name) + "</span>" + ICON.selector;
-      if (list.length < 2) {
-        // D-8: Choose a Business only with 2+ businesses — show the name, no menu.
-        mount.innerHTML = '<span class="inline-flex max-w-full items-center gap-2 type-label-large text-default">' + ICON.briefcase + '<span class="truncate">' + esc(current.name) + "</span></span>";
-        return;
-      }
+      var id = "se-business-menu-" + where;
       mount.innerHTML =
-        '<el-dropdown class="block min-w-0">' +
-        '<button type="button" class="' + BTN_SECONDARY_LG + (where === "drawer" ? " w-full" : " max-w-64 xl:max-w-80") + '">' + trigger + "</button>" +
-        '<el-menu anchor="bottom end" popover class="w-72 rounded-md bg-white shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(2)] dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10 transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none">' +
-        '<p class="px-4 pt-3 pb-1 type-caption text-tertiary">Choose a Business</p>' +
-        '<div class="py-1">' +
-        list.map(function (b) {
-          var active = b.id === current.id;
-          return '<button type="button" data-se-business-pick="' + esc(b.id) + '"' + (active ? ' aria-current="true"' : "") + ' class="' + MENU_ITEM + '">' +
-            '<span class="min-w-0 flex-1 truncate">' + esc(b.name) + "</span>" + (active ? ICON.check : "") + "</button>";
-        }).join("") +
-        "</div></el-menu></el-dropdown>";
+        '<button type="button" popovertarget="' + id + '" aria-expanded="false" class="' + BTN_SECONDARY_LG + (where === "drawer" ? " w-full" : " max-w-64 xl:max-w-80") + '">' +
+        '<span class="sr-only">Business: </span>' + ICON.briefcase +
+        '<span class="truncate" title="' + esc(current.name) + '">' + esc(current.name) + "</span>" + ICON.selector + "</button>" +
+        businessMenuHtml(id, current, list);
     });
+  }
+
+  function filterBusinesses(input) {
+    var pop = input.closest("el-popover");
+    var q = input.value.trim().toLowerCase();
+    var shown = 0;
+    pop.querySelectorAll("[data-se-business-list] li").forEach(function (li) {
+      var match = li.textContent.toLowerCase().indexOf(q) !== -1;
+      li.classList.toggle("hidden", !match);
+      if (match) shown += 1;
+    });
+    var empty = pop.querySelector("[data-se-business-empty]");
+    if (empty) empty.classList.toggle("hidden", shown > 0);
+  }
+
+  function signOut() {
+    store("sessionStorage", KEY.business, null);
+    try { window.sessionStorage.removeItem("se_signup_v1"); } catch (e) { /* storage off */ }
+    window.location.href = SIGN_IN_URL;
   }
 
   function pickBusiness(id) {
@@ -418,6 +490,7 @@ window.SmartEnroll = (function () {
     var icon = s.icon === "check" ? ICON.checkCircle(iconCls)
       : s.icon === "exclamation" ? ICON.exclamationCircle(iconCls)
       : s.icon === "x" ? ICON.xCircle(iconCls)
+      : s.icon === "progress" ? ICON.spinner(iconCls) // Figma Icon20/Lined/In Progress (Pending Enrollment Data / Approval)
       : s.icon === "clock" ? ICON.clock(iconCls)
       : s.icon === "clipboard" ? ICON.clipboard(iconCls)
       : ICON.dashed(iconCls);
@@ -432,8 +505,6 @@ window.SmartEnroll = (function () {
 
   // Figma SE (In Progress) Main Menu/Add-ons 4511:377691, row h52 rounded-md. 1px border = p-2.5, 2px border = p-2 (same height).
   var ROW = "flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-white p-2.5 dark:border-white/10 dark:bg-gray-900";
-  // Added=On: 2px blue-600 border + Figma shadow/xl (= Tailwind shadow-xl).
-  var ROW_ON = "flex items-center justify-between gap-2 rounded-md border-2 border-blue-600 bg-white p-2 shadow-xl dark:border-blue-500 dark:bg-gray-900 dark:shadow-none";
   // Figma "Actions" Small (remove add-on): p-0.5 rounded-md, 18px X, gray-400 → hover gray-100 box + gray-500.
   var ACTION_SM =
     "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-500 " + FOCUS +
@@ -468,7 +539,8 @@ window.SmartEnroll = (function () {
       var remove = p.kind === "addon"
         ? '<button type="button" data-se-addon-remove="' + esc(p.id) + '" data-tooltip="Remove ' + esc(p.name) + '" class="' + ACTION_SM + '"><span class="sr-only">Remove ' + esc(p.name) + "</span>" + ICON.x + "</button>"
         : "";
-      return '<li class="' + ROW_ON + '">' +
+      // No blue 2px "focus" border on the added product (Andrian 2026-11-30; Figma R1 Application Progress shows a plain row).
+      return '<li class="' + ROW + '">' +
         '<span class="flex min-w-0 items-center gap-2">' + productLogo(p) + label +
         ICON.spinner("size-4.5 shrink-0 text-blue-500 dark:text-blue-400") + '<span class="sr-only">(' + (p.kind === "base" ? "included" : "added") + ", in progress)</span></span>" +
         '<span class="flex shrink-0 items-center">' + tip + remove + "</span></li>";
@@ -503,7 +575,7 @@ window.SmartEnroll = (function () {
       '<div id="se-help-body" hidden class="flex items-center gap-1 pl-7">' +
       '<a href="' + esc(h.href) + '" target="_blank" rel="noopener noreferrer" class="' + LINK + ' text-sm">' + esc(h.linkLabel) +
       '<span class="sr-only"> (opens in a new tab)</span></a>' +
-      infoTip("se-help-tip", "About " + h.linkLabel, h.info, "end") +
+      infoTip("se-help-tip", "About " + h.linkLabel, h.info, "end", true) +
       "</div>";
   }
 
@@ -890,6 +962,8 @@ window.SmartEnroll = (function () {
     if (!p || !state.addons[id] || isReadOnly()) return;
     if (opts && opts.confirm === false) { discardAddon(id); return; }
     if (!window.OBModal) { discardAddon(id); return; }
+    // An add-on without tabs (Supply Chain Financing) holds no data: remove it without the discard warning.
+    if (!p.tabs || !p.tabs.length) { discardAddon(id); return; }
     var tabNames = (p.tabs || []).map(function (t) { return (tabById(t) || {}).title; }).join(" and ");
     var trigger = refs.panel.querySelector('[data-se-addon-remove="' + id + '"]');
     if (trigger) trigger.focus();
@@ -958,48 +1032,81 @@ window.SmartEnroll = (function () {
   /* ---------- demo status switcher ---------- */
 
   // Floating bottom-right demo control (prototype only).
-  function renderDemo() {
-    var bar = document.createElement("div");
-    bar.id = "se-demo-bar";
-    bar.setAttribute("role", "region");
-    bar.setAttribute("aria-label", "Demo controls");
-    bar.className = "fixed right-4 bottom-4 z-20 flex items-center gap-2 rounded-lg bg-white py-1.5 pr-1.5 pl-3 shadow-lg ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10";
-    var opts = (state.data.statuses || []).map(function (s) {
-      return '<el-option value="' + esc(s.id) + '" class="group/option relative block cursor-default py-2 pr-9 pl-3 text-gray-900 select-none focus:bg-blue-600 focus:text-white focus:outline-hidden dark:text-white dark:focus:bg-blue-500">' +
-        '<span class="block truncate font-normal group-aria-selected/option:font-semibold">' + esc(s.label) + "</span>" +
-        '<span class="absolute inset-y-0 right-0 flex items-center pr-3 text-blue-600 group-not-aria-selected/option:hidden group-focus/option:text-white in-[el-selectedcontent]:hidden dark:text-blue-400">' +
-        '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg></span>' +
-        "</el-option>";
+  // Demo status widget (prototype only): compact pill bottom-right, same pattern as Sign in "Demo emails" and Sign up
+  // "Search results" (Andrian 2026-11-30): "Status: <label>" opens a menu of the statuses, the current one checked.
+  var DEMO_PILL =
+    "inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 type-label-small text-secondary shadow-lg ring-1 ring-gray-900/10 hover:bg-gray-50 hover:text-gray-900 active:bg-gray-100 " + FOCUS +
+    " dark:bg-gray-800 dark:ring-white/10 dark:hover:bg-gray-700 dark:hover:text-white dark:active:bg-gray-600";
+  var DEMO_ROW =
+    "flex w-full cursor-pointer items-start gap-3 px-4 py-2.5 text-left text-sm/5 text-gray-900 hover:bg-gray-50 focus:bg-gray-50 focus:outline-hidden aria-current:bg-blue-50 aria-current:font-semibold dark:text-white dark:hover:bg-white/5 dark:focus:bg-white/5 dark:aria-current:bg-blue-500/10";
+  var DEMO_CHEVRON = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 shrink-0 text-gray-400 transition-transform in-aria-expanded:rotate-180 motion-reduce:transition-none dark:text-gray-500"><path fill-rule="evenodd" d="M11.78 9.78a.75.75 0 0 1-1.06 0L8 7.06 5.28 9.78a.75.75 0 0 1-1.06-1.06l3.25-3.25a.75.75 0 0 1 1.06 0l3.25 3.25a.75.75 0 0 1 0 1.06Z" clip-rule="evenodd" /></svg>';
+  var DEMO_CHECK = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="ml-auto size-5 shrink-0 text-blue-600 dark:text-blue-400"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg>';
+
+  function demoHtml() {
+    var current = statusById(state.status) || { label: state.status };
+    var draft = !current.tone; // before the first submission: not a Figma status (Andrian 2026-11-30)
+    var rows = (state.data.statuses || []).filter(function (s) { return s.tone; }).map(function (s) {
+      var on = s.id === state.status;
+      return '<button type="button" data-se-demo-status="' + esc(s.id) + '"' + (on ? ' aria-current="true"' : "") + ' class="' + DEMO_ROW + '">' +
+        '<span class="flex min-w-0 flex-1 flex-col gap-0.5"><span class="truncate">' + esc(s.label) + "</span>" +
+        (s.demoHint ? '<span class="type-caption font-normal text-tertiary">' + esc(s.demoHint) + "</span>" : "") + "</span>" +
+        (on ? DEMO_CHECK : "") + "</button>";
     }).join("");
-    bar.innerHTML =
-      '<label for="se-demo-status-btn" class="type-label-small text-tertiary"><span class="sr-only sm:not-sr-only">Demo status</span><span aria-hidden="true" class="sm:hidden">Demo</span></label>' +
-      '<el-select id="se-demo-status" name="se-demo-status" value="' + esc(state.status) + '" class="block w-60">' +
-      '<button type="button" id="se-demo-status-btn" class="' + SELECT_TRIGGER + '">' +
-      '<el-selectedcontent class="col-start-1 row-start-1 flex items-center gap-2 pr-6 truncate text-gray-900 dark:text-white"></el-selectedcontent>' +
-      '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="col-start-1 row-start-1 size-5 self-center justify-self-end text-gray-500 group-hover/select:text-gray-700 sm:size-4 dark:text-gray-400 dark:group-hover/select:text-gray-200"><path d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z" clip-rule="evenodd" fill-rule="evenodd" /></svg>' +
-      "</button>" +
-      '<el-options anchor="top end" popover class="max-h-72 w-(--button-width) overflow-auto rounded-md bg-white py-1 text-base shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(1)] transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none sm:text-sm dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10">' +
-      opts + "</el-options></el-select>";
-    document.body.appendChild(bar);
-    // Room under the card so the fixed bar never covers the footer.
-    document.body.classList.add("pb-20");
-    var select = bar.querySelector("el-select");
-    select.addEventListener("change", function () {
-      if (select.value === state.status) return;
-      setStatus(select.value);
-      var s = statusById(state.status);
-      toast("Status: " + s.label + (isReadOnly() ? " (read-only)" : "") + ".", "info");
-    });
+    return (
+      '<el-dropdown class="block">' +
+      '<button type="button" id="se-demo-status-btn" class="' + DEMO_PILL + '">' +
+      (draft ? '<span class="text-default">Demo status</span>' : '<span class="text-tertiary">Status:</span><span class="max-w-40 truncate text-default">' + esc(current.label) + "</span>") +
+      DEMO_CHEVRON + "</button>" +
+      '<el-menu anchor="top end" popover class="w-[min(20rem,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-lg bg-white shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(2)] transition transition-discrete data-closed:translate-y-1 data-closed:opacity-0 data-enter:duration-150 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10">' +
+      '<div class="border-b border-gray-200 px-4 pt-3 pb-2 dark:border-white/10"><p class="type-label-small text-default">Demo status</p>' +
+      '<p class="type-caption text-tertiary">Prototype only. Shows the application in a status set by compliance.</p></div>' +
+      '<div class="py-1">' + rows + "</div>" +
+      (draft ? "" : '<div class="border-t border-gray-200 bg-gray-50 px-4 py-2.5 dark:border-white/10 dark:bg-white/5">' +
+        '<button type="button" data-se-demo-status="not-submitted" class="cursor-pointer rounded-sm type-caption font-medium text-blue-600 hover:text-blue-700 ' + FOCUS + ' dark:text-blue-400 dark:hover:text-blue-300">Back to before submission</button>' +
+        '<p class="type-caption text-tertiary">' + esc((statusById("not-submitted") || {}).demoHint || "") + "</p></div>") +
+      "</el-menu></el-dropdown>"
+    );
+  }
+
+  function renderDemo() {
+    var bar = document.getElementById("se-demo-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "se-demo-bar";
+      bar.setAttribute("role", "region");
+      bar.setAttribute("aria-label", "Demo controls");
+      bar.className = "fixed right-4 bottom-4 z-20";
+      document.body.appendChild(bar);
+      // Room under the card so the fixed pill never covers the footer — on the main column, not <body>, so the sticky
+      // left panel's container reaches the page end and the panel never shifts at the bottom (Andrian 2026-11-30).
+      if (refs.main) refs.main.classList.add("pb-16", "lg:pb-8");
+      bar.addEventListener("click", function (e) {
+        var row = e.target.closest("[data-se-demo-status]");
+        if (!row) return;
+        var menu = row.closest("el-menu");
+        if (menu && menu.hidePopover) { try { menu.hidePopover(); } catch (err) { /* already closed */ } }
+        var id = row.getAttribute("data-se-demo-status");
+        if (id === state.status) return;
+        setStatus(id);
+        var s = statusById(state.status);
+        toast(s.tone ? "Status: " + s.label + (isReadOnly() ? " (read-only)" : "") + "." : "Back to before submission.", "info");
+        var btn = document.getElementById("se-demo-status-btn");
+        if (btn) btn.focus();
+      });
+    }
+    bar.innerHTML = demoHtml();
   }
 
   function syncDemo() {
-    var select = document.getElementById("se-demo-status");
-    if (select && select.value !== state.status) select.value = state.status;
+    if (document.getElementById("se-demo-bar")) renderDemo();
   }
 
   /* ---------- events ---------- */
 
   function bind() {
+    document.addEventListener("input", function (e) {
+      if (e.target.matches && e.target.matches("[data-se-business-search]")) filterBusinesses(e.target);
+    });
     document.addEventListener("click", function (e) {
       var t = e.target;
       if (!t.closest || !t.isConnected) return;
@@ -1013,8 +1120,9 @@ window.SmartEnroll = (function () {
       if (t.closest("[data-se-next]")) { next(); return; }
       if ((el = t.closest("[data-se-addon-add]"))) { addAddon(el.getAttribute("data-se-addon-add")); return; }
       if ((el = t.closest("[data-se-addon-remove]"))) { removeAddon(el.getAttribute("data-se-addon-remove")); return; }
+      if (t.closest("[data-se-sign-out]")) { signOut(); return; }
       if ((el = t.closest("[data-se-business-pick]"))) {
-        var menu = el.closest("el-menu");
+        var menu = el.closest("el-menu, el-popover");
         if (menu && menu.hidePopover) { try { menu.hidePopover(); } catch (err) { /* already closed */ } }
         pickBusiness(el.getAttribute("data-se-business-pick"));
         return;
@@ -1132,8 +1240,31 @@ window.SmartEnroll = (function () {
 
   /* ---------- boot ---------- */
 
+  // Speedy Sign up (T3) creates / matches the first business: the switcher shows the name typed there (Andrian
+  // 2026-11-30), as Business Information already does. sessionStorage se_signup_v1 { prefill | business }.legalName.
+  function withSignupName(data) {
+    var s = store("sessionStorage", "se_signup_v1");
+    var sp = s && (s.prefill || s.business);
+    var name = sp && typeof sp.legalName === "string" ? sp.legalName.trim() : "";
+    var list = (data && data.businesses) || [];
+    if (!name || !list.length) return data;
+    var copy = Object.assign({}, data);
+    if (s.newBusiness && s.submittedAt && s.businessId) {
+      // "Set Up a New Business" from a signed-in account: the new business joins the list, first (Business
+      // Information pre-fills the first business from se_signup_v1); the others stay.
+      var added = Object.assign({}, list[0], { id: s.businessId, number: s.number || "", name: name, legalName: name });
+      copy.businesses = [added].concat(list.filter(function (b) { return b.id !== s.businessId; }));
+      return copy;
+    }
+    var mine = Object.assign({}, list[0], { name: name });
+    // A business that has just signed up has only itself: no other demo businesses in the Business
+    // Change menu (it keeps Set Up a New Business and Sign out). Sign in clears se_signup_v1, so existing accounts keep their list.
+    copy.businesses = s.submittedAt ? [mine] : [mine].concat(list.slice(1));
+    return copy;
+  }
+
   function init(data) {
-    state.data = data;
+    state.data = withSignupName(data);
     var params = new URLSearchParams(window.location.search);
     var fromUrl = params.get("status");
     state.status = statusById(fromUrl) ? fromUrl : statusById(store("sessionStorage", KEY.status)) ? store("sessionStorage", KEY.status) : "not-submitted";
@@ -1173,7 +1304,7 @@ window.SmartEnroll = (function () {
     bind();
     document.addEventListener("smart-enroll:connectors-change", syncConnectorsAlert);
     renderTabAlert();
-    resolveReady(data);
+    resolveReady(state.data); // with the Sign up business (withSignupName), so the tabs see the same list
   }
 
   function boot() {
@@ -1200,6 +1331,8 @@ window.SmartEnroll = (function () {
     isReadOnly: isReadOnly,
     getPeople: function () { return ((state.data || {}).people || []).slice(); },
     addPerson: addPerson,
+    removePerson: removePerson,
+    updatePerson: updatePerson,
     getRole: function () { return state.role; },
     setRole: setRole,
     getAddons: getAddons,

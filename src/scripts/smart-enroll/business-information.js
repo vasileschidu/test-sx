@@ -268,7 +268,13 @@
 
   function applicant() {
     var s = signup();
-    var c = (s && (s.contact || s.applicant)) || (data && data.applicant) || {};
+    var sc = s && (s.contact || s.applicant);
+    // A Sign up started but not finished leaves an empty contact: fall back to the demo applicant, then the
+    // Sign in email, so Applicant Name / Email are never blank (Andrian 2026-11-30).
+    var filled = sc && (str(sc.name) || str(sc.firstName) || str(sc.email));
+    var c = filled ? sc : (data && data.applicant) || {};
+    var si = read("se_signin_v1");
+    if (!filled && si && str(si.email)) c = Object.assign({}, c, { email: str(si.email) });
     return {
       name: str(c.name) || [str(c.firstName), str(c.lastName)].filter(Boolean).join(" "),
       role: str(c.role),

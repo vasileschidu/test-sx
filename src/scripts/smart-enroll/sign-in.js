@@ -508,6 +508,11 @@
   /* ---------- after sign in: business count (D-8) ---------- */
 
   function afterAuth(account) {
+    // Signed in to an existing account: forget a Speedy Sign up from this tab (its business name / single-business
+    // switcher in shell.js belong to the sign-up applicant only).
+    try {
+      window.sessionStorage.removeItem("se_signup_v1");
+    } catch (e) {}
     var list = (account.businesses || []).map(business).filter(Boolean);
     if (list.length >= 2) return renderBusiness(account, list);
     if (list.length === 1) return enter(account, list[0]);
@@ -539,10 +544,10 @@
       '<section class="' + CARD + '">' +
       cardHeader("Choose a Business", { logo: LOGO_PALE, subtitle: "to continue with Onboarding" }) +
       '<div class="border-b border-gray-200 p-4 dark:border-white/10"><div class="relative">' + ICON.search +
-      '<input id="si-business-search" type="search" placeholder="Search business" aria-label="Search business" aria-controls="si-business-list" class="' + F.INPUT + ' pl-10" /></div></div>' +
+      '<input id="si-business-search" type="search" placeholder="Search business" aria-label="Search business" aria-controls="si-business-list" class="' + F.INPUT + ' pl-10 appearance-none [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none" /></div></div>' +
       '<ul id="si-business-list" role="list" class="max-h-83 divide-y divide-gray-200 overflow-y-auto dark:divide-white/10">' + rows + "</ul>" +
       '<p id="si-business-empty" role="status" class="hidden px-6 py-6 text-center type-body text-tertiary">No business matches your search.</p>' +
-      '<div class="flex justify-center border-t border-gray-200 px-4 py-4 dark:border-white/10"><a href="' + SIGN_UP_URL + '" class="inline-flex items-center gap-1 px-2 py-1.5 type-body-large ' + LINK + '">' + ICON.plus + "Set Up a New Business</a></div>" +
+      '<div class="flex justify-center border-t border-gray-200 px-4 py-4 dark:border-white/10"><a href="' + SIGN_UP_URL + '?new=1" class="inline-flex items-center gap-1 px-2 py-1.5 type-body-large ' + LINK + '">' + ICON.plus + "Set Up a New Business</a></div>" +
       '<div class="border-t border-gray-200 p-4 dark:border-white/10"><button type="button" id="si-sign-out" class="' + SECONDARY + '">Sign Out</button></div>' +
       "</section>",
     );

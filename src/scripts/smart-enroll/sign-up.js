@@ -135,6 +135,9 @@ window.SmartEnrollSignUp = (function () {
       match: null,
       manualReview: false,
       emailFromEnroll: false, // business email came from the Enroll entry: read-only
+      newBusiness: false, // "Set Up a New Business" (?new=1): added to the signed-in user's businesses
+      businessId: null, // id of that new business (shell.js / se_business_v1)
+      number: null, // its demo ID number
       contact: { firstName: "", lastName: "", role: "", email: "", phone: "" },
       prefill: null,
       submittedAt: null,
@@ -577,6 +580,11 @@ window.SmartEnrollSignUp = (function () {
     btn.innerHTML = ICON.spinner + "<span>Next Step</span>";
     state.submittedAt = new Date().toISOString();
     save();
+    // The application opens on the business just signed up.
+    try {
+      if (state.businessId) window.sessionStorage.setItem("se_business_v1", JSON.stringify(state.businessId));
+      else window.sessionStorage.removeItem("se_business_v1");
+    } catch (e) { /* storage off */ }
     var delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900;
     window.setTimeout(function () {
       window.location.href = APPLICATION_URL;
@@ -772,15 +780,32 @@ window.SmartEnrollSignUp = (function () {
     data.countries = vc.countries || data.countries;
     data.agreements = vc.agreements || [];
     data.support = enroll.support || {};
-    if (state.matchId && !state.match) pickMatch(state.matchId);
-    // From the Enroll entry (sign-in.html?step=enroll → "Enroll"): start with that email.
-    // The email typed on the Enroll entry (and verified with the code) is the business email, read-only.
-    var emailFromUrl = new URLSearchParams(window.location.search).get("email");
-    if (emailFromUrl) {
-      state.business.email = emailFromUrl;
-      state.emailFromEnroll = true;
+    var params = new URLSearchParams(window.location.search);
+    // A new sign-up always starts clean (Andrian 2026-11-30): from the Enroll entry (?email=, a new applicant) or
+    // from "Set Up a New Business" (?new=1, a signed-in user adding a business). The flags are then dropped from the
+    // URL so a reload keeps the answers.
+    var emailFromUrl = params.get("email");
+    var addBusiness = params.get("new") === "1";
+    if (emailFromUrl || addBusiness) {
+      state = blankState();
+      if (addBusiness) {
+        // shell.js adds this business to the user's list and opens it (sessionStorage se_business_v1 on submit).
+        state.newBusiness = true;
+        state.businessId = "biz_su_" + Date.now().toString(36);
+        state.number = String(100000000 + Math.floor(Math.random() * 900000000));
+      }
+      if (emailFromUrl) {
+        // The email typed on the Enroll entry (and verified with the code) is the business email, read-only.
+        state.business.email = emailFromUrl;
+        state.emailFromEnroll = true;
+      }
       save();
+      params.delete("email");
+      params.delete("new");
+      var clean = window.location.pathname + (params.toString() ? "?" + params.toString() : "");
+      window.history.replaceState(window.history.state, "", clean);
     }
+    if (state.matchId && !state.match) pickMatch(state.matchId);
 
     renderStep1();
     renderStep2();
