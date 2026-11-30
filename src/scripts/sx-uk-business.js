@@ -382,6 +382,36 @@ window.SXUkBusiness = (function () {
     });
   }
 
+  // ---- "Please Provide Your Business Information" confirm (This isn't my business) ----
+  // Figma SMART Exchange [R3] 26820:50386: amber warning, title, two lines, Update / Cancel stacked.
+
+  /** opts: { buyerName, onUpdate() } */
+  function openNotMine(opts) {
+    var M = window.OBModal;
+    var buyer = esc(opts.buyerName || "[buyerName]");
+    M.open(
+      '<div class="flex flex-col items-center gap-6 px-6 pb-6">' +
+        '<div class="flex w-full flex-col items-center gap-4">' +
+        '<img src="' + ASSETS.replace("/onboarding/", "/cards-manager/") + 'icon-warning-amber.svg" alt="" width="44" height="44" class="size-11">' +
+        '<div class="flex w-full flex-col items-center gap-4 text-center">' +
+        '<h2 id="sxub-confirm-title" class="text-lg/6 font-medium text-gray-900 dark:text-white">Please Provide Your Business Information</h2>' +
+        '<p class="text-sm/5 text-gray-500 dark:text-gray-400">Let’s make sure we have the correct information for your business.</p>' +
+        '<p class="text-sm/5 text-gray-500 dark:text-gray-400">This payment will be cancelled and <span class="font-medium text-gray-700 dark:text-gray-200">' + buyer + "</span> will be notified.</p>" +
+        "</div></div></div>",
+      "sxub-confirm-title",
+      {
+        footer:
+          '<div class="flex flex-col gap-3 px-6 pb-6">' +
+          '<button type="button" data-sxub-update class="' + M.PRIMARY_BUTTON + '">Update</button>' +
+          '<button type="button" data-ob-modal-close class="' + M.BUTTON_BASE + ' border border-gray-300 bg-white text-gray-700 shadow-xs hover:bg-gray-50 dark:border-white/10 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-white/5 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">Cancel</button></div>',
+      },
+    );
+    document.querySelector("[data-sxub-update]").addEventListener("click", function () {
+      M.close();
+      if (opts.onUpdate) opts.onUpdate();
+    });
+  }
+
   return {
     isUk: isUk,
     SAMPLE: SAMPLE,
@@ -396,5 +426,6 @@ window.SXUkBusiness = (function () {
     paint: paint,
     setError: setError,
     openUpdate: openUpdate,
+    openNotMine: openNotMine,
   };
 })();

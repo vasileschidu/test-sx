@@ -6,8 +6,13 @@ No Figma frame yet: layout follows the existing Preboarding form / details card;
 
 ## Business Information on File (Onboarding with payment)
 Business Legal Name, Business Address, **Company Registration Number**, Primary Contact Name / Email / Phone.
-**Edit** opens "Update Your Information", pre-populated from party data. **This isn't my business** keeps its existing
-behaviour (Contact Us; party not updated, SX token revoked). The ticket also lists it as an opener of the modal: to confirm.
+**Edit** (top right of the grey box, UK only) opens "Update Your Information" (Figma SMART Exchange [R3] 26820:50461),
+pre-populated from party data; Confirm saves in place.
+
+**This isn't my business** (Figma 26820:50344): confirm dialog "Please Provide Your Business Information" (Update / Cancel)
+-> "Update Your Information" -> Confirm -> full page "Thank you for the update!" (`business-updated.html`: buyer name,
+buyer email, reference code). The payment cancellation is only recorded (`enrol.businessUpdated`).
+TODO(confirm): buyer email and transaction id are sample values; the envelope icon is drawn inline.
 
 ## Update Your Information
 | Section | Field | Rule |

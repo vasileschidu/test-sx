@@ -118,7 +118,7 @@
     },
   ];
   // Decline Payment until the payment is submitted (not on the end screens).
-  if (!/\/(complete|declined|sign-agreement)\.html$/.test(window.location.pathname))
+  if (!/\/(complete|declined|business-updated|sign-agreement)\.html$/.test(window.location.pathname))
     window.OB_MOBILE_MENU.push({
       label: "Decline Payment",
       icon:
@@ -683,6 +683,19 @@
     document.querySelector("[data-sx-declined-note]").textContent = declined.note || "";
   });
 
+  // ---- Thank you for the update! (UK "This isn't my business", Figma 26820:50737) ----
+
+  page("business-updated", function (c) {
+    var set = function (sel, text) {
+      var nodes = document.querySelectorAll(sel);
+      for (var i = 0; i < nodes.length; i += 1) nodes[i].textContent = text;
+    };
+    set("[data-sx-payer]", c.payer.name);
+    // TODO(confirm): the case has no buyer email or transaction id; sample values.
+    set("[data-sx-buyer-email]", c.payer.email || "accounts.payable@horizoninc.com");
+    set("[data-sx-transaction]", c.id || c.payment.invoice);
+  });
+
   // ---- Welcome -------------------------------------------------------------
 
   page("welcome", function (c) {
@@ -912,7 +925,9 @@
       body.querySelector("[data-sx-tin-toggle]").focus();
     });
     // UK: Edit opens "Update Your Information" (pre-populated); saving updates the party.
-    function openUkUpdate() {
+    // flow: "This isn't my business" (Figma 26820:50344): after Confirm the payment is cancelled
+    // and the supplier lands on "Thank you for the update!" (business-updated.html).
+    function openUkUpdate(flow) {
       var U = window.SXUkBusiness;
       var uk = c.supplier.uk;
       U.openUpdate({
@@ -944,6 +959,12 @@
                 phoneE164: data.phoneE164,
               },
             }) || c;
+          if (flow) {
+            // TODO(confirm): cancelling the payment is only recorded here (no API in the prototype).
+            update({ enrol: { businessUpdated: { at: new Date().toISOString() } } });
+            go("business-updated.html");
+            return;
+          }
           renderView();
           editBtn.focus();
         },
@@ -952,7 +973,22 @@
     if (isUkBusiness()) {
       c = ensureUkSupplier(c);
       editBtn.parentNode.classList.remove("hidden");
-      editBtn.addEventListener("click", openUkUpdate);
+      editBtn.addEventListener("click", function () {
+        openUkUpdate(false);
+      });
+      // "This isn't my business": confirm, then the update dialog (replaces Contact Us in the UK).
+      var notMine = document.querySelector("[data-sx-not-mine]");
+      if (notMine) {
+        notMine.removeAttribute("data-ob-contact");
+        notMine.addEventListener("click", function () {
+          window.SXUkBusiness.openNotMine({
+            buyerName: c.payer.name,
+            onUpdate: function () {
+              openUkUpdate(true);
+            },
+          });
+        });
+      }
     } else editBtn.addEventListener("click", renderEdit);
     next.addEventListener("click", function () {
       if (!next.disabled) go("review-documents.html");
