@@ -48,11 +48,11 @@ Figma: [28416:1664](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMA
 
 "Here's what our search found. Don't worry if we didn't find your business, you can input the information that we need
 for our onboarding process." Info: "If the address for your company record is outdated you'll be able to update it at a
-later stage." Radio list of matches (name + address). Last option **No, this isn't my business.** with
+later stage." Radio list of matches (name + address). Last option **My business is not listed** (Andrian 2026-11-30; Figma 28416:3114 still says "No, this isn't my business.") with
 "Manual procedure may extend processing time". **Back** / **Next Step**.
 
 - Picking a match pre-fills Business Information.
-- "No, this isn't my business" goes to Step 3 and flags the application for **manual review** (D-9).
+- "My business is not listed" goes to Step 3 and flags the application for **manual review** (D-9).
 
 ## Step 3 of 3 — Your Contact Information
 Figma: [28416:7678](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28416-7678) ·
@@ -86,13 +86,13 @@ always returns this list). US states and the Terms of Use / Privacy Policy text 
 | `business` | Step 1 as typed: `legalName, legalAddress, country, city, state, zip, email, phone` |
 | `consents` | `{ terms: bool, privacy: bool }` |
 | `matchId`, `match` | Step 2 pick (`{ id, name, legalAddress, city, state, zip, country }`) or `null` |
-| `manualReview` | `true` after "No, this isn't my business." (D-9); a later pick sets it back to `false` |
+| `manualReview` | `true` after "My business is not listed" (D-9); a later pick sets it back to `false` |
 | `contact` | Step 3: `firstName, lastName, role, email, phone` (= Applicant Information) |
 | `prefill` | what Business Information shows: the match's name and address over Step 1, Step 1 email and phone |
 | `submittedAt` | ISO time of the last Step 3 submit, else `null` |
 
 ### Agent-written copy (accepted by the product owner 2026-11-25)
-- Next Step on Step 2 with nothing picked: Figma shows no state; the prototype shows "Select your business, or choose “No, this isn't my business.”".
+- Next Step on Step 2 is disabled until a record is picked (Andrian 2026-11-30). Demo widget "Search results" (Step 2 only): No match / One / A few / Many; names follow the Business Legal Name; No match = "We cannot locate your business at this time, please provide further information." and Next Step → Step 3 + manual review.
 - Invalid email on Step 1: Figma shows only "is required"; the prototype says "Enter a valid email address".
 
 ### TODO(confirm)

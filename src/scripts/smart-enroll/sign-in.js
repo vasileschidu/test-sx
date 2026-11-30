@@ -19,6 +19,7 @@
   var SHELL_DATA_PATH = "../../data/smart-enroll.json";
   var APP_URL = "application.html";
   var SIGN_UP_URL = "sign-up.html";
+  var ENROLL_URL = "sign-in.html?step=enroll"; // "Enroll now": Enroll entry (Figma SE Organisational Proposal 18851:70886)
   var HUB_URL = "../dashboard/insights.html"; // Hub home for the business (app-plans.js "enroll-business")
   var STORE_KEY = "se_signin_v1";
   var BUSINESS_KEY = "se_business_v1"; // read by smart-enroll/shell.js
@@ -130,8 +131,18 @@
 
   /* ---------- view plumbing ---------- */
 
-  function view(html) {
+  // opts.split: the Enroll entry brings its own logo (left column) and footer (under its card).
+  function view(html, opts) {
     var el = $("si-view");
+    var split = !!(opts && opts.split);
+    // Logo: hidden (the split view has its own). Footer: under the card from lg, at the page bottom below lg.
+    var logo = $("si-logo");
+    if (logo) logo.classList.toggle("hidden", split);
+    // Demo emails are existing accounts (Sign in only): not on the Enroll entry.
+    var demo = $("si-demo");
+    if (demo) demo.classList.toggle("hidden", split || !!(opts && opts.noDemo));
+    var foot = $("si-footer");
+    if (foot) foot.classList.toggle("lg:hidden", split);
     el.innerHTML = html;
     el.removeAttribute("aria-busy");
     var t = $("si-title");
@@ -185,6 +196,82 @@
     );
   }
 
+  /* ---------- 0. Enroll entry ("Enroll now"; Figma SE Organisational Proposal yi8Kl6bZ4iFqq34pbmVbsY 18851:70886) ---------- */
+
+  var ENROLL_FEATURES = [
+    "An all-in-one payment platform for businesses of any size",
+    "Disbursement workflows for processing payables",
+    "Billing and collection workflows for processing receivables",
+    "Account to account payments for seamless B2B transactions",
+  ];
+  var CHECK_CIRCLE = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-blue-600 dark:text-blue-400"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" /></svg>';
+  // Figma "Vector 37": hand-drawn arrow after "Let’s get started!" (decorative).
+  var ENROLL_ARROW = '<svg viewBox="0 0 160 47" fill="none" aria-hidden="true" class="pointer-events-none hidden h-12 w-40 shrink-0 -translate-y-3 text-blue-600 xl:block dark:text-blue-400"><path d="M0.999891 40.5993C24.9421 40.2466 45.1105 34.3503 57.4243 14.6892C61.5694 8.07074 62.6899 -2.56936 50.0793 2.18683C38.365 6.60496 33.0811 22.99 38.4422 32.8676C46.4873 47.6907 66.919 47.0226 82.3857 42.2298C106.314 34.8147 129.589 25.5608 150.456 12.5999C154.707 9.95988 122.543 7.19401 133.342 9.38049C140.965 10.9238 147.777 10.463 155.51 9.92224C161.078 9.53287 157.634 11.4588 154.578 14.1711C149.61 18.5793 144.906 25.4655 143.637 31.6711" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>';
+
+  function renderEnroll() {
+    closeMicrosoft();
+    var footer = $("si-footer") ? $("si-footer").outerHTML.replace(' id="si-footer"', "").replace(" lg:hidden", "").replace('class="flex flex-col', 'class="hidden flex-col lg:flex') : "";
+    view(
+      // 1440 frame: left 580 + gap 96 + card 428 (centred); logo at the top of the left column, card centred.
+      // Phone / tablet (not in Figma, Andrian 2026-11-30): logo, then the card, then the copy.
+      '<div class="grid w-full max-w-276 grid-cols-1 gap-10 lg:min-h-208 lg:grid-cols-[minmax(0,580px)_428px] lg:grid-rows-[auto_1fr] lg:gap-x-24 lg:gap-y-24">' +
+      '<div class="lg:col-start-1 lg:row-start-1">' +
+      '<img src="../../assets/smart-enroll/suite-logo.svg" width="194" height="48" alt="SMART Suite, powered by Transcard" class="h-10 w-fit sm:h-12 dark:hidden" />' +
+      '<img src="../../assets/smart-enroll/suite-logo-dark.svg" width="194" height="48" alt="SMART Suite, powered by Transcard" class="hidden h-10 w-fit sm:h-12 dark:block" />' +
+      '</div>' +
+      '<div class="flex flex-col items-center gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">' +
+      '<section class="' + CARD + '">' +
+      cardHeader('<span class="font-normal">Enroll in</span> SMART Hub', { logo: LOGO_PALE }) +
+      '<form id="si-enroll-form" novalidate class="flex flex-col gap-6 p-8">' +
+      '<div class="flex flex-col gap-1">' +
+      '<label for="si-enroll-email" class="' + F.LABEL + '">To get started</label>' +
+      '<div class="relative"><input id="si-enroll-email" type="email" autocomplete="email" placeholder="you@example.com" aria-invalid="false" aria-describedby="si-enroll-email-error" class="' + F.INPUT + '" />' + F.errorIcon() + "</div>" +
+      '<p id="si-enroll-email-error" class="hidden ' + F.ERROR_TEXT + '"></p>' +
+      "</div>" +
+      '<div class="flex flex-col gap-6">' +
+      '<button type="submit" class="' + PRIMARY + '">Enroll</button>' +
+      '<p class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 type-body text-secondary">Already have an account? <a href="sign-in.html" class="' + LINK + '">Log In</a></p>' +
+      "</div></form></section>" +
+      footer +
+      "</div>" +
+      '<div class="flex flex-col gap-12 lg:col-start-1 lg:row-start-2">' +
+      '<div class="flex flex-col gap-12">' +
+      '<h2 class="text-3xl/9 font-bold text-gray-900 dark:text-white">A Smarter Way to Make, Manage and Receive Payments</h2>' +
+      '<ul role="list" class="flex flex-col gap-4">' +
+      ENROLL_FEATURES.map(function (f) {
+        return '<li class="flex items-start gap-2">' + CHECK_CIRCLE + '<span class="text-sm/5 font-medium text-gray-800 dark:text-gray-200">' + esc(f) + "</span></li>";
+      }).join("") +
+      "</ul></div>" +
+      '<div class="flex flex-col gap-12 border-t border-gray-200 pt-12 dark:border-white/10">' +
+      '<p class="flex flex-wrap items-start gap-x-2 text-2xl/8"><span class="font-semibold text-gray-700 dark:text-gray-300">Enrolling is easy.</span><span class="font-bold text-blue-600 dark:text-blue-400">Let’s get started!</span>' + ENROLL_ARROW + "</p>" +
+      "</div></div>" +
+      "</div>",
+      { split: true },
+    );
+    var form = $("si-enroll-form");
+    var input = $("si-enroll-email");
+    input.addEventListener("input", function () {
+      if (input.value.trim()) F.setError(input, false, $("si-enroll-email-error"), "");
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var email = input.value.trim();
+      if (!email) {
+        F.setError(input, true, $("si-enroll-email-error"), "Email address is required");
+        input.focus();
+        return;
+      }
+      // Same one-time passcode screen as Sign in (Andrian 2026-11-30), then Speedy Sign up
+      // step 1 starts with this email (sign-up.js reads ?email=). Any 6 digits pass.
+      session.email = email;
+      save();
+      renderCode({}, {
+        onBack: renderEnroll,
+        onDone: function () { window.location.href = SIGN_UP_URL + "?email=" + encodeURIComponent(email); },
+      });
+    });
+  }
+
   /* ---------- 1. Email (28429:27507; errors 28682:80726, 81133, 82192) ---------- */
 
   function renderEmail(opts) {
@@ -202,7 +289,7 @@
       '<div id="si-email-warning" class="hidden"></div>' +
       '<div class="flex flex-col gap-6">' +
       '<button id="si-email-submit" type="submit" class="' + PRIMARY + '">Sign in</button>' +
-      '<p class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 type-body text-secondary">Don’t have an account? <a href="' + SIGN_UP_URL + '" class="' + LINK + '">Enroll now</a></p>' +
+      '<p class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 type-body text-secondary">Don’t have an account? <a href="' + ENROLL_URL + '" class="' + LINK + '">Enroll now</a></p>' +
       "</div></form></section>",
     );
     var form = $("si-email-form");
@@ -259,7 +346,8 @@
 
   /* ---------- 2. Code (28437:29823; errors 28682:80802, 81210) ---------- */
 
-  function renderCode(account) {
+  // opts (Enroll entry): onBack / onDone replace "back to email" and "signed in".
+  function renderCode(account, opts) {
     var boxes = "";
     for (var i = 0; i < CODE_LEN; i += 1) {
       boxes +=
@@ -272,10 +360,10 @@
       '<button type="button" id="si-back" class="-m-1 w-fit cursor-pointer rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 ' + FOCUS + ' dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300"><span class="sr-only">Back</span>' + ICON.back + "</button>" +
       '<p class="type-body-large text-secondary">A one-time passcode has been sent to<br /><span class="font-semibold break-all text-default">' + esc(session.email) + "</span></p></div>" +
       '<fieldset class="flex min-w-0 flex-col gap-2"><legend class="sr-only">Enter the 6 digit code</legend>' +
-      '<div class="flex w-full items-center justify-between gap-2 pb-2"><span aria-hidden="true" class="' + F.LABEL + '">Enter the 6 digit code</span>' +
-      // Information circle + Tooltip (components skill), end-aligned: the icon sits at the card's right edge.
+      '<div class="flex items-center gap-1.5 pb-2"><span aria-hidden="true" class="' + F.LABEL + '">Enter the 6 digit code</span>' +
+      // Information circle right after the label; tooltip above it, centred (Andrian 2026-11-30, screenshot).
       '<span class="group/info relative inline-flex size-5 items-center justify-center"><span tabindex="0" role="button" aria-describedby="si-code-tip" class="inline-flex cursor-help rounded-full text-gray-400 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:text-white dark:focus-visible:outline-blue-400"><span class="sr-only">About the code</span>' + ICON.info + "</span>" +
-      '<span id="si-code-tip" role="tooltip" class="pointer-events-none invisible absolute top-full right-0 z-30 -mr-1 mt-3 w-max max-w-64 rounded-lg bg-gray-900 p-3 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-xs transition-opacity duration-150 group-hover/info:visible group-hover/info:opacity-100 group-has-focus-visible/info:visible group-has-focus-visible/info:opacity-100 before:absolute before:-top-1 before:right-1.5 before:size-3 before:rotate-45 before:rounded-xs before:bg-inherit dark:bg-gray-950 dark:ring-1 dark:ring-white/10">The code is valid for 10 minutes. Check your spam folder if you can’t find the email.</span></span></div>' +
+      '<span id="si-code-tip" role="tooltip" class="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-2 w-max max-w-72 -translate-x-1/2 rounded-lg bg-gray-900 px-3 py-2.5 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-lg transition-opacity duration-150 group-hover/info:visible group-hover/info:opacity-100 group-has-focus-visible/info:visible group-has-focus-visible/info:opacity-100 sm:max-w-86 dark:bg-gray-950 dark:ring-1 dark:ring-white/10">Please check the email address you provided and enter the 6 digit code for verification. If you did not receive an email, please contact support at: <span class="font-semibold text-white">support@smart-enroll.com</span></span></span></div>' +
       '<div class="flex gap-2.5">' + boxes + "</div>" +
       '<p id="si-code-error" class="hidden ' + F.ERROR_TEXT + '"></p></fieldset>' +
       '</div><div class="flex flex-col gap-4">' +
@@ -283,11 +371,12 @@
       '<button id="si-resend" type="button" class="' + SOFT + '">Resend Code</button>' +
       '<p id="si-resent" role="status" class="hidden text-center type-caption text-tertiary"></p>' +
       "</div></form></section>",
+      { noDemo: !!(opts && opts.onDone) },
     );
-    bindCode(account);
+    bindCode(account, opts || {});
   }
 
-  function bindCode(account) {
+  function bindCode(account, opts) {
     var inputs = Array.prototype.slice.call(document.querySelectorAll("[data-si-digit]"));
     var form = $("si-code-form");
     var submit = $("si-code-submit");
@@ -332,7 +421,7 @@
       });
     });
 
-    $("si-back").addEventListener("click", function () { clearAlert(); renderEmail(); });
+    $("si-back").addEventListener("click", function () { clearAlert(); (opts.onBack || renderEmail)(); });
     $("si-resend").addEventListener("click", function () {
       inputs.forEach(function (i) { i.value = ""; });
       setError("");
@@ -371,7 +460,7 @@
       submit.disabled = true;
       submit.setAttribute("aria-busy", "true");
       submit.innerHTML = SPINNER + "<span>Submitting…</span>";
-      loading(function () { afterAuth(account); });
+      loading(function () { (opts.onDone || afterAuth)(account); });
     });
     inputs[0].focus();
   }
@@ -605,6 +694,7 @@
     if (step === "microsoft") return renderMicrosoft(account);
     if (step === "business") return renderBusiness(account, ((account.businesses || []).length >= 2 ? account : accountFor("multi@smart-enroll.demo")).businesses.map(business).filter(Boolean));
     if (step === "platform") return renderPlatform(account, business("biz_northwind"));
+    if (step === "enroll") return renderEnroll();
     if (step === "locked") return renderEmail({ locked: true, keepFocus: true });
     renderEmail();
   }

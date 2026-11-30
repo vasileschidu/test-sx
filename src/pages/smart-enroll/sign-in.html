@@ -7,7 +7,7 @@
     Spec: wiki/products/smart-enroll/flows/sign-in.md. Figma [R1] SMART Enroll jLooCmHwqJcYV5p5d8BHnO:
     28429:27507 (email), 28437:29823 (code), 28437:30146 (Microsoft), 28456:32053 (Choose a Business),
     28437:30376 (Select Platform), 28465:1005 (loading), errors 28682:80726 / 80802 / 81133 / 81210 / 82192.
-    Demo: ?step=email|code|microsoft|business|platform|locked&email=<demo email> (see the floating "Demo emails" menu, bottom-right).
+    Demo: ?step=enroll|email|code|microsoft|business|platform|locked&email=<demo email> (see the floating "Demo emails" menu, bottom-right).
 -->
 <!doctype html>
 <html lang="en" class="h-full bg-gray-50 dark:bg-gray-950">
@@ -29,7 +29,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@tailwindplus/elements@1" type="module"></script>
     <script src="../../scripts/data-source.js"></script>
     <script src="../../scripts/onboarding-field.js?v=20261106a" defer></script>
-    <script src="../../scripts/smart-enroll/sign-in.js?v=20261127hub2" defer></script>
+    <script src="../../scripts/smart-enroll/sign-in.js?v=20261130tip2" defer></script>
   </head>
   <body class="h-full font-['Inter'] antialiased">
     <div id="si-page" class="relative isolate flex min-h-full flex-col overflow-hidden">
@@ -38,7 +38,7 @@
       <img src="../../assets/invite/bg-cubes.svg" alt="" aria-hidden="true" width="667" height="668" class="pointer-events-none absolute -top-14 -right-40 -z-10 hidden w-167 sm:block dark:opacity-15" />
 
       <!-- Logo (Figma "Logo-SS": SMART Suite, Powered by Transcard) -->
-      <header class="px-4 pt-6 sm:px-10 lg:absolute lg:top-12 lg:left-16 lg:p-0">
+      <header id="si-logo" class="px-4 pt-6 sm:px-10 lg:absolute lg:top-12 lg:left-16 lg:p-0">
         <img src="../../assets/smart-enroll/suite-logo.svg" width="194" height="48" alt="SMART Suite, powered by Transcard" class="h-10 w-auto sm:h-12 dark:hidden" />
         <img src="../../assets/smart-enroll/suite-logo-dark.svg" width="194" height="48" alt="SMART Suite, powered by Transcard" class="hidden h-10 w-auto sm:h-12 dark:block" />
       </header>
@@ -52,8 +52,8 @@
           </div>
         </div>
 
-        <!-- Footer/Powered by Transcard (same markup as invite/accept.html). -->
-        <div class="flex flex-col items-center gap-2 py-4">
+        <!-- Footer/Powered by Transcard (same markup as invite/accept.html). The Enroll step moves it under its card. -->
+        <div id="si-footer" class="flex flex-col items-center gap-2 py-4">
           <div class="flex items-center gap-1">
             <img src="../../../assets/icons/consumer-portal/shield.svg" alt="" class="size-4.5" />
             <span class="text-xs font-medium text-gray-800 dark:text-gray-300">Powered by</span>

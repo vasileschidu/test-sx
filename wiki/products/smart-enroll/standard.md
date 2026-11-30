@@ -51,7 +51,7 @@ Proposed in the Batch 1 audit, accepted as defaults on 2026-11-18. Each is a can
 | D-6 | Ownership total must be exactly 100%, validated as the user types; extra details only for 20%+; no nested owners. |
 | D-7 | Sign in = email + 6-digit code for everyone; the Microsoft picker only for Microsoft-linked accounts. |
 | D-8 | Select Platform only when the business is Approved; Choose a Business only with 2+ businesses; Set Up a New Business → Speedy Sign up. |
-| D-9 | Speedy Sign up has 3 steps; "No, this isn't my business" → Step 3 + manual review flag. |
+| D-9 | Speedy Sign up has 3 steps; "My business is not listed" → Step 3 + manual review flag. |
 | D-10 | Supply Chain Financing shown disabled, "Coming soon". |
 | D-11 | Add-ons can be removed after an "Information will be discarded" confirmation. |
 | D-12 | Progress % = required fields filled ÷ all required; status set by compliance (simulated); editable only before submission and in Pending enrollment data. |
