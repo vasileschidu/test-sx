@@ -250,6 +250,9 @@
           action('icon-x-circle.svg', 'Decline Payment', 'data-ob-decline')) +
         '</div>' +
 
+        // SX flows (Figma [R3] 40180:234795): only Contact Us / Decline stay in the menu; language,
+        // terms and Powered by Transcard sit at the bottom of the content zone (footerMarkup).
+        (isSx() ? '' :
         '<div class="flex flex-col items-center gap-4">' +
           language('dark') +
           '<div class="flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 opacity-80">' + terms() + '</div>' +
@@ -260,7 +263,7 @@
             '<img src="' + ASSETS + 'powered-by.svg" alt="" width="86.2589" height="18" class="absolute left-0 top-0 block">' +
             '<img src="' + ASSETS + 'transcard-wordmark.svg" alt="" width="63.1235" height="11.8737" class="absolute inset-[11.46%_0_22.58%_59.04%] block">' +
           '</span>' +
-        '</div>' +
+        '</div>') +
       '</div>'
     );
   }
@@ -270,20 +273,35 @@
       return '<a href="#" class="rounded text-xs leading-4 font-semibold text-gray-700 dark:text-gray-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' + label + '</a>';
     }).join('<span aria-hidden="true" class="text-xs leading-4 font-medium text-gray-500 dark:text-gray-400">&bull;</span>');
 
+    var powered =
+      '<span class="relative block h-[18px] w-[154.123px]" role="img" aria-label="Powered by Transcard">' +
+        '<img src="' + ASSETS + 'powered-by-dark.svg" alt="" width="86.2589" height="18" class="absolute left-0 top-0 block dark:hidden">' +
+        '<img src="' + ASSETS + 'transcard-wordmark-dark.svg" alt="" width="63.1235" height="11.8737" class="absolute inset-[11.46%_0_22.58%_59.04%] block dark:hidden">' +
+        // Dark mode: the light logo the navy sidebar uses.
+        '<img src="' + ASSETS + 'powered-by.svg" alt="" width="86.2589" height="18" class="absolute left-0 top-0 hidden dark:block">' +
+        '<img src="' + ASSETS + 'transcard-wordmark.svg" alt="" width="63.1235" height="11.8737" class="absolute inset-[11.46%_0_22.58%_59.04%] hidden dark:block">' +
+      '</span>';
+
+    if (isSx()) {
+      // Figma [R3] 40180:234795 (SD/Footer): one centred row at the bottom of the content zone,
+      // Powered by Transcard | language | Terms of Use • Privacy Policy • E-Sign Consent.
+      // Below lg it keeps the stacked phone layout (language, links, Powered by).
+      var divider = '<div aria-hidden="true" class="hidden h-5 w-px bg-gray-300 dark:bg-white/20 lg:order-2 lg:block"></div>';
+      return '<div class="flex flex-col items-center justify-end gap-6 px-4 py-6 lg:flex-row lg:justify-center lg:gap-3 lg:px-4 lg:py-4">' +
+        '<div class="order-3 flex h-5 items-center justify-center lg:order-1">' + powered + '</div>' +
+        divider +
+        '<div class="order-1 lg:order-3 lg:whitespace-nowrap">' + language('light') + '</div>' +
+        divider.replace('lg:order-2', 'lg:order-4') +
+        '<div class="order-2 flex flex-wrap items-center justify-center gap-2 lg:order-5 lg:flex-nowrap lg:whitespace-nowrap">' + links + '</div>' +
+      '</div>';
+    }
+
     return '<div class="flex flex-col items-center justify-end gap-6 px-4 py-6">' +
       '<div class="flex w-full flex-col items-center gap-4">' +
         language('light') +
         '<div class="flex flex-wrap items-center justify-center gap-2">' + links + '</div>' +
       '</div>' +
-      '<div class="flex h-5 items-center justify-center">' +
-        '<span class="relative block h-[18px] w-[154.123px]" role="img" aria-label="Powered by Transcard">' +
-          '<img src="' + ASSETS + 'powered-by-dark.svg" alt="" width="86.2589" height="18" class="absolute left-0 top-0 block dark:hidden">' +
-          '<img src="' + ASSETS + 'transcard-wordmark-dark.svg" alt="" width="63.1235" height="11.8737" class="absolute inset-[11.46%_0_22.58%_59.04%] block dark:hidden">' +
-          // Dark mode: the light logo the navy sidebar uses.
-          '<img src="' + ASSETS + 'powered-by.svg" alt="" width="86.2589" height="18" class="absolute left-0 top-0 hidden dark:block">' +
-          '<img src="' + ASSETS + 'transcard-wordmark.svg" alt="" width="63.1235" height="11.8737" class="absolute inset-[11.46%_0_22.58%_59.04%] hidden dark:block">' +
-        '</span>' +
-      '</div>' +
+      '<div class="flex h-5 items-center justify-center">' + powered + '</div>' +
     '</div>';
   }
 
