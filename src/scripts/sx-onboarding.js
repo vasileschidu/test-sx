@@ -389,6 +389,16 @@
     });
   }
 
+  /** Canada (region setting, TCDM-5267): the TIN is the Business Number (fr: Numéro d'entreprise). */
+  function idLabel() {
+    var R = window.SXRegion;
+    return R && R.region === "ca" ? R.config.businessId.label : "Taxpayer Identification Number (TIN)";
+  }
+  function idShort() {
+    var R = window.SXRegion;
+    return R && R.region === "ca" ? "Business Number" : "TIN";
+  }
+
   function regionCurrency(currency) {
     var R = window.SXRegion;
     return R && R.region !== "us" ? R.config.currency : currency || "USD";
@@ -834,7 +844,7 @@
         '" class="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-gray-400 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-white/15 hover:text-gray-600 dark:hover:text-white active:bg-gray-300 dark:active:bg-white/20 focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
         '<span class="sr-only">' +
         (revealed ? "Hide" : "Show") +
-        " TIN</span>" +
+        " " + idShort() + "</span>" +
         (revealed
           ? '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4"><path fill-rule="evenodd" d="M3.28 2.22a.75.75 0 0 0-1.06 1.06l14.5 14.5a.75.75 0 1 0 1.06-1.06l-1.745-1.745a10.029 10.029 0 0 0 3.3-4.38 1.651 1.651 0 0 0 0-1.185A10.004 10.004 0 0 0 9.999 3a9.956 9.956 0 0 0-4.744 1.194L3.28 2.22ZM7.752 6.69l1.092 1.092a2.5 2.5 0 0 1 3.374 3.373l1.091 1.092a4 4 0 0 0-5.557-5.557Z" clip-rule="evenodd" /><path d="m10.748 13.93 2.523 2.523a9.987 9.987 0 0 1-3.27.547c-4.258 0-7.894-2.66-9.337-6.41a1.651 1.651 0 0 1 0-1.186A10.007 10.007 0 0 1 2.839 6.02L6.07 9.252a4 4 0 0 0 4.678 4.678Z" /></svg>'
           : '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4"><path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" /><path fill-rule="evenodd" d="M.664 10.59a1.651 1.651 0 0 1 0-1.186A10.004 10.004 0 0 1 10 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0 1 10 17c-4.257 0-7.893-2.66-9.336-6.41ZM14 10a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" clip-rule="evenodd" /></svg>') +
@@ -850,7 +860,7 @@
         row("Business Address", '<span data-ob-skeleton>' + esc(c.supplier.address) + "</span>", "whitespace-pre-line") +
         (isUkBusiness()
           ? row("Company Registration Number", '<span data-ob-skeleton>' + esc(c.supplier.uk.regNumber) + "</span>")
-          : row("Taxpayer Identification Number (TIN)", tinHtml())) +
+          : row(idLabel(), tinHtml())) +
         row("Primary Contact Name", '<span data-ob-skeleton>' + esc(contactName(c)) + "</span>") +
         row("Primary Contact Email Address", '<span data-ob-skeleton>' + esc(c.supplier.email) + "</span>") +
         row("Primary Contact Phone Number", '<span data-ob-skeleton>' + esc(c.supplier.phone) + "</span>");
@@ -1289,7 +1299,7 @@
       row("Business Address", esc(c.supplier.address), "whitespace-pre-line") +
       (isUkBusiness()
         ? row("Company Registration Number", esc((c.supplier.uk || {}).regNumber))
-        : row("Taxpayer Identification Number (TIN)", "•••••" + esc(digits.slice(-4)))) +
+        : row(idLabel(), "•••••" + esc(digits.slice(-4)))) +
       row("Primary Contact Name", esc(contactName(c))) +
       row("Primary Contact Email Address", esc(c.supplier.email)) +
       row("Primary Contact Phone Number", esc(c.supplier.phone));
