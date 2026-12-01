@@ -1045,14 +1045,13 @@
       });
     }
     if (window.SXUkBusiness) {
-      if (isUkBusiness()) {
-        c = ensureUkSupplier(c);
-        // Edit (top right of the gray box) opens "Update Your Information"; Confirm saves in place. UK / Canada only.
-        editBtn.parentNode.classList.remove("hidden");
-        editBtn.addEventListener("click", function () {
-          openUkUpdate(false);
-        });
-      } else editBtn.addEventListener("click", renderEdit);
+      if (isUkBusiness()) c = ensureUkSupplier(c);
+      // Edit (top right of the gray box) opens "Update Your Information"; Confirm saves in place. Every region
+      // (US: State / ZIP Code, the address text is split for the dialog and saved back as text).
+      editBtn.parentNode.classList.remove("hidden");
+      editBtn.addEventListener("click", function () {
+        openUkUpdate(false);
+      });
       // "This isn't my business": confirm, then the update dialog (replaces Contact Us; every region, the US with State / ZIP Code).
       var notMine = document.querySelector("[data-sx-not-mine]");
       if (notMine) {

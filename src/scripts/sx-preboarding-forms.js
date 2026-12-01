@@ -130,8 +130,7 @@
     var next = document.querySelector("[data-pb-next]");
     // UK / Canada: regional demo party (same data as Confirm Business Details in Onboarding).
     var U = window.SXUkBusiness && window.SXUkBusiness.isUk() ? window.SXUkBusiness : null;
-    // "This isn't my business" -> Update Your Information works in every region (US with State / ZIP Code);
-    // Edit is UK / Canada only (no Figma for the US).
+    // Edit and "This isn't my business" -> Update Your Information work in every region (US with State / ZIP Code).
     var UB = window.SXUkBusiness || null;
     if (U && (!b.address || b.address.country !== "GB")) {
       b = Object.assign({}, b, {
@@ -240,13 +239,11 @@
       body.querySelector("[data-pb-tin-toggle]").focus();
     });
     if (UB) {
-      // Edit (top right of the gray box): UK and Canada only, as in Confirm Business Details (Figma has none for the US).
-      if (UB.isActive()) {
-        editWrap.classList.remove("hidden");
-        editBtn.addEventListener("click", function () {
-          openUpdate(false);
-        });
-      }
+      // Edit (top right of the gray box): every region, it opens "Update Your Information" (US: State / ZIP Code).
+      editWrap.classList.remove("hidden");
+      editBtn.addEventListener("click", function () {
+        openUpdate(false);
+      });
       var notMine = document.querySelector("[data-pb-not-mine]");
       if (notMine) {
         notMine.removeAttribute("data-ob-contact");

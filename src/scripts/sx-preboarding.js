@@ -644,9 +644,11 @@
   function applySidebarLook(only) {
     var slots = only && only.nodeType === 1 ? [only] : document.querySelectorAll("[data-ob-sidebar]");
     for (var i = 0; i < slots.length; i += 1) {
-      slots[i].classList.replace("px-14", "px-12");
+      // Figma "SD Footer/Destop(2.1)" (SX Token – Regions 41:11429): Menu 325 wide, 56 padding on all sides
+      // (logo y=56, Steps x=56 width 213, footer x=56 width 213 ending 56 above the bottom).
+      slots[i].classList.replace("pb-8", "pb-14");
       var footer = slots[i].querySelector(".w-\\[212px\\]");
-      if (footer) footer.classList.add("self-center");
+      if (footer) footer.classList.replace("w-[212px]", "w-[213px]");
       var logo = slots[i].querySelector('img[src$="menu-logo.svg"]');
       if (!logo) continue;
       logo.parentNode.classList.remove("rotate-180");
@@ -660,13 +662,6 @@
   window.SXSidebarLook = applySidebarLook;
   document.addEventListener("DOMContentLoaded", function () {
     setTimeout(applySidebarLook, 0);
-  });
-
-  // Bank / check pages: "I'd rather get paid with card" switches the method.
-  document.addEventListener("click", function (event) {
-    if (!event.target.closest("[data-pb-use-card]")) return;
-    saveState({ method: "card" });
-    go("accept-card.html");
   });
 
   function setText(selector, text) {
