@@ -57,3 +57,19 @@ Applicant Name, Applicant Business Role, Applicant Email, Applicant Phone Number
 ## Rules
 - Errors: "<Field> is required." under each empty required field, on Next Step / Submit.
 - Uploads take **one file**; "Upload another" replaces it (multi-file is R2).
+
+## Country-dependent address (Andrian 2026-12-01)
+Same rules as Sign up Step 1: United Kingdom = no State / Province (not required), "City / Town", "Postcode", phones
+"+44 0000 000000"; Canada = State / Province lists the 13 provinces and territories; US = the US states. Changing Country
+clears a State not in the new list. Applicant Information comes from the Sign up Step 3 contact saved with the business
+(also after Sign out / Sign in); businesses saved before 2026-12-01 have no contact and show the demo applicant.
+Country sits above Business Structure; Business Structure follows the Country: United Kingdom = Private Limited Company (Ltd),
+Limited Liability Partnership (LLP), Partnership, Cooperative Society, Sole Trader, Charitable Incorporated Organization
+(Andrian 2026-12-01 screenshot); Canada = General Partnership, Limited Liability Company (LLC), Corporations (C-Corp and
+S-Corp) (screenshot); US = the US list. Changing Country clears a
+structure not in the new list.
+Organization Identification Type follows the Country too: United Kingdom = Company Registration Number (CRN), Unique
+Taxpayer Reference (UTR), Registered Charity Number (Andrian 2026-12-01 screenshot); Canada = Business Identification
+Number, Business Number, Company Key, Invoice json, Bank Statements, Ballance Sheet, Profit Loss (screenshot +
+Andrian; spelling TODO(confirm));
+US = the default list. Changing Country clears a type not in the new list.

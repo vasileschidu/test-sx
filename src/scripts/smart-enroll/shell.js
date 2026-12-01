@@ -458,6 +458,7 @@ window.SmartEnroll = (function () {
 
   function signOut() {
     store("sessionStorage", KEY.business, null);
+    store("sessionStorage", "se_account_v1", null);
     try { window.sessionStorage.removeItem("se_signup_v1"); } catch (e) { /* storage off */ }
     window.location.href = SIGN_IN_URL;
   }
@@ -1428,8 +1429,41 @@ window.SmartEnroll = (function () {
     return copy;
   }
 
+  // Businesses Sign up saved on the account email (Andrian 2026-12-01; sign-up.js remember()): localStorage
+  // se_enrolled_v1 { "<email>": [{ id, number, name, prefill }] }, account = sessionStorage se_account_v1 { email, enrolledOnly }.
+  // They lead the Business Change menu after Sign out / Sign in too; enrolledOnly (an email known only from Sign up)
+  // lists just them. Business Information pre-fills each one from its own Sign up answers (signupPrefill).
+  function withAccount(data) {
+    var list = (data && data.businesses) || [];
+    var acc = store("sessionStorage", "se_account_v1");
+    var email = acc && acc.email ? String(acc.email).trim().toLowerCase() : "";
+    var all = email ? store("localStorage", "se_enrolled_v1") : null;
+    var saved = all && Array.isArray(all[email]) ? all[email].filter(function (r) { return r && r.id; }) : [];
+    if (!list.length || !saved.length) return withSignupName(data);
+    // The applicant is the account owner: a business saved before its Step 3 contact was stored (before 2026-12-01 12:00)
+    // takes the contact of another business of the same email, or of the Sign up in this tab; it is written back.
+    var sp = store("sessionStorage", "se_signup_v1");
+    var spContact = sp && sp.contact && (sp.contact.firstName || sp.contact.lastName) ? sp.contact : null;
+    var known = saved.filter(function (r) { return r.contact && (r.contact.firstName || r.contact.lastName); })[0];
+    var fallback = (known && known.contact) || spContact;
+    if (fallback && saved.some(function (r) { return !r.contact; })) {
+      saved.forEach(function (r) { if (!r.contact) r.contact = fallback; });
+      all[email] = saved;
+      store("localStorage", "se_enrolled_v1", all);
+    }
+    var ids = saved.map(function (r) { return r.id; });
+    var mine = saved.map(function (r) {
+      return Object.assign({}, list[0], {
+        id: r.id, number: r.number || "", name: r.name || "New business", legalName: r.name || "", invitedBy: "", signupPrefill: r.prefill || null, signupContact: r.contact || null,
+      });
+    });
+    var copy = Object.assign({}, data);
+    copy.businesses = acc.enrolledOnly ? mine : mine.concat(list.filter(function (b) { return ids.indexOf(b.id) === -1; }));
+    return copy;
+  }
+
   function init(data) {
-    state.data = withSignupName(data);
+    state.data = withAccount(data);
     var params = new URLSearchParams(window.location.search);
     var fromUrl = params.get("status");
     // No ?status= and nothing chosen yet: open on the first Demo status, Pending Enrollment Data (Andrian 2026-11-30).
@@ -1473,7 +1507,7 @@ window.SmartEnroll = (function () {
     renderTabAlert();
     bindTabTip();
     bindLoaderLinks();
-    resolveReady(state.data); // with the Sign up business (withSignupName), so the tabs see the same list
+    resolveReady(state.data); // with the Sign up / saved businesses (withAccount), so the tabs see the same list
   }
 
   function boot() {

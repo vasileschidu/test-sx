@@ -104,21 +104,51 @@
     } catch (e) {}
   }
 
+  // Businesses saved by Sign up (Enroll now / Set Up a New Business) on their account email (Andrian 2026-12-01):
+  // localStorage se_enrolled_v1 { "<email>": [{ id, number, name, status }] }, written by sign-up.js.
+  var ENROLLED_KEY = "se_enrolled_v1";
+  var ACCOUNT_KEY = "se_account_v1"; // { email, enrolledOnly } for shell.js
+
+  function enrolled() {
+    try {
+      var all = JSON.parse(window.localStorage.getItem(ENROLLED_KEY));
+      return all && typeof all === "object" && !Array.isArray(all) ? all : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function savedFor(key) {
+    var list = enrolled()[key];
+    return Array.isArray(list) ? list.filter(function (r) { return r && r.id; }) : [];
+  }
+
   function accountFor(email) {
     var key = String(email || "").trim().toLowerCase();
     var found = (data.accounts || []).filter(function (a) { return a.email === key; })[0];
-    if (found) return found;
+    var saved = savedFor(key).map(function (r) { return r.id; });
+    // A demo account keeps its businesses after the saved ones; an email known only from Sign up has just its own.
+    // (An "unknown" demo email that has enrolled since is known now.)
+    if (found && !saved.length) return found;
+    if (found && !found.unknown) return Object.assign({}, found, { businesses: saved.concat(found.businesses || []) });
     var local = key.split("@")[0].split(/[._-]/)[0] || "";
     return {
       email: key,
       firstName: local ? local.charAt(0).toUpperCase() + local.slice(1) : "",
-      businesses: (data.defaultAccount && data.defaultAccount.businesses) || [],
+      businesses: saved.length ? saved : (data.defaultAccount && data.defaultAccount.businesses) || [],
+      enrolledOnly: saved.length > 0,
     };
   }
 
   function business(id) {
     var b = (data.businesses || {})[id];
-    return b ? Object.assign({ id: id }, b) : null;
+    if (b) return Object.assign({ id: id }, b);
+    var all = enrolled();
+    for (var email in all) {
+      var r = (Array.isArray(all[email]) ? all[email] : []).filter(function (x) { return x && x.id === id; })[0];
+      if (r) return { id: r.id, name: r.name || "New business", number: r.number || "", status: r.status && r.status !== "not-submitted" ? r.status : "pending-enrollment-data", invitedBy: "" }; // enrolled = Pending Enrollment Data (2026-12-01)
+    }
+    return null;
   }
 
   function isLocked(email) {
@@ -512,6 +542,7 @@
     // switcher in shell.js belong to the sign-up applicant only).
     try {
       window.sessionStorage.removeItem("se_signup_v1");
+      window.sessionStorage.setItem(ACCOUNT_KEY, JSON.stringify({ email: account.email || "", enrolledOnly: !!account.enrolledOnly }));
     } catch (e) {}
     var list = (account.businesses || []).map(business).filter(Boolean);
     if (list.length >= 2) return renderBusiness(account, list);
@@ -576,6 +607,7 @@
     save();
     try {
       window.sessionStorage.removeItem(BUSINESS_KEY);
+      window.sessionStorage.removeItem(ACCOUNT_KEY);
     } catch (e) {}
     loading(function () { renderEmail(); });
   }

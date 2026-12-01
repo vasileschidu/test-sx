@@ -52,6 +52,7 @@ Page: `src/pages/smart-enroll/sign-in.html` (script `src/scripts/smart-enroll/si
 
 | Email | What happens |
 |---|---|
+| an email used in Enroll now / Sign up | the businesses it signed up (saved in this browser, 2026-12-01): one → application (Pending Enrollment Data), two or more → Choose a Business; a demo email adds them before its own |
 | any other email | one Not submitted business → application |
 | `multi@smart-enroll.demo` | 5 businesses → Choose a Business; Northwind (Approved) → Select Platform, the others → application with their status |
 | `approved@smart-enroll.demo` | one Approved business → Select Platform |

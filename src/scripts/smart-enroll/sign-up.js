@@ -37,7 +37,8 @@ window.SmartEnrollSignUp = (function () {
     agreements: "../../data/sd-virtual-card.json",
     enroll: "../../data/smart-enroll.json",
   };
-  var APPLICATION_URL = "application.html?tab=business-information&status=not-submitted";
+  // After Enroll (Sign up) the application opens as Pending Enrollment Data (Andrian 2026-12-01).
+  var APPLICATION_URL = "application.html?tab=business-information&status=pending-enrollment-data";
 
   /* ---------- classes (components skill; SMART System button sizes, DS-001) ---------- */
 
@@ -101,6 +102,30 @@ window.SmartEnrollSignUp = (function () {
       info: "Please ensure this is the email address of the administrator for the business listed above." },
     { id: "phone", label: "Main Business Phone Number", type: "tel", autocomplete: "tel", placeholder: "+1 (000) 000-0000" },
   ];
+  // United Kingdom (Andrian 2026-12-01 screenshot): no State / Province, "City / Town", "Postcode", phones +44 0000 000000.
+  var UK = "United Kingdom";
+  var UK_LABELS = { city: "City / Town", zip: "Postcode" };
+  var UK_PHONE = "+44 0000 000000";
+
+  // Canada (Andrian 2026-12-01): same layout as the US, State / Province lists the provinces and territories.
+  var CA = "Canada";
+  var CA_PROVINCES = ["Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Northwest Territories",
+    "Nova Scotia", "Nunavut", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan", "Yukon"];
+
+  function isUK() {
+    return state.business.country === UK;
+  }
+
+  // A field as Step 1 / Step 3 show it for the chosen Country (null = not shown).
+  function forCountry(f) {
+    if (f.id === "state" && f.options && state.business.country === CA) return Object.assign({}, f, { options: "provinces" });
+    if (!isUK()) return f;
+    if (f.id === "state" && f.options) return null;
+    if (UK_LABELS[f.id]) return Object.assign({}, f, { label: UK_LABELS[f.id] });
+    if (f.type === "tel") return Object.assign({}, f, { placeholder: UK_PHONE });
+    return f;
+  }
+
   var CONTACT_FIELDS = [
     { id: "firstName", label: "First Name", autocomplete: "given-name" },
     { id: "lastName", label: "Last Name", autocomplete: "family-name" },
@@ -111,7 +136,7 @@ window.SmartEnrollSignUp = (function () {
   ];
 
   var state;
-  var data = { matches: [], states: [], countries: ["United States"], agreements: [], support: {} };
+  var data = { matches: [], states: [], provinces: [], countries: ["United States"], agreements: [], support: {} };
   var refs = {};
 
   /* ---------- helpers ---------- */
@@ -319,13 +344,14 @@ window.SmartEnrollSignUp = (function () {
       '<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-6">' +
       BUSINESS_FIELDS.map(function (f) {
         if (f.id === "email" && state.emailFromEnroll) f = Object.assign({}, f, { disabled: true });
-        return fieldHtml("business", f, b[f.id]);
+        // Every field is rendered; applyCountry() hides State and swaps labels / placeholders for the United Kingdom.
+        return '<div class="contents" data-su-wrap="' + f.id + '">' + fieldHtml("business", f, b[f.id]) + "</div>";
       }).join("") +
       "</div>" +
       // Consent of Terms (Figma 28400:43326): Review opens the text; the checkbox shows once accepted.
       '<div class="flex w-full flex-col gap-3 pt-8 sm:max-w-161.5">' +
       '<p class="flex items-center gap-1">' + ICON.info("size-4 shrink-0 text-gray-400 dark:text-gray-500") +
-      '<span class="type-caption text-tertiary">Must review Terms and Conditions and Privacy Policy before proceeding to the next step.</span></p>' +
+      '<span class="type-caption text-tertiary">Must review Terms of Use and Privacy Policy before proceeding to the next step.</span></p>' +
       '<ul data-su-consents role="list" class="flex w-full flex-col divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200 dark:divide-white/10 dark:border-white/10"></ul>' +
       "</div>" +
       '<div class="flex flex-col gap-6 border-t border-gray-200 pt-6 sm:flex-row sm:items-center sm:justify-end dark:border-white/10">' +
@@ -459,7 +485,7 @@ window.SmartEnrollSignUp = (function () {
         '<p class="type-description text-tertiary">Let our onboarding team know how to get in touch with you if they have any questions or need additional information.</p>'
       ) +
       '<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-6">' +
-      CONTACT_FIELDS.map(function (f) { return fieldHtml("contact", f, c[f.id]); }).join("") +
+      CONTACT_FIELDS.map(function (f) { return fieldHtml("contact", forCountry(f), c[f.id]); }).join("") +
       "</div>" +
       footerHtml(3);
   }
@@ -495,7 +521,7 @@ window.SmartEnrollSignUp = (function () {
   }
 
   function messageFor(field) {
-    if (field.disabled) return "";
+    if (field.disabled || field.closest("[hidden]")) return "";
     var v = String(field.value || "").trim();
     if (!v) return labelOf(field) + " is required";
     // TODO(confirm): Figma has no invalid-email message; wording from the SD virtual card form.
@@ -582,7 +608,13 @@ window.SmartEnrollSignUp = (function () {
     btn.setAttribute("aria-busy", "true");
     btn.innerHTML = ICON.spinner + "<span>Next Step</span>";
     state.submittedAt = new Date().toISOString();
+    // Every signed-up business gets its own id + demo ID number (Set Up a New Business already has them).
+    if (!state.businessId) {
+      state.businessId = "biz_su_" + Date.now().toString(36);
+      state.number = String(100000000 + Math.floor(Math.random() * 900000000));
+    }
     save();
+    remember();
     // The application opens on the business just signed up.
     try {
       if (state.businessId) window.sessionStorage.setItem("se_business_v1", JSON.stringify(state.businessId));
@@ -592,6 +624,53 @@ window.SmartEnrollSignUp = (function () {
     window.setTimeout(function () {
       window.location.href = APPLICATION_URL;
     }, delay);
+  }
+
+  // The business is saved on the account email (Andrian 2026-12-01): Sign in with that email lists it again and the
+  // application's Business Change menu keeps it after Sign out. localStorage `se_enrolled_v1`
+  // { "<email>": [{ id, number, name, status, prefill, createdAt }] } (newest first); sessionStorage `se_account_v1`
+  // { email, enrolledOnly } = who is in the application (enrolledOnly: only the saved businesses, no demo ones).
+  var ENROLLED_KEY = "se_enrolled_v1";
+  var ACCOUNT_KEY = "se_account_v1";
+
+  function readJson(kind, key) {
+    try { return JSON.parse(window[kind].getItem(key)); } catch (e) { return null; }
+  }
+
+  function writeJson(kind, key, value) {
+    try { window[kind].setItem(key, JSON.stringify(value)); } catch (e) { /* storage off: this tab only */ }
+  }
+
+  function accountEmail() {
+    var acc = readJson("sessionStorage", ACCOUNT_KEY);
+    var signin = readJson("sessionStorage", "se_signin_v1");
+    // Enroll now: the verified email. Set Up a New Business: the signed-in account.
+    if (state.emailFromEnroll && state.business.email) return state.business.email;
+    if (state.newBusiness) return (acc && acc.email) || (signin && signin.email) || state.business.email || state.contact.email;
+    return state.business.email || state.contact.email;
+  }
+
+  function remember() {
+    var email = String(accountEmail() || "").trim().toLowerCase();
+    if (!email) return;
+    var p = state.prefill || {};
+    var record = {
+      id: state.businessId,
+      number: state.number || "",
+      name: String(p.legalName || state.business.legalName || "").trim(),
+      status: "pending-enrollment-data",
+      prefill: state.prefill,
+      contact: state.contact, // Applicant Information in the application (Step 3)
+      createdAt: state.submittedAt,
+    };
+    var all = readJson("localStorage", ENROLLED_KEY);
+    if (!all || typeof all !== "object" || Array.isArray(all)) all = {};
+    var list = Array.isArray(all[email]) ? all[email] : [];
+    all[email] = [record].concat(list.filter(function (r) { return r && r.id !== record.id; }));
+    writeJson("localStorage", ENROLLED_KEY, all);
+    var acc = readJson("sessionStorage", ACCOUNT_KEY);
+    var keep = state.newBusiness && acc && acc.email === email;
+    writeJson("sessionStorage", ACCOUNT_KEY, { email: email, enrolledOnly: keep ? !!acc.enrolledOnly : !state.newBusiness });
   }
 
   // Step 2 results follow the Business Legal Name typed on Step 1 (Andrian 2026-11-30): the first record is the name as
@@ -676,8 +755,19 @@ window.SmartEnrollSignUp = (function () {
   /* ---------- events ---------- */
 
   function maskPhone(value) {
-    var d = String(value || "").replace(/\D/g, "");
-    if (d.charAt(0) === "1") d = d.slice(1);
+    var raw = String(value || "").trim();
+    var d = raw.replace(/\D/g, "");
+    if (isUK()) {
+      // +44 0000 000000 (Andrian 2026-12-01). A number typed for the US drops its +1 first.
+      if (/^\+1\b|^\+1 \(/.test(raw)) d = d.slice(1);
+      else if (d.slice(0, 2) === "44") d = d.slice(2);
+      if (d.charAt(0) === "0") d = d.slice(1); // 020 7946 0958 → +44 2079 460958 (no trunk 0 after +44)
+      d = d.slice(0, 10);
+      if (!d) return "";
+      return "+44 " + d.slice(0, 4) + (d.length > 4 ? " " + d.slice(4) : "");
+    }
+    if (/^\+44/.test(raw)) d = d.slice(2);
+    else if (d.charAt(0) === "1") d = d.slice(1);
     d = d.slice(0, 10);
     if (!d) return "";
     var out = "+1 (" + d.slice(0, 3);
@@ -696,28 +786,74 @@ window.SmartEnrollSignUp = (function () {
       if (masked !== field.value) field.value = masked;
     }
     state[parts[0]][parts[1]] = field.value;
+    if (parts[0] === "business" && parts[1] === "country") applyCountry();
     if (field.tagName === "SELECT") field.setAttribute("data-empty", String(!field.value));
     // Clear the error as soon as the field is fixed (re-checked on Next Step).
     if (field.getAttribute("aria-invalid") === "true" && !messageFor(field)) showError(field, "");
     save();
   }
 
+  // Step 1 follows the Country: the United Kingdom hides State / Province (and forgets it), renames City and Zip and
+  // formats the phone as +44 0000 000000; the other countries keep the US layout.
+  function applyCountry() {
+    var step = refs.steps[1];
+    if (!step) return;
+    var uk = isUK();
+    BUSINESS_FIELDS.forEach(function (f) {
+      var wrap = step.querySelector('[data-su-wrap="' + f.id + '"]');
+      if (!wrap) return;
+      var shown = forCountry(f);
+      wrap.hidden = !shown;
+      if (!shown) {
+        if (state.business[f.id]) state.business[f.id] = "";
+        var sel = wrap.querySelector("[data-su-field]");
+        if (sel) showError(sel, "");
+        return;
+      }
+      if (f.options && wrap.getAttribute("data-su-options") !== shown.options) {
+        // State / Province: the list follows the Country (US states / Canadian provinces); a value not in it is cleared.
+        var opts = data[shown.options] || [];
+        if (opts.indexOf(state.business[f.id]) === -1) state.business[f.id] = "";
+        wrap.innerHTML = fieldHtml("business", shown, state.business[f.id]);
+        wrap.setAttribute("data-su-options", shown.options);
+        var fresh = wrap.querySelector("el-select[data-su-field]");
+        if (fresh && bound) bindSelect(fresh);
+      }
+      var id = "su-business-" + f.id;
+      var label = step.querySelector('label[for="' + id + '"]') || document.getElementById(id + "-label");
+      if (label && label.textContent !== shown.label) label.textContent = shown.label;
+      var input = document.getElementById(id);
+      if (input && f.type === "tel") {
+        input.placeholder = shown.placeholder;
+        var masked = maskPhone(input.value);
+        if (masked !== input.value) { input.value = masked; state.business[f.id] = masked; }
+      }
+    });
+    if (state.contact.phone) state.contact.phone = maskPhone(state.contact.phone);
+    save();
+  }
+
+  var bound = false; // bind() ran: a State / Province select rebuilt later binds itself
+
+  function bindSelect(sel) {
+    var byPointer = false;
+    sel.addEventListener("pointerdown", function (e) { byPointer = !!e.target.closest("el-option"); });
+    sel.addEventListener("keydown", function () { byPointer = false; });
+    sel.addEventListener("change", function () {
+      onInput({ target: sel });
+      if (byPointer) {
+        var btn = sel.querySelector("button");
+        setTimeout(function () { btn.blur(); }, 150); // after el-select hands focus back (closing transition)
+        byPointer = false;
+      }
+    });
+  }
+
   function bind() {
     // el-select fires change on itself.
     // A mouse pick leaves no focus ring on the trigger (Andrian 2026-11-30); a keyboard pick keeps focus for Tab.
-    refs.form.querySelectorAll("el-select[data-su-field]").forEach(function (sel) {
-      var byPointer = false;
-      sel.addEventListener("pointerdown", function (e) { byPointer = !!e.target.closest("el-option"); });
-      sel.addEventListener("keydown", function () { byPointer = false; });
-      sel.addEventListener("change", function () {
-        onInput({ target: sel });
-        if (byPointer) {
-          var btn = sel.querySelector("button");
-          setTimeout(function () { btn.blur(); }, 150); // after el-select hands focus back (closing transition)
-          byPointer = false;
-        }
-      });
-    });
+    refs.form.querySelectorAll("el-select[data-su-field]").forEach(bindSelect);
+    bound = true;
     refs.form.addEventListener("input", onInput);
     refs.form.addEventListener("change", function (event) {
       if (event.target.name === "su-match") pickMatch(event.target.value);
@@ -796,6 +932,7 @@ window.SmartEnrollSignUp = (function () {
     var enroll = results[2] || {};
     data.matches = matches.matches || [];
     data.states = vc.states || [];
+    data.provinces = CA_PROVINCES;
     data.countries = vc.countries || data.countries;
     data.agreements = vc.agreements || [];
     data.support = enroll.support || {};
@@ -827,6 +964,7 @@ window.SmartEnrollSignUp = (function () {
     if (state.matchId && !state.match) pickMatch(state.matchId);
 
     renderStep1();
+    applyCountry();
     renderStep2();
     var fromUrl = Number(new URLSearchParams(window.location.search).get("step"));
     show(fromUrl || state.step || 1);
