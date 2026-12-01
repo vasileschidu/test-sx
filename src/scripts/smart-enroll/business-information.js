@@ -34,6 +34,17 @@
     "Limited Liability Company (LLC)",
     "Corporations (C-Corp and S-Corp)",
   ];
+  // Canada entity forms (Andrian 2026-12-01 screenshot): the US list without Sole Proprietorship.
+  var STRUCTURES_CA = ["General Partnership", "Limited Liability Company (LLC)", "Corporations (C-Corp and S-Corp)"];
+  // United Kingdom entity forms (Andrian 2026-12-01 screenshot).
+  var STRUCTURES_UK = [
+    "Private Limited Company (Ltd)",
+    "Limited Liability Partnership (LLP)",
+    "Partnership",
+    "Cooperative Society",
+    "Sole Trader",
+    "Charitable Incorporated Organization",
+  ];
   // TIN is only an option here — no separate TIN field (Figma comments 2026-10-20). Order + items = Figma R1 28476:47757 (Andrian 2026-11-30).
   var ORG_ID_TYPES = [
     "Tax Identification Number",
@@ -60,6 +71,52 @@
     RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah",
     VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
   };
+
+  // Address follows the Country, as in Sign up Step 1 (Andrian 2026-12-01): United Kingdom = no State / Province,
+  // "City / Town", "Postcode", phones +44 0000 000000; Canada = State / Province lists the provinces and territories.
+  var PROVINCES = ["Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Northwest Territories",
+    "Nova Scotia", "Nunavut", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan", "Yukon"];
+  var UK_LABELS = { city: "City / Town", zip: "Postcode" };
+  var UK_PHONE = "+44 0000 000000";
+  var US_PHONE = "+1 (000) 000-0000";
+
+  function isUK(m) {
+    return (m || model()).country === "GB";
+  }
+
+  /** State / Province options for the Country (null = no State field). */
+  function statesFor(m) {
+    if (isUK(m)) return null;
+    if (m.country === "CA") return PROVINCES;
+    return Object.keys(STATES).map(function (k) { return STATES[k]; });
+  }
+
+  // Canada ID types (Andrian 2026-12-01 screenshot, texts as given; "Ballance Sheet" spelling TODO(confirm)).
+  var ORG_ID_TYPES_CA = ["Business Identification Number", "Business Number", "Company Key", "Invoice json", "Bank Statements", "Ballance Sheet", "Profit Loss"];
+  // United Kingdom ID types (Andrian 2026-12-01 screenshot).
+  var ORG_ID_TYPES_UK = ["Company Registration Number (CRN)", "Unique Taxpayer Reference (UTR)", "Registered Charity Number"];
+
+  function orgIdTypesFor(m) {
+    if (isUK(m)) return ORG_ID_TYPES_UK;
+    return m.country === "CA" ? ORG_ID_TYPES_CA : ORG_ID_TYPES;
+  }
+
+  function orgIdTypeHtml(m) {
+    return selectField("orgIdType", "Organization Identification Type", orgIdTypesFor(m), m.orgIdType, "Please select ID type");
+  }
+
+  function structuresFor(m) {
+    if (isUK(m)) return STRUCTURES_UK;
+    return m.country === "CA" ? STRUCTURES_CA : STRUCTURES;
+  }
+
+  function structureHtml(m) {
+    return selectField("structure", "Business Structure", structuresFor(m), m.structure, "Select entity form");
+  }
+
+  function labelFor(f, m) {
+    return isUK(m) && UK_LABELS[f.key] ? UK_LABELS[f.key] : f.label;
+  }
 
   // Required fields in form order (errors + progress). DBA ones only count when DBA = YES.
   var REQUIRED = [
@@ -150,8 +207,19 @@
   }
 
   function maskPhone(value) {
-    var d = String(value || "").replace(/\D/g, "");
-    if (d.charAt(0) === "1") d = d.slice(1);
+    var raw = String(value || "").trim();
+    var d = raw.replace(/\D/g, "");
+    if (view && isUK()) {
+      // +44 0000 000000 (Andrian 2026-12-01). A US number drops its +1, a UK one its trunk 0.
+      if (/^\+1 \(|^\+1\b/.test(raw)) d = d.slice(1);
+      else if (d.slice(0, 2) === "44") d = d.slice(2);
+      if (d.charAt(0) === "0") d = d.slice(1);
+      d = d.slice(0, 10);
+      if (!d) return "";
+      return "+44 " + d.slice(0, 4) + (d.length > 4 ? " " + d.slice(4) : "");
+    }
+    if (/^\+44/.test(raw)) d = d.slice(2);
+    else if (d.charAt(0) === "1") d = d.slice(1);
     d = d.slice(0, 10);
     if (!d) return "";
     var out = "+1 (" + d.slice(0, 3);
@@ -171,7 +239,7 @@
     var v = str(value);
     if (!v) return "";
     if (STATES[v.toUpperCase()]) return STATES[v.toUpperCase()];
-    return pick(Object.keys(STATES).map(function (k) { return STATES[k]; }), v);
+    return pick(Object.keys(STATES).map(function (k) { return STATES[k]; }).concat(PROVINCES), v);
   }
 
   /** "120 Harbor View Drive, Suite 400, Portland, OR 97209" → address, address2, city, state, zip. */
@@ -220,7 +288,8 @@
     // Speedy Sign up (T3) `prefill` = the business it created / matched: the first business of the list.
     var first = ((data && data.businesses) || [])[0] || {};
     var sp = s && (s.prefill || s.business);
-    var sb = sp && typeof sp === "object" && biz.id === first.id ? sp : null;
+    // A business saved by Sign up (shell.js withAccount) brings its own answers, wherever it sits in the list.
+    var sb = biz.signupPrefill && typeof biz.signupPrefill === "object" ? biz.signupPrefill : sp && typeof sp === "object" && biz.id === first.id ? sp : null;
     var addr = splitAddress(biz.legalAddress);
     if (sb) {
       // Step 1 keeps the address parts apart; legalAddress is the street (split it if it carries the rest).
@@ -280,7 +349,9 @@
 
   function applicant() {
     var s = signup();
-    var sc = s && (s.contact || s.applicant);
+    // A business saved by Sign up brings its own Step 3 contact (shell.js withAccount), also after Sign out / Sign in.
+    var own = currentBusiness().signupContact;
+    var sc = own && typeof own === "object" ? own : s && (s.contact || s.applicant);
     // A Sign up started but not finished leaves an empty contact: fall back to the demo applicant, then the
     // Sign in email, so Applicant Name / Email are never blank (Andrian 2026-11-30).
     var filled = sc && (str(sc.name) || str(sc.firstName) || str(sc.email));
@@ -296,7 +367,7 @@
   }
 
   function activeRequired(m) {
-    return REQUIRED.filter(function (f) { return !f.dba || m.dba === "yes"; });
+    return REQUIRED.filter(function (f) { return (!f.dba || m.dba === "yes") && !(f.key === "state" && !statesFor(m)); });
   }
 
   function isFilled(m, f) {
@@ -697,6 +768,44 @@
     );
   }
 
+  // City + ZIP / State for the Country (re-rendered in place when the Country changes).
+  function addressHtml(m) {
+    var states = statesFor(m);
+    var labels = { city: labelFor({ key: "city", label: "City" }, m), zip: labelFor({ key: "zip", label: "ZIP / Postal Code" }, m) };
+    return (
+      textField("city", labels.city, m.city, { autocomplete: "address-level2" }) +
+      (states
+        ? '<div class="grid grid-cols-2 gap-5">' +
+          textField("zip", labels.zip, m.zip, { autocomplete: "postal-code" }) +
+          selectField("state", "State / Province", states, m.state, "Select state") +
+          "</div>"
+        : textField("zip", labels.zip, m.zip, { autocomplete: "postal-code" }))
+    );
+  }
+
+  /** Country changed: State list / labels / phone format follow it; a State not in the new list is cleared. */
+  function applyCountry() {
+    var m = model();
+    var states = statesFor(m);
+    if (!states || states.indexOf(m.state) === -1) m.state = "";
+    if (structuresFor(m).indexOf(m.structure) === -1) m.structure = "";
+    var sbox = view && view.el.querySelector("[data-se-bi-structure]");
+    if (sbox) sbox.innerHTML = structureHtml(m);
+    if (orgIdTypesFor(m).indexOf(m.orgIdType) === -1) m.orgIdType = "";
+    var obox = view && view.el.querySelector("[data-se-bi-orgidtype]");
+    if (obox) obox.innerHTML = orgIdTypeHtml(m);
+    var box = view && view.el.querySelector("[data-se-bi-addr]");
+    if (box) box.innerHTML = addressHtml(m);
+    ["phone", "csPhone"].forEach(function (k) {
+      if (m[k]) m[k] = maskPhone(m[k]);
+      var input = view && view.el.querySelector("#se-bi-" + k);
+      if (input) {
+        input.value = m[k] || "";
+        if (k === "csPhone") input.placeholder = isUK(m) ? UK_PHONE : US_PHONE;
+      }
+    });
+  }
+
   function formHtml(m, ctx) {
     var a = applicant();
     return (
@@ -720,15 +829,13 @@
       // Company details: two columns
       '<div class="grid grid-cols-1 gap-x-16 gap-y-5 md:grid-cols-2">' +
       '<div class="flex min-w-0 flex-col gap-5">' +
-      selectField("structure", "Business Structure", STRUCTURES, m.structure, "Select entity form") +
+      // Country first, then Business Structure: its list follows the Country (Andrian 2026-12-01 screenshot).
       countryField(m) +
+      '<div data-se-bi-structure class="flex min-w-0 flex-col">' + structureHtml(m) + "</div>" +
       textField("address", "Legal Address", m.address, { autocomplete: "address-line1" }) +
       textField("address2", "Address Line 2", m.address2, { optional: true, autocomplete: "address-line2" }) +
-      textField("city", "City", m.city, { autocomplete: "address-level2" }) +
-      '<div class="grid grid-cols-2 gap-5">' +
-      textField("zip", "ZIP / Postal Code", m.zip, { autocomplete: "postal-code" }) +
-      selectField("state", "State / Province", Object.keys(STATES).map(function (k) { return STATES[k]; }), m.state, "Select state") +
-      "</div></div>" +
+      '<div data-se-bi-addr class="flex min-w-0 flex-col gap-5">' + addressHtml(m) + "</div>" +
+      "</div>" +
       '<div class="flex min-w-0 flex-col gap-5">' +
       textField("stockSymbol", "Stock Symbol", m.stockSymbol, { optional: true }) +
       textField("phone", "Main Business Phone Number", m.phone, { type: "tel", autocomplete: "tel", phone: true }) +
@@ -737,12 +844,12 @@
       '<div role="group" aria-labelledby="se-bi-cs-title" class="flex min-w-0 flex-col gap-5 ' + GRAY_BOX + '">' +
       '<p id="se-bi-cs-title" class="type-label text-default">Your Customer Service Contact</p>' +
       textField("csEmail", "Email", m.csEmail, { type: "email", placeholder: "example@mail.com" }) +
-      textField("csPhone", "Phone Number", m.csPhone, { type: "tel", phone: true, placeholder: "+1 (000) 000-0000" }) +
+      textField("csPhone", "Phone Number", m.csPhone, { type: "tel", phone: true, placeholder: isUK(m) ? UK_PHONE : US_PHONE }) +
       "</div>" +
       "</div></div>" +
       // Organization identification
       '<div class="grid grid-cols-1 gap-x-16 gap-y-5 md:grid-cols-2">' +
-      selectField("orgIdType", "Organization Identification Type", ORG_ID_TYPES, m.orgIdType, "Please select ID type") +
+      '<div data-se-bi-orgidtype class="flex min-w-0 flex-col">' + orgIdTypeHtml(m) + "</div>" +
       textField("orgIdNumber", "ID number", m.orgIdNumber) +
       "</div>" +
       // DBA
@@ -773,7 +880,7 @@
   }
 
   function setFieldError(f, on) {
-    var msg = on ? f.label + " is required." : "";
+    var msg = on ? labelFor(f, model()) + " is required." : "";
     if (f.file) {
       if (f.key === "dbaStatement") { dbaError(on ? msg : ""); return; }
       var up = view.uploads[f.key];
@@ -1020,7 +1127,9 @@
       var t = e.target;
       var sel = t.closest && t.closest("[data-se-bi-select]");
       if (sel) {
-        model()[sel.getAttribute("data-se-bi-select")] = sel.value || "";
+        var skey = sel.getAttribute("data-se-bi-select");
+        model()[skey] = sel.value || "";
+        if (skey === "country") applyCountry();
         changed();
         return;
       }
@@ -1053,7 +1162,8 @@
     if (stored && typeof stored === "object") models = stored;
     // "Business Number" left the Organization Identification Type list (Figma R1 28476:47757): keep saved answers filled.
     Object.keys(models).forEach(function (id) {
-      if (models[id] && models[id].orgIdType === "Business Number") models[id].orgIdType = "Tax Identification Number";
+      // (Canada lists "Business Number" again since 2026-12-01: leave it there.)
+      if (models[id] && models[id].orgIdType === "Business Number" && models[id].country !== "CA") models[id].orgIdType = "Tax Identification Number";
     });
   }
 

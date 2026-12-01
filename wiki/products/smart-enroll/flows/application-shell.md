@@ -90,6 +90,11 @@ the other businesses (initials, name, ID badge, and "• <email>" = who invited 
 you were invited to — `invitedBy` in smart-enroll.json / smart-enroll-sign-in.json; TODO(confirm) the meaning with design),
 + Set Up a New Business (fresh Speedy Sign up, `?new=1`; the new business joins the list and opens), Sign out.
 
+Saved businesses (Andrian 2026-12-01): every business created by Speedy Sign up (Enroll now or Set Up a New Business) is
+saved on the account email (prototype: browser localStorage `se_enrolled_v1`). It stays in this menu after Sign out, and
+Sign in with that email lists it again; Business Information pre-fills each one from its own Sign up answers. An email
+known only from Sign up has just its own businesses; a demo account shows the saved ones first, then its demo businesses.
+
 ## Invite people (D-14, revised 2026-11-30)
 Figma: [REVIEW] User Management `qiy6GvUHQMhdbC7hkXCCyb`, page "In SMART Enroll" 12:58150 (Invite TAB 271:118081,
 Members TAB 271:147553). Code: `src/scripts/smart-enroll/invite.js` (own el-dialogs; the User Management

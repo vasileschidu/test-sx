@@ -71,10 +71,15 @@ script `src/scripts/smart-enroll/sign-up.js`, matches `src/data/smart-enroll-sig
 always returns this list). US states and the Terms of Use / Privacy Policy text come from `sd-virtual-card.json`.
 
 - Field order follows Figma (Legal Name · Legal Address · Country · City + State · Zip · Email + Phone), not the table above.
+- United Kingdom (Andrian 2026-12-01 screenshot): no State / Province; "City / Town" and "Postcode" each on their own row;
+  phones "+44 0000 000000" (mask drops a leading 0 or +1). Back to US / Canada restores the US layout. Hint text: "Must review
+  Terms of Use and Privacy Policy before proceeding to the next step." TODO(confirm) no UK frame in Figma R1.
+- Canada (Andrian 2026-12-01): US layout; State / Province lists the 13 provinces and territories (Alberta … Yukon);
+  changing Country clears a State that isn't in the new list. Phones keep +1.
 - Next Step on Step 1 stays disabled until both consents are accepted (Review → scroll → Accept, `OBConsents`); then empty
   fields show "<Field> is required" and focus goes to the first one. Errors clear as fields are fixed.
 - Step 3 Email Address = Step 1 Main Business Email, read-only (Figma 28416:7678); Phone Number starts with the Step 1 phone.
-- Next Step on Step 3 → spinner → `application.html?tab=business-information&status=not-submitted`.
+- Next Step on Step 3 → spinner → `application.html?tab=business-information&status=pending-enrollment-data` (Andrian 2026-12-01: an enrolled business starts as Pending Enrollment Data).
 
 ### Hand-off to the application: sessionStorage `se_signup_v1`
 `window.SmartEnrollSignUp.STORAGE_KEY` / `.getState()` on the sign-up page. JSON:
