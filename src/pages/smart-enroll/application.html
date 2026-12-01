@@ -17,7 +17,7 @@
     <title>Application · SMART Enroll</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block" rel="stylesheet" /><!-- block, not swap: no flash of the fallback font on refresh (Andrian 2026-12-01) -->
     <script src="../../scripts/theme-init.js?v=20261127sys"></script>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <style type="text/tailwindcss">
@@ -28,17 +28,20 @@
     <script src="https://cdn.jsdelivr.net/npm/@tailwindplus/elements@1" type="module"></script>
     <link rel="stylesheet" href="../../styles/cursor.css" />
     <link rel="stylesheet" href="../../styles/checkbox.css" />
+    <!-- Flags for Ownership Nationality / ID Issuing Country (all countries), same CDN build as the Hub pages. -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.3.2/css/flag-icons.min.css" />
     <script src="../../scripts/data-source.js"></script>
     <script src="../../scripts/checkbox-component.js"></script>
     <script src="../../scripts/onboarding-field.js?v=20261124t6" defer></script>
     <script src="../../scripts/onboarding-modal.js?v=20261124fix" defer></script>
     <script src="../../scripts/shared.js?v=20261123mrg" defer></script>
-    <script src="../../scripts/smart-enroll/file-upload.js?v=20261130dash" defer></script>
-    <script src="../../scripts/smart-enroll/shell.js?v=20261201app2" defer></script>
+    <script src="../../scripts/smart-enroll/file-upload.js?v=20261201att" defer></script>
+    <script src="../../scripts/smart-enroll/shell.js?v=20261201ppl" defer></script>
     <!-- Tab scripts: each registers its tab with SmartEnroll.registerTab -->
-    <script src="../../scripts/smart-enroll/invite.js?v=20261130fig21" defer></script>
+    <script src="../../scripts/smart-enroll/invite.js?v=20261201ppl2" defer></script>
     <script src="../../scripts/smart-enroll/business-information.js?v=20261201pl" defer></script>
-    <script src="../../scripts/smart-enroll/ownership.js?v=20261130tot3" defer></script>
+    <script src="../../scripts/smart-enroll/date-picker.js?v=20261201hard4" defer></script>
+    <script src="../../scripts/smart-enroll/ownership.js?v=20261201lgl" defer></script>
     <script src="../../scripts/smart-enroll/connectors.js?v=20261130pr3b" defer></script>
     <script src="../../scripts/smart-enroll/configuration.js?v=20261130pr3" defer></script>
     <script src="../../scripts/smart-enroll/merchant-services.js?v=20261130fu4" defer></script>

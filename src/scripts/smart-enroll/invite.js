@@ -91,10 +91,17 @@
     });
   }
 
+  // Members per business for the ones the user created (Sign up, shell business.saved): a new business starts with
+  // nobody invited (Andrian 2026-12-01). The demo businesses share the original list.
+  function storeKey() {
+    var b = window.SmartEnroll && window.SmartEnroll.getBusiness ? window.SmartEnroll.getBusiness() : null;
+    return b && b.saved ? KEY + ":" + b.id : KEY;
+  }
+
   function read() {
     var raw = null;
     try {
-      raw = window.sessionStorage.getItem(KEY);
+      raw = window.sessionStorage.getItem(storeKey());
     } catch (e) {
       raw = null;
     }
@@ -121,7 +128,7 @@
 
   function write(list) {
     try {
-      window.sessionStorage.setItem(KEY, JSON.stringify(list));
+      window.sessionStorage.setItem(storeKey(), JSON.stringify(list));
     } catch (e) {
       /* private mode: the list lives for this page */
     }
@@ -294,7 +301,9 @@
     var su = null, si = null;
     try { su = JSON.parse(window.sessionStorage.getItem("se_signup_v1")); } catch (e) { /* none */ }
     try { si = JSON.parse(window.sessionStorage.getItem("se_signin_v1")); } catch (e) { /* none */ }
-    var c = (su && su.contact) || {};
+    // A business created by Sign up knows its applicant (shell business.signupContact), also after Sign out / Sign in.
+    var b = window.SmartEnroll && window.SmartEnroll.getBusiness ? window.SmartEnroll.getBusiness() : null;
+    var c = (b && b.signupContact) || (su && su.contact) || {};
     var email = c.email || (su && su.business && su.business.email) || (si && si.email) || "jordan.ellis@brightline-supply.example";
     var name = [c.firstName, c.lastName].filter(Boolean).join(" ");
     var ini = name ? name.split(/\s+/).map(function (w) { return w.charAt(0); }).join("").slice(0, 2).toUpperCase() : initials(email);
@@ -659,6 +668,7 @@
     });
     // People invited earlier in this tab come back after a reload.
     window.SmartEnroll.ready.then(syncPeople);
+    window.SmartEnroll.on("business-change", function () { syncPeople(); });
   }
 
   window.SmartEnrollInvite = { open: open };

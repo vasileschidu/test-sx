@@ -1,0 +1,65 @@
+<!--
+  @file smart-enroll/date-of-birth-variants.html
+  @description Prototype only: Date of Birth input variants side by side, to choose one for Ownership
+    (Andrian 2026-12-01 "Mai încearcă variante"). Logic: smart-enroll/date-variants.js (+ date-picker.js for no. 5).
+    Theme: ?theme=dark.
+-->
+<!doctype html>
+<html lang="en" class="h-full bg-gray-50 dark:bg-gray-950">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Date of Birth variants · SMART Enroll</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block" rel="stylesheet" /><!-- block, not swap: no flash of the fallback font on refresh (Andrian 2026-12-01) -->
+    <script src="../../scripts/theme-init.js?v=20261127sys"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @custom-variant dark (&:where(.dark, .dark *));
+    </style>
+    <script src="../../scripts/tailwind-theme.js"></script>
+    <script src="../../scripts/design-tokens.js"></script>
+    <link rel="stylesheet" href="../../styles/cursor.css" />
+    <script src="../../scripts/smart-enroll/date-picker.js?v=20261201hard4" defer></script>
+    <script src="../../scripts/smart-enroll/date-variants.js?v=20261201v2" defer></script>
+  </head>
+  <body class="min-h-full font-['Inter'] antialiased">
+    <main class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+      <h1 class="text-2xl/8 font-semibold text-gray-900 dark:text-white">Date of Birth — variants</h1>
+      <p class="mt-1 text-sm/6 text-gray-500 dark:text-gray-400">Prototype only. Try each one and pick the best for Ownership → Additional Details. Each card shows the value it produces.</p>
+      <div class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <section class="rounded-lg bg-white p-6 shadow-xs ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-white/10">
+          <h2 class="text-base/6 font-semibold text-gray-900 dark:text-white">1 · Three fields</h2>
+          <p class="mt-1 text-sm/5 text-gray-500 dark:text-gray-400">Month select, Day, Year. No popup. What GOV.UK and NN/g recommend for a birth date.</p>
+          <div id="v1" class="mt-5"></div>
+          <p class="mt-4 text-xs/5 text-gray-500 dark:text-gray-400">Value: <span id="v1-out" class="font-medium text-gray-900 dark:text-white">—</span></p>
+        </section>
+        <section class="rounded-lg bg-white p-6 shadow-xs ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-white/10">
+          <h2 class="text-base/6 font-semibold text-gray-900 dark:text-white">2 · Wheel picker</h2>
+          <p class="mt-1 text-sm/5 text-gray-500 dark:text-gray-400">Three scrolling columns Month · Day · Year (like iOS). Scroll or click, then Done.</p>
+          <div id="v2" class="mt-5"></div>
+          <p class="mt-4 text-xs/5 text-gray-500 dark:text-gray-400">Value: <span id="v2-out" class="font-medium text-gray-900 dark:text-white">—</span></p>
+        </section>
+        <section class="rounded-lg bg-white p-6 shadow-xs ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-white/10">
+          <h2 class="text-base/6 font-semibold text-gray-900 dark:text-white">3 · Selects + days</h2>
+          <p class="mt-1 text-sm/5 text-gray-500 dark:text-gray-400">Calendar with a Month select and a Year select on top (the browser's own lists), days under them.</p>
+          <div id="v3" class="mt-5"></div>
+          <p class="mt-4 text-xs/5 text-gray-500 dark:text-gray-400">Value: <span id="v3-out" class="font-medium text-gray-900 dark:text-white">—</span></p>
+        </section>
+        <section class="rounded-lg bg-white p-6 shadow-xs ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-white/10">
+          <h2 class="text-base/6 font-semibold text-gray-900 dark:text-white">4 · Segmented field</h2>
+          <p class="mt-1 text-sm/5 text-gray-500 dark:text-gray-400">One field: MM / DD / YYYY. Type digits (jumps to the next part) or ↑ ↓ to change a part.</p>
+          <div id="v4" class="mt-5"></div>
+          <p class="mt-4 text-xs/5 text-gray-500 dark:text-gray-400">Value: <span id="v4-out" class="font-medium text-gray-900 dark:text-white">—</span></p>
+        </section>
+        <section class="rounded-lg bg-white p-6 shadow-xs ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-white/10">
+          <h2 class="text-base/6 font-semibold text-gray-900 dark:text-white">5 · Year + Month + days (current)</h2>
+          <p class="mt-1 text-sm/5 text-gray-500 dark:text-gray-400">The one now in Ownership: year column and month tiles always in view, days under them.</p>
+          <div id="v5" class="mt-5"></div>
+          <p class="mt-4 text-xs/5 text-gray-500 dark:text-gray-400">Value: <span id="v5-out" class="font-medium text-gray-900 dark:text-white">—</span></p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
