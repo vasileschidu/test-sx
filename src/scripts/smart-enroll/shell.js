@@ -463,10 +463,20 @@ window.SmartEnroll = (function () {
     window.location.href = SIGN_IN_URL;
   }
 
+  // A business the user created (Sign up, saved on the email) has only its applicant until someone is invited
+  // (Andrian 2026-12-01); the demo businesses keep the demo people (smart-enroll.json). invite.js keeps each saved
+  // business's members apart and re-adds them on business-change.
+  function applyBusinessPeople() {
+    if (!state.basePeople) state.basePeople = (state.data.people || []).slice();
+    state.data.people = currentBusiness().saved ? state.basePeople.slice(0, 1) : state.basePeople.slice();
+  }
+
   function pickBusiness(id) {
     if (id === state.businessId) return;
     state.businessId = id;
     store("sessionStorage", KEY.business, id);
+    applyBusinessPeople();
+    renderPeople();
     renderBusiness();
     var b = currentBusiness();
     toast("Switched to " + b.name + ".");
@@ -1454,7 +1464,7 @@ window.SmartEnroll = (function () {
     var ids = saved.map(function (r) { return r.id; });
     var mine = saved.map(function (r) {
       return Object.assign({}, list[0], {
-        id: r.id, number: r.number || "", name: r.name || "New business", legalName: r.name || "", invitedBy: "", signupPrefill: r.prefill || null, signupContact: r.contact || null,
+        id: r.id, number: r.number || "", name: r.name || "New business", legalName: r.name || "", invitedBy: "", signupPrefill: r.prefill || null, signupContact: r.contact || null, saved: true,
       });
     });
     var copy = Object.assign({}, data);
@@ -1493,6 +1503,7 @@ window.SmartEnroll = (function () {
     var tabParam = params.get("tab");
     state.activeTab = visibleTabs().some(function (t) { return t.id === tabParam; }) ? tabParam : visibleTabs()[0].id;
 
+    applyBusinessPeople();
     renderPeople();
     renderBusiness();
     renderStatusBox();
@@ -1533,6 +1544,7 @@ window.SmartEnroll = (function () {
     setStatus: setStatus,
     isReadOnly: isReadOnly,
     getPeople: function () { return ((state.data || {}).people || []).slice(); },
+    getBusiness: function () { return state.data ? currentBusiness() : null; },
     addPerson: addPerson,
     removePerson: removePerson,
     navigateWithLoader: navigateWithLoader,

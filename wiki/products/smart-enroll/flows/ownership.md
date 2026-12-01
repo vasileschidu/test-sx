@@ -56,3 +56,21 @@ Remove → confirm ([30219:79063](https://www.figma.com/design/jLooCmHwqJcYV5p5d
   "Ownership Share or Voting Rights is required.", "Enter an ownership share of 20% or more." (answered Yes, share < 20),
   "Enter an ownership share below 20%" (answered No, share ≥ 20), "<Field> is required." for each additional detail.
 - Error text for total > 100 (not drawn; agent-written copy accepted by the product owner 2026-11-25): "The total ownership can't exceed 100%."
+
+## Country-dependent address (Andrian 2026-12-01)
+Additional Details (Individual and Legal Entity) follow their Country, same rules as Sign up / Business Information:
+United Kingdom = no State / Province (not required), "City / Town", "Postcode", phones "+44 0000 000000" (12 digits);
+Canada = State / Province lists the 13 provinces and territories; other countries = US states. Changing Country clears a
+State not in the new list. Long country names truncate in the select.
+Address Country lists Canada, United Kingdom, United States (same as Sign up / Business Information). Nationality and ID
+Issuing Country list every country (249 ISO 3166 names, alphabetical, flags from flag-icons@7.3.2 CDN like the Hub pages;
+Andrian 2026-12-01). Country of Incorporation keeps the short list (US, Canada, Mexico, UK, Spain).
+ID (Individual) follows the address Country: United Kingdom and Canada = Passport, Driver's License, Other government issued ID
+(no SSN; Andrian 2026-12-01 screenshot); a value not in the new list is cleared.
+Date of Birth has a calendar (Andrian 2026-12-01): the calendar icon (or a click in the field) opens a date picker with
+month / year grids; days after today are disabled; typing MM-DD-YYYY still works.
+Uploads (Government Issued Identification, Legal Entity document) accept PNG, JPG, GIF and PDF up to 10MB (PDF added by
+Andrian 2026-12-01; Figma File Upload label says PNG, JPG, GIF).
+A new owner being filled in (not saved yet) keeps what was typed when you switch tabs or reload (sessionStorage draft);
+it still counts as not saved until Save; Cancel discards it (Andrian 2026-12-01). Unsaved edits to an already saved owner are
+still dropped when its form closes.

@@ -51,6 +51,16 @@
     { value: "GB", label: "United Kingdom of Great Britain and Northern Ireland (the)", flag: "gb-20.svg" },
     { value: "ES", label: "Spain", flag: "es-20.svg" },
   ];
+  // Nationality and ID Issuing Country list every country (Andrian 2026-12-01): ISO 3166 names from flag-icons
+  // (country.json), alphabetical; flags = flag-icons CSS (fi fi-xx, loaded by application.html like the Hub pages), the
+  // five countries above keep their own flag files.
+  var ALL_COUNTRIES = [["AF","Afghanistan"],["AX","Aland Islands"],["AL","Albania"],["DZ","Algeria"],["AS","American Samoa"],["AD","Andorra"],["AO","Angola"],["AI","Anguilla"],["AQ","Antarctica"],["AG","Antigua and Barbuda"],["AR","Argentina"],["AM","Armenia"],["AW","Aruba"],["AU","Australia"],["AT","Austria"],["AZ","Azerbaijan"],["BS","Bahamas"],["BH","Bahrain"],["BD","Bangladesh"],["BB","Barbados"],["BY","Belarus"],["BE","Belgium"],["BZ","Belize"],["BJ","Benin"],["BM","Bermuda"],["BT","Bhutan"],["BO","Bolivia"],["BQ","Bonaire, Sint Eustatius and Saba"],["BA","Bosnia and Herzegovina"],["BW","Botswana"],["BV","Bouvet Island"],["BR","Brazil"],["IO","British Indian Ocean Territory"],["BN","Brunei Darussalam"],["BG","Bulgaria"],["BF","Burkina Faso"],["BI","Burundi"],["CV","Cabo Verde"],["KH","Cambodia"],["CM","Cameroon"],["CA","Canada"],["KY","Cayman Islands"],["CF","Central African Republic"],["TD","Chad"],["CL","Chile"],["CN","China"],["CX","Christmas Island"],["CC","Cocos (Keeling) Islands"],["CO","Colombia"],["KM","Comoros"],["CK","Cook Islands"],["CR","Costa Rica"],["HR","Croatia"],["CU","Cuba"],["CW","Curaçao"],["CY","Cyprus"],["CZ","Czech Republic"],["CI","Côte d'Ivoire"],["CD","Democratic Republic of the Congo"],["DK","Denmark"],["DJ","Djibouti"],["DM","Dominica"],["DO","Dominican Republic"],["EC","Ecuador"],["EG","Egypt"],["SV","El Salvador"],["GQ","Equatorial Guinea"],["ER","Eritrea"],["EE","Estonia"],["SZ","Eswatini"],["ET","Ethiopia"],["FK","Falkland Islands"],["FO","Faroe Islands"],["FM","Federated States of Micronesia"],["FJ","Fiji"],["FI","Finland"],["FR","France"],["GF","French Guiana"],["PF","French Polynesia"],["TF","French Southern Territories"],["GA","Gabon"],["GM","Gambia"],["GE","Georgia"],["DE","Germany"],["GH","Ghana"],["GI","Gibraltar"],["GR","Greece"],["GL","Greenland"],["GD","Grenada"],["GP","Guadeloupe"],["GU","Guam"],["GT","Guatemala"],["GG","Guernsey"],["GN","Guinea"],["GW","Guinea-Bissau"],["GY","Guyana"],["HT","Haiti"],["HM","Heard Island and McDonald Islands"],["VA","Holy See"],["HN","Honduras"],["HK","Hong Kong"],["HU","Hungary"],["IS","Iceland"],["IN","India"],["ID","Indonesia"],["IR","Iran"],["IQ","Iraq"],["IE","Ireland"],["IM","Isle of Man"],["IL","Israel"],["IT","Italy"],["JM","Jamaica"],["JP","Japan"],["JE","Jersey"],["JO","Jordan"],["KZ","Kazakhstan"],["KE","Kenya"],["KI","Kiribati"],["KW","Kuwait"],["KG","Kyrgyzstan"],["LA","Laos"],["LV","Latvia"],["LB","Lebanon"],["LS","Lesotho"],["LR","Liberia"],["LY","Libya"],["LI","Liechtenstein"],["LT","Lithuania"],["LU","Luxembourg"],["MO","Macau"],["MG","Madagascar"],["MW","Malawi"],["MY","Malaysia"],["MV","Maldives"],["ML","Mali"],["MT","Malta"],["MH","Marshall Islands"],["MQ","Martinique"],["MR","Mauritania"],["MU","Mauritius"],["YT","Mayotte"],["MX","Mexico"],["MD","Moldova"],["MC","Monaco"],["MN","Mongolia"],["ME","Montenegro"],["MS","Montserrat"],["MA","Morocco"],["MZ","Mozambique"],["MM","Myanmar"],["NA","Namibia"],["NR","Nauru"],["NP","Nepal"],["NL","Netherlands"],["NC","New Caledonia"],["NZ","New Zealand"],["NI","Nicaragua"],["NE","Niger"],["NG","Nigeria"],["NU","Niue"],["NF","Norfolk Island"],["KP","North Korea"],["MK","North Macedonia"],["MP","Northern Mariana Islands"],["NO","Norway"],["OM","Oman"],["PK","Pakistan"],["PW","Palau"],["PA","Panama"],["PG","Papua New Guinea"],["PY","Paraguay"],["PE","Peru"],["PH","Philippines"],["PN","Pitcairn"],["PL","Poland"],["PT","Portugal"],["PR","Puerto Rico"],["QA","Qatar"],["CG","Republic of the Congo"],["RO","Romania"],["RU","Russia"],["RW","Rwanda"],["RE","Réunion"],["BL","Saint Barthélemy"],["SH","Saint Helena, Ascension and Tristan da Cunha"],["KN","Saint Kitts and Nevis"],["LC","Saint Lucia"],["MF","Saint Martin"],["PM","Saint Pierre and Miquelon"],["VC","Saint Vincent and the Grenadines"],["WS","Samoa"],["SM","San Marino"],["ST","Sao Tome and Principe"],["SA","Saudi Arabia"],["SN","Senegal"],["RS","Serbia"],["SC","Seychelles"],["SL","Sierra Leone"],["SG","Singapore"],["SX","Sint Maarten"],["SK","Slovakia"],["SI","Slovenia"],["SB","Solomon Islands"],["SO","Somalia"],["ZA","South Africa"],["GS","South Georgia and the South Sandwich Islands"],["KR","South Korea"],["SS","South Sudan"],["ES","Spain"],["LK","Sri Lanka"],["PS","State of Palestine"],["SD","Sudan"],["SR","Suriname"],["SJ","Svalbard and Jan Mayen"],["SE","Sweden"],["CH","Switzerland"],["SY","Syria"],["TW","Taiwan"],["TJ","Tajikistan"],["TZ","Tanzania"],["TH","Thailand"],["TL","Timor-Leste"],["TG","Togo"],["TK","Tokelau"],["TO","Tonga"],["TT","Trinidad and Tobago"],["TN","Tunisia"],["TM","Turkmenistan"],["TC","Turks and Caicos Islands"],["TV","Tuvalu"],["TR","Türkiye"],["UG","Uganda"],["UA","Ukraine"],["AE","United Arab Emirates"],["GB","United Kingdom of Great Britain and Northern Ireland (the)"],["UM","United States Minor Outlying Islands"],["US","United States of America (the)"],["UY","Uruguay"],["UZ","Uzbekistan"],["VU","Vanuatu"],["VE","Venezuela"],["VN","Vietnam"],["VG","Virgin Islands (British)"],["VI","Virgin Islands (U.S.)"],["WF","Wallis and Futuna"],["EH","Western Sahara"],["YE","Yemen"],["ZM","Zambia"],["ZW","Zimbabwe"]].map(function (c) {
+    var own = COUNTRIES.filter(function (k) { return k.value === c[0]; })[0];
+    return own || { value: c[0], label: c[1], fi: c[0].toLowerCase() };
+  });
+  // Address Country = the countries the address rules know, same list and order as Sign up / Business Information
+  // (Andrian 2026-12-01 screenshot): Canada, United Kingdom, United States. Nationality / ID country keep COUNTRIES.
+  var ADDRESS_COUNTRIES = [COUNTRIES[1], COUNTRIES[3], COUNTRIES[0]];
   var STATES = [
     ["AL", "Alabama"], ["AK", "Alaska"], ["AZ", "Arizona"], ["AR", "Arkansas"], ["CA", "California"], ["CO", "Colorado"],
     ["CT", "Connecticut"], ["DE", "Delaware"], ["DC", "District of Columbia"], ["FL", "Florida"], ["GA", "Georgia"],
@@ -63,6 +73,16 @@
     ["TN", "Tennessee"], ["TX", "Texas"], ["UT", "Utah"], ["VT", "Vermont"], ["VA", "Virginia"], ["WA", "Washington"],
     ["WV", "West Virginia"], ["WI", "Wisconsin"], ["WY", "Wyoming"],
   ].map(function (s) { return { value: s[0], label: s[1] }; });
+  // Address follows the Country (Andrian 2026-12-01, same rules as Sign up / Business Information): United Kingdom =
+  // no State / Province, "City / Town", "Postcode", phones +44 0000 000000; Canada = provinces and territories.
+  var PROVINCES = [
+    ["AB", "Alberta"], ["BC", "British Columbia"], ["MB", "Manitoba"], ["NB", "New Brunswick"], ["NL", "Newfoundland and Labrador"],
+    ["NT", "Northwest Territories"], ["NS", "Nova Scotia"], ["NU", "Nunavut"], ["ON", "Ontario"], ["PE", "Prince Edward Island"],
+    ["QC", "Quebec"], ["SK", "Saskatchewan"], ["YT", "Yukon"],
+  ].map(function (s) { return { value: s[0], label: s[1] }; });
+  var GEO_LABELS = { city: ["City", "City / Town"], zip: ["Zip / Postal Code", "Postcode"] };
+  var PHONE_PH = { US: "+1 (000) 000-0000", GB: "+44 0000 000000" };
+
   var ID_TYPES = [
     { value: "passport", label: "Passport" },
     { value: "drivers-license", label: "Driver's License" },
@@ -70,7 +90,11 @@
     { value: "other", label: "Other government issued ID" },
   ];
 
-  var UPLOAD = { accept: ".png,.jpg,.jpeg,.gif", acceptLabel: "PNG, JPG, GIF up to 10MB", maxSizeMb: 10 };
+  // United Kingdom and Canada: no SSN (Andrian 2026-12-01 screenshots).
+  var ID_TYPES_UK = ID_TYPES.filter(function (t) { return t.value !== "ssn"; });
+
+  // PDF too (Andrian 2026-12-01: a scanned ID / company document is usually a PDF). Figma label said PNG, JPG, GIF.
+  var UPLOAD = { accept: ".png,.jpg,.jpeg,.gif,.pdf", acceptLabel: "PNG, JPG, GIF, PDF up to 10MB", maxSizeMb: 10 };
 
   /* Additional Details (Figma 30219:54511 Individual, 30219:68324 Legal Entity). Two columns from md;
      `pair` = two half-width fields on one row. */
@@ -78,7 +102,7 @@
     individual: {
       left: [
         { key: "dob", label: "Date of Birth", kind: "date", placeholder: "MM-DD-YYYY", icon: "calendar" },
-        { key: "country", label: "Country", kind: "select", options: COUNTRIES, initial: "US" },
+        { key: "country", label: "Country", kind: "select", options: ADDRESS_COUNTRIES, initial: "US" },
         { key: "address1", label: "Address Line 1", autocomplete: "address-line1" },
         { key: "address2", label: "Address Line 2", optional: true, autocomplete: "address-line2" },
         { key: "city", label: "City", autocomplete: "address-level2" },
@@ -90,14 +114,16 @@
       right: [
         { key: "phone", label: "Phone Number", kind: "phone", placeholder: "+1 (000) 000-0000", icon: "phone" },
         { key: "email", label: "Email", kind: "email", placeholder: "example@gmail.com", icon: "envelope" },
-        { key: "nationality", label: "Nationality", kind: "select", options: COUNTRIES, initial: "US" },
+        { key: "nationality", label: "Nationality", kind: "select", options: ALL_COUNTRIES, initial: "US" },
         { key: "idType", label: "ID", kind: "select", options: ID_TYPES, placeholder: "Select ID type" },
         { key: "idNumber", label: "ID Number", placeholder: "Enter ID number" },
-        { key: "idCountry", label: "ID Issuing Country", kind: "select", options: COUNTRIES, placeholder: "Select country" },
+        { key: "idCountry", label: "ID Issuing Country", kind: "select", options: ALL_COUNTRIES, placeholder: "Select country" },
       ],
     },
     legal: {
       left: [
+        // Country first (Andrian 2026-12-01), as in the Individual form: the address fields below follow it.
+        { key: "country", label: "Country", kind: "select", options: ADDRESS_COUNTRIES, initial: "US" },
         { key: "address", label: "Address", autocomplete: "street-address" },
         { pair: [
           { key: "zip", label: "ZIP / Postal Code", autocomplete: "postal-code" },
@@ -108,7 +134,6 @@
           { key: "apt", label: "Apt.", optional: true },
         ] },
         { key: "state", label: "State / Province", kind: "select", options: STATES },
-        { key: "country", label: "Country", kind: "select", options: COUNTRIES, initial: "US" },
       ],
       right: [
         { key: "bizPhone", label: "Business Contact Number", kind: "phone", placeholder: "+1 (000) 000-0000", icon: "phone" },
@@ -234,12 +259,16 @@
     try { raw = JSON.parse(window.sessionStorage.getItem(SE.storageKey(TAB))); } catch (e) { raw = null; }
     state.owners = raw && Array.isArray(raw.owners) ? raw.owners : [];
     state.doc = raw && Array.isArray(raw.doc) ? raw.doc : [];
+    // A new owner being typed survives a tab switch / reload (Andrian 2026-12-01: data lost after going to Business
+    // Information and back). It stays a draft (not counted as saved) until Save.
+    state.draft = raw && raw.draft && typeof raw.draft === "object" ? raw.draft : null;
+    state.openId = state.draft && raw.openId === state.draft.id ? state.draft.id : null;
     view.loaded = true;
   }
 
   function persist() {
     try {
-      window.sessionStorage.setItem(SE.storageKey(TAB), JSON.stringify({ owners: state.owners, doc: state.doc }));
+      window.sessionStorage.setItem(SE.storageKey(TAB), JSON.stringify({ owners: state.owners, doc: state.doc, draft: state.draft, openId: state.draft ? state.openId : null }));
     } catch (e) { /* private mode: keep in memory */ }
   }
 
@@ -306,7 +335,11 @@
     var id = fid(ownerId, (scope ? scope + "-" : "") + f.key);
     var type = f.kind === "email" ? "email" : f.kind === "phone" ? "tel" : "text";
     var inputmode = f.kind === "phone" || f.kind === "date" ? ' inputmode="numeric"' : f.kind === "share" ? ' inputmode="decimal"' : "";
-    var trailing = f.icon
+    var trailing = f.kind === "date"
+      // Date of Birth: the calendar icon opens the date picker (smart-enroll/date-picker.js; Andrian 2026-12-01).
+      ? '<button type="button" data-own-cal aria-label="Open calendar" aria-controls="' + id + '" class="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:focus-visible:outline-blue-400">' +
+        '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5">' + FIELD_ICON.calendar + "</svg></button>"
+      : f.icon
       ? '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-gray-400 peer-aria-invalid:hidden dark:text-gray-500">' + FIELD_ICON[f.icon] + "</svg>"
       : "";
     return (
@@ -319,14 +352,19 @@
       (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : "") +
       (f.maxlength ? ' maxlength="' + f.maxlength + '"' : "") +
       ' value="' + esc(value) + '" aria-invalid="false" aria-describedby="' + id + '-error"' +
-      ' class="peer ' + F.INPUT + (f.kind === "share" ? " pl-10" : "") + (f.icon ? " pr-10" : "") + '">' +
-      trailing + F.errorIcon() +
+      ' class="peer ' + F.INPUT + (f.kind === "share" ? " pl-10" : "") + (f.icon ? " pr-10" : "") + (f.kind === "date" ? " aria-invalid:pr-16" : "") + '">' +
+      // Date: the calendar stays on an error, the (!) sits left of it.
+      trailing + F.errorIcon(f.kind === "date" ? "right-10!" : "") +
       "</div>" + errorLine(id) + "</div>"
     );
   }
 
+  function fiFlag(code) {
+    return '<span class="relative inline-flex h-5 w-7 shrink-0 overflow-hidden rounded-xs ring-1 ring-black/10 dark:ring-white/10"><span class="fi fi-' + code + ' block! size-full! bg-cover! bg-center!"></span></span>';
+  }
+
   function flag(file) {
-    return '<span class="relative inline-flex h-3 w-4 shrink-0 overflow-hidden rounded-xs ring-1 ring-black/10 dark:ring-white/10"><img src="' + FLAGS + file + '" alt="" class="size-full object-cover"></span>';
+    return '<span class="relative inline-flex h-5 w-7 shrink-0 overflow-hidden rounded-xs ring-1 ring-black/10 dark:ring-white/10"><img src="' + FLAGS + file + '" alt="" class="size-full object-cover"></span>';
   }
 
   function selectField(ownerId, f, value, scope) {
@@ -334,7 +372,7 @@
     var options = f.options.map(function (o) {
       return (
         '<el-option value="' + esc(o.value) + '" class="' + SELECT_OPTION + '">' +
-        '<span class="flex items-center gap-2">' + (o.flag ? flag(o.flag) : "") +
+        '<span class="flex min-w-0 items-center gap-2">' + (o.flag ? flag(o.flag) : o.fi ? fiFlag(o.fi) : "") + // min-w-0: long names truncate (UK)
         '<span class="block truncate font-medium group-aria-selected/option:font-semibold in-[el-selectedcontent]:font-medium">' + esc(o.label) + "</span></span>" +
         '<span class="absolute inset-y-0 right-0 flex items-center pr-4 text-green-500 group-not-aria-selected/option:hidden in-[el-selectedcontent]:hidden dark:text-green-400">' + ICON.check + "</span>" +
         "</el-option>"
@@ -382,14 +420,12 @@
     );
   }
 
+  // The whole attach row is the File Upload component (attach mode: icon + title + description + zone, then the Done
+  // row on the full width), like Business Information's DBA statement (Andrian 2026-12-01).
+  var UPLOAD_ROWS = {};
   function uploadRow(id, title, text) {
-    return (
-      '<div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-6">' +
-      '<div class="flex min-w-0 flex-col gap-1">' +
-      '<span id="' + id + '-title" class="type-label-large text-default">' + esc(title) + "</span>" +
-      '<p data-own-upload-desc="' + id + '" class="type-description text-tertiary">' + esc(text) + "</p></div>" +
-      '<div data-own-upload="' + id + '" class="w-full shrink-0 md:w-78"></div></div>'
-    );
+    UPLOAD_ROWS[id] = { title: title, text: text };
+    return '<div data-own-upload="' + id + '" class="w-full"></div>';
   }
 
   /** SE error frames (5413:371099, 5406:343819): the upload description turns red with the dropzone. */
@@ -556,6 +592,8 @@
       id: slotId,
       name: slotId,
       label: opts.label,
+      title: opts.title, // Figma File Upload Done: the document name as title, the file name in the gray line
+      attach: UPLOAD_ROWS[slotId],
       accept: UPLOAD.accept,
       acceptLabel: UPLOAD.acceptLabel,
       maxSizeMb: UPLOAD.maxSizeMb,
@@ -573,6 +611,7 @@
     view.root.innerHTML = pageHtml();
     view.docUpload = mountUpload("se-own-orgdoc", {
       label: "Attach the Organization Document",
+      title: "Organization Document",
       files: state.doc,
       onChange: function (files) { state.doc = files; persist(); progress(); applyDocError(); },
     });
@@ -644,10 +683,12 @@
     if (needsDetails(v.answer, c)) {
       fieldsOf(v.type).forEach(function (f) {
         var val = v.details[f.key];
-        if (!val) { if (!f.optional) e[f.key] = f.label + " is required."; return; }
+        var uk = v.details.country === "GB";
+        if (f.key === "state" && uk) return; // no State / Province in the United Kingdom
+        if (!val) { if (!f.optional) e[f.key] = (uk && GEO_LABELS[f.key] ? GEO_LABELS[f.key][1] : f.label) + " is required."; return; }
         if (f.kind === "date" && !validDate(val)) e[f.key] = MSG.date;
         if (f.kind === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) e[f.key] = MSG.email;
-        if (f.kind === "phone" && val.replace(/\D/g, "").length !== 11) e[f.key] = MSG.phone;
+        if (f.kind === "phone" && val.replace(/\D/g, "").length !== (uk ? 12 : 11)) e[f.key] = MSG.phone;
       });
       if (v.type === "individual" && !v.govId.length) e.govId = "Government Issued Identification is required.";
     }
@@ -721,6 +762,13 @@
     var v = readForm(form);
     syncVisibility(form, v);
     v = readForm(form);
+    // Keep the new owner's typed values in state (and sessionStorage) as they change, not only on Save.
+    if (isDraft(id) && !view.readOnly) {
+      var keep = JSON.parse(JSON.stringify(v));
+      keep.id = id;
+      state.draft = keep;
+      persist();
+    }
     var errs = errorsFor(id, v);
     applyErrors(form, errs);
     var save = form.querySelector("[data-own-save]");
@@ -746,9 +794,19 @@
     return d;
   }
 
-  function maskPhone(value) {
-    var d = value.replace(/\D/g, "");
-    if (d.charAt(0) === "1") d = d.slice(1);
+  function maskPhone(value, country) {
+    var raw = String(value || "").trim();
+    var d = raw.replace(/\D/g, "");
+    if (country === "GB") {
+      if (/^\+1 \(|^\+1\b/.test(raw)) d = d.slice(1);
+      else if (d.slice(0, 2) === "44") d = d.slice(2);
+      if (d.charAt(0) === "0") d = d.slice(1);
+      d = d.slice(0, 10);
+      if (!d) return "";
+      return "+44 " + d.slice(0, 4) + (d.length > 4 ? " " + d.slice(4) : "");
+    }
+    if (/^\+44/.test(raw)) d = d.slice(2);
+    else if (d.charAt(0) === "1") d = d.slice(1);
     d = d.slice(0, 10);
     if (!d) return "";
     var out = "+1 (" + d.slice(0, 3);
@@ -766,15 +824,94 @@
       '<rect x="' + half + '" y="' + half + '" rx="' + rx + '" class="[height:calc(100%-' + w + 'px)] [width:calc(100%-' + w + 'px)]" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-dasharray="' + dash + '" /></svg>';
   }
 
+  function bindOwnSelect(form, sel) {
+    sel.addEventListener("change", function () {
+      state.touched[sel.id] = true;
+      if (sel.getAttribute("data-f") === "country") applyGeo(form, sel.closest("[data-own-details]"));
+      refresh(form);
+    });
+  }
+
+  /** Country of the Additional Details box an element sits in ("US" when unknown). */
+  function countryIn(el) {
+    var box = el && el.closest ? el.closest("[data-own-details]") : null;
+    var sel = box && box.querySelector('el-select[data-f="country"]');
+    return (sel && sel.value) || "US";
+  }
+
+  /** One Additional Details box follows its Country: State / Province list (US / Canada) or hidden (UK), City / Zip labels,
+   *  phone placeholder and format. A State not in the new list is cleared. */
+  function applyGeo(form, box) {
+    if (!box) return;
+    var country = countryIn(box.querySelector("[data-f]"));
+    var uk = country === "GB";
+    var stWrap = box.querySelector('[data-own-field="state"]');
+    if (stWrap) {
+      var list = country === "CA" ? PROVINCES : STATES;
+      var kind = uk ? "none" : country === "CA" ? "ca" : "us";
+      if (stWrap.getAttribute("data-geo") !== kind) {
+        var sel = stWrap.querySelector("el-select");
+        var value = sel ? sel.value : "";
+        if (!list.some(function (o) { return o.value === value; }) || uk) value = "";
+        var ownerId = form.getAttribute("data-own-form");
+        var scope = sel ? sel.id.slice(fid(ownerId, "").length).replace(/-?state$/, "") : "";
+        var f = { key: "state", label: "State / Province", kind: "select", options: list };
+        var tmp = document.createElement("div");
+        tmp.innerHTML = selectField(ownerId, f, value, scope);
+        var fresh = tmp.firstElementChild;
+        stWrap.replaceWith(fresh);
+        stWrap = fresh;
+        stWrap.setAttribute("data-geo", kind);
+        var freshSel = stWrap.querySelector("el-select");
+        if (freshSel && form._bound) bindOwnSelect(form, freshSel); // first pass: bindForm binds every select after
+      }
+      stWrap.hidden = uk;
+    }
+    // ID type list follows the Country too (UK / Canada: Passport, Driver's License, Other government issued ID).
+    var noSsn = uk || country === "CA";
+    var idWrap = box.querySelector('[data-own-field="idType"]');
+    if (idWrap && idWrap.getAttribute("data-geo") !== (noSsn ? "nossn" : "us")) {
+      var idSel = idWrap.querySelector("el-select");
+      var idList = noSsn ? ID_TYPES_UK : ID_TYPES;
+      var idVal = idSel ? idSel.value : "";
+      if (!idList.some(function (o) { return o.value === idVal; })) idVal = "";
+      var oid = form.getAttribute("data-own-form");
+      var idScope = idSel ? idSel.id.slice(fid(oid, "").length).replace(/-?idType$/, "") : "";
+      var t2 = document.createElement("div");
+      t2.innerHTML = selectField(oid, { key: "idType", label: "ID", kind: "select", options: idList, placeholder: "Select ID type" }, idVal, idScope);
+      var freshId = t2.firstElementChild;
+      idWrap.replaceWith(freshId);
+      freshId.setAttribute("data-geo", noSsn ? "nossn" : "us");
+      var fs = freshId.querySelector("el-select");
+      if (fs && form._bound) bindOwnSelect(form, fs);
+    }
+    var zipWrap = box.querySelector('[data-own-field="zip"]');
+    // The Individual State / Zip pair: Postcode takes the whole row in the UK.
+    if (zipWrap && stWrap && zipWrap.parentElement === stWrap.parentElement) zipWrap.classList.toggle("col-span-2", uk);
+    Object.keys(GEO_LABELS).forEach(function (key) {
+      var w = box.querySelector('[data-own-field="' + key + '"]');
+      var label = w && w.querySelector("label");
+      if (label && !label.hasAttribute("data-geo-default")) label.setAttribute("data-geo-default", label.textContent);
+      if (label) label.textContent = uk ? GEO_LABELS[key][1] : label.getAttribute("data-geo-default");
+    });
+    box.querySelectorAll('input[type="tel"]').forEach(function (input) {
+      input.placeholder = PHONE_PH[uk ? "GB" : "US"];
+      var masked = maskPhone(input.value, country);
+      if (masked !== input.value) input.value = masked;
+    });
+  }
+
   function bindForm(form) {
     var id = form.getAttribute("data-own-form");
     var o = ownerById(id);
     var gov = fid(id, "govId");
     form._govId = mountUpload(gov, {
       label: "Attach the Government Issued Identification",
+      title: "Government Issued Identification",
       files: (o && o.govId) || [],
       onChange: function () { state.touched[gov] = true; refresh(form); },
     });
+    form.querySelectorAll("[data-own-details]").forEach(function (box) { applyGeo(form, box); });
     if (view.readOnly) return;
     form._initial = snapshot(readForm(form));
 
@@ -782,7 +919,7 @@
       var t = e.target;
       var key = t.getAttribute && t.getAttribute("data-f");
       if (t.tagName === "INPUT" && t.type !== "radio" && t.type !== "file") {
-        var masked = key === "share" ? maskShare(t.value) : key === "dob" ? maskDate(t.value) : /phone/i.test(key || "") ? maskPhone(t.value) : t.value;
+        var masked = key === "share" ? maskShare(t.value) : key === "dob" ? maskDate(t.value) : /phone/i.test(key || "") ? maskPhone(t.value, countryIn(t)) : t.value;
         if (masked !== t.value) t.value = masked;
       }
       refresh(form);
@@ -792,11 +929,29 @@
       refresh(form);
     });
     // el-select fires change on itself; mark it touched once a value is picked.
-    form.querySelectorAll("el-select").forEach(function (sel) {
-      sel.addEventListener("change", function () { state.touched[sel.id] = true; refresh(form); });
-    });
+    form.querySelectorAll("el-select").forEach(function (sel) { bindOwnSelect(form, sel); });
+    form._bound = true;
+    // Date of Birth calendar (smart-enroll/date-picker.js): a pick writes MM-DD-YYYY + input, so the mask and errors run.
+    if (window.SEDatePicker) {
+      form.querySelectorAll('input[data-f="dob"]').forEach(function (input) {
+        window.SEDatePicker.attach(input, { button: input.parentElement.querySelector("[data-own-cal]") });
+        // Field + calendar button + calendar card (with its Month / Year lists) are one unit: moving focus between
+        // them doesn't mark the field touched (no "required" error while picking, Andrian 2026-12-01). It is
+        // touched once focus has left the whole unit and the calendar is closed.
+        var unit = input.parentElement;
+        var leave = function () {
+          setTimeout(function () {
+            if ((input._sedp && input._sedp.matches(":popover-open")) || unit.contains(document.activeElement)) return;
+            if (!state.touched[input.id]) { state.touched[input.id] = true; refresh(form); }
+          }, 0);
+        };
+        unit.addEventListener("focusout", function (e) { if (!unit.contains(e.relatedTarget)) leave(); });
+        if (input._sedp) input._sedp.addEventListener("toggle", function (e) { if (e.newState === "closed") leave(); });
+      });
+    }
     form.addEventListener("focusout", function (e) {
       var t = e.target;
+      if (t._sedp) return; // Date of Birth with a calendar: see the unit above.
       if (t.tagName === "INPUT" && t.type !== "radio" && t.type !== "file" && t.id) {
         state.touched[t.id] = true;
         refresh(form);
@@ -844,6 +999,7 @@
     if (isDraft(id)) {
       state.draft = null;
       state.openId = null;
+      persist();
       render();
       focusLater(view.root.querySelector("[data-own-add]"));
       return;

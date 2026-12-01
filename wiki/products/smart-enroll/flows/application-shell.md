@@ -116,6 +116,10 @@ to help" links) opens it.
 - `?role=contributor` still shows the application as a Contributor (Next Step on the last tab disabled, tooltip "Only the
   applicant can submit this application").
 
+A business the user created (Speedy Sign up, saved on the email) starts with only the applicant in the avatars and in
+Members (Andrian 2026-12-01): its members are kept per business (sessionStorage `se_members_v1:<business id>`); the demo
+businesses keep the demo people (Maya Chen…).
+
 ## Responsive
 Figma is desktop only (1728). We build 375 / 768 / 1280 ourselves: below 1024 the left panel collapses into a
 drawer opened from the top bar, tabs scroll horizontally.

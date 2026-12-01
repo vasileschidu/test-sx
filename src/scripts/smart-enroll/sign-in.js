@@ -691,7 +691,10 @@
       '<p class="type-label-small text-default">Demo emails</p>' +
       '<p class="type-caption text-tertiary">Prototype only. Pick one to fill the Sign in form.</p></div>' +
       '<div class="max-h-[60vh] overflow-y-auto py-1">' + rows + "</div>" +
-      '<p class="border-t border-gray-200 bg-gray-50 px-4 py-2.5 type-caption text-tertiary dark:border-white/10 dark:bg-white/5">Any other email: one Not submitted business → the application. Any 6 digits pass.</p>' +
+      // Andrian 2026-12-01: say that your own email + Enroll now creates a new business (saved on that email).
+      '<div class="flex flex-col gap-1 border-t border-gray-200 bg-gray-50 px-4 py-2.5 type-caption text-tertiary dark:border-white/10 dark:bg-white/5">' +
+      '<p><span class="font-semibold text-secondary">Your own email</span> in Enroll now: creates a new business, saved on that email. Sign in with it later to open your businesses.</p>' +
+      "<p>Any other email: one Not submitted business → the application. Any 6 digits pass.</p></div>" +
       "</el-menu></el-dropdown>";
   }
 

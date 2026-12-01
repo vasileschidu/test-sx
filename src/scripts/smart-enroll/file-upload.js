@@ -43,10 +43,12 @@ window.FileUpload = (function () {
   var ZONE_TEXT = "text-sm/5 font-medium whitespace-nowrap text-gray-700 group-has-disabled/fu:text-gray-400 dark:text-gray-300 dark:group-has-disabled/fu:text-gray-500";
   var ZONE_HINT = "text-xs/4 text-gray-500 group-has-disabled/fu:text-gray-400 dark:text-gray-400 dark:group-has-disabled/fu:text-gray-500";
 
-  // File rows (Type=Uploading / Done): 48px document icon, title 16 medium, meta 14 gray-500; Upload another + Delete.
-  // Laid out by the width of its slot (container query): side by side from 32rem, stacked (mobile variant) below.
-  var ROW = "flex flex-col gap-3 @lg:flex-row @lg:items-center @lg:gap-6";
-  var ACTION = "inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-sm/5 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
+  // File rows (Type=Uploading / Done, Figma 2557:47350): 48px document icon, gap 10, title 16/24 medium, 3px, meta 14/20
+  // gray-500. Actions = Button/Link Secondary + Button/Link Red (pad 6/10, gap 4, icon 18, 14/20 semibold).
+  // Laid out by the width of its slot (container query): Desktop variant side by side from 32rem (actions hug, gap 10);
+  // Mobile variant below: 16px under the file, the two buttons share the width (each FILL, centred).
+  var ROW = "flex flex-col gap-4 @lg:flex-row @lg:items-center @lg:gap-6";
+  var ACTION = "inline-flex cursor-pointer items-center justify-center gap-1 rounded-md px-2.5 py-1.5 text-sm/5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
 
   // SMART System "(old)Doc icon" 2557:47352 › 8019:7483 (exported): page blue-600 at 30 % + two lines; gray when disabled.
   function docIcon(gray) {
@@ -110,11 +112,24 @@ window.FileUpload = (function () {
     };
     var timers = [];
 
+    // opts.attach = { title, text }: the whole Figma attach row (State=Default Desktop): doc icon + "Attach the …" title
+    // (16 medium) + description (14 gray-500, red on error) on the left, the 312px zone on the right; once a file is there
+    // the row becomes the Done row on the full width (Andrian 2026-12-01: "like Business Information"). Read-only and
+    // empty: "No document attached" on the right (State=No docs).
+    var attach = opts.attach && opts.attach.title ? opts.attach : null;
+    var attachLeft = attach
+      ? '<span class="flex min-w-0 flex-1 items-center gap-2.5">' + docIcon(false) +
+        '<span class="flex min-w-0 flex-1 flex-col gap-0.75"><span class="text-base/6 font-medium text-gray-900 dark:text-white">' + esc(attach.title) + "</span>" +
+        (attach.text ? '<span data-fu-attach-text class="text-sm/5 text-gray-500 dark:text-gray-400">' + esc(attach.text) + "</span>" : "") +
+        "</span></span>"
+      : "";
     root.setAttribute("data-file-upload", id);
     root.innerHTML =
       '<div class="@container flex flex-col gap-2">' +
       '<ul data-fu-list role="list" class="flex flex-col gap-4 empty:hidden"></ul>' +
-      '<label data-fu-zone class="' + ZONE + '">' + dashOutline(ZONE_DASH, 10, 2, "8 8") + '<span class="' + ZONE_ICON + '">' + ICON_ADD_IMAGE + "</span>" +
+      (attach ? '<div data-fu-attach class="flex flex-col gap-4 @lg:flex-row @lg:items-center @lg:gap-6">' + attachLeft +
+        '<p data-fu-nodocs class="hidden shrink-0 text-sm/5 text-gray-500 dark:text-gray-400">No document attached</p>' : "") +
+      '<label data-fu-zone class="' + ZONE + (attach ? " shrink-0 @lg:w-78" : "") + '">' + dashOutline(ZONE_DASH, 10, 2, "8 8") + '<span class="' + ZONE_ICON + '">' + ICON_ADD_IMAGE + "</span>" +
       '<input type="file" id="' + esc(id) + '-input" name="' + esc(opts.name || id) + '"' +
       (accept.length ? ' accept="' + esc(accept.map(function (a) { return "." + a; }).join(",")) + '"' : "") +
       (opts.multiple ? " multiple" : "") +
@@ -124,6 +139,7 @@ window.FileUpload = (function () {
       '<span id="' + esc(id) + '-hint" class="' + ZONE_HINT + '">' + esc(opts.acceptLabel || "") + "</span>" +
       "</span>" +
       "</label>" +
+      (attach ? "</div>" : "") +
       '<p data-fu-error id="' + esc(id) + '-error" class="hidden type-description text-red-600 dark:text-red-400"></p>' +
       '<span data-fu-live class="sr-only" aria-live="polite"></span>' +
       "</div>";
@@ -146,14 +162,14 @@ window.FileUpload = (function () {
       var meta = [opts.title ? file.name : "", formatSize(file.size), file.date ? "Uploaded Date " + file.date : ""].filter(Boolean).map(esc).join("  •  ");
       var actions = state.disabled
         ? ""
-        : '<span class="flex shrink-0 items-center justify-between gap-5 @lg:justify-end">' +
-          (opts.multiple ? "" : '<button type="button" data-fu-replace="' + index + '" class="' + ACTION + ' text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white">' + ICON_UPLOAD +
+        : '<span class="' + (opts.multiple ? "flex" : "grid grid-cols-2") + ' shrink-0 gap-2.5 @lg:flex @lg:items-center">' +
+          (opts.multiple ? "" : '<button type="button" data-fu-replace="' + index + '" class="' + ACTION + ' text-gray-700 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-white">' + ICON_UPLOAD.replace("size-5", "size-4.5") +
             '<span class="hidden @lg:inline">Upload another</span><span class="@lg:hidden">Re-upload</span><span class="sr-only"> for ' + esc(title) + "</span></button>") +
-          '<button type="button" data-fu-remove="' + index + '" class="' + ACTION + ' text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">' + ICON_TRASH +
+          '<button type="button" data-fu-remove="' + index + '" class="' + ACTION + ' text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-400/10 dark:hover:text-red-300">' + ICON_TRASH.replace("size-5", "size-4.5") +
           'Delete<span class="sr-only"> ' + esc(file.name) + "</span></button></span>";
       return (
         '<li class="' + ROW + '"><span class="flex min-w-0 flex-1 items-center gap-2.5">' + docIcon(state.disabled) +
-        '<span class="flex min-w-0 flex-1 flex-col gap-1">' +
+        '<span class="flex min-w-0 flex-1 flex-col gap-0.75">' +
         '<span class="text-base/6 font-medium break-words text-gray-900 dark:text-white">' + esc(title) + "</span>" +
         '<span class="text-sm/5 break-words text-gray-500 dark:text-gray-400">' + meta + "</span>" +
         "</span></span>" + actions + "</li>"
@@ -185,7 +201,23 @@ window.FileUpload = (function () {
         state.files.map(rowHtml).join("") +
         state.uploading.map(uploadingHtml).join("");
       var full = !opts.multiple && (state.files.length > 0 || state.uploading.length > 0);
-      zone.classList.toggle("hidden", full);
+      var attachRow = root.querySelector("[data-fu-attach]");
+      if (attachRow) {
+        // Attach row: hidden with a file (the Done row takes the full width); read-only + empty = "No document attached".
+        attachRow.classList.toggle("hidden", full);
+        var nodocs = root.querySelector("[data-fu-nodocs]");
+        if (nodocs) nodocs.classList.toggle("hidden", !state.disabled);
+        zone.classList.toggle("hidden", state.disabled);
+        var desc = root.querySelector("[data-fu-attach-text]");
+        if (desc) {
+          desc.classList.toggle("text-red-600", !!state.error);
+          desc.classList.toggle("dark:text-red-400", !!state.error);
+          desc.classList.toggle("text-gray-500", !state.error);
+          desc.classList.toggle("dark:text-gray-400", !state.error);
+        }
+      } else {
+        zone.classList.toggle("hidden", full);
+      }
       input.disabled = state.disabled;
       if (state.error) {
         zone.setAttribute("data-invalid", "");
