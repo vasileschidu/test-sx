@@ -414,5 +414,41 @@ window.SXRegion = (function () {
     return !!VALUES[s];
   }
 
+  // UK phone (TCDM-5277): "+44 4567 894523" (country code, 4 + 6 digits); the watermark is "+44 0000 000000".
+  // A national leading 0 is dropped; typed into a field it keeps the +44 prefix. Other regions: unchanged.
+  api.formatPhone = function (value) {
+    if (region !== "uk") return value;
+    var v = String(value || "").trim();
+    var d = v.replace(/^\+\s*44/, "").replace(/\D/g, "").replace(/^0+/, "").slice(0, 10);
+    if (!d) return "";
+    return "+44 " + d.slice(0, 4) + (d.length > 4 ? " " + d.slice(4) : "");
+  };
+  api.phoneWatermark = "+44 0000 000000";
+
+  // SMART Exchange portal UK (TCDM-5273 / 5275): its pages live in sx-portal-uk/ but the sidebar links
+  // (relative to <base> = dashboard/) point at the US pages. Links to a page that has a UK copy go to the copy.
+  var UK_PORTAL_PAGES = { "supplier-portal.html": true, "payment-preferences.html": true, "my-company-profile.html": true, "user-management.html": true, "user-profile.html": true };
+  if (/\/sx-portal-uk\/[^/]*$/.test(location.pathname)) {
+    document.addEventListener(
+      "click",
+      function (e) {
+        var link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+        if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        var url;
+        try {
+          url = new URL(link.href, location.href);
+        } catch (err) {
+          return;
+        }
+        var file = url.pathname.split("/").pop();
+        if (url.origin !== location.origin || !UK_PORTAL_PAGES[file] || url.pathname.indexOf("/dashboard/") === -1) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        location.href = url.pathname.replace("/dashboard/", "/sx-portal-uk/") + url.search + url.hash;
+      },
+      true,
+    );
+  }
+
   return api;
 })();

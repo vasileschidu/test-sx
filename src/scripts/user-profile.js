@@ -20,6 +20,9 @@
   var PHOTO_MAX_SIDE = 256;
   var PHOTO_TYPES = ["image/png", "image/jpeg"];
 
+  // UK (SMART Exchange portal UK, TCDM-5277): phone as "+44 4567 894523", watermark "+44 0000 000000".
+  var UK = !!(window.SXRegion && window.SXRegion.region === "uk");
+
   var FIELDS = [
     { key: "email", label: "Email", readOnly: true },
     { key: "firstName", label: "First Name", required: true, autocomplete: "given-name" },
@@ -147,7 +150,9 @@
       (field.autocomplete || "off") +
       '" value="' +
       esc(u[field.key] || "") +
-      '" aria-invalid="false" aria-describedby="' +
+      '"' +
+      (UK && field.key === "phone" ? ' placeholder="' + window.SXRegion.phoneWatermark + '" maxlength="15"' : "") +
+      ' aria-invalid="false" aria-describedby="' +
       id +
       '-error"' +
       (field.required ? " required" : "") +
@@ -208,6 +213,9 @@
 
   function validate(field, value) {
     if (field.required && !value) return field.label + " is Required";
+    if (UK && field.key === "phone" && value) {
+      return /^\+44 \d{4} \d{6}$/.test(value) ? "" : window.SXRegion.config.phone.error;
+    }
     if (field.key === "phone" && value) {
       var digits = value.replace(/\D/g, "");
       if (!/^\+?[0-9\s().-]+$/.test(value) || digits.length < 7 || digits.length > 15)
@@ -331,6 +339,7 @@
     });
     rows.addEventListener("input", function (event) {
       var input = event.target.closest("[data-up-input]");
+      if (UK && input && input.getAttribute("data-up-input") === "phone") input.value = window.SXRegion.formatPhone(input.value);
       // Clear the error as soon as the field is fixed.
       if (input && input.getAttribute("aria-invalid") === "true") {
         var field = FIELDS.filter(function (f) {

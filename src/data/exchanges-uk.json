@@ -1484,18 +1484,15 @@
       "invoice": "MV-3302",
       "customer": "Marlow Ind.",
       "dateInitiated": "2024-06-15",
-      "paymentMethod": "ACH",
-      "paymentMethodEnding": "4411",
+      "paymentMethod": "External Check",
       "status": "paid",
       "details": {
         "notes": "Manufacturing equipment lease payment for Q2 2024.",
         "paymentInfo": {
-          "type": "ach",
-          "accountHolder": "Marlow Industries Ltd",
-          "bankName": "HSBC UK",
-          "routingNumber": "••••78",
-          "accountNumber": "••••4411",
-          "accountType": "Business"
+          "type": "check",
+          "payeeName": "Marlow Industries Ltd",
+          "address": "Unit 4, Hartley Road\nBirmingham B1 1AA\nUnited Kingdom",
+          "checkNumber": "004217"
         },
         "attachments": [
           {
@@ -1534,7 +1531,7 @@
           }
         ]
       },
-      "methodType": "ach",
+      "methodType": "check",
       "payeeId": "my-business"
     },
     {
@@ -1663,18 +1660,15 @@
       "invoice": "FT-8844",
       "customer": "FlowTrack",
       "dateInitiated": "2024-06-22",
-      "paymentMethod": "ACH",
-      "paymentMethodEnding": "9923",
+      "paymentMethod": "External Check",
       "status": "paid",
       "details": {
         "notes": "Data analytics platform subscription and integration services, Q2 2024.",
         "paymentInfo": {
-          "type": "ach",
-          "accountHolder": "FlowTrack Analytics Ltd",
-          "bankName": "Santander UK",
-          "routingNumber": "••••27",
-          "accountNumber": "••••9923",
-          "accountType": "Business"
+          "type": "check",
+          "payeeName": "FlowTrack Analytics Ltd",
+          "address": "9 Kingsway\nLeeds LS1 4AP\nUnited Kingdom",
+          "checkNumber": "004388"
         },
         "attachments": [
           {
@@ -1706,7 +1700,7 @@
           }
         ]
       },
-      "methodType": "ach",
+      "methodType": "check",
       "payeeId": "my-business"
     },
     {
@@ -1716,18 +1710,15 @@
       "invoice": "DX-1101",
       "customer": "DynaxPro",
       "dateInitiated": "2024-07-05",
-      "paymentMethod": "ACH",
-      "paymentMethodEnding": "4570",
+      "paymentMethod": "External Check",
       "status": "exception",
       "details": {
         "notes": "Industrial printing equipment servicing and parts replacement.",
         "paymentInfo": {
-          "type": "ach",
-          "accountHolder": "DynaxPro Ltd",
-          "bankName": "Barclays",
-          "routingNumber": "••••40",
-          "accountNumber": "••••4570",
-          "accountType": "Business"
+          "type": "check",
+          "payeeName": "DynaxPro Ltd",
+          "address": "31 Queen Street\nBristol BS1 4QD\nUnited Kingdom",
+          "checkNumber": "004402"
         },
         "attachments": [
           {
@@ -1759,7 +1750,7 @@
           }
         ]
       },
-      "methodType": "ach",
+      "methodType": "check",
       "payeeId": "my-business"
     },
     {
