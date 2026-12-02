@@ -23,9 +23,10 @@
  *   rerender(id)
  *   setProgress(id, { required, filled, error })   per-tab counts → progress % + tab icon (✓ / in progress / empty;
  *                              error: true → Figma Tab "Error" amber exclamation, e.g. after a blocked submit)
- *   setTabAlert(tabId, { tone: 'amber'|'red'|'blue'|'green', title, text }) / clearTabAlert(tabId)
- *                              Info Box above the tab strip while that tab is active (SE 6017:347689). Connectors' Action
- *                              Required banks raise it from the `smart-enroll:connectors-change` event (no hook needed in connectors.js).
+ *   setTabAlert(tabId, { tone: 'amber'|'red'|'blue'|'green', title, text, icon: 'warning'?, action: label? }) / clearTabAlert(tabId)
+ *                              Info Box above the tab card while that tab is active (R1 28619:77297); `action` adds a Secondary
+ *                              sm button on the right that emits `tab-alert-action` {tabId}. Connectors' Action Required banks
+ *                              raise it from the `smart-enroll:connectors-change` event.
  *   getProgress()              { percent, required, filled, tabs: { id: { required, filled, state } } }
  *   getStatus() / setStatus(id) / isReadOnly()
  *   getAddons() / hasAddon(id) / addAddon(id) / removeAddon(id, { confirm: false })
@@ -127,6 +128,7 @@ window.SmartEnroll = (function () {
     selector: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z" /></svg>',
     check: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="ml-auto size-4 shrink-0 text-blue-600 dark:text-blue-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" /></svg>',
     checkCircle: function (cls) { return '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" /></svg>'; },
+    warningMini: function (cls) { return '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" /></svg>'; },
     exclamationCircle: function (cls) { return '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" /></svg>'; },
     xCircle: function (cls) { return '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM8.28 7.22a.75.75 0 0 0-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 1 0 1.06 1.06L10 11.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L11.06 10l1.72-1.72a.75.75 0 0 0-1.06-1.06L10 8.94 8.28 7.22Z" /></svg>'; },
     // Figma SE "Icon20/Solid/Clock" (Sticked add-on rows, Pending Approval status box + tab icon), currentColor.
@@ -898,18 +900,26 @@ window.SmartEnroll = (function () {
     return true;
   }
 
-  /* ---------- tab alert (SE 6017:347689: warning Info Box above the tab strip) ---------- */
+  /* ---------- tab alert (R1 28619:77297: warning Info Box above the tab card, optional action button right) ---------- */
 
   var tabAlerts = {};
+  // Secondary sm (28px) on the Info Box (Figma "Add bank account name").
+  var BTN_SECONDARY_SM =
+    "inline-flex cursor-pointer items-center justify-center rounded-sm bg-white px-2 py-1 text-sm font-semibold whitespace-nowrap text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
+    " dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
 
   function tabAlertSlot() {
     var card = refs.tabs && refs.tabs.parentElement && refs.tabs.parentElement.parentElement;
-    if (!card) return null;
-    var slot = card.querySelector("[data-se-tab-alert]");
+    if (!card || !card.parentElement) return null;
+    var slot = card.parentElement.querySelector("[data-se-tab-alert]");
     if (!slot) {
       slot = document.createElement("div");
       slot.setAttribute("data-se-tab-alert", "");
-      card.insertBefore(slot, card.firstChild);
+      card.parentElement.insertBefore(slot, card);
+      slot.addEventListener("click", function (e) {
+        var btn = e.target.closest && e.target.closest("[data-se-tab-alert-action]");
+        if (btn) emit("tab-alert-action", { tabId: btn.getAttribute("data-se-tab-alert-action") });
+      });
     }
     return slot;
   }
@@ -921,26 +931,33 @@ window.SmartEnroll = (function () {
     if (!a) { slot.className = "hidden"; slot.innerHTML = ""; return; }
     var tone = STATUS_TONE[a.tone] || STATUS_TONE.amber;
     var cls = "mt-0.5 size-5 shrink-0 " + tone.icon;
-    slot.className = "px-4 pt-4 sm:px-6";
+    slot.className = "mb-4";
     slot.innerHTML =
-      '<div role="alert" class="flex gap-2 rounded-md p-3 ' + tone.box + '">' +
-      ICON.exclamationCircle(cls) +
+      '<div role="alert" class="flex flex-col gap-3 rounded-md p-4 sm:flex-row sm:items-start ' + tone.box + '">' +
+      '<div class="flex min-w-0 flex-1 gap-3">' +
+      (a.icon === "warning" ? ICON.warningMini(cls) : ICON.exclamationCircle(cls)) +
       '<div class="flex min-w-0 flex-col gap-1">' +
       '<p class="type-label ' + tone.title + '">' + esc(a.title) + "</p>" +
-      (a.text ? '<p class="type-body ' + tone.text + '">' + esc(a.text) + "</p>" : "") + "</div></div>";
+      (a.text ? '<p class="type-body ' + tone.text + '">' + esc(a.text) + "</p>" : "") + "</div></div>" +
+      (a.action ? '<button type="button" data-se-tab-alert-action="' + esc(state.activeTab) + '" class="' + BTN_SECONDARY_SM + ' self-start max-sm:ml-8">' + esc(a.action) + "</button>" : "") +
+      "</div>";
   }
 
   function setTabAlert(tabId, alert) {
     if (!alert) delete tabAlerts[tabId];
-    else tabAlerts[tabId] = { tone: alert.tone || "amber", title: alert.title || "", text: alert.text || "" };
+    else tabAlerts[tabId] = { tone: alert.tone || "amber", title: alert.title || "", text: alert.text || "", icon: alert.icon || "", action: alert.action || "" };
     renderTabAlert();
   }
 
-  // Connectors: a bank in Action Required (missing account name) raises the tab alert (SE "Bank account name missing").
+  // Connectors: a bank in Action Required (missing account name) raises the tab alert (R1 28619:77297 "Bank account name
+  // missing" + "Add bank account name"; connectors.js opens that bank's View Details on `tab-alert-action`).
   function syncConnectorsAlert() {
     var c = window.SmartEnrollConnectors;
     var action = c && c.getState().banks.some(function (b) { return b.status === "action"; });
-    setTabAlert("connectors", action ? { tone: "amber", title: "Bank account name missing", text: "Your ERP connector is missing the Bank Account Name. SMART Hub is unable to update your information. Please add one." } : null);
+    setTabAlert("connectors", action ? {
+      tone: "amber", icon: "warning", title: "Bank account name missing", action: isReadOnly() ? "" : "Add bank account name",
+      text: "Your ERP connector is missing the Bank Account Name. SMART Hub is unable to update your information. Please select one from the list.",
+    } : null);
   }
 
   /* ---------- statuses ---------- */
@@ -1544,6 +1561,7 @@ window.SmartEnroll = (function () {
     renderDemo();
     bind();
     document.addEventListener("smart-enroll:connectors-change", syncConnectorsAlert);
+    document.addEventListener("smart-enroll:readonly-change", syncConnectorsAlert);
     renderTabAlert();
     bindTabTip();
     bindLoaderLinks();

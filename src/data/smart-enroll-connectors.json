@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "_comment": "SMART Enroll Connectors tab fake data (TCDM-5246, T6). ERP and bank brand names are the ones Figma shows (jLooCmHwqJcYV5p5d8BHnO 28513:33218, 28555:40542); every account, key, number and address is invented. Script: src/scripts/smart-enroll/connectors.js. Spec: wiki/products/smart-enroll/flows/connectors.md (D-13).",
   "copy": {
     "dataSource": {
@@ -20,7 +20,20 @@
       "title": "Information will be lost",
       "text": "Once you change the option your current progress will be discarded. Do you wish to continue?"
     },
-    "incomplete": "Your connections are incomplete. You can still submit; payments in SMART Hub stay blocked until a data source and a bank account are connected."
+    "incomplete": "Your connections are incomplete. You can still submit; payments in SMART Hub stay blocked until a data source and a bank account are connected.",
+    "nameMissing": {
+      "title": "Bank account name missing",
+      "text": "Your ERP connector is missing the Bank Account Name. SMART Hub is unable to update your information. Please select one from the list.",
+      "action": "Add bank account name"
+    },
+    "funding": {
+      "title": "Set up a Funding Account",
+      "text": "Our implementation team will contact you to finalize your setup.",
+      "question": "Is this your primary contact details?",
+      "other": "No, I want to use other contact details",
+      "doneTitle": "Your request has been received!",
+      "doneText": "We’ve received your request to set up a funding account. Our operations and implementation team will reach out to you as soon as possible."
+    }
   },
   "sources": [
     {
@@ -56,17 +69,18 @@
     }
   ],
   "guides": {
-    "api": "https://www.transcard.com/support",
+    "api": "https://developer-sandbox.transcard.com/",
     "integration": "https://www.transcard.com/support",
     "help": "https://www.transcard.com/support"
   },
+  "_providers": "logo = explainer list art (24px high, 28513:37163). tileLogo / tileSize = Step 1 provider tile (28517:37952) and Step 2 sign-in header (28513:34203) art at its Figma size; no tileLogo = the logo art is reused. Sage: Figma draws a different \"sage 1\" image on the tile (28517:37969, 57x32) = erp-sage-tile.png.",
   "providers": [
-    { "id": "sage-intacct", "name": "Sage Intacct", "tile": "Sage" },
-    { "id": "quickbooks", "name": "QuickBooks", "tile": "QuickBooks" },
-    { "id": "acumatica", "name": "Acumatica", "tile": "Acumatica" },
-    { "id": "knnx", "name": "KNNX", "tile": "KNNX" },
-    { "id": "guidewire-claimcenter", "name": "Guidewire ClaimCenter", "tile": "Guidewire ClaimCenter" },
-    { "id": "oracle-netsuite", "name": "Oracle NetSuite", "tile": "Oracle NetSuite" }
+    { "id": "sage-intacct", "name": "Sage Intacct", "fieldName": "Intacct", "logo": "erp-sage.svg", "tileLogo": "erp-sage-tile.png", "tileSize": [57, 32] },
+    { "id": "quickbooks", "name": "QuickBooks", "logo": "erp-quickbooks.svg", "tileSize": [141, 40] },
+    { "id": "acumatica", "name": "Acumatica", "logo": "erp-acumatica.svg", "tileSize": [138, 48] },
+    { "id": "knnx", "name": "KNNX", "logo": "erp-knnx.svg", "tileSize": [92, 32] },
+    { "id": "guidewire-claimcenter", "name": "Guidewire ClaimCenter", "logo": "erp-guidewire.png", "tileSize": [166, 40] },
+    { "id": "oracle-netsuite", "name": "Oracle NetSuite", "logo": "erp-oracle.png", "tileSize": [123, 64], "tileBox": true }
   ],
   "api": {
     "clientId": "7c41e2d8-35b0-4f6a-9d1e-28a7b04c9f53",
@@ -88,15 +102,28 @@
     {
       "id": "bofa",
       "name": "Bank of America",
+      "logo": "bank-bofa.svg",
+      "logoSize": [104.1, 9.46],
       "portal": "CashPro",
       "portalLink": "CashPro API Developer Portal (bankofamerica.com)",
       "portalHref": "https://developer.bankofamerica.com"
     },
-    { "id": "chase", "name": "JP Morgan Chase & Co." },
-    { "id": "goldman", "name": "Goldman Sachs" },
-    { "id": "usbank", "name": "US Bank" },
-    { "id": "wells", "name": "Wells Fargo" },
-    { "id": "jackhenry", "name": "Jack Henry" }
+    { "id": "chase", "name": "JP Morgan Chase & Co.", "logo": "bank-chase.svg", "logoSize": [104.1, 6.69] },
+    { "id": "goldman", "name": "Goldman Sachs", "logo": "bank-goldman.png", "logoSize": [55, 24] },
+    { "id": "usbank", "name": "US Bank", "logo": "bank-usbank.svg", "logoSize": [87.86, 19.98] },
+    { "id": "wells", "name": "Wells Fargo", "logo": "bank-wells.svg", "logoSize": [99.14, 15] },
+    { "id": "jackhenry", "name": "Jack Henry", "logo": "bank-jackhenry.svg", "logoSize": [95.62, 17.8] }
+  ],
+  "_erpBankAccountNames": "Bank account names the connected ERP returns (demo list) for the Action Required View Details select (Figma 28623:40896).",
+  "erpBankAccountNames": [
+    "ABM Industries Incorporated",
+    "Operating Account",
+    "Payroll Account",
+    "Accounts Payable – Main",
+    "Accounts Receivable Clearing",
+    "Vendor Payments",
+    "Tax Reserve",
+    "Petty Cash"
   ],
   "treasuryFields": [
     "ProviderIdReporting",
@@ -114,6 +141,16 @@
     "state": "Oregon",
     "zip": "97209",
     "routing": "110000099",
-    "account": "4401927731231"
+    "account": "4401927731231",
+    "treasuryCreds": {
+      "ProviderIdReporting": "PRV-RPT-88412310",
+      "ApplicationIdReporting": "APP-RPT-5521902312",
+      "ClientIdReporting": "CID-RPT-7741002312",
+      "ClientSecretReporting": "SEC-RPT-a91f7c2312",
+      "ProviderId": "PRV-55100342312",
+      "ApplicationId": "APP-90412772312",
+      "ClientId": "CID-31877052312",
+      "Client Secret": "SEC-f04be19d2312"
+    }
   }
 }

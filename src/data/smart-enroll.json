@@ -283,7 +283,7 @@
       "id": "connectors",
       "title": "Connectors",
       "cardTitle": "Connections for Integration",
-      "description": "Connect your AP/AR data source and your bank accounts.",
+      "description": "Connect your source for AP/AR data and bank accounts to make and receive payments in SMART Hub.",
       "required": 0,
       "filled": 0
     },
