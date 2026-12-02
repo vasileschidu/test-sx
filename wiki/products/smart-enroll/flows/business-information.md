@@ -49,7 +49,9 @@ Fields pre-filled from [Speedy Sign up](speedy-sign-up.md) are editable here.
 
 ### DBA = YES
 "Please input your Fictitious / Doing Business As (DBA) name:" DBA Name (required) + "Fictitious / DBA business name
-statement" upload (PDF, Excel .xls/.xlsx, CSV, up to 8 MB). Delete file → confirm "Are you sure you want to do this?" Delete / Cancel.
+statement" upload: the shared File Upload in attach mode (doc icon + "Attach the Fictitious / DBA business name statement" /
+"Upload .PDF or .DOC file" + drop zone; Done row full width), like the Ownership uploads (Andrian 2026-12-02). PDF, DOC, DOCX up
+to 10 MB. Delete file → confirm "Are you sure you want to do this?" Delete / Cancel.
 
 ### Applicant Information (read-only)
 Applicant Name, Applicant Business Role, Applicant Email, Applicant Phone Number — from Speedy Sign up Step 3.

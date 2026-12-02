@@ -138,7 +138,7 @@
       right: [
         { key: "bizPhone", label: "Business Contact Number", kind: "phone", placeholder: "+1 (000) 000-0000", icon: "phone" },
         { key: "bizEmail", label: "Business Email", kind: "email", optional: true, placeholder: "example@gmail.com", icon: "envelope" },
-        { key: "incCountry", label: "Country of Incorporation", kind: "select", options: COUNTRIES, initial: "US" },
+        { key: "incCountry", label: "Country of Incorporation", kind: "select", options: ALL_COUNTRIES, initial: "US" },
       ],
     },
   };
@@ -224,6 +224,7 @@
     doc: [], // Organization Document (file meta)
     openId: null, // owner being edited (saved id or the draft id)
     draft: null, // a new, not yet saved owner
+    edit: null, // unsaved changes to a saved owner: { id, v, initial } (kept across tab switch / reload)
     tried: {}, // form id → Save was pressed (show every error)
     touched: {}, // field id → blurred once
   };
@@ -262,14 +263,30 @@
     // A new owner being typed survives a tab switch / reload (Andrian 2026-12-01: data lost after going to Business
     // Information and back). It stays a draft (not counted as saved) until Save.
     state.draft = raw && raw.draft && typeof raw.draft === "object" ? raw.draft : null;
-    state.openId = state.draft && raw.openId === state.draft.id ? state.draft.id : null;
+    // Same for unsaved changes to a saved owner (Andrian 2026-12-02).
+    state.edit = raw && raw.edit && raw.edit.v && state.owners.some(function (o) { return o.id === raw.edit.id; }) ? raw.edit : null;
+    state.openId = state.draft && raw.openId === state.draft.id ? state.draft.id : state.edit && raw.openId === state.edit.id ? state.edit.id : null;
     view.loaded = true;
   }
 
   function persist() {
     try {
-      window.sessionStorage.setItem(SE.storageKey(TAB), JSON.stringify({ owners: state.owners, doc: state.doc, draft: state.draft, openId: state.draft ? state.openId : null }));
+      window.sessionStorage.setItem(SE.storageKey(TAB), JSON.stringify({ owners: state.owners, doc: state.doc, draft: state.draft, edit: state.edit, openId: keptOpen() }));
     } catch (e) { /* private mode: keep in memory */ }
+  }
+
+  function keptOpen() {
+    if (state.draft && state.openId === state.draft.id) return state.openId;
+    if (state.edit && state.openId === state.edit.id) return state.openId;
+    return null;
+  }
+
+  /** Values to show in a saved owner's open form: its unsaved changes, if any. */
+  function editFor(id) {
+    if (!state.edit || state.edit.id !== id) return null;
+    var v = JSON.parse(JSON.stringify(state.edit.v));
+    v.id = id;
+    return v;
   }
 
   function ownerById(id) {
@@ -519,7 +536,7 @@
     var open = view.readOnly || state.openId === o.id;
     return (
       '<li data-own-card="' + o.id + '" class="' + CARD + '">' +
-      headerHtml(o, open) + (open ? formHtml(o) : "") +
+      headerHtml(o, open) + (open ? formHtml((!view.readOnly && editFor(o.id)) || o) : "") +
       "</li>"
     );
   }
@@ -769,6 +786,14 @@
       state.draft = keep;
       persist();
     }
+    // Unsaved changes to a saved owner are kept too (dropped on Save / Cancel / opening another owner).
+    if (!isDraft(id) && !view.readOnly && form._initial) {
+      var changed = snapshot(v) !== form._initial;
+      var had = !!(state.edit && state.edit.id === id);
+      if (changed) state.edit = { id: id, v: JSON.parse(JSON.stringify(v)), initial: form._initial };
+      else if (had) state.edit = null;
+      if (changed || had) persist();
+    }
     var errs = errorsFor(id, v);
     applyErrors(form, errs);
     var save = form.querySelector("[data-own-save]");
@@ -903,7 +928,7 @@
 
   function bindForm(form) {
     var id = form.getAttribute("data-own-form");
-    var o = ownerById(id);
+    var o = editFor(id) || ownerById(id);
     var gov = fid(id, "govId");
     form._govId = mountUpload(gov, {
       label: "Attach the Government Issued Identification",
@@ -913,7 +938,9 @@
     });
     form.querySelectorAll("[data-own-details]").forEach(function (box) { applyGeo(form, box); });
     if (view.readOnly) return;
-    form._initial = snapshot(readForm(form));
+    // With restored changes, compare against the saved owner's snapshot, so Save changes stays enabled.
+    form._initial = state.edit && state.edit.id === id ? state.edit.initial : snapshot(readForm(form));
+    if (state.edit && state.edit.id === id) refresh(form);
 
     form.addEventListener("input", function (e) {
       var t = e.target;
@@ -989,6 +1016,7 @@
     }
     delete state.tried[id];
     state.openId = null;
+    state.edit = null;
     persist();
     render();
     focusLater(view.root.querySelector('[data-own-toggle="' + id + '"]'));
@@ -1005,6 +1033,8 @@
       return;
     }
     state.openId = null;
+    state.edit = null;
+    persist();
     render();
     focusLater(view.root.querySelector('[data-own-toggle="' + id + '"]'));
   }
@@ -1018,12 +1048,15 @@
       state.draft = v;
     }
     state.openId = state.openId === id ? null : id;
+    if (state.edit && state.edit.id !== state.openId) state.edit = null;
+    persist();
     render();
     var btn = view.root.querySelector('[data-own-toggle="' + id + '"]');
     focusLater(btn);
   }
 
   function addOwner() {
+    state.edit = null; // opening the new owner closes (and drops changes to) a saved one
     if (state.draft) {
       state.openId = state.draft.id;
       render();
@@ -1046,6 +1079,7 @@
       var i = state.owners.indexOf(o);
       state.owners = state.owners.filter(function (x) { return x.id !== id; });
       if (state.openId === id) state.openId = null;
+      if (state.edit && state.edit.id === id) state.edit = null;
       delete state.tried[id];
       persist();
       render();
@@ -1097,14 +1131,14 @@
       el.addEventListener("click", onClick);
     }
     view.readOnly = !!ctx.readOnly;
-    if (view.readOnly) { state.draft = null; state.openId = null; }
+    if (view.readOnly) { state.draft = null; state.edit = null; state.openId = null; }
     render();
   });
 
   SE.on("readonly-change", function (detail) {
     if (!view.root) return;
     view.readOnly = !!detail.readOnly;
-    if (view.readOnly) { state.draft = null; state.openId = null; state.tried = {}; }
+    if (view.readOnly) { state.draft = null; state.edit = null; state.openId = null; state.tried = {}; }
     render();
   });
 
