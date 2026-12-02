@@ -11,9 +11,9 @@ source: Figma "SD Versioning" 3xOqsx6FVPNEAiSSpPCLJN, board "Account validation 
 # SMART Exchange UK - Account validation with CoP
 
 CoP (Confirmation of Payee) checks that the account holder name and account type match the bank's records before a
-payment is sent. **UK only** (`?region=uk`, see the region showcases): the US and Canada flows are unchanged.
+payment is sent. UK and Canada (`?region=uk`, `?region=ca`); the US flow has no CoP.
 
-Where it runs (decided by Alina, 2026-11-27): on the **bank account step** of both token flows.
+Where it ran first (decided 2026-11-27): the bank account step of both token flows. **Superseded 2026-12-02: it now runs on Almost Done, see the last section.**
 - Preboarding: `sx-preboarding/bank-account.html`, Next.
 - Onboarding with payment: Send to Bank Account opens a new UK-only step `sx-onboarding/bank-account.html`
   (US / Canada still go straight to Create SMART Exchange), Next.
@@ -22,7 +22,7 @@ The dialogs are the frames of the Figma board above (drawn there over the SMART 
 has no Figma in these flows: it is the Preboarding form with UK fields (Name on Account, Account Type Personal / Business,
 Sort Code 6 digits, Account Number 8 digits, Confirm Account Number). TODO(confirm) the form against the UK FPS frames (TCDM-5270).
 
-The outcome is simulated: pick it with the **Demo: CoP outcome** bar (top right, on the bank step) or `?cop=<scenario>`.
+The outcome is simulated: pick it with the **Demo: CoP outcome** bar (top right, on Almost Done) or `?cop=<scenario>`.
 Default `match` goes on to the next step.
 
 | `?cop=` | Figma | Dialog |
@@ -54,3 +54,13 @@ shows "Verification Limit Reached" (other method available). Changing the demo o
 - Tooltips on the result cards ("Close Match", "Doesn't Match", Account Reference) open on hover, focus or tap, above the icon.
 - TODO(confirm): the value shown under "Account Holder Name" (Figma sample "Jonathan Alexander Williamson"; the prototype shows
   the entered name) and "Account Type"; mobile tooltip text (Figma carries a stale one, desktop texts are used); the result of Try Again.
+
+## Where the check runs (changed 2026-12-02, UK and Canada)
+The check no longer runs on the bank step. On the bank step, Next only validates the fields and goes on. **CoP runs on the
+Almost Done screen when the supplier clicks Next / Submit** (Preboarding `summary.html`, Onboarding with payment
+`summary.html`), for the bank-account case only (card and check have no CoP): the button shows "Verifying…", then the dialogs
+above (same ones, English and French). A verified result continues the flow (Preboarding: "We're processing your request" then
+the success page; Onboarding with payment: the signature dialog). "Edit Details" and the other "update" buttons go back to
+the bank step (`bank-account.html`); "Choose Another Method" goes to the payment method page. The **Demo: CoP outcome** bar
+(and `?cop=`) is now on Almost Done. Engine: `SXUkBank.cop.start({ nextBtn, paymentHref, onEdit, onVerified })` / `run(bank)`
+(`sx-uk-bank.js`, also used by `sx-ca-bank.js`); `deferCop: true` on the bank forms.

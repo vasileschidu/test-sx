@@ -213,6 +213,8 @@ window.SXUkBank = (function () {
   }
 
   function focusForm() {
+    // Almost Done: the details are edited on the bank step, so "Edit Details" goes back to it.
+    if (ctx.opts.onEdit) { ctx.opts.onEdit(); return; }
     var first = ctx.opts.fieldsEl.querySelector("input:not([type=radio]), textarea");
     if (first) first.focus();
   }
@@ -506,15 +508,18 @@ window.SXUkBank = (function () {
     opts.nextBtn.addEventListener("click", function () {
       if (!valid() || opts.nextBtn.dataset.copLabel) return;
       var def = opts.fieldsEl.querySelector("input[data-pb-bank-default]");
-      run({
+      var bank = {
         holder: el.holder.value.trim(),
         type: typeValue(),
         sortCode: digits(el.sort.value),
         account: el.account.value.trim(),
         isDefault: !!(def && def.checked),
-      });
+      };
+      // opts.deferCop: the check runs on Almost Done (Next there), not on this step.
+      if (opts.deferCop) opts.onVerified(bank);
+      else run(bank);
     });
-    mountDemo();
+    if (!opts.deferCop) mountDemo();
     sync();
   }
 

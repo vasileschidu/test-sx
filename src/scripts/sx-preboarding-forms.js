@@ -124,14 +124,12 @@
 
   P.page("business-details", function (s) {
     var b = P.business(s);
-    var body = document.querySelector("[data-pb-business]");
-    var editWrap = document.querySelector("[data-pb-edit-wrap]");
-    var editBtn = document.querySelector("[data-pb-business-edit]");
-    var next = document.querySelector("[data-pb-next]");
-    // UK / Canada: regional demo party (same data as Confirm Business Details in Onboarding).
+    var form = document.querySelector("[data-pb-business-form]");
+    var STATE_LABELS = CA
+      ? { country: RC.country, state: RC.address.region, zip: RC.address.postal }
+      : { country: "USA", state: "State / Province", zip: "Zip / Postal Code" };
+    // UK (?region=uk, TCDM-5268): UK address (Postcode, City/Town), +44 phone, Company Registration Number.
     var U = window.SXUkBusiness && window.SXUkBusiness.isUk() ? window.SXUkBusiness : null;
-    // Edit and "This isn't my business" -> Update Your Information work in every region (US with State / ZIP Code).
-    var UB = window.SXUkBusiness || null;
     if (U && (!b.address || b.address.country !== "GB")) {
       b = Object.assign({}, b, {
         phone: U.SAMPLE.phone,
@@ -147,122 +145,216 @@
         address: { country: "CA", line1: cs.line1, line2: cs.line2, line3: cs.line3, city: cs.city, state: cs.state, zip: cs.zip },
       });
     }
-    var revealed = false;
-    var idLabel = U ? "Company Registration Number" : CA ? RC.businessId.label : "Taxpayer Identification Number (TIN)";
-    var idShort = CA ? "Business Number" : "TIN";
-
-    function phoneText() {
-      if (!b.phone) return "\u2014";
-      return U ? "+44 " + b.phone.replace(/^\+44\s*/, "") : "+1 " + b.phone.replace(/^\+1\s*/, "");
-    }
-    function idValue() {
-      if (U || CA) return esc(b.tin || "\u2014");
-      return tinHtml();
-    }
-    function tinHtml() {
-      var d = P.digits(b.tin);
-      if (!d) return "\u2014";
-      return (
-        '<span class="inline-flex items-center gap-1.5"><span>' +
-        esc(revealed ? b.tin : "\u2022\u2022\u2022\u2022\u2022" + d.slice(-4)) +
-        "</span>" +
-        '<button type="button" data-pb-tin-toggle aria-pressed="' + revealed +
-        '" class="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-gray-400 hover:bg-gray-200 hover:text-gray-600 active:bg-gray-300 dark:text-gray-400 dark:hover:bg-white/15 dark:hover:text-white dark:active:bg-white/20 focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
-        '<span class="sr-only">' + (revealed ? "Hide" : "Show") + " " + idShort + "</span>" +
-        (revealed
-          ? '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4"><path fill-rule="evenodd" d="M3.28 2.22a.75.75 0 0 0-1.06 1.06l14.5 14.5a.75.75 0 1 0 1.06-1.06l-1.745-1.745a10.029 10.029 0 0 0 3.3-4.38 1.651 1.651 0 0 0 0-1.185A10.004 10.004 0 0 0 9.999 3a9.956 9.956 0 0 0-4.744 1.194L3.28 2.22ZM7.752 6.69l1.092 1.092a2.5 2.5 0 0 1 3.374 3.373l1.091 1.092a4 4 0 0 0-5.557-5.557Z" clip-rule="evenodd" /><path d="m10.748 13.93 2.523 2.523a9.987 9.987 0 0 1-3.27.547c-4.258 0-7.894-2.66-9.337-6.41a1.651 1.651 0 0 1 0-1.186A10.007 10.007 0 0 1 2.839 6.02L6.07 9.252a4 4 0 0 0 4.678 4.678Z" /></svg>'
-          : '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4"><path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" /><path fill-rule="evenodd" d="M.664 10.59a1.651 1.651 0 0 1 0-1.186A10.004 10.004 0 0 1 10 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0 1 10 17c-4.257 0-7.893-2.66-9.336-6.41ZM14 10a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" clip-rule="evenodd" /></svg>') +
-        "</button></span>"
-      );
-    }
-
-    function renderView() {
-      next.disabled = false;
-      body.innerHTML =
-        P.row("Business Legal Name", esc(b.name)) +
-        P.row("Business Address", esc(P.addressText(b.address)), "whitespace-pre-line") +
-        P.row(idLabel, idValue()) +
-        P.row("Primary Contact Name", esc([b.contactFirst, b.contactLast].filter(Boolean).join(" "))) +
-        P.row("Primary Contact Email Address", esc(b.email)) +
-        P.row("Primary Contact Phone Number", esc(phoneText()));
-      setName(b.name);
-    }
-
-    function persist(patch) {
-      b = Object.assign({}, b, patch);
-      P.saveState({ business: b });
-    }
-
-    // UK / Canada: "Update Your Information" dialog (TCDM-5268 / 5270). Edit saves in place;
-    // "This isn't my business" confirms first, then the same dialog, then the Thank you page.
-    function openUpdate(flow) {
-      UB.openUpdate({
-        data: {
-          name: b.name,
-          line1: b.address.line1,
-          line2: b.address.line2,
-          line3: b.address.line3,
-          city: b.address.city,
-          state: b.address.state,
-          postcode: b.address.zip,
-          contactFirst: b.contactFirst,
-          contactLast: b.contactLast,
-          email: b.email,
-          phone: b.phoneE164 || b.phone,
-        },
-        buyerName: s.buyer.name,
-        onSave: function (d) {
-          persist({
-            name: d.name,
-            contactFirst: d.contactFirst,
-            contactLast: d.contactLast,
-            email: d.email,
-            phone: d.phone,
-            phoneE164: d.phoneE164,
-            address: { country: window.SXRegion ? window.SXRegion.config.code : "US", line1: d.line1, line2: d.line2, line3: d.line3, city: d.city, state: d.state || "", zip: d.postcode },
-          });
-          if (flow) {
-            P.saveState({ businessUpdated: { at: new Date().toISOString() } });
-            P.go("business-updated.html");
-            return;
-          }
-          renderView();
-          editBtn.focus();
-        },
-      });
-    }
-
-    body.addEventListener("click", function (event) {
-      if (!event.target.closest("[data-pb-tin-toggle]")) return;
-      revealed = !revealed;
-      renderView();
-      body.querySelector("[data-pb-tin-toggle]").focus();
-    });
-    if (UB) {
-      // Edit (top right of the gray box): every region, it opens "Update Your Information" (US: State / ZIP Code).
-      editWrap.classList.remove("hidden");
-      editBtn.addEventListener("click", function () {
-        openUpdate(false);
-      });
-      var notMine = document.querySelector("[data-pb-not-mine]");
+    setName(b.name);
+    return loadStates().then(function (states) {
+      form.innerHTML =
+        section(
+          "Primary Contact Information",
+          '<div class="grid grid-cols-2 gap-4">' +
+            P.textField("pb-first", "First Name", b.contactFirst, { autocomplete: "given-name" }) +
+            P.textField("pb-last", "Last Name", b.contactLast, { autocomplete: "family-name" }) +
+            "</div>" +
+            P.textField("pb-email", "Email Address", b.email, { type: "email", autocomplete: "email", lead: "envelope" }) +
+            (U
+              ? U.phoneField("pb-phone", b.phone).replace("Business Phone Number", "Phone Number")
+              : P.textField("pb-phone", "Phone Number", b.phone, {
+                  type: "tel",
+                  autocomplete: "tel-national",
+                  optional: true,
+                  lead: "flag",
+                  flagFile: CA ? RC.flag : undefined,
+                  placeholder: CA ? RC.phone.placeholder : undefined,
+                })),
+        ) +
+        section(
+          "Business Information",
+          P.textField("pb-legal", "Business Legal Name", b.name, { autocomplete: "organization" }) +
+            '<div class="flex flex-col gap-2">' +
+            P.textField("pb-dba", U ? "TBC" : "Doing Business As (DBA)", b.dbaSameAsLegal ? b.name : b.dba, {
+              tip: DBA_TIP,
+              disabled: !!b.dbaSameAsLegal,
+            }) +
+            '<div class="rounded-md bg-gray-50 px-3 py-2 dark:bg-white/5"><app-checkbox data-pb-dba-same label="Use Business Legal Name as ' + (U ? "TBC" : "DBA") + '"' +
+            (b.dbaSameAsLegal ? " checked" : "") +
+            "></app-checkbox></div>" +
+            "</div>" +
+            (U
+              ? // TODO(confirm): Preboarding UK has no Figma; Company Registration Number replaces the TIN.
+                P.textField("pb-tin", "Company Registration Number", b.tin || "", { optional: true, maxLength: 8, placeholder: "00000000" })
+              : P.textField("pb-tin", CA ? RC.businessId.label : "Taxpayer Identification Number (TIN)", P.digits(b.tin), {
+                  optional: true,
+                  inputmode: "numeric",
+                  maxLength: 9,
+                  placeholder: "000000000",
+                })),
+        ) +
+        section("Business Address", U ? U.addressFields("pb-addr", Object.assign({}, b.address, { postcode: b.address.zip })) : addressFields("pb-addr", b.address, states, STATE_LABELS), { tip: ADDRESS_TIP });
+      if (U) U.wire("pb-addr", "pb-phone");
+      if (CA) {
+        // (000) 000-0000 and A0A 0A0 while typing.
+        document.getElementById("pb-phone").addEventListener("input", function (e) {
+          var d = P.digits(e.target.value).slice(0, 10);
+          e.target.value = !d ? "" : d.length <= 3 ? "(" + d : d.length <= 6 ? "(" + d.slice(0, 3) + ") " + d.slice(3) : "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6);
+        });
+        document.getElementById("pb-addr-zip").addEventListener("input", function (e) {
+          var r = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+          e.target.value = r.length > 3 ? r.slice(0, 3) + " " + r.slice(3) : r;
+        });
+      }
+      // "This isn't my business" -> confirm -> Update Your Information -> Thank you page (every region; US with State / ZIP Code).
+      var UB = window.SXUkBusiness || null;
+      var notMine = UB && document.querySelector("[data-pb-not-mine]");
       if (notMine) {
         notMine.removeAttribute("data-ob-contact");
         notMine.addEventListener("click", function () {
           UB.openNotMine({
             buyerName: s.buyer.name,
             onUpdate: function () {
-              openUpdate(true);
+              UB.openUpdate({
+                data: {
+                  name: b.name,
+                  line1: b.address.line1,
+                  line2: b.address.line2,
+                  line3: b.address.line3,
+                  city: b.address.city,
+                  state: b.address.state,
+                  postcode: b.address.zip,
+                  contactFirst: b.contactFirst,
+                  contactLast: b.contactLast,
+                  email: b.email,
+                  phone: b.phoneE164 || b.phone,
+                },
+                buyerName: s.buyer.name,
+                onSave: function (d) {
+                  P.saveState({
+                    business: Object.assign({}, b, {
+                      name: d.name,
+                      contactFirst: d.contactFirst,
+                      contactLast: d.contactLast,
+                      email: d.email,
+                      phone: d.phone,
+                      phoneE164: d.phoneE164,
+                      address: { country: window.SXRegion ? window.SXRegion.config.code : "US", line1: d.line1, line2: d.line2, line3: d.line3, city: d.city, state: d.state || "", zip: d.postcode },
+                    }),
+                    businessUpdated: { at: new Date().toISOString() },
+                  });
+                  P.go("business-updated.html");
+                },
+              });
             },
           });
         });
       }
-    }
-    next.addEventListener("click", function () {
-      if (next.disabled) return;
-      P.saveState({ business: b });
-      P.go("payment-preference.html");
+
+      var $ = function (id) {
+        return document.getElementById(id);
+      };
+      var same = form.querySelector("input[data-pb-dba-same]");
+      var legal = $("pb-legal");
+      var dba = $("pb-dba");
+
+      function syncDba() {
+        if (!same) return;
+        dba.disabled = same.checked;
+        if (same.checked) {
+          dba.value = legal.value;
+          P.fieldError(dba, "");
+        }
+      }
+      if (same) same.addEventListener("change", syncDba);
+      legal.addEventListener("input", function () {
+        if (same && same.checked) dba.value = legal.value;
+        setName(legal.value.trim() || b.name);
+      });
+
+      var REQUIRED = {
+        "pb-first": "First Name is required",
+        "pb-last": "Last Name is required",
+        "pb-email": "Email Address is required",
+        "pb-legal": "Business Legal Name is required",
+        // TODO(confirm): Figma doesn't mark DBA optional; the checkbox fills it.
+        "pb-dba": (U ? "TBC" : "Doing Business As (DBA)") + " is required",
+      };
+      function check(id) {
+        var el = $(id);
+        var v = el.value.trim();
+        var msg = "";
+        if (REQUIRED[id] && !v) msg = REQUIRED[id];
+        else if (id === "pb-email" && !P.isEmail(v)) msg = "Enter a valid email address";
+        else if (id === "pb-phone" && U) msg = U.phone.error(v);
+        else if (id === "pb-phone" && v && P.digits(v).length !== 10) msg = "Enter a 10-digit phone number";
+        else if (id === "pb-tin" && U) msg = v && !/^[A-Za-z0-9]{8}$/.test(v) ? "Enter the 8-character Company Registration Number" : "";
+        else if (id === "pb-tin" && v && P.digits(v).length !== 9) msg = CA ? RC.businessId.error : "Enter the 9-digit TIN";
+        P.fieldError(el, msg);
+        return !msg;
+      }
+      Object.keys(REQUIRED)
+        .concat(["pb-phone", "pb-tin"])
+        .forEach(function (id) {
+          $(id).addEventListener("blur", function () {
+            check(id);
+          });
+          $(id).addEventListener("input", function () {
+            if ($(id).getAttribute("aria-invalid") === "true") check(id);
+          });
+        });
+      (U ? [] : ["line1", "city", "zip"]).forEach(function (key) {
+        var el = $("pb-addr-" + key);
+        el.addEventListener("blur", function () {
+          paintAddressErrors("pb-addr", addressErrors("pb-addr", readAddress("pb-addr"), STATE_LABELS), key);
+        });
+      });
+      var stateSel = $("pb-addr-state-select");
+      if (stateSel)
+        stateSel.addEventListener("change", function () {
+          P.selectError("pb-addr-state", "");
+        });
+
+      document.querySelector("[data-pb-next]").addEventListener("click", function () {
+        syncDba();
+        var ids = ["pb-first", "pb-last", "pb-email", "pb-phone", "pb-legal", "pb-dba", "pb-tin"];
+        var bad = ids.filter(function (id) {
+          return !check(id);
+        });
+        var address;
+        var addrErr;
+        if (U) {
+          var ua = U.read("pb-addr");
+          addrErr = U.errors(ua);
+          U.paint("pb-addr", addrErr);
+          // The postcode is saved with the space ("CH4 8SS"): third parties depend on it.
+          address = { country: "GB", line1: ua.line1, line2: ua.line2, line3: ua.line3, city: ua.city, zip: ua.postcode };
+        } else {
+          address = readAddress("pb-addr");
+          addrErr = addressErrors("pb-addr", address, STATE_LABELS);
+          paintAddressErrors("pb-addr", addrErr);
+        }
+        var firstBad = bad.length
+          ? $(bad[0])
+          : Object.keys(addrErr).length
+            ? $("pb-addr-" + Object.keys(addrErr)[0])
+            : null;
+        if (firstBad) {
+          firstBad.focus();
+          return;
+        }
+        P.saveState({
+          business: {
+            contactFirst: $("pb-first").value.trim(),
+            contactLast: $("pb-last").value.trim(),
+            email: $("pb-email").value.trim(),
+            phone: $("pb-phone").value.trim(),
+            phoneE164: U ? U.phone.e164($("pb-phone").value) : "",
+            name: legal.value.trim(),
+            dba: dba.value.trim(),
+            dbaSameAsLegal: !!(same && same.checked),
+            tin: $("pb-tin").value.trim(),
+            address: address,
+          },
+        });
+        P.go("payment-preference.html");
+      });
     });
-    renderView();
   });
 
   function setName(name) {
@@ -305,6 +397,7 @@
         nextBtn: next,
         saved: { holder: saved.holder, type: saved.type, sortCode: saved.sortCode, account: saved.account, isDefault: saved.isDefault },
         withDefault: true,
+        deferCop: true, // CoP runs on Almost Done
         paymentHref: "payment-preference.html",
         onVerified: function (bank) {
           P.saveState({
@@ -330,6 +423,7 @@
         nextBtn: next,
         saved: { holder: saved.holder, transit: saved.transit, institution: saved.institution, account: saved.account, isDefault: saved.isDefault },
         withDefault: true,
+        deferCop: true, // CoP runs on Almost Done
         paymentHref: "payment-preference.html",
         onVerified: function (bank) {
           P.saveState({

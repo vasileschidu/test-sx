@@ -1875,6 +1875,16 @@
         ).slice(-4) ||
         getDigits(info && info.accountNumber).slice(-4) ||
         getDigits(ending).slice(-4);
+      // UK portal, Paid and Exceptions: bank icon + last 4 digits of the bank account (TCDM-5274).
+      if (IS_SUPPLIER_PORTAL && HAS_CHECK_METHOD && achLast4 && /^(paid|exception|declined)$/.test(String(entry.status || ""))) {
+        return (
+          '<span class="flex h-full items-center gap-1.5 leading-5">' +
+          ICON_ACH +
+          '<span class="truncate text-sm font-medium text-gray-900 dark:text-white">' +
+          escapeHtml(achLast4) +
+          "</span></span>"
+        );
+      }
       if (IS_SUPPLIER_PORTAL) return paymentBrandMark("ach");
       return (
         '<span class="inline-flex items-center ' +
@@ -1889,11 +1899,13 @@
     }
 
     if (HAS_CHECK_METHOD && entry.methodType === "check") {
+      // Check icon + last 4 digits of the check number (TCDM-5274).
+      var checkLast4 = getDigits(info && info.checkNumber).slice(-4);
       return (
         '<span class="flex h-full items-center gap-1.5 leading-5">' +
         ICON_CHECK_RECEIPT +
         '<span class="truncate text-sm font-medium text-gray-900 dark:text-white">' +
-        escapeHtml(METHOD_TYPE_LABELS.check) +
+        escapeHtml(checkLast4 || METHOD_TYPE_LABELS.check) +
         "</span></span>"
       );
     }

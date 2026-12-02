@@ -117,7 +117,7 @@ window.SXCaBank = (function () {
     });
     // CoP (Confirmation of Payee) runs on Next, like the UK step (sx-uk-bank.js engine, same dialogs).
     var cop = window.SXUkBank && window.SXUkBank.cop;
-    if (cop) cop.start({ fieldsEl: opts.fieldsEl, nextBtn: opts.nextBtn, paymentHref: opts.paymentHref, onVerified: function (bank) { if (opts.onVerified) opts.onVerified(bank); } });
+    if (cop && !opts.deferCop) cop.start({ fieldsEl: opts.fieldsEl, nextBtn: opts.nextBtn, paymentHref: opts.paymentHref, onVerified: function (bank) { if (opts.onVerified) opts.onVerified(bank); } });
     opts.nextBtn.addEventListener("click", function () {
       if (!valid() || opts.nextBtn.dataset.copLabel) return;
       var def = opts.fieldsEl.querySelector("input[data-pb-bank-default]");
@@ -129,7 +129,7 @@ window.SXCaBank = (function () {
         isDefault: !!(def && def.checked),
         type: "business", // a company account: the CoP name / type checks read it
       };
-      if (cop) cop.run(bank);
+      if (cop && !opts.deferCop) cop.run(bank);
       else if (opts.onVerified) opts.onVerified(bank);
     });
     sync();

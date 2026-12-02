@@ -1182,8 +1182,34 @@
     });
     paintBusiness();
 
+    // UK / Canada bank: Confirmation of Payee runs here, on Next (Almost Done), before the request is processed.
+    var copEngine =
+      m === "bank-account" && st.bank && window.SXUkBank && (window.SXUkBank.isUk() || (window.SXCaBank && window.SXCaBank.isCa()))
+        ? window.SXUkBank.cop
+        : null;
+    if (copEngine) {
+      copEngine.start({
+        fieldsEl: null,
+        nextBtn: submit,
+        paymentHref: "payment-preference.html",
+        onEdit: function () {
+          M.close();
+          go("bank-account.html");
+        },
+        onVerified: function () {
+          processRequest();
+        },
+      });
+    }
     submit.addEventListener("click", function () {
-      if (submit.disabled) return;
+      if (submit.disabled || submit.dataset.copLabel) return;
+      if (copEngine) {
+        copEngine.run(Object.assign({ type: "business" }, st.bank));
+        return;
+      }
+      processRequest();
+    });
+    function processRequest() {
       // Figma Pending 38728:48548: "We're processing your request" over the page.
       M.open(
         '<div role="status" class="flex flex-col items-center gap-6 px-6 py-12">' +
@@ -1213,7 +1239,7 @@
         M.close();
         go("complete.html");
       }, 1500);
-    });
+    }
     return loaded;
   });
 

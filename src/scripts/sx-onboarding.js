@@ -1249,6 +1249,7 @@
         saved: getState().bank || {},
         defaultHolder: c.supplier.name,
         withDefault: false,
+        deferCop: true, // CoP runs on Almost Done
         paymentHref: withCase("payment.html"),
         onVerified: function (bank) {
           saveState({ bank: bank });
@@ -1268,6 +1269,7 @@
       saved: getState().bank || {},
       defaultHolder: c.supplier.name,
       withDefault: false,
+      deferCop: true, // CoP runs on Almost Done
       paymentHref: withCase("payment.html"),
       onVerified: function (bank) {
         saveState({ bank: bank });
@@ -1521,8 +1523,35 @@
       });
     });
     // Submit = sign: the shared "Sign to authorize payment" dialog (OBSign), then complete.
+    // UK / Canada bank: Confirmation of Payee runs here, on Next (Almost Done), then the signature.
+    function copModule() {
+      return paymentMethod() === "bank-account" && getState().bank && window.SXUkBank && (window.SXUkBank.isUk() || (window.SXCaBank && window.SXCaBank.isCa())) ? window.SXUkBank.cop : null;
+    }
+    var copEngine = copModule();
+    if (copEngine) {
+      copEngine.start({
+        fieldsEl: null,
+        nextBtn: submit,
+        paymentHref: withCase("payment.html"),
+        onEdit: function () {
+          window.OBModal.close();
+          go("bank-account.html");
+        },
+        onVerified: function () {
+          openSign();
+        },
+      });
+    }
     submit.addEventListener("click", function () {
-      if (submit.disabled) return;
+      if (submit.disabled || submit.dataset.copLabel) return;
+      if (copEngine) {
+        var bk = Object.assign({ type: "business" }, getState().bank);
+        copEngine.run(bk);
+        return;
+      }
+      openSign();
+    });
+    function openSign() {
       window.OBSign.open({
         name: contactName(c),
         onSigned: function (signature) {
@@ -1538,7 +1567,7 @@
           go("complete.html");
         },
       });
-    });
+    }
     return loaded;
   });
 
