@@ -1,21 +1,29 @@
 ---
 name: autosave
-description: Start the periodic context save (the `handoff` skill every 30 minutes) and the origin/main watcher for this session (same as `/loop 30m /handoff`) without creating a duplicate job. Use at the start of a session, or when Andrian says "autosave", "pornește salvarea", "/loop 30m /handoff".
+description: Start the periodic context save (the `handoff` skill every 50 minutes) and the origin/main watcher (every 50 minutes) for this session without creating duplicate jobs. Use at the start of a session, or when Andrian says "autosave", "pornește salvarea".
 ---
-# Autosave (hand-off every 30 min)
+# Autosave (hand-off + main check every 50 min)
 
-1. Load `CronList` (ToolSearch `select:CronList,CronCreate`) and look for a job whose prompt is `/handoff`.
-   - Found → don't create another; reply "Autosave already on (job <id>, next <time>)."
-2. Not found → `CronCreate` with `cron: "7,37 * * * *"`, `prompt: "/handoff"`, `recurring: true`
-   (off the :00/:30 marks on purpose).
-3. Same for the **main watcher**: if no job's prompt mentions `main-check.sh`, `CronCreate` with
-   `cron: "21,51 * * * *"`, `recurring: true`, prompt: "Run `.claude/hooks/main-check.sh --new-only`. If it prints
-   commits, tell Andrian in Romanian, briefly: who changed what on main, and offer to merge main into
-   andrian-sandbox + run sd-regression. If it prints nothing, reply with one short line that main has nothing new."
+Cron can't express "every 50 min" in one job, and the scheduler shifts recurring jobs by up to 30 min. So each run is a
+**one-shot job that schedules the next one-shot 50 min later** (a chain). Andrian chose 50 min on 2026-12-02 (was 30).
+
+1. Load `CronList`, `CronCreate` (ToolSearch `select:CronList,CronCreate`). Check the time with `date "+%H:%M %d %m"`.
+2. If a job's prompt starts with `[autosave chain]` → don't create another. Otherwise `CronCreate` with
+   `recurring: false`, cron pinned to **now + 50 min** (`M H DoM Mon *`, avoid minute 0 / 30), prompt:
+   "[autosave chain] Run /handoff. Then, with CronCreate (recurring: false), schedule the next run 50 minutes from the
+   current time (pinned minute/hour/day/month) with this exact same prompt, so the hand-off keeps running every 50 min."
+3. If a job's prompt starts with `[main-watch chain]` → don't create another. Otherwise `CronCreate` with
+   `recurring: false`, cron pinned to **now + 30 min** (offset from the hand-off), prompt:
+   "[main-watch chain] Run `.claude/hooks/main-check.sh --new-only`. If it prints commits, tell Andrian in Romanian,
+   briefly: who changed what on main, and offer to merge main into andrian-sandbox + run sd-regression. If it prints
+   nothing, reply with one short line that main has nothing new. Then, with CronCreate (recurring: false), schedule the
+   next run 50 minutes from the current time (pinned minute/hour/day/month) with this exact same prompt."
    (Andrian asked 2026-11-16 to be told whenever main changes.)
 4. Run the `handoff` skill once now so the note is current.
-5. One line back: "Autosave on: /handoff every 30 min (job <id>, next <time>); session-only, expires after 7 days."
+5. One line back: "Autosave on: /handoff and main check every 50 min (next <time> / <time>); session-only."
 
 Notes
 - Cron jobs live only in this session; the PreCompact / SessionStart hooks in `.claude/settings.local.json` persist.
-- To stop: `CronDelete` with the job id.
+- A busy session delays a run; the next one is counted from when it actually ran (never shorter than 50 min).
+- If a chain breaks (no `[… chain]` job in `CronList`), run this skill again.
+- To stop: `CronDelete` the pending `[… chain]` job.

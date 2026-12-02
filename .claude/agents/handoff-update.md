@@ -1,6 +1,6 @@
 ---
 name: handoff-update
-description: Checks whether origin/main has commits the current branch doesn't have, and reports them. Fetch-only and read-only — never pulls, merges, rebases or edits files. Use when asked "any updates on main?", before starting work, or on a 30-minute check.
+description: Checks whether origin/main has commits the current branch doesn't have, and reports them. Fetch-only and read-only — never pulls, merges, rebases or edits files. Use when asked "any updates on main?", before starting work, or on a 50-minute check.
 tools: Bash, Read, Grep, Glob
 model: haiku
 ---
