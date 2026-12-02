@@ -424,6 +424,14 @@ window.SXRegion = (function () {
     return "+44 " + d.slice(0, 4) + (d.length > 4 ? " " + d.slice(4) : "");
   };
   api.phoneWatermark = "+44 0000 000000";
+  // Phone as shown on a UK page: a stored non-UK sample number (the user store is shared with the US portal)
+  // is shown as a +44 number built from its last 10 digits, so no +1 number reaches a UK screen.
+  api.localPhone = function (value) {
+    var v = String(value || "").trim();
+    if (region !== "uk" || !v || /^\+\s*44/.test(v)) return api.formatPhone(v);
+    var d = v.replace(/\D/g, "").slice(-10);
+    return api.formatPhone("+44" + d.replace(/^0+/, ""));
+  };
 
   // SMART Exchange portal UK (TCDM-5273 / 5275): its pages live in sx-portal-uk/ but the sidebar links
   // (relative to <base> = dashboard/) point at the US pages. Links to a page that has a UK copy go to the copy.

@@ -1228,6 +1228,11 @@
       var host = this._ensureAlertHost();
       if (!host || host.dataset.rendered) return;
       host.dataset.rendered = "true";
+      // UK SMART Exchange portal: no card payments, so no Automated Card Processing banner.
+      if (/\/sx-portal-uk\//.test(window.location.pathname)) {
+        host.hidden = true;
+        return;
+      }
       // heroicons-outline/credit-card-sparkle and heroicons-mini/exclamation-triangle, as in the Figma Info Box.
       var cardIcon =
         "" +

@@ -88,14 +88,20 @@
 
   // ── Profile Information rows ──
 
+  // UK: a stored +1 sample number shows as a +44 number (TCDM-5277).
+  function phoneOf(field, u) {
+    var v = u[field.key];
+    return UK && field.key === "phone" ? window.SXRegion.localPhone(v) : v;
+  }
+
   function displayValue(field, u) {
-    var value = u[field.key];
+    var value = phoneOf(field, u);
     return value ? esc(value) : "-";
   }
 
   function viewRow(field, u) {
     // An empty optional field reads "Add Phone Number" instead of "-" + "Update".
-    var empty = !u[field.key];
+    var empty = !phoneOf(field, u);
     var update =
       !field.readOnly && canEdit()
         ? '<button type="button" data-up-update="' +
@@ -117,7 +123,7 @@
       (empty && update
         ? "<span></span>"
         : '<span class="min-w-0 truncate type-body-large text-secondary" title="' +
-          esc(u[field.key] || "") +
+          esc(phoneOf(field, u) || "") +
           '">' +
           displayValue(field, u) +
           "</span>") +
@@ -149,7 +155,7 @@
       '" autocomplete="' +
       (field.autocomplete || "off") +
       '" value="' +
-      esc(u[field.key] || "") +
+      esc(phoneOf(field, u) || "") +
       '"' +
       (UK && field.key === "phone" ? ' placeholder="' + window.SXRegion.phoneWatermark + '" maxlength="15"' : "") +
       ' aria-invalid="false" aria-describedby="' +

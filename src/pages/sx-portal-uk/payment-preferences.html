@@ -36,7 +36,7 @@
     <script>
       try { sessionStorage.setItem("sx-region", "uk"); } catch (e) {}
     </script>
-    <script src="../../../src/scripts/sx-region.js?v=20261202pf"></script>
+    <script src="../../../src/scripts/sx-region.js?v=20261202ph"></script>
     <script>
       // UK (TCDM-5275): own UK data (Barclays / HSBC UK accounts, London / Manchester cheque addresses),
       // its own storage, Sort Code + 8-digit account number, no Consumer Portal bank validation.
@@ -148,7 +148,7 @@
     <script src="../../../src/scripts/nav-component.js?v=20261123mrg"></script>
     <script src="../../../src/scripts/stp-state.js?v=20261127fu"></script>
     <script src="../../../src/scripts/app-switch.js?v=20261123mrg"></script>
-    <script src="../../../src/scripts/topbar-component.js?v=20261123mrg"></script>
+    <script src="../../../src/scripts/topbar-component.js?v=20261202uk"></script>
     <script src="../../scripts/checkbox-component.js"></script>
     <script src="../../../src/scripts/sidebar.js?v=20261116m2" defer></script>
     <script src="../../../src/scripts/data-source.js"></script>
@@ -263,9 +263,9 @@
               <div id="tab-payment-methods" class="tab-panel">
                 <!-- Cards container -->
                 <div class="flex flex-col gap-6 p-4 sm:p-6">
-                  <!-- ===== SECTION 1: PAYERS' CARDS ===== -->
+                  <!-- ===== SECTION 1: PAYERS' CARDS (hidden in the UK: no card payments) ===== -->
                   <div
-                    class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,500fr)_minmax(0,676fr)] xl:gap-14"
+                    class="hidden grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,500fr)_minmax(0,676fr)] xl:gap-14"
                   >
                     <!-- Left: title + description -->
                     <div
@@ -741,9 +741,9 @@
                     </div>
                   </div>
 
-                  <!-- Section separator -->
+                  <!-- Section separator (hidden with the cards) -->
                   <div
-                    class="h-px self-stretch bg-gray-200 dark:bg-white/10"
+                    class="hidden h-px self-stretch bg-gray-200 dark:bg-white/10"
                   ></div>
 
                   <!-- ===== SECTION 2: PAYMENT ACCOUNT DETAILS ===== -->

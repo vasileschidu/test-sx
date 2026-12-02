@@ -1541,20 +1541,18 @@
       "invoice": "ZR-0091",
       "customer": "ZeroCarbon",
       "dateInitiated": "2024-06-10",
-      "paymentMethod": "SMART Exchange",
-      "paymentMethodEnding": "",
+      "paymentMethod": "ACH",
+      "paymentMethodEnding": "6819",
       "status": "paid",
       "details": {
         "notes": "Carbon credit certificates and sustainability audit for UK operations.",
         "paymentInfo": {
-          "type": "smartExchange",
-          "exchangeId": "SX-85220",
-          "sourceCurrency": "GBP",
-          "targetCurrency": "GBP",
-          "exchangeRate": "Direct settlement",
-          "sourceAmount": "£15,600.00",
-          "targetAmount": "£16,692.00",
-          "settlementDate": "Jun 14, 2024"
+          "type": "ach",
+          "accountHolder": "ZeroCarbon Solutions Ltd",
+          "bankName": "Barclays",
+          "routingNumber": "••••35",
+          "accountNumber": "••••6819",
+          "accountType": "Business"
         },
         "attachments": [
           {
@@ -1576,28 +1574,28 @@
           },
           {
             "user": "Hans Muller",
-            "action": "submitted for FX conversion",
+            "action": "submitted for approval",
             "date": "2024-06-10T08:30",
             "timeAgo": "32d ago",
             "type": "event"
           },
           {
             "user": "System",
-            "action": "locked exchange rate at 1.07",
+            "action": "FPS payment released",
             "date": "2024-06-10T09:00",
             "timeAgo": "32d ago",
             "type": "event"
           },
           {
             "user": "System",
-            "action": "settlement completed",
+            "action": "FPS settlement completed",
             "date": "2024-06-14T11:00",
             "timeAgo": "28d ago",
             "type": "complete"
           }
         ]
       },
-      "methodType": "smart_exchange",
+      "methodType": "ach",
       "payeeId": "my-business"
     },
     {
