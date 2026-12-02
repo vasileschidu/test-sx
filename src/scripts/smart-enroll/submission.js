@@ -8,7 +8,7 @@
  *
  * Two pages load this file:
  *   application.html  listens to the shell's cancelable `submit` (Next Step on the last tab) and calls preventDefault():
- *                     required fields missing → "Important Information Missing!" (lists the tabs, I understand → first one);
+ *                     required fields missing → "Important Information Missing!" (Figma illustration, I understand → first incomplete tab);
  *                     else the Submit modal: 1 "Hey, there is more!" (skipped when no add-on is left and Connectors is complete)
  *                     → 2 "One Final Step" (connections warning only, D-13; read-only accordion per tab, Edit → tab)
  *                     → 3 "Accept the terms" (Are you authorized to sign? Yes → Provide additional details + DDA + terms → Confirm;
@@ -112,9 +112,12 @@
 
   var ICON = {
     flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="hidden size-6 shrink-0 text-gray-400 sm:block dark:text-gray-500"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v1.5M3 21v-6m0 0 2.77-.693a9 9 0 0 1 6.208.682l.108.054a9 9 0 0 0 6.086.71l3.114-.732a48.524 48.524 0 0 1-.005-10.499l-3.11.732a9 9 0 0 1-6.085-.711l-.108-.054a9 9 0 0 0-6.208-.682L3 4.5M3 15V4.5" /></svg>',
-    triangle: function (cls) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="' + cls + '"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>'; },
     checkCircle: function (cls) { return '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" /></svg>'; },
     xCircle: function (cls) { return '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM8.28 7.22a.75.75 0 0 0-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 1 0 1.06 1.06L10 11.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L11.06 10l1.72-1.72a.75.75 0 0 0-1.06-1.06L10 8.94 8.28 7.22Z" /></svg>'; },
+    // Heroicons v2 solid exclamation-triangle (Figma Icon20/Solid/Exclamation, blocker 28676:95737).
+    triangleSolid: function (cls) { return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003ZM12 8.25a.75.75 0 0 1 .75.75v3.75a.75.75 0 0 1-1.5 0V9a.75.75 0 0 1 .75-.75Zm.008 8.25a.75.75 0 1 0 0-1.5H12a.75.75 0 0 0 0 1.5h.008Z" clip-rule="evenodd" /></svg>'; },
+    // Heroicons v2 mini exclamation-circle (the tab Error status in shell.js).
+    exclamationCircle: function (cls) { return '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd" /></svg>'; },
     warnMini: function (cls) { return '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd" /></svg>'; },
     dashed: function (cls) { return '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-dasharray="2.6 2.6" aria-hidden="true" class="' + cls + '"><circle cx="10" cy="10" r="7.25" /></svg>'; },
     chevronLeft: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" /></svg>',
@@ -443,22 +446,33 @@
       });
     }
 
+    /** Figma R1 "Modal/Illustation" (28676:95742): three tab skeletons, the middle one yellow with the Error mark and
+     *  underline, the others gray at 30 %. Decorative. */
+    function blockerArt() {
+      var dim = function () {
+        return '<div class="flex h-10.5 flex-1 flex-col justify-center opacity-30"><div class="flex items-center gap-2 px-1 py-2.5">' +
+          '<span class="size-5 shrink-0 rounded-full bg-gray-300 dark:bg-gray-400"></span><span class="h-3 flex-1 rounded-full bg-gray-300 dark:bg-gray-400"></span></div></div>';
+      };
+      return '<div aria-hidden="true" class="flex w-full items-center gap-3 py-4">' + dim() +
+        '<div class="flex h-10.5 flex-1 flex-col justify-between"><div class="flex items-center gap-2 px-1 py-2.5">' +
+        '<span class="size-5 shrink-0 rounded-full bg-amber-300 dark:bg-amber-400/80"></span><span class="h-3 flex-1 rounded-full bg-amber-300 dark:bg-amber-400/80"></span>' +
+        ICON.exclamationCircle("size-5 shrink-0 text-amber-500 dark:text-amber-400") + "</div>" +
+        '<span class="h-0.5 w-full bg-amber-300 dark:bg-amber-400/80"></span></div>' + dim() + "</div>";
+    }
+
+    // Figma R1 blocker 28676:95728 (Andrian 2026-12-02: as drawn — illustration, not a list of tabs). "I understand"
+    // still opens the first incomplete tab.
     function openBlocker(list) {
-      var rows = list.map(function (t) {
-        return '<li class="flex items-center justify-between gap-3 px-4 py-3">' +
-          '<button type="button" data-sub-go="' + esc(t.id) + '" class="' + LINK + ' min-w-0 text-left">' + ICON.warnMini("size-4 shrink-0 text-amber-500 dark:text-amber-400") +
-          '<span class="truncate">' + esc(t.title) + "</span></button>" +
-          '<span class="shrink-0 type-caption text-tertiary">' + t.missing + (t.missing === 1 ? " required field missing" : " required fields missing") + "</span></li>";
-      }).join("");
       var backdrop = M().open(
-        '<div class="flex flex-col items-center gap-4 px-6 pb-6 text-center">' + ICON.triangle("size-10 text-amber-500 dark:text-amber-400") +
+        '<div class="flex flex-col items-center px-6 pb-4 text-center">' +
+        '<div class="flex w-full flex-col items-center gap-3">' + ICON.triangleSolid("size-11 text-amber-600 dark:text-amber-500") +
         '<div class="flex flex-col gap-2"><h2 id="se-sub-missing-title" class="type-title-modal text-default">Important Information Missing!</h2>' +
-        '<p class="type-description text-tertiary">Required fields are left uncompleted. Please make sure to complete all required inputs. We will guide you on what\'s missing.</p></div>' +
-        '<ul role="list" aria-label="Sections with missing information" class="w-full divide-y divide-gray-200 rounded-md border border-gray-200 text-left dark:divide-white/10 dark:border-white/10">' + rows + "</ul>" +
+        '<p class="type-description text-tertiary">Required fields are left uncompleted. Please make sure to complete all required inputs. We will guide you on what\'s missing.</p></div></div>' +
+        blockerArt() +
         "</div>",
         "se-sub-missing-title",
         {
-          footer: '<div class="flex flex-col gap-3 px-6 pb-6"><button type="button" data-sub-go="' + esc(list[0].id) + '" class="' + BTN.primaryXl + ' w-full">I understand</button></div>',
+          footer: '<div class="flex flex-col px-6 py-5"><button type="button" data-sub-go="' + esc(list[0].id) + '" class="' + BTN.primaryXl + ' w-full">I understand</button></div>',
         }
       );
       backdrop.addEventListener("click", function (e) {
