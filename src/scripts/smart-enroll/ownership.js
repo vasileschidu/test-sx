@@ -647,10 +647,17 @@
 
   /* ---------- form: read, validate, visibility ---------- */
 
+  /** Value of a field. A freshly rendered el-select reports "" until Tailwind Plus upgrades it a task later, so fall back
+   *  to its value attribute (a saved owner reopened as UK kept showing US rules: State / Province, ID type cleared). */
+  function valOf(el) {
+    if (!el) return "";
+    return el.tagName === "EL-SELECT" ? el.value || el.getAttribute("value") || "" : el.value;
+  }
+
   function readForm(form) {
     var get = function (key) {
       var el = form.querySelector('[data-f="' + key + '"]:not([type="radio"])');
-      return el ? String(el.value || "").trim() : "";
+      return el ? String(valOf(el) || "").trim() : "";
     };
     var radio = function (key) {
       var el = form.querySelector('[data-f="' + key + '"]:checked');
@@ -670,7 +677,7 @@
     var box = form.querySelector('[data-own-details="' + type + '"]');
     fieldsOf(type).forEach(function (f) {
       var el = box.querySelector('[data-f="' + f.key + '"]');
-      out.details[f.key] = el ? String(el.value || "").trim() : "";
+      out.details[f.key] = el ? String(valOf(el) || "").trim() : "";
     });
     return out;
   }
@@ -861,7 +868,7 @@
   function countryIn(el) {
     var box = el && el.closest ? el.closest("[data-own-details]") : null;
     var sel = box && box.querySelector('el-select[data-f="country"]');
-    return (sel && sel.value) || "US";
+    return valOf(sel) || "US";
   }
 
   /** One Additional Details box follows its Country: State / Province list (US / Canada) or hidden (UK), City / Zip labels,
@@ -876,7 +883,7 @@
       var kind = uk ? "none" : country === "CA" ? "ca" : "us";
       if (stWrap.getAttribute("data-geo") !== kind) {
         var sel = stWrap.querySelector("el-select");
-        var value = sel ? sel.value : "";
+        var value = valOf(sel);
         if (!list.some(function (o) { return o.value === value; }) || uk) value = "";
         var ownerId = form.getAttribute("data-own-form");
         var scope = sel ? sel.id.slice(fid(ownerId, "").length).replace(/-?state$/, "") : "";
@@ -898,7 +905,7 @@
     if (idWrap && idWrap.getAttribute("data-geo") !== (noSsn ? "nossn" : "us")) {
       var idSel = idWrap.querySelector("el-select");
       var idList = noSsn ? ID_TYPES_UK : ID_TYPES;
-      var idVal = idSel ? idSel.value : "";
+      var idVal = valOf(idSel);
       if (!idList.some(function (o) { return o.value === idVal; })) idVal = "";
       var oid = form.getAttribute("data-own-form");
       var idScope = idSel ? idSel.id.slice(fid(oid, "").length).replace(/-?idType$/, "") : "";
