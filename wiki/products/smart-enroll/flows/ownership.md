@@ -64,7 +64,7 @@ Canada = State / Province lists the 13 provinces and territories; other countrie
 State not in the new list. Long country names truncate in the select.
 Address Country lists Canada, United Kingdom, United States (same as Sign up / Business Information). Nationality and ID
 Issuing Country list every country (249 ISO 3166 names, alphabetical, flags from flag-icons@7.3.2 CDN like the Hub pages;
-Andrian 2026-12-01). Country of Incorporation keeps the short list (US, Canada, Mexico, UK, Spain).
+Andrian 2026-12-01). Country of Incorporation lists every country too (Andrian 2026-12-02).
 ID (Individual) follows the address Country: United Kingdom and Canada = Passport, Driver's License, Other government issued ID
 (no SSN; Andrian 2026-12-01 screenshot); a value not in the new list is cleared.
 Date of Birth has a calendar (Andrian 2026-12-01): the calendar icon (or a click in the field) opens a date picker with
@@ -73,4 +73,5 @@ Uploads (Government Issued Identification, Legal Entity document) accept PNG, JP
 Andrian 2026-12-01; Figma File Upload label says PNG, JPG, GIF).
 A new owner being filled in (not saved yet) keeps what was typed when you switch tabs or reload (sessionStorage draft);
 it still counts as not saved until Save; Cancel discards it (Andrian 2026-12-01). Unsaved edits to an already saved owner are
-still dropped when its form closes.
+kept the same way across a tab switch / reload (form reopens, Save changes enabled; Andrian 2026-12-02); Cancel, Save,
+opening another owner or Add owner drop them.

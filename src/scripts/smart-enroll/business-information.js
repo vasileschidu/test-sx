@@ -91,7 +91,7 @@
     return Object.keys(STATES).map(function (k) { return STATES[k]; });
   }
 
-  // Canada ID types (Andrian 2026-12-01 screenshot, texts as given; "Ballance Sheet" spelling TODO(confirm)).
+  // Canada ID types (Andrian 2026-12-01 screenshot; spelling "Ballance Sheet" / "Profit Loss" confirmed as given 2026-12-02).
   var ORG_ID_TYPES_CA = ["Business Identification Number", "Business Number", "Company Key", "Invoice json", "Bank Statements", "Ballance Sheet", "Profit Loss"];
   // United Kingdom ID types (Andrian 2026-12-01 screenshot).
   var ORG_ID_TYPES_UK = ["Company Registration Number (CRN)", "Unique Taxpayer Reference (UTR)", "Registered Charity Number"];
@@ -621,32 +621,13 @@
     return (
       '<div data-se-bi-dba-fields class="flex flex-col gap-4.5' + (m.dba === "yes" ? "" : " hidden") + '">' +
       textField("dbaName", "Please input your Fictitious / Doing Business As (DBA) name:", m.dbaName, { placeholder: "DBA Name" }) +
-      dbaAttachHtml(m) +
+      dbaAttachHtml() +
       "</div>"
     );
   }
 
-  /* DBA statement — Figma R1 30609:41878 laid out with the SMART System "File Upload" attach row (PdvEp0MAIlof6O8MYaXCcy
-     2557:47350, Andrian 2026-11-30): 48px document icon + title (16 medium) + formats (14 gray-500); 312x80 dashed drop zone
-     (48px add-image icon, "Upload a file" blue / "or drag and drop", 12px hint). States: Default, Error (red caption + zone),
-     Uploading ("Preparing your file" + %), Success ("Successfully uploaded: …" + green check, 1.2s), Done (name • size •
-     Uploaded Date, Upload another + red Delete → confirm), read-only (No document attached / gray icon). Mobile: zone and
-     actions (Re-upload / Delete) under the text. */
-  // SMART System "(old)Doc icon" (2557:47352 › 8019:7483), exported: page blue-600 at 30 %, two blue-600 lines; gray when read-only.
-  var DOC_ICON = function (gray) {
-    var tone = gray ? "fill-gray-500 dark:fill-gray-400" : "fill-blue-600 dark:fill-blue-400";
-    return '<svg viewBox="0 0 48 48" aria-hidden="true" class="size-12 shrink-0">' +
-      '<path opacity="0.3" class="' + tone + '" d="M11.7143 4H27.4728C28.1822 4 28.8686 4.25137 29.4102 4.70948L38.9374 12.7679C39.6113 13.3379 40 14.1758 40 15.0584V40.1667C40 43.7478 39.9591 44 36.2857 44H11.7143C8.0409 44 8 43.7478 8 40.1667V7.83333C8 4.25225 8.0409 4 11.7143 4Z" />' +
-      '<path class="' + tone + '" d="M28 22H14C12.8954 22 12 22.8954 12 24C12 25.1046 12.8954 26 14 26H28C29.1046 26 30 25.1046 30 24C30 22.8954 29.1046 22 28 22Z" />' +
-      '<path class="' + tone + '" d="M20 30H14C12.8954 30 12 30.8954 12 32C12 33.1046 12.8954 34 14 34H20C21.1046 34 22 33.1046 22 32C22 30.8954 21.1046 30 20 30Z" /></svg>';
-  };
-  var UPLOAD_ICON = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0"><path d="M9.25 13.25a.75.75 0 0 0 1.5 0V4.636l2.955 3.129a.75.75 0 0 0 1.09-1.03l-4.25-4.5a.75.75 0 0 0-1.09 0l-4.25 4.5a.75.75 0 1 0 1.09 1.03L9.25 4.636v8.614Z" /><path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z" /></svg>';
-  var ADD_IMAGE = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-12 shrink-0"><path d="M28 10H10a3 3 0 0 0-3 3v22a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3V24" /><path d="m7 32 9-9 8 8 4-4 11 11" /><circle cx="27" cy="20" r="1.5" fill="currentColor" stroke="none" /><path d="M37 6v10M32 11h10" /></svg>';
-  var CHECK_GREEN = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-green-500 dark:text-green-400"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" /></svg>';
-  var dbaUpload = null; // { name, pct, done } while a pick is being "uploaded" (simulated)
-  var dbaErr = "";
-
-
+  /* DBA statement — Figma R1 30609:41878: the shared File Upload component in attach mode (doc icon + title + formats +
+     drop zone; Done row full width), like the Ownership uploads (Andrian 2026-12-02). Mounted in mountUploads(). */
   // Dashed outline drawn as SVG so the dash length matches Figma (CSS border-dashed can't set it). Parent: relative.
   // w = stroke width, dash = "8 8", cls = colour classes (currentColor; group states / dark work as usual).
   function dashOutline(cls, rx, w, dash) {
@@ -655,95 +636,8 @@
       '<rect x="' + half + '" y="' + half + '" rx="' + rx + '" class="[height:calc(100%-' + w + 'px)] [width:calc(100%-' + w + 'px)]" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-dasharray="' + dash + '" /></svg>';
   }
 
-  function fileSize(bytes) {
-    var mb = bytes / (1024 * 1024);
-    return mb >= 1 ? (Math.round(mb * 10) / 10) + " mb" : Math.max(1, Math.round(bytes / 1024)) + " kb";
-  }
-
-  function dbaAttachHtml(m) {
-    var f = ((m.files || {}).dbaStatement || [])[0];
-    var ro = view && view.ctx && view.ctx.readOnly;
-    var id = "se-bi-dbaStatement";
-    var u = UPLOADS.dbaStatement;
-    var input = '<input type="file" id="' + id + '-input" accept="' + esc(u.accept) + '" class="sr-only" tabindex="-1" data-se-bi-dba-input' + (ro ? " disabled" : "") + " />";
-    var text = function (title, sub, subCls) {
-      return '<div class="flex min-w-0 flex-1 flex-col gap-1"><p id="' + id + '-label" class="text-base/6 font-medium break-words text-gray-900 dark:text-white">' + title + "</p>" +
-        (sub ? '<p class="text-sm/5 ' + (subCls || "text-gray-500 dark:text-gray-400") + '">' + sub + "</p>" : "") + "</div>";
-    };
-    var meta = f ? esc(f.name) + "  •  " + esc(fileSize(f.size || 0)) + (f.date ? "  •  Uploaded Date " + esc(f.date) : "") : "";
-    var actions = function () {
-      return '<div class="flex shrink-0 items-center justify-between gap-5 sm:justify-end">' +
-        '<button type="button" data-se-bi-dba-pick class="inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-sm/5 font-medium text-gray-700 hover:text-gray-900 ' + FOCUS + ' dark:text-gray-300 dark:hover:text-white">' + UPLOAD_ICON + '<span class="hidden sm:inline">Upload another</span><span class="sm:hidden">Re-upload</span></button>' +
-        '<button type="button" data-se-bi-dba-remove class="inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-sm/5 font-medium text-red-600 hover:text-red-700 ' + FOCUS + ' dark:text-red-400 dark:hover:text-red-300">' + TRASH.replace('class="size-4 shrink-0"', 'class="size-5 shrink-0"') + "Delete</button></div>";
-    };
-    var row;
-    if (dbaUpload && !dbaUpload.done) {
-      row = '<div class="flex items-center gap-2.5">' + DOC_ICON() + '<div class="flex min-w-0 flex-1 flex-col gap-2" role="status" aria-live="polite">' +
-        '<div class="flex items-center justify-between gap-3 text-sm/5 font-medium text-gray-900 dark:text-white"><span>Preparing your file</span><span class="tabular-nums">' + dbaUpload.pct + "%</span></div>" +
-        '<div class="h-1.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-white/10"><div class="h-full rounded-full bg-blue-600 transition-[width] duration-150 dark:bg-blue-500" style="width:' + dbaUpload.pct + '%"></div></div></div></div>';
-    } else if (dbaUpload && dbaUpload.done) {
-      row = '<div class="flex items-center gap-2.5">' + DOC_ICON() + text("Successfully uploaded: " + esc(dbaUpload.name), meta) + CHECK_GREEN + "</div>";
-    } else if (f) {
-      row = '<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6"><div class="flex min-w-0 flex-1 items-center gap-2.5">' + DOC_ICON(ro) + text("Fictitious / DBA business name statement", meta) + "</div>" + (ro ? "" : actions()) + "</div>";
-    } else if (ro) {
-      row = '<div class="flex items-center justify-between gap-4">' + text("Attach the Fictitious / DBA business name statement", "Upload .PDF or .DOC file") + '<p class="shrink-0 text-sm/5 text-gray-500 dark:text-gray-400">No document attached</p></div>';
-    } else {
-      var bad = !!dbaErr;
-      row = '<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6"><div class="flex min-w-0 flex-1 items-center gap-2.5">' + DOC_ICON() +
-        text("Attach the Fictitious / DBA business name statement", "Upload .PDF or .DOC file", bad ? "text-red-600 dark:text-red-400" : "") + "</div>" +
-        '<button type="button" data-se-bi-dba-pick data-se-bi-dba-drop aria-describedby="' + id + '-error"' + (bad ? ' aria-invalid="true"' : "") + ' class="group/dz relative flex h-20 w-full shrink-0 cursor-pointer items-center gap-4 rounded-[0.625rem] bg-transparent px-6 text-left hover:bg-gray-100 data-drag:bg-blue-50/60 sm:w-78 dark:hover:bg-white/5 dark:data-drag:bg-blue-400/10 ' + FOCUS + '">' +
-        // Transparent zone, Figma dash 2px 8/8 r10 (SVG outline; Andrian 2026-11-30).
-        dashOutline(bad ? "text-red-300 group-hover/dz:text-red-400 dark:text-red-400/50" : "text-gray-300 group-hover/dz:text-gray-400 group-data-drag/dz:text-blue-500 dark:text-white/15 dark:group-hover/dz:text-white/25 dark:group-data-drag/dz:text-blue-400", 10, 2, "8 8") +
-        '<span class="' + (bad ? "text-red-300 dark:text-red-400/60" : "text-gray-500 dark:text-gray-400") + '">' + ADD_IMAGE + "</span>" +
-        '<span class="flex min-w-0 flex-col gap-1"><span class="text-sm/5 font-medium whitespace-nowrap"><span class="text-blue-600 dark:text-blue-400">Upload a file</span> <span class="text-gray-700 dark:text-gray-300">or drag and drop</span></span>' +
-        '<span class="text-xs/4 text-gray-500 dark:text-gray-400">' + esc(u.acceptLabel) + "</span></span></button></div>";
-    }
-    return (
-      '<div data-se-bi-dba-attach class="flex flex-col gap-2">' + row + input +
-      '<p id="' + id + '-error" role="alert" class="' + (dbaErr ? "" : "hidden ") + window.OBField.ERROR_TEXT + '">' + esc(dbaErr) + "</p></div>"
-    );
-  }
-
-  function redrawDba() {
-    var box = view.el && view.el.querySelector("[data-se-bi-dba-attach]");
-    if (box) box.outerHTML = dbaAttachHtml(model());
-  }
-
-  function dbaError(msg) {
-    if ((msg || "") === dbaErr) return;
-    dbaErr = msg || "";
-    redrawDba();
-  }
-
-  function pickDba(file) {
-    var u = UPLOADS.dbaStatement;
-    var ext = "." + String(file.name.split(".").pop() || "").toLowerCase();
-    if (u.accept.split(",").indexOf(ext) === -1) { dbaError("Upload a PDF, DOC or DOCX file."); return; }
-    if (file.size > 10 * 1024 * 1024) { dbaError("The file is larger than 10MB."); return; }
-    dbaErr = "";
-    var d = new Date();
-    var date = ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) + "-" + d.getFullYear();
-    dbaUpload = { name: file.name, pct: 1, done: false };
-    redrawDba();
-    // Simulated upload: 1% → 100% in about a second, then "Successfully uploaded" for 1.2s, then the Done row.
-    var timer = setInterval(function () {
-      dbaUpload.pct = Math.min(100, dbaUpload.pct + 11 + Math.floor(Math.random() * 10));
-      if (dbaUpload.pct >= 100) {
-        clearInterval(timer);
-        model().files.dbaStatement = [{ name: file.name, size: file.size, type: file.type, date: date }];
-        changed();
-        dbaUpload.done = true;
-        redrawDba();
-        setTimeout(function () {
-          dbaUpload = null;
-          redrawDba();
-          var again = view.el.querySelector("[data-se-bi-dba-pick]");
-          if (again) again.focus();
-        }, 1200);
-        return;
-      }
-      redrawDba();
-    }, 110);
+  function dbaAttachHtml() {
+    return '<div data-se-bi-upload="dbaStatement" data-se-bi-dba-attach class="w-full"></div>';
   }
 
   function banner(m, readOnly) {
@@ -882,7 +776,6 @@
   function setFieldError(f, on) {
     var msg = on ? labelFor(f, model()) + " is required." : "";
     if (f.file) {
-      if (f.key === "dbaStatement") { dbaError(on ? msg : ""); return; }
       var up = view.uploads[f.key];
       if (up) up.setError(on ? msg : null);
       return;
@@ -920,7 +813,7 @@
     if (view && missed.length) {
       var f = missed[0];
       var target = f.file
-        ? view.el.querySelector(f.key === "dbaStatement" ? "[data-se-bi-dba-attach]" : '[data-se-bi-upload="' + f.key + '"]')
+        ? view.el.querySelector('[data-se-bi-upload="' + f.key + '"]')
         : f.choice ? view.el.querySelector("[data-se-bi-dba-group]") : fieldEl(f.key);
       if (target && target.scrollIntoView) target.scrollIntoView({ block: "center", behavior: "smooth" });
       var live = view.el.querySelector("[data-se-bi-live]");
@@ -965,14 +858,18 @@
     icon: { label: "Business Icon", accept: ".png,.jpg,.jpeg,.svg,.ico", acceptLabel: "PNG, JPG, SVG, ICO up to 8MB" }, // TODO(confirm) formats
     logo: { label: "Business Logo", accept: ".png,.jpg,.jpeg,.svg", acceptLabel: "PNG, JPG, SVG up to 8MB" }, // TODO(confirm) formats
     // TODO(confirm): Figma 30609:41878 says ".PDF or .DOCS" on the left and "PNG, JPG, GIF up to 10MB" in the drop zone.
-    dbaStatement: { label: "Fictitious / DBA business name statement", accept: ".pdf,.doc,.docx", acceptLabel: "PDF, DOC, DOCX up to 10MB" },
+    dbaStatement: {
+      label: "Fictitious / DBA business name statement", title: "Fictitious / DBA business name statement",
+      attach: { title: "Attach the Fictitious / DBA business name statement", text: "Upload .PDF or .DOC file" },
+      accept: ".pdf,.doc,.docx", acceptLabel: "PDF, DOC, DOCX up to 10MB", maxSizeMb: 10,
+    },
   };
 
   function mountUploads(el, m, readOnly) {
     view.uploads = {};
     if (!window.FileUpload) return;
     Object.keys(UPLOADS).forEach(function (key) {
-      if (IMAGE_PICK[key] || key === "dbaStatement") return; // Icon / Logo / DBA statement have their own blocks
+      if (IMAGE_PICK[key]) return; // Icon / Logo have their own blocks
       var mountEl = el.querySelector('[data-se-bi-upload="' + key + '"]');
       if (!mountEl) return;
       var u = UPLOADS[key];
@@ -980,9 +877,11 @@
         id: "se-bi-" + key,
         name: key,
         label: u.label,
+        title: u.title,
+        attach: u.attach,
         accept: u.accept,
         acceptLabel: u.acceptLabel,
-        maxSizeMb: 8,
+        maxSizeMb: u.maxSizeMb || 8,
         multiple: false,
         disabled: readOnly,
         files: (m.files && m.files[key]) || [],
@@ -1067,46 +966,7 @@
         });
       }
     });
-    el.addEventListener("click", function (e) {
-      if (!e.target.closest) return;
-      if (e.target.closest("[data-se-bi-dba-pick]")) {
-        var inp = el.querySelector("[data-se-bi-dba-input]");
-        if (inp && !inp.disabled) { inp.value = ""; inp.click(); }
-        return;
-      }
-      if (e.target.closest("[data-se-bi-dba-remove]")) {
-        confirmDelete(function () {
-          model().files.dbaStatement = [];
-          changed();
-          redrawDba();
-          var z = el.querySelector("[data-se-bi-dba-pick]");
-          if (z) z.focus();
-        });
-      }
-    });
-    el.addEventListener("dragover", function (e) {
-      var z = e.target.closest && e.target.closest("[data-se-bi-dba-drop]");
-      if (!z || z.disabled) return;
-      e.preventDefault();
-      z.setAttribute("data-drag", "");
-    });
-    el.addEventListener("dragleave", function (e) {
-      var z = e.target.closest && e.target.closest("[data-se-bi-dba-drop]");
-      if (z) z.removeAttribute("data-drag");
-    });
-    el.addEventListener("drop", function (e) {
-      var z = e.target.closest && e.target.closest("[data-se-bi-dba-drop]");
-      if (!z || z.disabled) return;
-      e.preventDefault();
-      z.removeAttribute("data-drag");
-      var file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (file) { dbaError(""); pickDba(file); }
-    });
     el.addEventListener("change", function (e) {
-      if (e.target.hasAttribute && e.target.hasAttribute("data-se-bi-dba-input")) {
-        if (e.target.files && e.target.files[0]) { dbaError(""); pickDba(e.target.files[0]); }
-        return;
-      }
       var key = e.target.getAttribute && e.target.getAttribute("data-se-bi-image-input");
       if (!key || !e.target.files || !e.target.files[0]) return;
       imageError(key, "");

@@ -812,7 +812,36 @@ window.SmartEnroll = (function () {
     return keys;
   }
 
-  function demoBusinessModel(b) {
+  // A business saved from Sign up keeps its own Country (and address): UK / Canada get values from their own lists
+  // (business-information.js STRUCTURES_UK / _CA, ORG_ID_TYPES_UK / _CA), not the US demo ones (Andrian 2026-12-02).
+  var DEMO_BY_COUNTRY = {
+    GB: { structure: "Private Limited Company (Ltd)", orgIdType: "Company Registration Number (CRN)", orgIdNumber: "09876543" },
+    CA: { structure: "Corporations (C-Corp and S-Corp)", orgIdType: "Business Number", orgIdNumber: "123456789" },
+  };
+
+  function demoCountry(v) {
+    var t = String(v || "").trim().toLowerCase();
+    if (t === "gb" || t === "uk" || t.indexOf("united kingdom") === 0) return "GB";
+    if (t === "ca" || t === "canada") return "CA";
+    return "US";
+  }
+
+  function demoBusinessModel(b, isFirst) {
+    var sp = b.signupPrefill;
+    if (!sp && isFirst) {
+      var su = store("sessionStorage", "se_signup_v1");
+      sp = su && (su.prefill || su.business);
+    }
+    var country = demoCountry(sp && sp.country);
+    if (country !== "US") {
+      var base = demoBusinessModel(Object.assign({}, b, { signupPrefill: null }), false);
+      var c = DEMO_BY_COUNTRY[country];
+      return Object.assign(base, {
+        legalName: sp.legalName || base.legalName, country: country, structure: c.structure, orgIdType: c.orgIdType, orgIdNumber: c.orgIdNumber,
+        address: sp.legalAddress || "", address2: "", city: sp.city || "", zip: sp.zip || "",
+        state: country === "GB" ? "" : sp.state || "", phone: sp.phone || base.phone, email: sp.email || base.email,
+      });
+    }
     var parts = String(b.legalAddress || "").split(",").map(function (x) { return x.trim(); });
     var last = /^([A-Za-z]{2})\s+(\d{5})/.exec(parts[parts.length - 1]) || [];
     var host = String(b.website || "").replace(/^www\./, "");
@@ -829,7 +858,7 @@ window.SmartEnroll = (function () {
     var d = state.data;
     var write = function (tabId, v) { store("sessionStorage", storageKey(tabId), v); };
     var models = {};
-    (d.businesses || []).forEach(function (b) { models[b.id] = demoBusinessModel(b); });
+    (d.businesses || []).forEach(function (b, i) { models[b.id] = demoBusinessModel(b, i === 0); });
     write("business-information", models);
     var applicant = d.applicant || {};
     write("ownership", {
