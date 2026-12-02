@@ -84,8 +84,10 @@
     return String(getState().paymentMethod || "");
   }
 
-  /** Automatic Card Processing only exists for a card payment (or before the choice). */
+  /** Automatic Card Processing only exists for a card payment (or before the choice); never in the UK. */
   function skipsCardProcessing() {
+    // The UK has no card payment (FPS bank or external cheque only): the step never exists there.
+    if (window.SXRegion && window.SXRegion.region === "uk") return true;
     var method = paymentMethod();
     return !!method && method !== "card";
   }
