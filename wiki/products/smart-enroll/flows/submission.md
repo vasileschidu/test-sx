@@ -55,7 +55,7 @@ TODO(confirm): link expiry and resend; prototype: Resend from the status box, no
 ## Prototype (T11, TCDM-5251)
 - Code: `src/scripts/smart-enroll/submission.js` (application + signer page), `src/pages/smart-enroll/sign.html`; components skill
   "SMART Enroll Submission". Discrepancies DS-032 … DS-036.
-- Blocker lists the incomplete tabs (link + "N required fields missing"; Connectors excluded, D-13) instead of Figma's illustration.
+- Blocker = Figma R1 28676:95728 as drawn (Andrian 2026-12-02): solid amber triangle, title, text, decorative tab illustration (no list of tabs); "I understand" opens the first incomplete tab (Connectors excluded, D-13).
 - Step 1 is skipped when every add-on is added and Connectors is complete (the stepper still reads "Step 2 of 4"). ⊕ adds the add-on
   and opens its first tab. Connectors actions (Validate Connection, Add bank account, Connect a data source) close the dialog and open
   the Connectors tab.
