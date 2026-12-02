@@ -405,6 +405,11 @@
     window.OBField.setError(input, !!message, helper, message || "");
   }
 
+  // Disabled Country (Figma Text Field [New], State=Disabled): chevron-down, gray-400.
+  var CHEVRON_DOWN_DISABLED = ICON.selector
+    .replace('viewBox="0 0 16 16"', 'viewBox="0 0 20 20"')
+    .replace(/d="[^"]+"/, 'd="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z"');
+
   /** el-select field (components skill trigger at Text Field size). options: [{ value, label, html? }]. */
   function selectField(id, label, options, value, opts) {
     opts = opts || {};
@@ -441,11 +446,15 @@
       id +
       '-error" class="' +
       SELECT_TRIGGER +
+      '"' +
+      (opts.disabled ? " disabled" : "") +
+      ">" +
+      '<el-selectedcontent class="col-start-1 row-start-1 flex min-w-0 items-center gap-2 pr-6 font-medium ' +
+      (opts.disabled ? "text-gray-500 dark:text-gray-400" : "text-gray-900 dark:text-white") +
       '">' +
-      '<el-selectedcontent class="col-start-1 row-start-1 flex min-w-0 items-center gap-2 pr-6 font-medium text-gray-900 dark:text-white">' +
       (value ? "" : '<span class="truncate font-normal text-gray-400 dark:text-gray-500">' + esc(opts.placeholder || "Select") + "</span>") +
       "</el-selectedcontent>" +
-      ICON.selector +
+      (opts.disabled ? CHEVRON_DOWN_DISABLED : ICON.selector) +
       "</button>" +
       '<el-options anchor="bottom start" popover class="' +
       OPTIONS +

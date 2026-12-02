@@ -70,7 +70,7 @@
   function addressFields(prefix, a, states, labels) {
     a = a || {};
     return (
-      P.selectField(prefix + "-country", "Country", [CA ? P.countryOption(RC.country, RC.code, RC.flag) : P.countryOption(labels.country)], CA ? RC.code : "US") +
+      P.selectField(prefix + "-country", "Country", [CA ? P.countryOption(RC.country, RC.code, RC.flag) : P.countryOption(labels.country)], CA ? RC.code : "US", CA ? { disabled: true } : undefined) +
       P.textField(prefix + "-line1", "Address Line 1", a.line1 || "", { autocomplete: "address-line1" }) +
       P.textField(prefix + "-line2", "Address Line 2", a.line2 || "", { autocomplete: "address-line2", optional: true }) +
       P.textField(prefix + "-line3", "Address Line 3", a.line3 || "", { autocomplete: "address-line3", optional: true }) +

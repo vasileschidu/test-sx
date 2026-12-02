@@ -181,14 +181,19 @@ window.SXUkBusiness = (function () {
     o = o || {};
     var lead = "";
     var pad = "";
+    var trail = "";
     if (o.envelope) {
       lead = ENVELOPE;
       pad = " pl-10";
+    } else if (o.flag && o.disabled) {
+      // Disabled Country (Figma Text Field [New], State=Disabled): flag inline, chevron-down on the right.
+      lead = '<span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-3 flex items-center">' + flag() + "</span>";
+      pad = " pl-10";
+      trail =
+        '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-3 my-auto size-5 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>';
     } else if (o.flag) {
       lead =
-        '<span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center border-r border-gray-300 dark:border-white/10' +
-        (o.disabled ? " opacity-50" : "") +
-        '">' +
+        '<span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center border-r border-gray-300 dark:border-white/10">' +
         flag() +
         "</span>";
       pad = " pl-14";
@@ -205,7 +210,7 @@ window.SXUkBusiness = (function () {
       (o.placeholder ? ' placeholder="' + esc(o.placeholder) + '"' : "") +
       (o.disabled ? " disabled" : "") +
       ' aria-invalid="false" aria-describedby="' + id + '-error" class="' + F.INPUT + pad + '">' +
-      (o.disabled ? "" : F.errorIcon()) +
+      (o.disabled ? trail : F.errorIcon()) +
       "</div>" +
       '<p id="' + id + '-error" class="hidden ' + F.ERROR_TEXT + '"></p></div>'
     );

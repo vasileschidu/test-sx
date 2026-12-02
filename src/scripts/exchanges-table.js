@@ -9190,10 +9190,16 @@
   // ── UK Add / Edit Bank Account in Get paid (TCDM-5275 / 5276) ──
   // The modals are the Consumer Portal's (same markup). UK fields: Sort Code (6 digits, 00-00-00), 8-digit
   // Account Number, City/Town, Postcode, no State, Country fixed to United Kingdom. No Consumer account validation.
-  function initUkBankModals() {
+  function initBankModals() {
+    var UK = PAGE_CONFIG.region === "uk";
     var byId = function (id) { return document.getElementById(id); };
     var digits = function (v, max) { return String(v || "").replace(/\D/g, "").slice(0, max); };
     var sortCode = function (v) { return digits(v, 6).replace(/(\d{2})(?=\d)/g, "$1-"); };
+    var ROUTING_LEN = UK ? 6 : 9;
+    var ACCOUNT_LEN = UK ? 8 : 17;
+    var fmtRouting = function (v) { return UK ? sortCode(v) : digits(v, 9); };
+    var US_STATES = { AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut", DE: "Delaware", DC: "District of Columbia", FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming" };
+    var stateCode = function (name) { return Object.keys(US_STATES).filter(function (k) { return US_STATES[k] === name; })[0] || name; };
 
     function part(prefix) {
       var p = {
@@ -9215,35 +9221,55 @@
         isDefault: byId("gp-" + prefix + "-bank-default"),
       };
       if (!p.dialog || !p.save || !p.zip || !p.state) return null;
-      // No State / Province: hide its field, the postcode takes the row.
-      var stateField = p.state.closest(".flex-col");
-      if (stateField) stateField.classList.add("hidden");
-      if (stateField && stateField.parentElement) stateField.parentElement.classList.replace("grid-cols-2", "grid-cols-1");
-      // Country fixed to United Kingdom: flag, greyed out, no chevron.
-      p.country.value = "gb";
-      p.country.disabled = true;
-      p.country.classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/5", "dark:text-gray-400");
-      var chevron = p.country.parentElement && p.country.parentElement.querySelector("svg");
-      if (chevron) chevron.classList.add("hidden");
-      p.flag.className = p.flag.className.replace(/fi-\w+/, "fi-gb");
-      p.name.placeholder = "Company Name";
-      p.routing.maxLength = 8;
-      p.routing.placeholder = "00-00-00";
-      [p.account, p.confirm].forEach(function (input) { input.maxLength = 8; input.placeholder = "00000000"; });
-      p.zip.maxLength = 8;
-      p.zip.placeholder = "SW1A 1AA";
-      p.routing.addEventListener("input", function () { p.routing.value = sortCode(p.routing.value); });
+      if (UK) {
+        // No State / Province: hide its field, the postcode takes the row.
+        var stateField = p.state.closest(".flex-col");
+        if (stateField) stateField.classList.add("hidden");
+        if (stateField && stateField.parentElement) stateField.parentElement.classList.replace("grid-cols-2", "grid-cols-1");
+        // Country fixed to United Kingdom: flag, greyed out, no chevron.
+        p.country.value = "gb";
+        p.country.disabled = true;
+        p.country.classList.remove("bg-white", "text-gray-900", "dark:bg-white/5", "dark:text-white");
+        p.country.classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/10", "dark:text-gray-400");
+        var chevron = p.country.parentElement && p.country.parentElement.querySelector("svg");
+        if (chevron) { chevron.classList.remove("text-gray-500", "dark:text-gray-400"); chevron.classList.add("text-gray-400", "dark:text-gray-500"); }
+        p.flag.className = p.flag.className.replace(/fi-\w+/, "fi-gb");
+        p.name.placeholder = "Company Name";
+        p.routing.maxLength = 8;
+        p.routing.placeholder = "00-00-00";
+        [p.account, p.confirm].forEach(function (input) { input.maxLength = 8; input.placeholder = "00000000"; });
+        p.zip.maxLength = 8;
+        p.zip.placeholder = "SW1A 1AA";
+        p.routing.addEventListener("input", function () { p.routing.value = sortCode(p.routing.value); });
+        [p.account, p.confirm].forEach(function (input) {
+          input.addEventListener("input", function () { input.value = digits(input.value, 8); });
+        });
+        p.zip.addEventListener("input", function () {
+          p.zip.value = formatUkPostcode(p.zip.value);
+          p.zip.setAttribute("aria-invalid", "false");
+        });
+      } else {
+      p.routing.maxLength = 9;
       [p.account, p.confirm].forEach(function (input) {
-        input.addEventListener("input", function () { input.value = digits(input.value, 8); });
+        input.maxLength = ACCOUNT_LEN;
+        input.addEventListener("input", function () { input.value = digits(input.value, ACCOUNT_LEN); });
       });
-      p.zip.addEventListener("input", function () {
-        p.zip.value = formatUkPostcode(p.zip.value);
-        p.zip.setAttribute("aria-invalid", "false");
-      });
+      p.routing.addEventListener("input", function () { p.routing.value = digits(p.routing.value, 9); });
+      p.zip.maxLength = 10;
+      p.zip.addEventListener("input", function () { p.zip.setAttribute("aria-invalid", "false"); });
+      }
       return p;
     }
 
     function buildAddress(p) {
+      if (!UK) {
+        var usCity = [p.city.value.trim(), [stateCode(p.state.value), p.zip.value.trim()].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+        return [p.line1.value, p.line2.value, p.line3.value]
+          .map(function (l) { return l.trim(); })
+          .filter(Boolean)
+          .concat(usCity ? [usCity] : [], ["US"])
+          .join("\n");
+      }
       var cityLine = [p.city.value.trim(), p.zip.value.trim()].filter(Boolean).join(" ");
       return [p.line1.value, p.line2.value, p.line3.value]
         .map(function (l) { return l.trim(); })
@@ -9254,6 +9280,20 @@
 
     // "14 Westbourne Grove\nSuite 1010\nLondon W2 5RH\nUnited Kingdom" -> lines, city, postcode.
     function fillAddress(p, text) {
+      if (!UK) {
+        var ul = String(text || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+        if (ul.length > 2 && /^(US|USA|United States)$/i.test(ul[ul.length - 1])) ul.pop();
+        var uc = ul.length > 1 ? ul.pop() : "";
+        var um = uc.match(/^(.+?),\s*([A-Z]{2})\s+(\S+)$/);
+        p.line1.value = ul[0] || "";
+        p.line2.value = ul[1] || "";
+        p.line3.value = ul[2] || "";
+        p.city.value = um ? um[1] : uc;
+        p.state.value = um ? US_STATES[um[2]] || "" : "";
+        p.zip.value = um ? um[3] : "";
+        p.zip.setAttribute("aria-invalid", "false");
+        return;
+      }
       var lines = String(text || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
       if (lines.length > 2 && /^(UK|United Kingdom)$/i.test(lines[lines.length - 1])) lines.pop();
       var cityLine = lines.length > 1 ? lines.pop() : "";
@@ -9268,12 +9308,18 @@
 
     function formValues(p) {
       var name = (p.name.value || "").trim();
-      var routing = digits(p.routing.value, 6);
-      var account = digits(p.account.value, 8);
-      var confirm = digits(p.confirm.value, 8);
-      if (!name || routing.length !== 6 || account.length !== 8 || account !== confirm) return null;
+      var routing = digits(p.routing.value, ROUTING_LEN);
+      var account = digits(p.account.value, ACCOUNT_LEN);
+      var confirm = digits(p.confirm.value, ACCOUNT_LEN);
+      if (!name || routing.length !== ROUTING_LEN || account !== confirm) return null;
+      if (UK ? account.length !== 8 : account.length < 4) return null;
       if (!p.line1.value.trim() || !p.city.value.trim()) return null;
-      if (!UK_POSTCODE_RE.test(p.zip.value.trim())) {
+      if (!UK) {
+        if (!p.state.value || !/^\d{5}(-\d{4})?$/.test(p.zip.value.trim())) {
+          p.zip.setAttribute("aria-invalid", /^\d{5}(-\d{4})?$/.test(p.zip.value.trim()) ? "false" : "true");
+          return null;
+        }
+      } else if (!UK_POSTCODE_RE.test(p.zip.value.trim())) {
         p.zip.setAttribute("aria-invalid", "true");
         return null;
       }
@@ -9286,9 +9332,9 @@
       account.displayName = values.nickname || values.name;
       account.last4 = last4;
       account.accountNumber = values.account;
-      account.maskedAccount = "••••" + last4;
+      account.maskedAccount = (UK ? "••••" : "•••••••••••••") + last4;
       account.routingNumber = values.routing;
-      account.maskedRouting = "••-••-" + values.routing.slice(-2);
+      account.maskedRouting = UK ? "••-••-" + values.routing.slice(-2) : "•••••" + values.routing.slice(-4);
       account.address = buildAddress(p);
       account.isDefault = !!(p.isDefault && p.isDefault.checked);
       account.validationStatus = "verified";
@@ -9318,8 +9364,8 @@
         if (!account) return;
         editingId = account.id;
         edit.name.value = account.name || "";
-        edit.routing.value = sortCode(account.routingNumber);
-        edit.account.value = digits(account.accountNumber, 8);
+        edit.routing.value = fmtRouting(account.routingNumber);
+        edit.account.value = digits(account.accountNumber, ACCOUNT_LEN);
         edit.confirm.value = edit.account.value;
         edit.nickname.value = account.displayName || "";
         fillAddress(edit, account.address);
@@ -9348,16 +9394,17 @@
         var optionsEl = sel.querySelector("el-options");
         try { if (optionsEl && optionsEl.hidePopover) optionsEl.hidePopover(); } catch (e) { /* already closed */ }
         var index = ((_myBusiness && _myBusiness.bankAccounts) || []).length + 1;
-        add.name.value = "Pinnacle Group";
-        add.routing.value = "20-42-35";
-        add.account.value = String(40000000 + index).slice(-8);
+        add.name.value = UK ? "Pinnacle Group" : "Nexus Financial Group";
+        add.routing.value = UK ? "20-42-35" : "121000248";
+        add.account.value = UK ? String(40000000 + index).slice(-8) : String(400000000000 + index).slice(-12);
         add.confirm.value = add.account.value;
         add.nickname.value = "My Bank Account " + index;
-        add.line1.value = "14 Westbourne Grove";
+        add.line1.value = UK ? "14 Westbourne Grove" : "1200 Market Street";
         add.line2.value = "";
         add.line3.value = "";
-        add.city.value = "London";
-        add.zip.value = "W2 5RH";
+        add.city.value = UK ? "London" : "San Francisco";
+        if (!UK) add.state.value = "California";
+        add.zip.value = UK ? "W2 5RH" : "94102";
         add.zip.setAttribute("aria-invalid", "false");
         if (add.isDefault) add.isDefault.checked = false;
         add.dialog.showModal();
@@ -9449,9 +9496,10 @@
     if (country) {
       country.value = "gb";
       country.disabled = true;
-      country.classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/5", "dark:text-gray-400");
+      country.classList.remove("bg-white", "text-gray-900", "dark:bg-white/5", "dark:text-white");
+      country.classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/10", "dark:text-gray-400");
       var chevron = country.parentElement && country.parentElement.querySelector("svg");
-      if (chevron) chevron.classList.add("hidden");
+      if (chevron) { chevron.classList.remove("text-gray-500", "dark:text-gray-400"); chevron.classList.add("text-gray-400", "dark:text-gray-500"); }
     }
     if (flag) flag.className = flag.className.replace(/fi-\w+/, "fi-gb");
     if (!dialog || dialog.getAttribute("data-uk-address") === "1") return;
@@ -9543,8 +9591,7 @@
 
   function initGetPaidPanel() {
     // Edit modals
-    if (PAGE_CONFIG.region === "uk") initUkBankModals();
-    else initEditBankModal();
+    initBankModals();
     initEditCheckModal();
 
     // Back button

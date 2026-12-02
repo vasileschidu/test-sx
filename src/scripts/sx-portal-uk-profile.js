@@ -86,9 +86,10 @@
     if (country) {
       country.value = "gb";
       country.disabled = true;
-      country.classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/5", "dark:text-gray-400");
+      country.classList.remove("bg-white", "text-gray-900", "dark:bg-white/5", "dark:text-white");
+      country.classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/10", "dark:text-gray-400");
       var chevron = country.parentElement && country.parentElement.querySelector("svg");
-      if (chevron) chevron.classList.add("hidden");
+      if (chevron) { chevron.classList.remove("text-gray-500", "dark:text-gray-400"); chevron.classList.add("text-gray-400", "dark:text-gray-500"); }
     }
     // An invalid postcode keeps the form open (capture: before the page's Update handler).
     var update = byId("business-info-update-btn");

@@ -3020,9 +3020,10 @@ window.__ppStorageKey = function (name) {
       });
       set[2].value = "gb";
       set[2].disabled = true;
-      set[2].classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/5", "dark:text-gray-400");
+      set[2].classList.remove("bg-white", "text-gray-900", "dark:bg-white/5", "dark:text-white");
+      set[2].classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/10", "dark:text-gray-400");
       var chevron = set[2].parentElement && set[2].parentElement.querySelector("svg");
-      if (chevron) chevron.classList.add("hidden");
+      if (chevron) { chevron.classList.remove("text-gray-500", "dark:text-gray-400"); chevron.classList.add("text-gray-400", "dark:text-gray-500"); }
     });
   }
 
@@ -3054,9 +3055,10 @@ window.__ppStorageKey = function (name) {
       });
       set[2].value = "gb";
       set[2].disabled = true;
-      set[2].classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/5", "dark:text-gray-400");
+      set[2].classList.remove("bg-white", "text-gray-900", "dark:bg-white/5", "dark:text-white");
+      set[2].classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/10", "dark:text-gray-400");
       var chevron = set[2].parentElement && set[2].parentElement.querySelector("svg");
-      if (chevron) chevron.classList.add("hidden");
+      if (chevron) { chevron.classList.remove("text-gray-500", "dark:text-gray-400"); chevron.classList.add("text-gray-400", "dark:text-gray-500"); }
       if (set[3]) set[3].className = set[3].className.replace(/fi-\w+/, "fi-gb");
     });
   }
