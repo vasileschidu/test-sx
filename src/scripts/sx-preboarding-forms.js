@@ -589,9 +589,8 @@
       P.row("Legal Business Name", esc(b.name)) +
       P.row("Primary Business Address", esc(P.addressText(b.address)), "whitespace-pre-line") +
       P.row("Primary Contact Email Address", esc(b.email)) +
-      P.row("Primary Contact Phone Number", esc(b.phone ? "+1 " + String(b.phone).replace(/^\+1\s*/, "") : "—")) +
-      V.howLinkHtml();
-    V.bind(box);
+      P.row("Primary Contact Phone Number", esc(b.phone ? "+1 " + String(b.phone).replace(/^\+1\s*/, "") : "—"));
+    V.mountPage({ onBank: function () { P.saveState({ method: "bank-account" }); P.go("bank-account.html"); } });
     document.querySelector("[data-pb-next]").addEventListener("click", function () {
       P.go("create-account.html");
     });

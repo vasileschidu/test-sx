@@ -86,6 +86,11 @@ window.SXCaVCard = (function () {
     inactivityCharge: ["$4.95/month", "4,95 $ /mois"],
     info: ["Account Information", "Renseignements sur le compte"],
     cardLabel: ["Virtual Card", "Carte virtuelle"],
+    // SMART Disburse "Instant with a Virtual Card" step (Account Information).
+    title: ["Instant with a <b>Virtual Card</b>", "Instantané avec une <b>carte virtuelle</b>"],
+    subAmount: ["will be deposited on an instantly issued Virtual Card", "sera déposé sur une carte virtuelle émise instantanément"],
+    subNoAmount: ["Your payments will be deposited on an instantly issued Virtual Card", "Vos paiements seront déposés sur une carte virtuelle émise instantanément"],
+    bankLink: ["I'd rather send it directly to my <b>bank account</b>", "Je préfère l’envoyer directement à mon <b>compte bancaire</b>"],
   };
 
   function t(key) {
@@ -132,17 +137,18 @@ window.SXCaVCard = (function () {
 
   /** Default card image (no business art configured): gradient card, CVC and EXP: MM/YY labels, no "debit". */
   function cardArt() {
+    var pill = '<span class="block h-full min-w-0 flex-1 rounded-full bg-white/20"></span>';
+    var dash = '<span class="block h-0.5 w-[7px] shrink-0 bg-white"></span>';
     return (
-      '<div role="img" aria-label="' + esc(t("cardLabel")) + '" class="relative flex h-[178px] w-[280px] shrink-0 flex-col justify-between rounded-lg bg-gradient-to-b from-[#1e326f] to-[#090c38] p-5 text-white drop-shadow-[-3px_20px_12.5px_rgba(0,0,0,0.1)]">' +
-      '<div class="flex items-start justify-between"><span class="block h-[18px] w-[101px] rounded-full bg-white/20"></span><span class="text-xs leading-4 font-semibold">CVC</span></div>' +
-      '<div class="flex h-[17px] items-center gap-1">' +
-      '<span class="block h-full min-w-0 flex-1 rounded-full bg-white/20"></span><span class="block h-0.5 w-[7px] shrink-0 bg-white"></span>' +
-      '<span class="block h-full min-w-0 flex-1 rounded-full bg-white/20"></span><span class="block h-0.5 w-[7px] shrink-0 bg-white"></span>' +
-      '<span class="block h-full min-w-0 flex-1 rounded-full bg-white/20"></span><span class="block h-0.5 w-[7px] shrink-0 bg-white"></span>' +
-      '<span class="block h-full min-w-0 flex-1 rounded-full bg-white/20"></span></div>' +
-      '<div class="flex items-end justify-between"><span class="text-xs leading-4 font-medium">EXP: MM/YY</span>' +
-      '<img src="' + ASSETS + 'vc-mastercard.svg" alt="" width="42" height="26" class="h-[26px] w-[42px]"></div>' +
-      "</div>"
+      '<div aria-label="' + esc(t("cardLabel")) + '" role="img" class="flex h-[178px] w-[280px] shrink-0 items-center justify-center rounded-lg bg-gradient-to-b from-[#1e326f] to-[#090c38] drop-shadow-[-3px_20px_12.5px_rgba(0,0,0,0.1)]">' +
+      '<div class="relative h-[145.7px] w-[248.26px]">' +
+      '<img src="' + ASSETS + 'vc-cvc.svg" alt="CVC" width="53.4753" height="13.0233" class="absolute top-0 left-[194.78px]">' +
+      '<div class="absolute top-[24.72px] left-[-0.28px] flex items-center gap-[5px]"><span class="text-xl leading-8 font-semibold text-white">$</span><span class="block h-[18px] w-[101px] rounded-full bg-white/20"></span></div>' +
+      '<div class="absolute top-[63.98px] left-0 flex h-[17.09px] w-[205.93px] items-center gap-1">' + pill + dash + pill + dash + pill + dash + pill + "</div>" +
+      '<span class="absolute top-[93.98px] left-[75.72px] text-xs leading-4 font-medium text-white">EXP: MM/YY</span>' +
+      '<img src="' + ASSETS + 'vc-card-holder.svg" alt="" width="74.5705" height="8.33507" class="absolute top-[132.13px] left-[0.47px]">' +
+      '<img src="' + ASSETS + 'vc-mastercard.svg" alt="" width="42.0662" height="26" class="absolute top-[119.85px] left-[206.13px]">' +
+      "</div></div>"
     );
   }
 
@@ -161,6 +167,34 @@ window.SXCaVCard = (function () {
       esc(t("tmText")) + "</div>" +
       "</div>"
     );
+  }
+
+  /** The pill button under the title, as the SMART Disburse step ("How this works"). */
+  function howButtonHtml() {
+    return (
+      '<button type="button" data-vcard-how class="cursor-pointer rounded-md bg-blue-50 px-2.5 py-1.5 text-sm leading-5 font-semibold text-blue-600 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500/10 dark:text-blue-400 dark:hover:bg-white/10">' +
+      esc(t("howLink")) + "</button>"
+    );
+  }
+
+  /** Fills the SD-style header of the Account Information page (title, amount line, pill, bank link). */
+  function mountPage(opts) {
+    var weight = function (html) { return html.replace(/<b>/g, '<span class="font-semibold">').replace(/<\/b>/g, "</span>"); };
+    var title = document.querySelector("[data-vcard-title]");
+    if (title) title.innerHTML = weight(TEXT.title[fr() ? 1 : 0]);
+    var sub = document.querySelector("[data-vcard-sub]");
+    if (sub) {
+      sub.innerHTML = opts.amount
+        ? '<span class="font-medium text-gray-800 dark:text-white">' + esc(opts.amount) + "</span> " + esc(TEXT.subAmount[fr() ? 1 : 0])
+        : esc(TEXT.subNoAmount[fr() ? 1 : 0]);
+    }
+    var slot = document.querySelector("[data-vcard-how-slot]");
+    if (slot) slot.innerHTML = howButtonHtml();
+    var bankText = document.querySelector("[data-vcard-bank-text]");
+    if (bankText) bankText.innerHTML = weight(TEXT.bankLink[fr() ? 1 : 0]);
+    var bank = document.querySelector("[data-vcard-bank]");
+    if (bank && opts.onBank) bank.addEventListener("click", opts.onBank);
+    bind(document);
   }
 
   function howLinkHtml() {
@@ -250,6 +284,7 @@ window.SXCaVCard = (function () {
     t: t,
     openHow: openHow,
     howLinkHtml: howLinkHtml,
+    mountPage: mountPage,
     feesHtml: feesHtml,
     cardArt: cardArt,
     disclaimerHtml: disclaimerHtml,

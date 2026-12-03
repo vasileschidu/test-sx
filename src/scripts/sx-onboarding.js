@@ -1305,9 +1305,8 @@
       row("Legal Business Name", esc(c.supplier.name)) +
       row("Primary Business Address", esc(c.supplier.address), "whitespace-pre-line") +
       row("Primary Contact Email Address", esc(c.supplier.email)) +
-      row("Primary Contact Phone Number", esc(c.supplier.phone)) +
-      V.howLinkHtml();
-    V.bind(document.querySelector("[data-sx-vcard]"));
+      row("Primary Contact Phone Number", esc(c.supplier.phone));
+    V.mountPage({ amount: money(c.payment.amount, c.payment.currency), onBank: function () { go("bank-account.html"); } });
     document.querySelector("[data-sx-next]").addEventListener("click", function () {
       go("create-account.html");
     });
