@@ -287,6 +287,11 @@ window.SmartEnrollConnectors = (function () {
 
   var shellData = null;
   function biz() { return ((shellData && shellData.businesses) || [])[0] || { name: "Your business", legalName: "Your business" }; }
+  // Email of a new ERP connection: the signed-in user's, else the active business's Sign up contact, else the demo applicant.
+  function erpEmail() {
+    try { var a = JSON.parse(window.sessionStorage.getItem("se_account_v1")); if (a && a.email) return a.email; } catch (e) { /* storage off */ }
+    return fundingContact().email;
+  }
   function applicant() { return (shellData && shellData.applicant) || { email: "" }; }
 
   // Bank Step 1 address follows the Country like Business Information / Ownership: US states, Canada provinces, UK none.
@@ -395,8 +400,15 @@ window.SmartEnrollConnectors = (function () {
         state.erp = saved.erp || null;
         state.api = saved.api || null;
         state.banks = Array.isArray(saved.banks) ? saved.banks : [];
+        // A saved ERP row that still carries a demo email shows the signed-in user's (a typed, non-demo email is kept).
+        var now = state.erp && state.erp.email ? erpEmail() : "";
+        if (now && isDemoEmail(state.erp.email) && state.erp.email.toLowerCase() !== now.toLowerCase()) { state.erp.email = now; save(); }
       }
     } catch (e) { /* keep defaults */ }
+  }
+  function isDemoEmail(e) {
+    e = String(e || "").toLowerCase();
+    return /@brightline-supply\.example$/.test(e) || e === String(applicant().email || "").toLowerCase();
   }
 
   function save() {
@@ -1204,7 +1216,7 @@ window.SmartEnrollConnectors = (function () {
         waitDialog("sec-erp-wait-title", 1500, function () {
           if (fails) { erpFailed(); return; }
           erpDraft.status = erpDraft.status === "connected" ? "connected" : "pending";
-          erpDraft.email = applicant().email;
+          erpDraft.email = erpEmail();
           erpWizard(3);
         });
       }
@@ -2039,7 +2051,7 @@ window.SmartEnrollConnectors = (function () {
     if (mode === "demo") {
       state.source = "erp";
       state.view = "detail";
-      state.erp = { provider: "sage-intacct", email: applicant().email, status: "pending", validUntil: null };
+      state.erp = { provider: "sage-intacct", email: erpEmail(), status: "pending", validUntil: null };
       state.banks = [bank("ba_demo1", "bofa", "", d.account), bank("ba_demo2", "wells", "Payroll account", "7700552218")];
     } else if (mode === "api") {
       state.source = "api";

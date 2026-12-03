@@ -859,6 +859,11 @@ window.SmartEnroll = (function () {
     };
   }
 
+  function seAccountEmail() {
+    var a = store("sessionStorage", "se_account_v1");
+    return a && a.email ? a.email : "";
+  }
+
   function seedCompleteApplication() {
     var d = state.data;
     var write = function (tabId, v) { store("sessionStorage", storageKey(tabId), v); };
@@ -876,7 +881,7 @@ window.SmartEnroll = (function () {
     });
     write("connectors", {
       source: "erp", view: "detail", api: null,
-      erp: { provider: "quickbooks", email: applicant.email || "", status: "connected", validUntil: "11/26/2027" },
+      erp: { provider: "quickbooks", email: seAccountEmail() || applicant.email || "", status: "connected", validUntil: "11/26/2027" },
       banks: [{ id: "ba_demo1", bankId: "bofa", name: "Pacific Coast Bank Checking", holder: ((d.businesses || [])[0] || {}).legalName || "", address: "", country: "United States", state: "OR", zip: "97209", type: "checking", routing: "021000021", account: "000123454821", companyId: "", status: "connected" }],
     });
     write("configuration", { account: "ba_demo1", min: "100.00", max: "50,000.00" }); // = the demo bank seeded in connectors above

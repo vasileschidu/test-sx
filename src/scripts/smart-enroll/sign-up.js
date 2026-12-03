@@ -393,7 +393,7 @@ window.SmartEnrollSignUp = (function () {
     { id: "terms", name: "Terms of Use", href: "https://smart-enroll.com/terms-of-use/EN" },
     { id: "privacy", name: "Privacy Policy", href: "https://smart-enroll.com/privacy-policy/EN" },
   ];
-  var CONSENT_LINK = "rounded text-blue-600 hover:underline " + FOCUS + " dark:text-blue-400";
+  var CONSENT_LINK = "rounded text-blue-600 hover:text-blue-700 hover:underline " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
 
   function consentsHtml() {
     var reviewed = state.reviewed || {};
