@@ -1742,8 +1742,8 @@
 
   /* ===== Schedule for later (Figma SH Sandbox 4364:163452) =====
    * Calendar button → menu with recommended times (Tomorrow morning, Monday
-   * morning, Due date — 9 AM ET), "Choose another date" (the Schedule for Later
-   * dialog) and "Cancel schedule". A set date shows as a chip under the actions
+   * morning, Due date — 9 AM ET), "Choose Another Date" (the Schedule for Later
+   * dialog) and "Cancel Schedule". A set date shows as a chip under the actions
    * ("Schedule for:" / "Due Date:") and a blue dot on the calendar button.
    * Our additions to the Figma calendar: a dot on the due date and a line
    * saying how the chosen day sits against the due date. */
@@ -2151,7 +2151,7 @@
       _schedulePickerState.monthCursor = getMonthStart(c || new Date());
       renderScheduleCalendar();
       // The dialog hands focus back to whatever had it. From the menu that was
-      // "Choose another date", which then stayed highlighted (focus-visible)
+      // "Choose Another Date", which then stayed highlighted (focus-visible)
       // the next time the menu opened; give it to the calendar button instead.
       var active = document.activeElement;
       if (active && panel.contains(active)) {
@@ -3634,7 +3634,7 @@
     if (button) {
       button.disabled =
         !isActive || !isAllowed || isConfirmed || !!state.sending;
-      button.textContent = state.sending ? "Sending..." : "Send test email";
+      button.textContent = state.sending ? "Sending..." : "Send Test Email";
     }
     if (help) {
       help.classList.toggle("hidden", showTestUi);
@@ -4493,7 +4493,7 @@
     // Figma 4715:133905: a scheduled payment is confirmed with "Schedule Payment".
     var confirmSubmitBtn = document.getElementById("pp-payment-confirm-submit-btn");
     if (confirmSubmitBtn)
-      confirmSubmitBtn.textContent = isScheduled ? "Schedule Payment" : "Confirm payment";
+      confirmSubmitBtn.textContent = isScheduled ? "Schedule Payment" : "Confirm Payment";
     if (genericDetails) {
       genericDetails.classList.toggle("hidden", isCheck);
       genericDetails.classList.toggle("mt-3", !isSmart);

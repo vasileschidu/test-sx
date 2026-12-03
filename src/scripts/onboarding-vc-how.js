@@ -1,7 +1,7 @@
 /**
  * onboarding-vc-how.js
- * "How this works" sample Virtual Card dialog, shared by the account form
- * ("How this works") and the Card Created receipt ("How to use this card").
+ * "How This Works" sample Virtual Card dialog, shared by the account form
+ * ("How This Works") and the Card Created receipt ("How to Use This Card").
  *
  *   OBVirtualCardHow.open(data)   // data = src/data/sd-virtual-card.json
  *

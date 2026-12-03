@@ -232,7 +232,7 @@
       var html = shown.map(listRow).join('');
       if (matches.length > INITIAL_VISIBLE) {
         html += '<button type="button" data-mc-toggle class="mx-3 my-2 inline-flex cursor-pointer items-center gap-1 self-start rounded text-sm/5 font-semibold whitespace-nowrap text-gray-700 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:text-gray-100" aria-expanded="' + list.expanded + '">' +
-          '<span>' + (list.expanded ? 'Show less' : 'Show all (' + matches.length + ')') + '</span>' +
+          '<span>' + (list.expanded ? 'Show Less' : 'Show all (' + matches.length + ')') + '</span>' +
           CHEVRON_DOWN.replace('transition-transform', 'transition-transform' + (list.expanded ? ' rotate-180' : '')) + '</button>';
       }
       body.innerHTML = html;
@@ -251,7 +251,7 @@
       return '<div class="border-b border-gray-200 p-3 last:border-b-0 dark:border-white/10"><p class="mb-2 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">' + title + '</p><div class="flex max-h-48 flex-col gap-2 overflow-y-auto">' + items + '</div></div>';
     };
     var clear = (list.senders.size || list.statuses.size)
-      ? '<div class="flex justify-end p-2"><button type="button" data-mc-filter-clear class="cursor-pointer rounded-md px-2 py-1 text-sm font-semibold text-blue-600 hover:bg-blue-600/10 dark:text-blue-400">Clear all</button></div>' : '';
+      ? '<div class="flex justify-end p-2"><button type="button" data-mc-filter-clear class="cursor-pointer rounded-md px-2 py-1 text-sm font-semibold text-blue-600 hover:bg-blue-600/10 dark:text-blue-400">Clear All</button></div>' : '';
     return group('Sent by', senders.map(function (s) { return checkbox('data-mc-sender="' + escapeHtml(s) + '"', list.senders.has(s), s); }).join('')) +
       group('Status', [['active', 'Active'], ['inactive', 'Inactive']].map(function (s) { return checkbox('data-mc-status="' + s[0] + '"', list.statuses.has(s[0]), s[1]); }).join('')) +
       clear;

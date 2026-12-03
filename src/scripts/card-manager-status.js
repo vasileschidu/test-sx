@@ -3,7 +3,7 @@
  * S7 - Lock / Unlock a card (SMART Hub, Cards Manager). TCDM-5226, wiki card-manager.md 4.7.
  * Figma: dialog frame 8015:143240 (modal 8016:145570).
  *
- * CardManager `lock` { cardId }   -> confirm dialog; "Yes, lock the card" sets status "blocked".
+ * CardManager `lock` { cardId }   -> confirm dialog; "Yes, Lock the Card" sets status "blocked".
  * CardManager `unlock` { cardId } -> status "active" at once, toast "Card unlocked."
  * Both then emit `data-change` so the details header and the list row redraw.
  *
@@ -107,7 +107,7 @@
     confirm({
       title: "Lock your card temporarily?",
       text: "You can temporarily lock your card to restrict its usage without permanently closing it.",
-      confirmLabel: "Yes, lock the card",
+      confirmLabel: "Yes, Lock the Card",
       onConfirm: function () {
         if (setStatus(card.id, "blocked")) focusMenu();
       },

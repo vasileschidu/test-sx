@@ -276,7 +276,7 @@ window.SDUK = (function () {
   }
 
   function infoModal(title, body, icon) {
-    return confirmModal({ icon: icon || 'info', title: title, body: body, confirm: 'Got it', tone: 'secondary' });
+    return confirmModal({ icon: icon || 'info', title: title, body: body, confirm: 'Got It', tone: 'secondary' });
   }
 
   /** The project's checkbox component, as used across the onboarding flow. */
@@ -307,8 +307,8 @@ window.SDUK = (function () {
         var title = btn.getAttribute('data-uk-review-title') || 'Terms';
         confirmModal({
           icon: 'doc', title: title,
-          body: '<p>This is a demo version of the ' + title + '. In the live flow the full document opens here.</p><p class="mt-3">Select <span class="font-semibold text-gray-900 dark:text-white">I’ve read it</span> to confirm.</p>',
-          cancel: 'Cancel', confirm: 'I’ve read it',
+          body: '<p>This is a demo version of the ' + title + '. In the live flow the full document opens here.</p><p class="mt-3">Select <span class="font-semibold text-gray-900 dark:text-white">I’ve Read It</span> to confirm.</p>',
+          cancel: 'Cancel', confirm: 'I’ve Read It',
           onConfirm: function () {
             done[key] = true;
             saveState({ reviewed: done });

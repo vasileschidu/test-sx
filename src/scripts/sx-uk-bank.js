@@ -308,7 +308,7 @@ window.SXUkBank = (function () {
       icon: "warn",
       title: "Unable to Verify Bank Account",
       body: "<p>We couldn’t identify an account using the details you entered.</p><p>Make sure all details match your bank’s records and that your account is active.</p>",
-      primary: "Review all bank details",
+      primary: "Review All Bank Details",
       note: final ? note("Final attempt, review your details carefully.") : "",
       onPrimary: function () { closeDialog(); setTimeout(focusForm, 120); },
     });

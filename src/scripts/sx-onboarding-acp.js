@@ -5,7 +5,7 @@
  * 8.2 opened 36525:48634; A (I'm authorized) 36525:49670 → 50319;
  * B (send to a signer) 36525:48843 → 49486; C opt out 33456:53560 / 53422.
  *
- *   Toggle on  → "Review agreement" opens the Visa AR Manager Participation
+ *   Toggle on  → "Review Agreement" opens the Visa AR Manager Participation
  *                Agreement (OBModal) → "Agreement was opened" + "Are you
  *                authorized to sign?" radio cards.
  *     A  names + Confirm Acceptance → "Acknowledgement Complete".
@@ -154,7 +154,7 @@
         footer:
           '<div class="grid grid-cols-2 gap-3 border-t border-gray-200 dark:border-white/10 px-6 py-4">' +
           '<button type="button" data-ob-modal-close class="inline-flex h-10 cursor-pointer items-center justify-center rounded-md bg-white dark:bg-gray-900 px-3 text-sm font-semibold text-gray-900 dark:text-white shadow-xs inset-ring inset-ring-gray-300 dark:inset-ring-white/10 hover:bg-gray-50 dark:hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">Cancel</button>' +
-          '<button type="button" data-sx-optout-confirm class="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md bg-red-600 px-3 text-sm font-semibold text-white shadow-xs hover:bg-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-50">Yes, opt out</button>' +
+          '<button type="button" data-sx-optout-confirm class="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md bg-red-600 px-3 text-sm font-semibold text-white shadow-xs hover:bg-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-50">Yes, Opt Out</button>' +
           "</div>",
         panelClass: "relative flex w-full max-w-md flex-col rounded-lg bg-white dark:bg-gray-900 shadow-xl",
       },
@@ -236,7 +236,7 @@
         '<div class="flex items-center gap-3 rounded-lg bg-gray-50 dark:bg-white/5 px-4 py-3">' +
         '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-500 dark:text-gray-400"><path fill-rule="evenodd" d="M4.5 2A1.5 1.5 0 0 0 3 3.5v13A1.5 1.5 0 0 0 4.5 18h11a1.5 1.5 0 0 0 1.5-1.5V7.621a1.5 1.5 0 0 0-.44-1.06l-4.12-4.122A1.5 1.5 0 0 0 11.378 2H4.5Zm2.25 8.5a.75.75 0 0 0 0 1.5h6.5a.75.75 0 0 0 0-1.5h-6.5Zm0 3a.75.75 0 0 0 0 1.5h6.5a.75.75 0 0 0 0-1.5h-6.5Z" clip-rule="evenodd" /></svg>' +
         '<p class="min-w-0 flex-1 text-sm font-medium text-gray-900 dark:text-white">Visa AR Manager Participation Agreement</p>' +
-        '<button type="button" data-acp-review class="' + LINK + '">Review agreement</button>' +
+        '<button type="button" data-acp-review class="' + LINK + '">Review Agreement</button>' +
         "</div>"
       );
     }
@@ -246,7 +246,7 @@
         '<div class="flex items-center gap-3 rounded-md bg-green-50 dark:bg-green-500/10 px-4 py-3">' +
         '<img src="../../assets/onboarding/icon-check-circle-green.svg" alt="" width="20" height="20" class="size-5 shrink-0">' +
         '<p class="min-w-0 flex-1 text-sm font-medium text-gray-900 dark:text-white">Agreement was opened</p>' +
-        '<button type="button" data-acp-review class="inline-flex shrink-0 cursor-pointer rounded-sm text-sm font-semibold text-gray-700 dark:text-gray-300 underline underline-offset-2 hover:text-gray-900 dark:hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 disabled:cursor-not-allowed disabled:opacity-50">Review again</button>' +
+        '<button type="button" data-acp-review class="inline-flex shrink-0 cursor-pointer rounded-sm text-sm font-semibold text-gray-700 dark:text-gray-300 underline underline-offset-2 hover:text-gray-900 dark:hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 disabled:cursor-not-allowed disabled:opacity-50">Review Again</button>' +
         "</div>"
       );
     }
@@ -290,7 +290,7 @@
         (sendError
           ? '<div role="alert" class="flex items-start gap-3 rounded-md bg-red-50 dark:bg-red-500/10 p-3"><img src="../../assets/onboarding/icon-exclamation-circle-red.svg" alt="" width="20" height="20" class="size-5 shrink-0"><p class="text-sm text-red-800 dark:text-red-300">' + esc(sendError) + "</p></div>"
           : "") +
-        '<div><button type="button" data-acp-send class="' + BUTTON_MD + '">Send signing request</button></div>'
+        '<div><button type="button" data-acp-send class="' + BUTTON_MD + '">Send Signing Request</button></div>'
       );
     }
 
@@ -326,7 +326,7 @@
         '<p class="text-sm text-gray-500 dark:text-gray-400"><span class="font-medium text-gray-900 dark:text-white">' + esc(a.delegatedTo) + "</span> will receive an email with a secure link to review and acknowledge the Visa AR Manager Participation Agreement.</p>" +
           (delivery ? '<p data-acp-delivery class="mt-2 text-xs text-gray-500 dark:text-gray-400">' + esc(delivery) + ".</p>" : "") +
           '<div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">' +
-          '<button type="button" data-acp-change class="inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-sm font-semibold text-blue-600 dark:text-blue-400 transition-colors hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">Change signer</button>' +
+          '<button type="button" data-acp-change class="inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-sm font-semibold text-blue-600 dark:text-blue-400 transition-colors hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">Change Signer</button>' +
           // Test mode (no email delivered): the presenter opens the signer's link here.
           (a.delivered === false
             ? '<a data-acp-signer-link href="' + esc(signerLink(a.email)) + '" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold text-blue-600 dark:text-blue-400 transition-colors hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">Open signer’s link' +

@@ -654,8 +654,8 @@
       "fixed right-4 bottom-4 z-40 flex items-center gap-2 rounded-lg bg-white py-1.5 pr-1.5 pl-3 shadow-lg ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10";
     bar.innerHTML =
       '<span class="text-xs font-medium text-gray-500 dark:text-gray-400">Demo</span>' +
-      '<button type="button" data-um-demo="accept" class="' + DEMO_BUTTON + '">Simulate accept</button>' +
-      '<button type="button" data-um-demo="reset" class="' + DEMO_BUTTON + '">Reset demo data</button>';
+      '<button type="button" data-um-demo="accept" class="' + DEMO_BUTTON + '">Simulate Accept</button>' +
+      '<button type="button" data-um-demo="reset" class="' + DEMO_BUTTON + '">Reset Demo Data</button>';
     document.body.appendChild(bar);
     // Room under the card so the fixed bar never covers the pagination.
     var main = document.querySelector("#main-content-wrapper main");

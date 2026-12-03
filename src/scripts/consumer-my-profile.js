@@ -25,8 +25,8 @@
   var FIELDS = [
     { key: 'fullName', label: 'Full name', type: 'text', autocomplete: 'name', placeholder: 'Your full name' },
     { key: 'email', label: 'Email / Username', type: 'email', autocomplete: 'email', placeholder: 'you@example.com' },
-    { key: 'phone', label: 'Phone', type: 'tel', autocomplete: 'tel', placeholder: '(555) 123-4567', emptyAction: 'Add number' },
-    { key: 'password', label: 'Password', readonly: true, action: 'Reset password' }
+    { key: 'phone', label: 'Phone', type: 'tel', autocomplete: 'tel', placeholder: '(555) 123-4567', emptyAction: 'Add Number' },
+    { key: 'password', label: 'Password', readonly: true, action: 'Reset Password' }
   ];
 
   var ALERT_GROUPS = [
@@ -154,7 +154,7 @@
       ? escapeHtml(profile.email) + '<span aria-hidden="true">·</span><button type="button" data-mp-modal="' + group.key + ':email" aria-label="Edit email" class="cursor-pointer rounded-sm p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-white/10 dark:hover:text-gray-300">' + ICON_PENCIL + '</button>'
       : (hasPhone
         ? escapeHtml(formatPhone(profile.phone)) + '<span aria-hidden="true">·</span><button type="button" data-mp-modal="' + group.key + ':phone" aria-label="Edit mobile number" class="cursor-pointer rounded-sm p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-white/10 dark:hover:text-gray-300">' + ICON_PENCIL + '</button>'
-        : 'No mobile<span aria-hidden="true">·</span><button type="button" data-mp-modal="' + group.key + ':phone" class="cursor-pointer text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400">Add number</button>');
+        : 'No mobile<span aria-hidden="true">·</span><button type="button" data-mp-modal="' + group.key + ':phone" class="cursor-pointer text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400">Add Number</button>');
     var name = isEmail ? 'Email' : 'Text message (SMS)';
     return '<div class="flex items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white px-3 py-2.5 dark:border-white/10 dark:bg-white/5">' +
       '<div class="flex min-w-0 items-center gap-3">' +

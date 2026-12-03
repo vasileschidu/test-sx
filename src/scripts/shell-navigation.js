@@ -7,7 +7,7 @@
         "/src/scripts/table-skeleton.js",
         "/src/scripts/date-range-calendar.js?v=20261116m2",
         "/src/scripts/column-filter.js?v=20261120cf11",
-        "/src/scripts/exchanges-table.js?v=20261203cvm",
+        "/src/scripts/exchanges-table.js?v=20261203tc",
       ],
       init: "initSmartExchangePage",
     },
@@ -24,12 +24,12 @@
       scripts: ["/src/scripts/card-network.js?v=20261203cvv", "/src/scripts/payment-preferences-components.js?v=20261203cvv"],
       reloadScripts: [
         "/src/scripts/payment-preferences-tabs.js",
-        "/src/scripts/pages/payment-preferences-page.js?v=20261203cvv",
+        "/src/scripts/pages/payment-preferences-page.js?v=20261203tc",
       ],
       init: null,
     },
     "vendors.html": {
-      scripts: ["/src/scripts/vendors-data.js", "/src/scripts/vendors-page.js?v=20261120cf12"],
+      scripts: ["/src/scripts/vendors-data.js", "/src/scripts/vendors-page.js?v=20261203tc"],
       init: "initVendorsPage",
     },
     "vendor-profile.html": {
@@ -57,7 +57,7 @@
         "/src/scripts/table-skeleton.js",
         "/src/scripts/date-range-calendar.js?v=20261116m2",
         "/src/scripts/column-filter.js?v=20261120cf11",
-        "/src/scripts/consumer-exchanges-table.js?v=20261203cvv",
+        "/src/scripts/consumer-exchanges-table.js?v=20261203tc",
       ],
       init: "initConsumerExchangesPage",
     },
@@ -65,7 +65,7 @@
       scripts: [
         "/src/scripts/card-network.js?v=20261203cvv",
         "/src/scripts/payment-preferences-components.js?v=20261203cvv",
-        "/src/scripts/consumer-my-cards.js?v=20261203cvv",
+        "/src/scripts/consumer-my-cards.js?v=20261203tc",
       ],
       init: "initConsumerMyCards",
     },
@@ -73,7 +73,7 @@
       scripts: ["/src/scripts/card-network.js?v=20261203cvv", "/src/scripts/payment-preferences-components.js?v=20261203cvv"],
       reloadScripts: [
         "/src/scripts/payment-preferences-tabs.js",
-        "/src/scripts/pages/payment-preferences-page.js?v=20261203cvv",
+        "/src/scripts/pages/payment-preferences-page.js?v=20261203tc",
       ],
       init: null,
     },
