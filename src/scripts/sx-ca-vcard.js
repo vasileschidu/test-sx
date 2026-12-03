@@ -148,12 +148,17 @@ window.SXCaVCard = (function () {
 
   // ---- Trademark Disclaimer ------------------------------------------------------
 
+  var tmSeq = 0;
+
+  /** Trademark Disclaimer with a tooltip (ticket TCDM-5283): shows on hover and keyboard focus; click pins it (touch). */
   function disclaimerHtml() {
+    var id = "vcard-tm-tip-" + ++tmSeq;
     return (
-      '<div class="flex flex-col items-center gap-2">' +
-      '<button type="button" data-vcard-tm aria-expanded="false" class="-my-1.5 flex cursor-pointer items-center gap-2 rounded px-2.5 py-1.5 text-xs leading-4 font-medium text-gray-500 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-gray-400 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">' +
+      '<div data-vcard-tm-wrap class="relative flex flex-col items-center">' +
+      '<button type="button" data-vcard-tm aria-describedby="' + id + '" aria-expanded="false" class="-my-1.5 flex cursor-pointer items-center gap-2 rounded px-2.5 py-1.5 text-xs leading-4 font-medium text-gray-500 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-gray-400 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">' +
       '<img src="' + ASSETS + 'icon-info-mini.svg" alt="" width="14" height="14" class="size-3.5">' + esc(t("tmTitle")) + "</button>" +
-      '<p data-vcard-tm-text class="hidden text-center text-xs leading-4 text-gray-500 dark:text-gray-400">' + esc(t("tmText")) + "</p>" +
+      '<div id="' + id + '" role="tooltip" data-vcard-tm-text class="pointer-events-none invisible absolute bottom-full left-1/2 z-10 mb-2 w-72 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-md bg-gray-900 px-3 py-2 text-center text-xs leading-4 font-normal text-white opacity-0 shadow-lg transition-opacity duration-150 dark:bg-gray-700 dark:ring-1 dark:ring-white/10">' +
+      esc(t("tmText")) + "</div>" +
       "</div>"
     );
   }
@@ -175,11 +180,22 @@ window.SXCaVCard = (function () {
     root.querySelectorAll("[data-vcard-tm]").forEach(function (b) {
       if (b.__vcardBound) return;
       b.__vcardBound = true;
+      var wrap = b.parentElement;
+      var tip = wrap.querySelector("[data-vcard-tm-text]");
+      var pinned = false;
+      var hover = false;
+      function show(on) {
+        tip.classList.toggle("invisible", !on);
+        tip.classList.toggle("opacity-0", !on);
+        b.setAttribute("aria-expanded", on ? "true" : "false");
+      }
+      wrap.addEventListener("mouseenter", function () { hover = true; show(true); });
+      wrap.addEventListener("mouseleave", function () { hover = false; show(pinned); });
+      b.addEventListener("focus", function () { show(true); });
+      b.addEventListener("blur", function () { show(pinned || hover); });
       b.addEventListener("click", function () {
-        var open = b.getAttribute("aria-expanded") !== "true";
-        b.setAttribute("aria-expanded", open ? "true" : "false");
-        var text = b.parentElement.querySelector("[data-vcard-tm-text]");
-        if (text) text.classList.toggle("hidden", !open);
+        pinned = !pinned;
+        show(pinned || hover);
       });
     });
   }
@@ -195,7 +211,7 @@ window.SXCaVCard = (function () {
       })
       .join("");
     var backdrop = M.open(
-      '<div class="flex flex-col items-center gap-4 px-6 pb-4">' +
+      '<div class="flex flex-col items-center gap-4 px-6 pt-6 pb-4">' +
         '<h2 id="vcard-how-title" class="text-center text-3xl leading-9 text-gray-900 dark:text-white">' + esc(t("sampleTitle")) + "</h2>" +
         cardArt() +
         disclaimerHtml() +
@@ -208,11 +224,18 @@ window.SXCaVCard = (function () {
         "</div></div>",
       "vcard-how-title",
       {
+        // Same shell as the SMART Disburse "How this works" dialog (onboarding-vc-how.js).
+        bare: true,
+        header:
+          '<div class="flex shrink-0 items-center border-b border-gray-300 px-4 py-3 dark:border-white/10">' +
+          '<button type="button" data-ob-modal-close class="m-1 rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
+          '<span class="sr-only">Close</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></button></div>',
         footer:
-          '<div class="flex justify-center border-t border-gray-300 p-4 dark:border-white/10">' +
+          '<div class="flex shrink-0 justify-center border-t border-gray-300 p-4 dark:border-white/10">' +
           // TODO(confirm): the Terms & Conditions files are not attached to the ticket; opens the sample document.
           '<a href="../onboarding/sample-lorem.pdf" target="_blank" rel="noopener" class="-my-0.5 cursor-pointer rounded px-1.5 py-0.5 text-xs leading-4 font-semibold text-blue-600 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:focus-visible:outline-blue-400">' +
           esc(t("terms")) + "</a></div>",
+        panelClass: "relative flex w-full max-w-[512px] flex-col overflow-hidden rounded-lg bg-white shadow-xl dark:bg-gray-900",
       }
     );
     bind(backdrop);
