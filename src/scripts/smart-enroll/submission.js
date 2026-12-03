@@ -396,10 +396,18 @@
       return (data.businesses || []).filter(function (b) { return b.id === id; })[0] || (data.businesses || [])[0] || {};
     }
 
+    // The applicant = the Sign up Step 3 contact of this business (as Business Information shows it), not the demo
+    // person; the demo applicant only when Sign up left no contact (verifier 2026-12-03: signer was always "Jordan Ellis").
     function applicant() {
-      var a = data.applicant || {};
-      var person = (data.people || []).filter(function (p) { return p.id === a.id; })[0] || {};
-      return { name: fullName(a), role: a.role || "", email: a.email || "", phone: a.phone || "", photo: person.photo || "" };
+      var parse = function (k) { try { return JSON.parse(window.sessionStorage.getItem(k)); } catch (e) { return null; } };
+      var su = parse("se_signup_v1");
+      var own = business().signupContact;
+      var sc = own && typeof own === "object" ? own : su && (su.contact || su.applicant);
+      var filled = sc && (sc.name || sc.firstName || sc.email);
+      var a = filled ? sc : data.applicant || {};
+      var person = filled ? {} : (data.people || []).filter(function (p) { return p.id === a.id; })[0] || {};
+      var name = a.name || fullName(a);
+      return { name: name, role: a.role || "", email: a.email || "", phone: a.phone || "", photo: person.photo || "" };
     }
 
     function sub() {
