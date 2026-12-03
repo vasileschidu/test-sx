@@ -35,7 +35,11 @@
 
   // Figma has no SX final screen for bank / check: same labels as the SMART Disburse
   // receipts (OBFlow METHOD_LABELS in onboarding-flow.js).
-  var METHOD_LABEL = { "bank-account": "Bank Transfer - ACH", check: "Check" };
+  // UK (TCDM-5270): the bank transfer is FPS, not ACH.
+  var UK = !!(window.SXUkBank && window.SXUkBank.isUk());
+  var CA = !!(window.SXCaBank && window.SXCaBank.isCa()); // Canada (TCDM-5270): EFT, not ACH
+  var METHOD_LABEL = { "bank-account": UK ? "Bank Transfer - FPS" : CA ? "Bank Transfer - EFT" : "Bank Transfer - ACH", check: "Check" };
+
 
   function methodText(c) {
     var label = METHOD_LABEL[X.paymentMethod()];
@@ -105,7 +109,8 @@
     vc("card-number").textContent = "•••• " + last4;
     vc("expiry").textContent = shortExpiry(c.payment.expires);
     vc("name").textContent = c.payer.name;
-    vc("pending-amount").textContent = amount + " " + (c.payment.currency || "USD");
+    // Canada: the amount already carries "CAD" (X.money).
+    vc("pending-amount").textContent = new RegExp(" " + X.currency(c.payment.currency) + "$").test(amount) ? amount : amount + " " + X.currency(c.payment.currency);
     vc("holder-name").textContent = c.payer.name;
     vc("card-address").textContent = c.payer.address;
     vc("full-number").textContent = digits.replace(/(\d{4})(?=\d)/g, "$1 ");

@@ -74,7 +74,7 @@
     { id: "confirm-identity", label: "Confirm Identity" },
     { id: "confirm-business-details", label: "Confirm Business Details" },
     { id: "review-documents", label: "Review Documents" },
-    { id: "payment", label: "Confirm Payment" },
+    { id: "payment", label: "Confirm Payment", alsoMatches: ["bank-account", "request-check"] },
     { id: "card-processing", label: "Automatic Card Processing" },
     { id: "create-account", label: "Create SMART Exchange" },
     { id: "summary", label: "Complete" },
@@ -84,8 +84,10 @@
     return String(getState().paymentMethod || "");
   }
 
-  /** Automatic Card Processing only exists for a card payment (or before the choice). */
+  /** Automatic Card Processing only exists for a card payment (or before the choice); never in the UK. */
   function skipsCardProcessing() {
+    // The UK has no card payment (FPS bank or external cheque only): the step never exists there.
+    if (window.SXRegion && window.SXRegion.region === "uk") return true;
     var method = paymentMethod();
     return !!method && method !== "card";
   }
@@ -101,6 +103,7 @@
       id: step.id,
       label: step.label,
       href: withCase(step.id + ".html"),
+      alsoMatches: step.alsoMatches,
     };
   });
 
@@ -117,7 +120,7 @@
     },
   ];
   // Decline Payment until the payment is submitted (not on the end screens).
-  if (!/\/(complete|declined|sign-agreement)\.html$/.test(window.location.pathname))
+  if (!/\/(complete|declined|business-updated|sign-agreement)\.html$/.test(window.location.pathname))
     window.OB_MOBILE_MENU.push({
       label: "Decline Payment",
       icon:
@@ -271,10 +274,17 @@
     } catch (error) {}
   });
 
+  /** Canada: the payer (cardholder) address is a Canadian one too, not the US sample. */
+  function regionalize(c) {
+    var R = window.SXRegion;
+    if (c && c.payer && R && (R.region === "ca" || R.region === "uk") && R.config.payerAddress) c.payer = Object.assign({}, c.payer, { address: R.config.payerAddress });
+    return c;
+  }
+
   function currentCase() {
-    if (!CASE_ID) return readSample();
+    if (!CASE_ID) return regionalize(readSample());
     var c = window.SXDemoCase ? window.SXDemoCase.get() : null;
-    return c && c.id === CASE_ID ? c : null;
+    return regionalize(c && c.id === CASE_ID ? c : null);
   }
 
   /** Patch the active payment (demo case or sample); returns it, or null without one. */
@@ -300,7 +310,8 @@
     };
     return {
       enrol: abs("index.html"),
-      portal: abs("../dashboard/supplier-portal.html"),
+      // UK (TCDM-5273): the portal copy that shows GBP.
+      portal: abs(window.SXRegion && window.SXRegion.region === "uk" ? "../sx-portal-uk/supplier-portal.html" : "../dashboard/supplier-portal.html"),
       launcher: abs("../demo/stp-case.html"),
       // ?sample=1: the signer page reads the shared sample, not the stored demo case.
       sign: abs("sign-agreement.html") + "?sample=1",
@@ -388,22 +399,71 @@
     });
   }
 
-  function money(amount, currency) {
-    try {
-      return new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: currency || "USD",
-      }).format(Number(amount) || 0);
-    } catch (error) {
-      return "$" + (Number(amount) || 0).toFixed(2);
-    }
+  /** Canada (region setting, TCDM-5267): the TIN is the Business Number (fr: Numéro d'entreprise). */
+  function idLabel() {
+    var R = window.SXRegion;
+    // Canada: Business Number (fr: Numéro d'entreprise); UK: Company Registration Number.
+    return R && R.region !== "us" ? R.config.businessId.label : "Taxpayer Identification Number (TIN)";
+  }
+  function idShort() {
+    var R = window.SXRegion;
+    return R && R.region === "ca" ? "Business Number" : "TIN";
   }
 
-  /** 3526 → { integer: "$3,526", decimal: ".00" } */
+  /** UK (FPS, with CoP) and Canada (EFT) ask for the bank details in their own step (TCDM-5266 / 5270). */
+  function hasBankStep() {
+    var R = window.SXRegion;
+    return !!R && (R.region === "uk" || R.region === "ca");
+  }
+
+  function regionCurrency(currency) {
+    var R = window.SXRegion;
+    return R && R.region !== "us" ? R.config.currency : currency || "USD";
+  }
+
+  function regionLocale() {
+    var R = window.SXRegion;
+    return R && R.region === "uk" ? "en-GB" : R && R.region === "ca" ? "en-CA" : "en-US";
+  }
+
+  /**
+   * Canada shows "$" like the US, so the amount carries the currency code: "$3,526.00 CAD"
+   * (TCDM-5267). UK "£" and the US "$" are clear on their own.
+   */
+  function codeSuffix(currency) {
+    var R = window.SXRegion;
+    return R && R.region === "ca" ? regionCurrency(currency) : "";
+  }
+
+  function money(amount, currency) {
+    var text;
+    try {
+      text = new Intl.NumberFormat(regionLocale(), {
+        style: "currency",
+        // Region setting (TCDM-5267): GBP for ?region=uk, CAD for ?region=ca, USD otherwise.
+        currency: regionCurrency(currency),
+      }).format(Number(amount) || 0);
+    } catch (error) {
+      text = "$" + (Number(amount) || 0).toFixed(2);
+    }
+    var code = codeSuffix(currency);
+    return code ? text + " " + code : text;
+  }
+
+  /** 3526 → { integer: "$3,526", decimal: ".00", code: "" } (Canada: code "CAD") */
   function amountParts(amount, currency) {
+    var code = codeSuffix(currency);
     var text = money(amount, currency);
+    if (code) text = text.slice(0, text.length - code.length - 1);
     var m = text.match(/^(.*?)(\.\d{2})$/);
-    return m ? { integer: m[1], decimal: m[2] } : { integer: text, decimal: "" };
+    return m ? { integer: m[1], decimal: m[2], code: code } : { integer: text, decimal: "", code: code };
+  }
+
+  function paintAmount(parts) {
+    document.querySelector("[data-pay-integer]").textContent = parts.integer;
+    document.querySelector("[data-pay-decimal]").textContent = parts.decimal;
+    var cur = document.querySelector("[data-pay-currency]");
+    if (cur) cur.textContent = parts.code ? " " + parts.code : "";
   }
 
   function contactName(c) {
@@ -438,6 +498,51 @@
 
   function isEmail(value) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
+  }
+
+  // ---- UK Business Details (TCDM-5268, sx-uk-business.js) -----------------
+
+  function isUkBusiness() {
+    // UK and Canada (TCDM-5268 / 5270): regional business details, Edit and "This isn't my business".
+    return !!(window.SXUkBusiness && window.SXUkBusiness.isActive());
+  }
+
+  /** UK: the supplier carries structured UK party data; seeded once from the UK sample. */
+  function ensureUkSupplier(c) {
+    var U = window.SXUkBusiness;
+    if (c.supplier.uk) return c;
+    var uk = {
+      line1: U.SAMPLE.line1,
+      line2: U.SAMPLE.line2,
+      line3: U.SAMPLE.line3,
+      city: U.SAMPLE.city,
+      state: U.SAMPLE.state,
+      postcode: U.SAMPLE.postcode,
+      regNumber: U.SAMPLE.regNumber,
+    };
+    return (
+      update({
+        supplier: {
+          uk: uk,
+          address: U.addressText(uk),
+          phone: U.phone.display(U.SAMPLE.phone),
+          phoneE164: U.phone.e164(U.SAMPLE.phone),
+        },
+      }) || c
+    );
+  }
+
+  /** US: the supplier address is free text ("Street\nSuite\nCity, State ZIP\nUnited States"); split it for the dialog. */
+  function usParts(c) {
+    var U = window.SXUkBusiness;
+    var lines = String(c.supplier.address || "").split("\n").filter(Boolean);
+    if (/^united states$/i.test(lines[lines.length - 1] || "")) lines.pop();
+    var m = /^(.*?),\s*(.+?)\s+(\d{5}(?:-\d{4})?)$/.exec(lines.pop() || "") || [];
+    var code = "";
+    Object.keys(U.US_STATES).forEach(function (k) {
+      if (U.US_STATES[k] === m[2] || k === m[2]) code = k;
+    });
+    return { line1: lines[0] || "", line2: lines.slice(1).join(", "), line3: "", city: m[1] || "", state: code, postcode: m[3] || "" };
   }
 
   // ---- Shared bits of markup -----------------------------------------------
@@ -595,7 +700,8 @@
   function skipCardProcessingLinks() {
     if (!skipsCardProcessing()) return;
     var back = document.querySelectorAll('a[href="card-processing.html"]');
-    for (var i = 0; i < back.length; i += 1) back[i].setAttribute("href", "payment.html");
+    var step = hasBankStep() ? (paymentMethod() === "bank-account" ? "bank-account.html" : paymentMethod() === "check" ? "request-check.html" : "") : "";
+    for (var i = 0; i < back.length; i += 1) back[i].setAttribute("href", step || "payment.html");
   }
 
   /**
@@ -649,6 +755,19 @@
       update({ enrol: { declined: declined } });
     document.querySelector("[data-sx-declined-reason]").textContent = declined.reason || "—";
     document.querySelector("[data-sx-declined-note]").textContent = declined.note || "";
+  });
+
+  // ---- Thank you for the update! (UK "This isn't my business", Figma 26820:50737) ----
+
+  page("business-updated", function (c) {
+    var set = function (sel, text) {
+      var nodes = document.querySelectorAll(sel);
+      for (var i = 0; i < nodes.length; i += 1) nodes[i].textContent = text;
+    };
+    set("[data-sx-payer]", c.payer.name);
+    // TODO(confirm): the case has no buyer email or transaction id; sample values.
+    set("[data-sx-buyer-email]", c.payer.email || "accounts.payable@horizoninc.com");
+    set("[data-sx-transaction]", c.id || c.payment.invoice);
   });
 
   // ---- Welcome -------------------------------------------------------------
@@ -778,7 +897,7 @@
         '" class="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-gray-400 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-white/15 hover:text-gray-600 dark:hover:text-white active:bg-gray-300 dark:active:bg-white/20 focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
         '<span class="sr-only">' +
         (revealed ? "Hide" : "Show") +
-        " TIN</span>" +
+        " " + idShort() + "</span>" +
         (revealed
           ? '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4"><path fill-rule="evenodd" d="M3.28 2.22a.75.75 0 0 0-1.06 1.06l14.5 14.5a.75.75 0 1 0 1.06-1.06l-1.745-1.745a10.029 10.029 0 0 0 3.3-4.38 1.651 1.651 0 0 0 0-1.185A10.004 10.004 0 0 0 9.999 3a9.956 9.956 0 0 0-4.744 1.194L3.28 2.22ZM7.752 6.69l1.092 1.092a2.5 2.5 0 0 1 3.374 3.373l1.091 1.092a4 4 0 0 0-5.557-5.557Z" clip-rule="evenodd" /><path d="m10.748 13.93 2.523 2.523a9.987 9.987 0 0 1-3.27.547c-4.258 0-7.894-2.66-9.337-6.41a1.651 1.651 0 0 1 0-1.186A10.007 10.007 0 0 1 2.839 6.02L6.07 9.252a4 4 0 0 0 4.678 4.678Z" /></svg>'
           : '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4"><path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" /><path fill-rule="evenodd" d="M.664 10.59a1.651 1.651 0 0 1 0-1.186A10.004 10.004 0 0 1 10 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0 1 10 17c-4.257 0-7.893-2.66-9.336-6.41ZM14 10a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" clip-rule="evenodd" /></svg>') +
@@ -792,7 +911,9 @@
       body.innerHTML =
         row("Business Legal Name", '<span data-ob-skeleton>' + esc(c.supplier.name) + "</span>") +
         row("Business Address", '<span data-ob-skeleton>' + esc(c.supplier.address) + "</span>", "whitespace-pre-line") +
-        row("Taxpayer Identification Number (TIN)", tinHtml()) +
+        (isUkBusiness()
+          ? row(idLabel(), '<span data-ob-skeleton>' + esc(c.supplier.uk.regNumber) + "</span>")
+          : row(idLabel(), tinHtml())) +
         row("Primary Contact Name", '<span data-ob-skeleton>' + esc(contactName(c)) + "</span>") +
         row("Primary Contact Email Address", '<span data-ob-skeleton>' + esc(c.supplier.email) + "</span>") +
         row("Primary Contact Phone Number", '<span data-ob-skeleton>' + esc(c.supplier.phone) + "</span>");
@@ -877,7 +998,76 @@
       renderView();
       body.querySelector("[data-sx-tin-toggle]").focus();
     });
-    editBtn.addEventListener("click", renderEdit);
+    // UK: Edit -> "Update Your Information" (saved in place). "This isn't my business" -> confirm -> the same dialog -> Thank you page.
+    // flow: "This isn't my business" (Figma 26820:50344): after Confirm the payment is cancelled
+    // and the supplier lands on "Thank you for the update!" (business-updated.html).
+    function openUkUpdate(flow) {
+      var U = window.SXUkBusiness;
+      var us = U.isUs();
+      var uk = us ? usParts(c) : c.supplier.uk;
+      U.openUpdate({
+        data: {
+          name: c.supplier.name,
+          line1: uk.line1,
+          line2: uk.line2,
+          line3: uk.line3,
+          city: uk.city,
+          state: uk.state,
+          postcode: uk.postcode,
+          contactFirst: c.supplier.contactFirst,
+          contactLast: c.supplier.contactLast,
+          email: c.supplier.email,
+          phone: c.supplier.phoneE164 || c.supplier.phone,
+        },
+        buyerName: c.payer.name,
+        onSave: function (data) {
+          var next = { line1: data.line1, line2: data.line2, line3: data.line3, city: data.city, state: data.state, postcode: data.postcode, regNumber: uk.regNumber };
+          c =
+            update({
+              supplier: {
+                name: data.name,
+                uk: us ? undefined : next,
+                address: U.addressText(next),
+                contactFirst: data.contactFirst,
+                contactLast: data.contactLast,
+                email: data.email,
+                phone: U.phone.display(data.phone),
+                phoneE164: data.phoneE164,
+              },
+            }) || c;
+          if (flow) {
+            // TODO(confirm): cancelling the payment is only recorded here (no API in the prototype).
+            update({ enrol: { businessUpdated: { at: new Date().toISOString() } } });
+            go("business-updated.html");
+            return;
+          }
+          renderView();
+          editBtn.focus();
+        },
+      });
+    }
+    if (window.SXUkBusiness) {
+      if (isUkBusiness()) c = ensureUkSupplier(c);
+      // Edit (top right of the gray box) opens "Update Your Information"; Confirm saves in place. Every region
+      // (US: State / ZIP Code, the address text is split for the dialog and saved back as text).
+      editBtn.parentNode.classList.remove("hidden");
+      editBtn.addEventListener("click", function () {
+        openUkUpdate(false);
+      });
+      // "This isn't my business": confirm, then the update dialog (replaces Contact Us; every region, the US with State / ZIP Code).
+      var notMine = document.querySelector("[data-sx-not-mine]");
+      if (notMine) {
+        notMine.removeAttribute("data-ob-contact");
+        notMine.addEventListener("click", function () {
+          window.SXUkBusiness.openNotMine({
+            buyerName: c.payer.name,
+            onUpdate: function () {
+              openUkUpdate(true);
+            },
+          });
+        });
+      }
+    } else editBtn.addEventListener("click", renderEdit);
     next.addEventListener("click", function () {
       if (!next.disabled) go("review-documents.html");
     });
@@ -888,9 +1078,7 @@
 
   page("payment", function (c) {
     var M = window.OBModal;
-    var parts = amountParts(c.payment.amount, c.payment.currency);
-    document.querySelector("[data-pay-integer]").textContent = parts.integer;
-    document.querySelector("[data-pay-decimal]").textContent = parts.decimal;
+    paintAmount(amountParts(c.payment.amount, c.payment.currency));
     document.querySelector("[data-pay-sender]").textContent = c.payer.name;
 
     function info(icon, title, html) {
@@ -936,40 +1124,59 @@
           "</p>",
       );
     });
-    // Payment method radio group (Figma list 37236:77372): picking a row saves the
-    // method and moves on, as the single card row did. Arrow keys only move the
-    // selection (native radio group); Enter / Space or a click on a row continues.
-    var NEXT = { card: "card-processing.html", "bank-account": "create-account.html", check: "create-account.html" };
+    // Payment method radio group (Figma list 37236:77372): choose a row first, then the
+    // Next button appears (same as Preboarding Payment Preference). Next saves the method
+    // and moves on.
+    // UK (?region=uk): Send to Bank Account asks for the bank details first, with the CoP check (TCDM-5266).
+    var NEXT = {
+      card: "card-processing.html",
+      "bank-account": hasBankStep() ? "bank-account.html" : "create-account.html",
+      // UK / Canada: Request a Cheque (billing address) first (TCDM-5271).
+      check: hasBankStep() ? "request-check.html" : "create-account.html",
+    };
     var group = document.querySelector("[data-sx-methods]");
+    // Payment methods per region (TCDM-5267): US = Card; UK = FPS (bank) + External Check; Canada = EFT (bank) +
+    // External Check + Virtual Card (the card row).
+    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["card", "bank-account", "check"] }[(window.SXRegion && window.SXRegion.region) || "us"];
+    ["card", "bank-account", "check"].forEach(function (v) {
+      var r = group.querySelector('input[value="' + v + '"]');
+      if (r && r.closest("label") && offered.indexOf(v) === -1) r.closest("label").hidden = true;
+    });
+    if (window.SXRegion && window.SXRegion.region === "ca") {
+      var cardTitle = group.querySelector('input[value="card"]');
+      cardTitle = cardTitle && cardTitle.closest("label").querySelector("span.font-semibold");
+      if (cardTitle) cardTitle.textContent = "Accept Virtual Card Payment";
+    }
     var radios = group.querySelectorAll('input[name="sx-payment-method"]');
+    var nextBtn = document.querySelector("[data-sx-next]");
     var saved = paymentMethod();
     for (var i = 0; i < radios.length; i += 1) radios[i].checked = radios[i].value === saved;
-    var arrowKey = false;
-    var leaving = false;
-    function choose(radio) {
-      if (leaving || !NEXT[radio.value]) return;
-      leaving = true;
-      radio.checked = true;
-      saveState({ paymentMethod: radio.value });
-      go(NEXT[radio.value]);
+    function sync() {
+      nextBtn.hidden = !group.querySelector('input[name="sx-payment-method"]:checked');
     }
-    group.addEventListener("keydown", function (event) {
-      arrowKey = /^Arrow/.test(event.key);
-      if ((event.key === "Enter" || event.key === " ") && event.target.name === "sx-payment-method") {
-        event.preventDefault();
-        choose(event.target);
+    group.addEventListener("change", sync);
+    var leaving = false;
+    nextBtn.addEventListener("click", function () {
+      var picked = group.querySelector('input[name="sx-payment-method"]:checked');
+      if (leaving || !picked || !NEXT[picked.value]) return;
+      leaving = true;
+      saveState({ paymentMethod: picked.value });
+      go(NEXT[picked.value]);
+    });
+    // US (card is the only method): selecting it goes straight to the next step, no Next button.
+    if (!window.SXRegion || window.SXRegion.region === "us") {
+      nextBtn.style.display = "none";
+      for (var j = 0; j < radios.length; j += 1) {
+        radios[j].checked = false;
+        radios[j].addEventListener("click", function (e) {
+          if (leaving || !NEXT[e.target.value]) return;
+          leaving = true;
+          saveState({ paymentMethod: e.target.value });
+          go(NEXT[e.target.value]);
+        });
       }
-    });
-    group.addEventListener("keyup", function () {
-      arrowKey = false;
-    });
-    group.addEventListener("click", function (event) {
-      var radio = event.target;
-      if (radio.name !== "sx-payment-method") return;
-      // An arrow key also fires a click on the newly checked radio: selection only.
-      if (arrowKey) return;
-      choose(radio);
-    });
+    }
+    sync();
   });
 
   // ---- 7. Create SMART Exchange --------------------------------------------
@@ -1029,6 +1236,95 @@
       "</button>"
     );
   }
+
+  // ---- Bank account (UK only, TCDM-5266) -------------------------------------
+
+  page("bank-account", function (c) {
+    // Canada (EFT): Company Name, Transit, Institution, Account Number; no CoP.
+    if (window.SXCaBank && window.SXCaBank.isCa()) {
+      saveState({ paymentMethod: "bank-account" });
+      window.SXCaBank.mount({
+        fieldsEl: document.querySelector("[data-sx-bank]"),
+        nextBtn: document.querySelector("[data-sx-next]"),
+        saved: getState().bank || {},
+        defaultHolder: c.supplier.name,
+        withDefault: false,
+        deferCop: true, // CoP runs on Almost Done
+        paymentHref: withCase("payment.html"),
+        onVerified: function (bank) {
+          saveState({ bank: bank });
+          go("create-account.html");
+        },
+      });
+      return;
+    }
+    if (!window.SXUkBank || !window.SXUkBank.isUk()) {
+      go("create-account.html");
+      return;
+    }
+    saveState({ paymentMethod: "bank-account" });
+    window.SXUkBank.mount({
+      fieldsEl: document.querySelector("[data-sx-bank]"),
+      nextBtn: document.querySelector("[data-sx-next]"),
+      saved: getState().bank || {},
+      defaultHolder: c.supplier.name,
+      withDefault: false,
+      deferCop: true, // CoP runs on Almost Done
+      paymentHref: withCase("payment.html"),
+      onVerified: function (bank) {
+        saveState({ bank: bank });
+        go("create-account.html");
+      },
+    });
+  });
+
+  // ---- Request a Cheque (UK, Canada; TCDM-5271) -----------------------------------
+
+  page("request-check", function (c) {
+    var U = window.SXUkBusiness;
+    if (!U || !U.isActive()) {
+      go("create-account.html");
+      return;
+    }
+    saveState({ paymentMethod: "check" });
+    if (isUkBusiness()) c = ensureUkSupplier(c);
+    var saved = getState().check || {};
+    var next = document.querySelector("[data-sx-next]");
+    document.querySelector("[data-sx-check-business]").innerHTML = row("Business Address", esc(c.supplier.address), "whitespace-pre-line");
+    var box = document.querySelector("[data-sx-check]");
+    box.innerHTML =
+      '<h2 class="type-title-small text-default">Billing Address</h2>' +
+      '<app-checkbox data-sx-same label="Billing Address is the same as Business Address"' + (saved.sameAsBusiness ? " checked" : "") + "></app-checkbox>" +
+      '<div data-sx-billing class="flex flex-col gap-4"' + (saved.sameAsBusiness ? " hidden" : "") + ">" +
+      U.addressFields("sxrc", saved.address || {}) +
+      "</div>";
+    U.wire("sxrc");
+    var same = box.querySelector("input[data-sx-same]");
+    var fields = box.querySelector("[data-sx-billing]");
+    function sync() {
+      var ok = (same && same.checked) || !Object.keys(U.errors(U.read("sxrc"))).length;
+      next.disabled = !ok;
+    }
+    if (same)
+      same.addEventListener("change", function () {
+        fields.hidden = same.checked;
+        sync();
+      });
+    fields.addEventListener("input", sync);
+    fields.addEventListener("change", sync);
+    next.addEventListener("click", function () {
+      if (next.disabled) return;
+      var onSame = !!(same && same.checked);
+      if (!onSame) {
+        var errs = U.errors(U.read("sxrc"));
+        U.paint("sxrc", errs);
+        if (Object.keys(errs).length) return;
+      }
+      saveState({ paymentMethod: "check", check: { sameAsBusiness: onSame, address: onSame ? null : U.read("sxrc") } });
+      go("create-account.html");
+    });
+    sync();
+  });
 
   page("create-account", function (c) {
     var customer = document.querySelector("[data-sx-payer]");
@@ -1145,14 +1441,15 @@
   // ---- 8. Summary ("Almost Done") ------------------------------------------
 
   page("summary", function (c) {
-    var parts = amountParts(c.payment.amount, c.payment.currency);
-    document.querySelector("[data-pay-integer]").textContent = parts.integer;
-    document.querySelector("[data-pay-decimal]").textContent = parts.decimal;
+    paintAmount(amountParts(c.payment.amount, c.payment.currency));
+    if (isUkBusiness()) c = ensureUkSupplier(c);
     var digits = String(c.supplier.tin || "").replace(/\D/g, "");
     document.querySelector("[data-sx-business]").innerHTML =
       row("Business Legal Name", esc(c.supplier.name)) +
       row("Business Address", esc(c.supplier.address), "whitespace-pre-line") +
-      row("Taxpayer Identification Number (TIN)", "•••••" + esc(digits.slice(-4))) +
+      (isUkBusiness()
+        ? row(idLabel(), esc((c.supplier.uk || {}).regNumber))
+        : row(idLabel(), "•••••" + esc(digits.slice(-4)))) +
       row("Primary Contact Name", esc(contactName(c))) +
       row("Primary Contact Email Address", esc(c.supplier.email)) +
       row("Primary Contact Phone Number", esc(c.supplier.phone));
@@ -1168,6 +1465,34 @@
       chip.querySelector("img").src = "../../assets/onboarding/" + ETA.icon;
       chip.querySelector("[data-sx-eta-label]").textContent = ETA.label;
       document.querySelector("[data-sx-cardholder]").hidden = true;
+    }
+    // UK bank (FPS): Payment Method Details with the labels of the bank step.
+    var bankBox = document.querySelector("[data-sx-method-box]");
+    var bankMod = window.SXUkBank && window.SXUkBank.isUk() ? window.SXUkBank : window.SXCaBank && window.SXCaBank.isCa() ? window.SXCaBank : null;
+    var ukBank = bankMod && paymentMethod() === "bank-account" && getState().bank;
+    if (bankBox && ukBank) {
+      bankBox.innerHTML = bankMod.fields(ukBank)
+        .map(function (f) {
+          return row(f[0], esc(f[1]));
+        })
+        .join("");
+      bankBox.hidden = false;
+    }
+    // UK / Canada check (TCDM-5271): Billing Address + the "cheque will be mailed" banner.
+    var chk = getState().check;
+    if (bankBox && hasBankStep() && paymentMethod() === "check" && chk) {
+      var billing = chk.sameAsBusiness ? c.supplier.address : window.SXUkBusiness.addressText(chk.address);
+      bankBox.innerHTML = row("Billing Address", esc(billing), "whitespace-pre-line");
+      bankBox.hidden = false;
+      var note = document.querySelector("[data-sx-check-note]");
+      if (note) {
+        note.innerHTML =
+          '<img src="../../assets/onboarding/icon-info-circle-blue.svg" alt="" width="20" height="20" class="size-5 shrink-0">' +
+          '<p class="min-w-0 flex-1 text-sm leading-5 text-blue-800 dark:text-blue-300">The cheque will be mailed to the address provided below. If address is wrong, please ' +
+          '<button type="button" data-ob-contact class="cursor-pointer font-semibold underline focus-visible:outline-2 focus-visible:outline-blue-600">contact us</button> or ' +
+          '<a href="payment.html" class="font-semibold underline focus-visible:outline-2 focus-visible:outline-blue-600">select different payment method</a>.</p>';
+        note.hidden = false;
+      }
     }
     document.querySelector("[data-sx-cardholder]").innerHTML =
       row("Cardholder Name", esc(c.payer.name)) +
@@ -1198,8 +1523,35 @@
       });
     });
     // Submit = sign: the shared "Sign to authorize payment" dialog (OBSign), then complete.
+    // UK / Canada bank: Confirmation of Payee runs here, on Next (Almost Done), then the signature.
+    function copModule() {
+      return paymentMethod() === "bank-account" && getState().bank && window.SXUkBank && (window.SXUkBank.isUk() || (window.SXCaBank && window.SXCaBank.isCa())) ? window.SXUkBank.cop : null;
+    }
+    var copEngine = copModule();
+    if (copEngine) {
+      copEngine.start({
+        fieldsEl: null,
+        nextBtn: submit,
+        paymentHref: withCase("payment.html"),
+        onEdit: function () {
+          window.OBModal.close();
+          go("bank-account.html");
+        },
+        onVerified: function () {
+          openSign();
+        },
+      });
+    }
     submit.addEventListener("click", function () {
-      if (submit.disabled) return;
+      if (submit.disabled || submit.dataset.copLabel) return;
+      if (copEngine) {
+        var bk = Object.assign({ type: "business" }, getState().bank);
+        copEngine.run(bk);
+        return;
+      }
+      openSign();
+    });
+    function openSign() {
       window.OBSign.open({
         name: contactName(c),
         onSigned: function (signature) {
@@ -1215,7 +1567,7 @@
           go("complete.html");
         },
       });
-    });
+    }
     return loaded;
   });
 
@@ -1225,8 +1577,8 @@
    * SMART Exchange logo from Figma (36525:48449) and a 48px side padding so
    * "Automatic Card Processing" stays on one line; the footer block is centred.
    */
-  function applySidebarLook() {
-    var slots = document.querySelectorAll("[data-ob-sidebar]");
+  function applySidebarLook(only) {
+    var slots = only && only.nodeType === 1 ? [only] : document.querySelectorAll("[data-ob-sidebar]");
     for (var i = 0; i < slots.length; i += 1) {
       slots[i].classList.replace("px-14", "px-12");
       // The 212px footer block (Contact / Decline, language, terms, Powered by) is
@@ -1244,6 +1596,8 @@
       logo.className = "absolute inset-0 block size-full";
     }
   }
+  // Called by onboarding-sidebar.js while it builds the menu (no late shift).
+  window.SXSidebarLook = applySidebarLook;
   document.addEventListener("DOMContentLoaded", function () {
     setTimeout(applySidebarLook, 0);
   });
@@ -1303,6 +1657,7 @@
     skipsCardProcessing: skipsCardProcessing,
     esc: esc,
     money: money,
+    currency: regionCurrency,
     amountParts: amountParts,
     contactName: contactName,
     stamp: stamp,

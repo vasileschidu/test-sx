@@ -252,7 +252,7 @@ window.OBModal = (function () {
           '<div class="flex h-14 shrink-0 ' + (blur ? 'items-end' : 'items-start justify-end') + ' px-4 pt-4">' +
             closeButton('data-ob-modal-close', '', blur) +
           '</div>') +
-          (opts.header || '') +
+          (opts.header ? '<div data-ob-modal-header class="contents">' + opts.header + '</div>' : '') +
           '<div data-ob-modal-body class="flex min-h-0 flex-auto flex-col">' + body + '</div>' +
           (opts.footer ? '<div data-ob-modal-footer class="flex shrink-0 flex-col">' + opts.footer + '</div>' : '') +
         '</div>' +
@@ -321,6 +321,28 @@ window.OBModal = (function () {
     return backdrop;
   }
 
+  /**
+   * Swaps the content of the open dialog in place (multi-step dialogs such as the document
+   * viewer's Previous / Next): same panel, backdrop and focus trap, no close and re-open, so
+   * nothing flashes or re-animates. parts: { header, body, footer, labelledBy } (HTML strings;
+   * a missing part is left as it is). Returns the backdrop, or null when no dialog is open.
+   */
+  function swap(parts) {
+    if (!current) return null;
+    parts = parts || {};
+    var dialog = current.dialog;
+    var header = dialog.querySelector('[data-ob-modal-header]');
+    var body = dialog.querySelector('[data-ob-modal-body]');
+    var footer = dialog.querySelector('[data-ob-modal-footer]');
+    if (parts.header != null && header) header.innerHTML = parts.header;
+    if (parts.body != null && body) { body.innerHTML = parts.body; body.scrollTop = 0; }
+    if (parts.footer != null && footer) footer.innerHTML = parts.footer;
+    if (parts.labelledBy) dialog.setAttribute('aria-labelledby', parts.labelledBy);
+    // The control that was clicked is gone: keep focus inside the dialog.
+    if (!dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
+    return current.backdrop;
+  }
+
   function reducedMotion() {
     return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
@@ -387,6 +409,7 @@ window.OBModal = (function () {
     copyButton: copyButton,
     closeButton: closeButton,
     open: open,
+    swap: swap,
     close: close,
     revealField: revealField
   };
