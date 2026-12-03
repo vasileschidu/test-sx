@@ -40,7 +40,9 @@
  *   getRole() / setRole(id)    "applicant" (default) | "contributor" — demo viewer, also ?role=contributor (kept for the tab).
  *                              A contributor fills and edits tabs but cannot submit: Next Step on the last tab is
  *                              aria-disabled with the tooltip "Only the applicant can submit this application" and next() does nothing.
- *   storageKey(tabId)          sessionStorage key a tab should keep its values in; dropped on add-on discard.
+ *   storageKey(tabId)          sessionStorage key a tab should keep its values in; dropped on add-on discard. Signed in
+ *                              (se_account_v1 email), the shell mirrors it to localStorage se_app_v1 per email + business
+ *                              ("saved application" below), so it survives a closed tab; tabs keep using sessionStorage.
  *   ui.yesNo({ name, value, attrs, labels }) / ui.choicePill({ name, value, text, checked, attrs }) / ui.CHOICE
  *                              shared YES / NO pill (Figma SE Buttons-Toggle 4929:491507), used by every tab.
  */
@@ -475,6 +477,7 @@ window.SmartEnroll = (function () {
 
   function pickBusiness(id) {
     if (id === state.businessId) return;
+    if (swapBusiness(id)) return; // signed in: each business keeps its own saved application (reloads)
     state.businessId = id;
     store("sessionStorage", KEY.business, id);
     applyBusinessPeople();
@@ -899,6 +902,146 @@ window.SmartEnroll = (function () {
     window.sessionStorage.removeItem(SEED_BACKUP);
     return true;
   }
+
+  /* ---------- saved application (per account email + business) ---------- */
+
+  // Andrian 2026-12-03: the application survives closing the tab / a new tab / a server restart. The tabs keep their
+  // sessionStorage contract (storageKey(tabId) etc.); the shell mirrors those keys to localStorage
+  // se_app_v1 { "<email>": { "<businessId>": { "<sessionKey>": "<raw json>" } } }.
+  // - Owner: sessionStorage se_app_owner_v1 { email, business } = whose data this tab holds (set by syncSaved / loadApp).
+  // - Save: every sessionStorage setItem / removeItem of an app key (Storage.prototype wrap) queues one save per task
+  //   (microtask, so the last edit is written before the tab can close); pagehide flushes too.
+  // - Restore: init() → syncSaved() before any tab renders; Business Change → swapBusiness() + reload.
+  // - Demo stays in this tab: a demo-seeded status saves the SEED_BACKUP values (the real ones) and the last real status;
+  //   ?connectors= / ?fx= pause saving (se_app_paused_v1); the next load without them restores the saved data.
+  // - No signed-in email (sessionStorage se_account_v1): session only, as before.
+  var APP_STORE = "se_app_v1";
+  var APP_OWNER = "se_app_owner_v1";
+  var APP_PAUSED = "se_app_paused_v1";
+  var APP_EXTRA_KEYS = [KEY.status, KEY.addons, KEY.role, KEY.left, "se_submission_v1"];
+  var saveQueued = false;
+
+  function isAppKey(k) {
+    return !!k && (k.indexOf("se_tab_") === 0 || k.indexOf("se_members_v1") === 0 || APP_EXTRA_KEYS.indexOf(k) !== -1);
+  }
+
+  function appKeys() {
+    var keys = [];
+    for (var i = 0; i < window.sessionStorage.length; i++) {
+      var k = window.sessionStorage.key(i);
+      if (isAppKey(k)) keys.push(k);
+    }
+    return keys;
+  }
+
+  function clearAppKeys() {
+    appKeys().concat(SEED_BACKUP).forEach(function (k) { window.sessionStorage.removeItem(k); });
+  }
+
+  function accountEmail() {
+    var acc = store("sessionStorage", "se_account_v1");
+    return acc && acc.email ? String(acc.email).trim().toLowerCase() : "";
+  }
+
+  function savedRecord(email, businessId) {
+    var all = store("localStorage", APP_STORE) || {};
+    return (all[email] || {})[businessId] || null;
+  }
+
+  function saveApp() {
+    saveQueued = false;
+    try {
+      var owner = store("sessionStorage", APP_OWNER);
+      if (!owner || !owner.email || !owner.business || window.sessionStorage.getItem(APP_PAUSED)) return;
+      var all = store("localStorage", APP_STORE) || {};
+      var prev = (all[owner.email] || {})[owner.business] || {};
+      var rec = {};
+      appKeys().forEach(function (k) { rec[k] = window.sessionStorage.getItem(k); });
+      var backup = store("sessionStorage", SEED_BACKUP);
+      if (backup) {
+        // Demo-seeded status: save the user's own tab values (the backup) and the last real status, not the demo ones.
+        Object.keys(rec).forEach(function (k) { if (k.indexOf("se_tab_") === 0) delete rec[k]; });
+        Object.keys(backup).forEach(function (k) { if (backup[k] != null) rec[k] = backup[k]; });
+        if (prev[KEY.status]) rec[KEY.status] = prev[KEY.status];
+        else delete rec[KEY.status];
+      }
+      all[owner.email] = all[owner.email] || {};
+      all[owner.email][owner.business] = rec;
+      if (store("localStorage", APP_STORE, all) === null) console.warn("SMART Enroll: could not save the application (storage full?)");
+    } catch (e) { /* storage off: session only */ }
+  }
+
+  function queueSave() {
+    if (saveQueued) return;
+    saveQueued = true;
+    Promise.resolve().then(saveApp);
+  }
+
+  /** Puts the saved data of email + business in this tab (replacing another owner's copy) and marks the owner. */
+  function loadApp(email, businessId) {
+    window.sessionStorage.removeItem(APP_OWNER); // nothing is saved under the old owner while the keys change
+    clearAppKeys();
+    var rec = savedRecord(email, businessId) || {};
+    Object.keys(rec).forEach(function (k) { if (rec[k] != null) window.sessionStorage.setItem(k, rec[k]); });
+    store("sessionStorage", APP_OWNER, { email: email, business: businessId });
+  }
+
+  /** init(): before the status / add-ons / role are read and before any tab renders. */
+  function syncSaved(businessId, params) {
+    try {
+      var email = accountEmail();
+      var owner = store("sessionStorage", APP_OWNER);
+      if (!email || !businessId) {
+        // Signed out: the saved copy stays in localStorage; this tab drops it (no email = demo, session only).
+        if (owner) { window.sessionStorage.removeItem(APP_OWNER); clearAppKeys(); }
+        return;
+      }
+      var demo = params.has("connectors") || params.has("fx");
+      var wasPaused = !!window.sessionStorage.getItem(APP_PAUSED);
+      var mine = owner && owner.email === email && owner.business === businessId;
+      if (!mine || (wasPaused && !demo)) {
+        if (!owner && !wasPaused && !savedRecord(email, businessId) && appKeys().length) {
+          store("sessionStorage", APP_OWNER, { email: email, business: businessId }); // first save: adopt what this tab has
+        } else {
+          loadApp(email, businessId);
+        }
+      }
+      if (demo) window.sessionStorage.setItem(APP_PAUSED, "1");
+      else window.sessionStorage.removeItem(APP_PAUSED);
+      queueSave();
+    } catch (e) { /* storage off: session only */ }
+  }
+
+  /** Business Change with a signed-in email: load the other business's own data, then reload (tabs read storage on load). */
+  function swapBusiness(id) {
+    if (!accountEmail()) return false;
+    try {
+      if (saveQueued) saveApp();
+      window.sessionStorage.removeItem(APP_PAUSED);
+      store("sessionStorage", KEY.business, id);
+      loadApp(accountEmail(), id);
+    } catch (e) { return false; }
+    var url = new URL(window.location.href);
+    ["status", "connectors", "fx"].forEach(function (p) { url.searchParams.delete(p); }); // its own status, no demo
+    navigateWithLoader(url.toString());
+    return true;
+  }
+
+  (function watchSessionStorage() {
+    try {
+      var proto = window.Storage && window.Storage.prototype;
+      if (!proto) return;
+      ["setItem", "removeItem"].forEach(function (m) {
+        var orig = proto[m];
+        proto[m] = function (k) {
+          var out = orig.apply(this, arguments);
+          if (this === window.sessionStorage && isAppKey(String(k))) queueSave();
+          return out;
+        };
+      });
+      window.addEventListener("pagehide", function () { if (saveQueued) saveApp(); });
+    } catch (e) { /* storage off */ }
+  })();
 
   /* ---------- tab alert (R1 28619:77297: warning Info Box above the tab card, optional action button right) ---------- */
 
@@ -1522,6 +1665,8 @@ window.SmartEnroll = (function () {
   function init(data) {
     state.data = withAccount(data);
     var params = new URLSearchParams(window.location.search);
+    state.businessId = store("sessionStorage", KEY.business) || ((data.businesses || [])[0] || {}).id;
+    syncSaved(state.businessId, params); // this account + business's saved application, before anything reads it
     var fromUrl = params.get("status");
     // No ?status= and nothing chosen yet: open on the first Demo status, Pending Enrollment Data (Andrian 2026-11-30).
     // Sign up → application and Sign in still pass their own ?status= (a new sign-up stays before submission).
@@ -1532,7 +1677,6 @@ window.SmartEnroll = (function () {
     store("sessionStorage", KEY.role, state.role);
     state.addons = store("sessionStorage", KEY.addons) || {};
     seedForStatus(state.status); // before any tab renders: ?status= applies the same seed
-    state.businessId = store("sessionStorage", KEY.business) || ((data.businesses || [])[0] || {}).id;
     (data.tabs || []).forEach(function (t) { if (!state.progress[t.id]) state.progress[t.id] = defaultProgress(t); });
 
     refs.panel = document.getElementById("se-panel");

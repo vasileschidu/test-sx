@@ -120,6 +120,26 @@ A business the user created (Speedy Sign up, saved on the email) starts with onl
 Members (Andrian 2026-12-01): its members are kept per business (sessionStorage `se_members_v1:<business id>`); the demo
 businesses keep the demo people (Maya Chen…).
 
+## Storage: saved application (Andrian 2026-12-03)
+The application survives closing the tab, a new tab and a server restart, per account email + business (prototype:
+browser localStorage). The tabs still read / write sessionStorage (`SmartEnroll.storageKey(tabId)` = `se_tab_<id>`, plus
+`se_status_v1`, `se_addons_v1`, `se_role_v1`, `se_left_tabs_v1`, `se_members_v1*`, `se_submission_v1`); shell.js mirrors
+them to localStorage `se_app_v1` `{ "<email>": { "<businessId>": { "<sessionKey>": "<raw json>" } } }`.
+- **Owner**: sessionStorage `se_app_owner_v1` `{ email, business }` = whose data this tab holds.
+- **Save**: on every sessionStorage write / remove of one of those keys (one save per task, so the last edit is written
+  before the tab closes) and on `pagehide`.
+- **Restore**: on load, before any tab renders: signed in (`se_account_v1.email`) and the tab holds another owner's data
+  or none → the saved record of that email + business (none = empty, e.g. Set Up a New Business). A first sign-in adopts
+  what the tab already had. Business Change saves, loads the other business's record and reloads (without `?status=`).
+- **Sign out** keeps the record; signing in again with the same email shows it. Another email never sees it.
+- **Demo stays in the tab**: a demo-seeded status (Pending Approval / Approved / Declined / Suspended) saves the user's
+  own values (`se_demo_backup_v1`) and the last real status; `?connectors=` / `?fx=` pause saving (`se_app_paused_v1`) and
+  the next load without them restores the saved data.
+- **No email** (demo without sign-in): session only, as before; a tab left by a signed-out owner is emptied.
+- Limits: one browser only (no server); a real submit still goes through the demo seed, so Pending Approval is not saved
+  as the status (Sign in opens each business with its own `?status=` anyway); localStorage quota ~5 MB (large uploads
+  kept as data URLs can fail to save — a console warning).
+
 ## Responsive
 Figma is desktop only (1728). We build 375 / 768 / 1280 ourselves: below 1024 the left panel collapses into a
 drawer opened from the top bar, tabs scroll horizontally.
