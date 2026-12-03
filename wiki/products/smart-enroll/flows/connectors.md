@@ -49,8 +49,8 @@ Disconnect → "Are you sure you want to disconnect?"
 directly into your bank account." Empty: "No bank account added yet — Connect your bank account and get started, invite
 someone from your team to help." **Connect** →
 
-1. "Connect Your Bank Account — Who do you bank with?" — bank tiles (Bank of America, JP Morgan Chase & Co., Goldman Sachs,
-   US Bank, Wells Fargo, Jack Henry); "Don't see your bank listed?"
+1. "Connect Your Bank Account — Who do you bank with?" — bank tiles (Bank of America, JPMorgan Chase & Co., US Bank,
+   Wells Fargo, Goldman Sachs, KeyBank — Andrian 2026-12-03, replaces Jack Henry; official logo bank-keybank.png); "Don't see your bank listed?"
 2. Sign In to Your Account, Step 1 of 2 — Name as it appears on the bank account, Address, State, ZIP, Country,
    Account type (Savings / Checking), ACH Routing Number, Account Number, ACH Company ID (cheque illustration).
    Step 1 prefilled from Business Information (empty when BI is empty) — differs from Figma 28555:51801 (empty);
@@ -130,3 +130,16 @@ event `smart-enroll:connectors-rendered`); the Submit warning (T11) reads `Smart
   - Not matched yet (assets / decisions): business avatar in the ERP account card (Figma: orange logo circle) and bank
     View Details (navy logo circle) — we show initials / the bank tile; Figma "View accounts" (API card) vs "View Accounts"
     (ERP card) — we use "View Accounts" on both; bank Step 1 opens prefilled from Business Information (Figma 28555:51801 shows it empty).
+- Figma measure pass round 4 (2026-12-03, TCDM-5246; numbers in the components skill):
+  - Wizard headers follow Figma Modal/Header (Invite button / Link per frame, Step bullets 20 every 30, no divider before X).
+  - Bank section: empty state "Invite someone to help" is the 38-high Button; table columns 156 / 156 / 148, Action
+    Required row amber-50, 20px More options that opens as a 30 circle, menu 254x116 with the Figma icons.
+  - "Bank account name missing" banner: padding 12 / 16, 24 above the tab card.
+  - Bank Sign In: fixed 838 panel; Step 1 cheque illustration as drawn (343 card, pills + Routing# / Account# tooltips);
+    Step 2 for a new bank has the document icon and a bottom border on the upload row, the saved-bank edit (28619:71150)
+    has the "Optional attachment" pill instead. Funding links end with "→" as in Figma.
+  - View Details: Disconnect is the red Link button with the Figma icon; name field 358; two 358 columns.
+  - Phones: no top toast while a dialog is open (it would cover the dialog title); the bank picker keeps every bank on one line.
+  - Open (needs design / platform): "Are you sure?" (28565:43789) can't stack over API details (OBModal shows one dialog
+    at a time, it replaces it); Connection Validity calendar icon is still the Heroicons solid calendar (TODO(asset));
+    Goldman Sachs logo 55 vs Figma 60 wide; the funding contact card wraps to two lines with the long demo e-mail (Figma 80).

@@ -78,9 +78,15 @@ window.SmartEnrollConnectors = (function () {
   // Library Button/Secondary md (source-card "Select", 28511:32098: 63x32, padding 6 / 10, r6, 14/20 semibold gray-700).
   var SECONDARY_MD_LIB = SECONDARY.replace("text-gray-900", "text-gray-700") + MD;
   // Section "Connect" (ERP 28554:65726, Bank 28555:48340): 38 high, padding 9 / 15, 14/20 medium, 20px plus.
+  // Figma Button (28555:51975): 117x38, padding 9 / 15 left / 17 right, gap 8, 20px plus.
   var PRIMARY_CONNECT =
-    "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md bg-blue-600 px-3.75 py-2.25 text-sm/5 font-medium text-white shadow-xs hover:bg-blue-500 " + FOCUS +
+    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md bg-blue-600 py-2.25 pr-4.25 pl-3.75 text-sm/5 font-medium text-white shadow-xs hover:bg-blue-500 " + FOCUS +
     " disabled:cursor-not-allowed disabled:bg-blue-300 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:disabled:bg-blue-500/40 dark:disabled:text-white/60";
+  // Figma "Button" with no fill (bank empty section "Invite someone to help" 28555:51970, ERP wizard header "Invite"
+  // 28517:37945): 38 high, padding 9 / 17 left / 15 right, gap 8, 14/20 medium blue-600, 20px user-add blue-500.
+  var INVITE_BTN =
+    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md py-2.25 pr-3.75 pl-4.25 text-sm/5 font-medium whitespace-nowrap text-blue-600 hover:bg-blue-50 hover:text-blue-700 transition-colors " + FOCUS +
+    " dark:text-blue-400 dark:hover:bg-blue-400/10 dark:hover:text-blue-300";
   var BTN = {
     primaryMd: PRIMARY + MD, primaryLg: PRIMARY + LG, primaryXl: PRIMARY_XL + XL,
     secondarySm: SECONDARY + SM, secondaryMd: SECONDARY + MD, secondaryXl: SECONDARY_XL + XL,
@@ -103,10 +109,15 @@ window.SmartEnrollConnectors = (function () {
   // Row options (Card details options button).
   var BTN_ICON =
     "inline-flex size-7.5 shrink-0 cursor-pointer items-center justify-center rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-hidden aria-expanded:ring-2 aria-expanded:ring-blue-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-200 dark:focus-visible:ring-blue-400 dark:aria-expanded:ring-blue-400";
+  // Bank table More options (28555:65417 closed 20x20 r4 / 28619:77297 open: 30 circle gray-200, white offset + blue ring).
+  var BTN_ICON_SM =
+    "inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-hidden " +
+    "aria-expanded:-m-1.25 aria-expanded:size-7.5 aria-expanded:p-1.5 aria-expanded:rounded-full aria-expanded:bg-gray-200 aria-expanded:text-gray-400 aria-expanded:ring-2 aria-expanded:ring-blue-600 aria-expanded:ring-offset-2 aria-expanded:ring-offset-white " +
+    "dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-200 dark:focus-visible:ring-blue-400 dark:aria-expanded:bg-white/15 dark:aria-expanded:ring-blue-400 dark:aria-expanded:ring-offset-gray-900";
   var MENU =
     "rounded-md bg-white py-1 shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(2)] dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10 transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none";
   var MENU_ITEM =
-    "flex w-full cursor-pointer items-center gap-3 p-4 text-left text-base/6 font-normal text-gray-900 hover:bg-gray-100 hover:text-gray-900 focus:outline-hidden data-focus:bg-gray-100 data-focus:text-gray-900 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-white dark:data-focus:bg-white/5 dark:data-focus:text-white";
+    "flex w-full cursor-pointer items-center gap-3 p-4 text-left text-base/6 font-normal text-gray-900 hover:bg-gray-100 hover:text-gray-900 focus:bg-gray-100 focus:outline-hidden data-focus:bg-gray-100 data-focus:text-gray-900 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-white dark:focus:bg-white/5 dark:focus:text-white dark:data-focus:bg-white/5 dark:data-focus:text-white";
   // Dismiss X (CLAUDE.md rule 8 classes).
   var CLOSE_X =
     "shrink-0 rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
@@ -133,8 +144,8 @@ window.SmartEnrollConnectors = (function () {
     "motion-reduce:transition-none dark:bg-gray-800 dark:outline-white/10";
   var SELECT_OPTION =
     "group/option relative block cursor-default py-2 pr-4 pl-3 text-gray-900 select-none " +
-    "hover:bg-gray-100 focus:bg-gray-100 focus:outline-hidden aria-selected:bg-gray-100 " +
-    "dark:text-white dark:hover:bg-white/10 dark:focus:bg-white/10 dark:aria-selected:bg-white/10";
+    "hover:bg-gray-100 focus-visible:bg-gray-100 focus:outline-hidden aria-selected:bg-gray-100 " +
+    "dark:text-white dark:hover:bg-white/10 dark:focus-visible:bg-white/10 dark:aria-selected:bg-white/10";
   // Read-only value field (API details): OBField look, gray fill.
   // Figma 28565:43580: read-only values gray-500.
   var READONLY_EXTRA = " read-only:bg-gray-50 read-only:text-gray-500 dark:read-only:bg-white/10 dark:read-only:text-gray-400 truncate";
@@ -163,8 +174,10 @@ window.SmartEnrollConnectors = (function () {
   /* ---------- icons ---------- */
 
   var ICON = {
-    userPlus: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path d="M10 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM1.615 16.428a1.224 1.224 0 0 1-.569-1.175 6.002 6.002 0 0 1 11.908 0c.058.467-.172.92-.57 1.174A9.953 9.953 0 0 1 7 18a9.953 9.953 0 0 1-5.385-1.572ZM16.25 5.75a.75.75 0 0 0-1.5 0v2h-2a.75.75 0 0 0 0 1.5h2v2a.75.75 0 0 0 1.5 0v-2h2a.75.75 0 0 0 0-1.5h-2v-2Z" /></svg>',
-    plus: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" /></svg>',
+    // Figma "Icon20/Solid/User add" (Heroicons v1, as exported), blue-500 beside the blue-600 label. 20 in buttons, 18 in links.
+    userPlus: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-blue-500 dark:text-blue-400"><path d="M8 9C9.65685 9 11 7.65685 11 6C11 4.34315 9.65685 3 8 3C6.34315 3 5 4.34315 5 6C5 7.65685 6.34315 9 8 9Z" /><path d="M8 11C11.3137 11 14 13.6863 14 17H2C2 13.6863 4.68629 11 8 11Z" /><path d="M16 7C16 6.44772 15.5523 6 15 6C14.4477 6 14 6.44772 14 7V8H13C12.4477 8 12 8.44771 12 9C12 9.55228 12.4477 10 13 10H14V11C14 11.5523 14.4477 12 15 12C15.5523 12 16 11.5523 16 11V10H17C17.5523 10 18 9.55228 18 9C18 8.44772 17.5523 8 17 8H16V7Z" /></svg>',
+    // Figma "Icon20/Solid/Plus" (Heroicons v1).
+    plus: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 3C10.5523 3 11 3.44772 11 4V9H16C16.5523 9 17 9.44772 17 10C17 10.5523 16.5523 11 16 11H11V16C11 16.5523 10.5523 17 10 17C9.44772 17 9 16.5523 9 16V11H4C3.44772 11 3 10.5523 3 10C3 9.44771 3.44772 9 4 9L9 9V4C9 3.44772 9.44772 3 10 3Z" /></svg>',
     arrowRight: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4"><path fill-rule="evenodd" d="M2 8a.75.75 0 0 1 .75-.75h8.69L8.22 4.03a.75.75 0 0 1 1.06-1.06l4.5 4.5a.75.75 0 0 1 0 1.06l-4.5 4.5a.75.75 0 0 1-1.06-1.06l3.22-3.22H2.75A.75.75 0 0 1 2 8Z" clip-rule="evenodd" /></svg>',
     chevronLeft: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" /></svg>',
     chevronRight: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>',
@@ -175,9 +188,22 @@ window.SmartEnrollConnectors = (function () {
     warnMini: function (cls) { return '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" /></svg>'; },
     checkCircle: function (cls) { return '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" /></svg>'; },
     x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="size-5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>',
-    dots: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path d="M10 3a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM10 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM11.5 15.5a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0Z" /></svg>',
-    refresh: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" d="M15.312 11.424a5.5 5.5 0 0 1-9.201 2.466l-.312-.311h2.433a.75.75 0 0 0 0-1.5H3.989a.75.75 0 0 0-.75.75v4.242a.75.75 0 0 0 1.5 0v-2.43l.31.31a7 7 0 0 0 11.712-3.138.75.75 0 0 0-1.449-.39Zm1.23-3.723a.75.75 0 0 0 .219-.53V2.929a.75.75 0 0 0-1.5 0V5.36l-.31-.31A7 7 0 0 0 3.239 8.188a.75.75 0 1 0 1.448.389A5.5 5.5 0 0 1 13.89 6.11l.311.31h-2.432a.75.75 0 0 0 0 1.5h4.243a.75.75 0 0 0 .53-.219Z" clip-rule="evenodd" /></svg>',
-    sliders: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 text-gray-400 dark:text-gray-500"><path d="M17 2.75a.75.75 0 0 0-1.5 0v5.5a.75.75 0 0 0 1.5 0v-5.5ZM17 15.75a.75.75 0 0 0-1.5 0v1.5a.75.75 0 0 0 1.5 0v-1.5ZM3.75 15a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5a.75.75 0 0 1 .75-.75ZM4.5 2.75a.75.75 0 0 0-1.5 0v5.5a.75.75 0 0 0 1.5 0v-5.5ZM10 11a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0v-5.5A.75.75 0 0 1 10 11ZM10.75 2.75a.75.75 0 0 0-1.5 0v1.5a.75.75 0 0 0 1.5 0v-1.5ZM10 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM3.75 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM16.25 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z" /></svg>',
+    // Figma "Icon20/Solid/Dots vertical" (16, table More options 28555:65417).
+    dots: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4"><path d="M8 4.8C7.11635 4.8 6.4 4.08366 6.4 3.2C6.4 2.31634 7.11635 1.6 8 1.6C8.88366 1.6 9.6 2.31634 9.6 3.2C9.6 4.08366 8.88366 4.8 8 4.8Z" /><path d="M8 9.6C7.11635 9.6 6.4 8.88366 6.4 8C6.4 7.11634 7.11635 6.4 8 6.4C8.88366 6.4 9.6 7.11634 9.6 8C9.6 8.88366 8.88366 9.6 8 9.6Z" /><path d="M8 14.4C7.11635 14.4 6.4 13.6837 6.4 12.8C6.4 11.9163 7.11635 11.2 8 11.2C8.88366 11.2 9.6 11.9163 9.6 12.8C9.6 13.6837 8.88366 14.4 8 14.4Z" /></svg>',
+    // Menu icons = Figma "Icon20/Solid/Refresh" / "Icon20/Solid/Adjustments" (Heroicons v1, gray-500; 28619:77297).
+    refresh: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-500 dark:text-gray-400"><path d="M4 2C4.55228 2 5 2.44772 5 3V5.10125C6.27009 3.80489 8.04052 3 10 3C13.0494 3 15.641 4.94932 16.6014 7.66675C16.7855 8.18747 16.5126 8.75879 15.9918 8.94284C15.4711 9.12689 14.8998 8.85396 14.7157 8.33325C14.0289 6.38991 12.1755 5 10 5C8.36507 5 6.91204 5.78502 5.99935 7H9C9.55228 7 10 7.44772 10 8C10 8.55228 9.55228 9 9 9H4C3.44772 9 3 8.55228 3 8V3C3 2.44772 3.44772 2 4 2ZM4.00817 11.0572C4.52888 10.8731 5.1002 11.146 5.28425 11.6668C5.97112 13.6101 7.82453 15 10 15C11.6349 15 13.088 14.215 14.0006 13L11 13C10.4477 13 10 12.5523 10 12C10 11.4477 10.4477 11 11 11H16C16.2652 11 16.5196 11.1054 16.7071 11.2929C16.8946 11.4804 17 11.7348 17 12V17C17 17.5523 16.5523 18 16 18C15.4477 18 15 17.5523 15 17V14.8987C13.7299 16.1951 11.9595 17 10 17C6.95059 17 4.35905 15.0507 3.39857 12.3332C3.21452 11.8125 3.48745 11.2412 4.00817 11.0572Z" /></svg>',
+    sliders: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-500 dark:text-gray-400"><path d="M5 4C5 3.44772 4.55228 3 4 3C3.44772 3 3 3.44772 3 4V11.2676C2.4022 11.6134 2 12.2597 2 13C2 13.7403 2.4022 14.3866 3 14.7324V16C3 16.5523 3.44772 17 4 17C4.55228 17 5 16.5523 5 16V14.7324C5.5978 14.3866 6 13.7403 6 13C6 12.2597 5.5978 11.6134 5 11.2676V4Z" /><path d="M11 4C11 3.44772 10.5523 3 10 3C9.44772 3 9 3.44772 9 4V5.26756C8.4022 5.61337 8 6.25972 8 7C8 7.74028 8.4022 8.38663 9 8.73244V16C9 16.5523 9.44772 17 10 17C10.5523 17 11 16.5523 11 16V8.73244C11.5978 8.38663 12 7.74028 12 7C12 6.25972 11.5978 5.61337 11 5.26756V4Z" /><path d="M16 3C16.5523 3 17 3.44772 17 4V11.2676C17.5978 11.6134 18 12.2597 18 13C18 13.7403 17.5978 14.3866 17 14.7324V16C17 16.5523 16.5523 17 16 17C15.4477 17 15 16.5523 15 16V14.7324C14.4022 14.3866 14 13.7403 14 13C14 12.2597 14.4022 11.6134 15 11.2676V4C15 3.44772 15.4477 3 16 3Z" /></svg>',
+    // Figma "Icon20/Lined/Disconnect" (18, red-500; bank View Details 28623:40901).
+    disconnect: '<svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true" class="size-4.5 shrink-0 text-red-500 dark:text-red-400"><path d="M14.4 9.00002L13.6092 9.79083L12.3364 8.51804L13.1272 7.72723C13.9154 6.93901 13.9154 5.66104 13.1272 4.87282C12.339 4.08459 11.061 4.08459 10.2728 4.87282L9.48198 5.66363L8.20918 4.39083L9 3.60002C10.4912 2.10885 12.9088 2.10885 14.4 3.60002C15.8912 5.09119 15.8912 7.50885 14.4 9.00002Z" /><path d="M4.87279 10.2728L5.6636 9.482L4.39081 8.20921L3.6 9.00002C2.10883 10.4912 2.10883 12.9089 3.6 14.4C5.09116 15.8912 7.50883 15.8912 9 14.4L9.79081 13.6092L8.51802 12.3364L7.7272 13.1272C6.93898 13.9155 5.66101 13.9155 4.87279 13.1272C4.08456 12.339 4.08456 11.061 4.87279 10.2728Z" /><path d="M5.1364 3.8636C4.78492 3.51213 4.21508 3.51213 3.8636 3.8636C3.51213 4.21508 3.51213 4.78492 3.8636 5.1364L12.8636 14.1364C13.2151 14.4879 13.7849 14.4879 14.1364 14.1364C14.4879 13.7849 14.4879 13.2151 14.1364 12.8636L5.1364 3.8636Z" /></svg>',
+    // Figma "Icon20/Solid/Check circle" / "Icon20/Solid/Exclamation" at 14 (SE Connector Status badge).
+    check14: function (cls) { return '<svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="M7 12.6C10.0928 12.6 12.6 10.0928 12.6 7C12.6 3.90721 10.0928 1.4 7 1.4C3.90721 1.4 1.4 3.90721 1.4 7C1.4 10.0928 3.90721 12.6 7 12.6ZM9.59497 6.09497C9.86834 5.82161 9.86834 5.37839 9.59497 5.10503C9.32161 4.83166 8.87839 4.83166 8.60503 5.10503L6.3 7.41005L5.39497 6.50502C5.12161 6.23166 4.67839 6.23166 4.40503 6.50502C4.13166 6.77839 4.13166 7.22161 4.40503 7.49497L5.80503 8.89497C6.07839 9.16834 6.52161 9.16834 6.79497 8.89497L9.59497 6.09497Z" /></svg>'; },
+    excl14: function (cls) { return '<svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.79318 2.11771C6.32254 1.16076 7.67746 1.16076 8.20682 2.11771L12.0702 9.10172C12.5894 10.0403 11.9224 11.2 10.8633 11.2H3.13665C2.07765 11.2 1.41065 10.0403 1.92984 9.10173L5.79318 2.11771ZM7.69226 9.08809C7.69226 9.4769 7.3823 9.79209 6.99994 9.79209C6.61758 9.79209 6.30762 9.4769 6.30762 9.08809C6.30762 8.69929 6.61758 8.3841 6.99994 8.3841C7.3823 8.3841 7.69226 8.69929 7.69226 9.08809ZM6.99994 3.45613C6.61758 3.45613 6.30762 3.77132 6.30762 4.16012V6.27211C6.30762 6.66092 6.61758 6.97611 6.99994 6.97611C7.3823 6.97611 7.69226 6.66092 7.69226 6.27211V4.16012C7.69226 3.77132 7.3823 3.45613 6.99994 3.45613Z" /></svg>'; },
+    // Figma "Icon20/Solid/Exclamation" (Heroicons v1 triangle; confirm dialogs 28623:54747), drawn at 44.
+    exclamation: function (cls) { return '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.27598 3.0253C9.0322 1.65823 10.9678 1.65823 11.724 3.0253L17.2431 13.0025C17.9848 14.3433 17.0319 16 15.5191 16H4.48093C2.96807 16 2.01521 14.3433 2.75691 13.0025L8.27598 3.0253ZM10.9889 12.983C10.9889 13.5384 10.5461 13.9887 9.99992 13.9887C9.45369 13.9887 9.01089 13.5384 9.01089 12.983C9.01089 12.4276 9.45369 11.9773 9.99992 11.9773C10.5461 11.9773 10.9889 12.4276 10.9889 12.983ZM9.99991 4.93733C9.45369 4.93733 9.01089 5.3876 9.01089 5.94303V8.96016C9.01089 9.51559 9.45369 9.96587 9.99991 9.96587C10.5461 9.96587 10.9889 9.51559 10.9889 8.96016V5.94303C10.9889 5.3876 10.5461 4.93733 9.99991 4.93733Z" /></svg>'; },
+    // Figma "Icon20/Solid/Information circle" (Heroicons v1, blue-500; bank Step 2 info box 28555:55555).
+    infoV1: function (cls) { return '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="M18 10C18 14.4183 14.4183 18 10 18C5.58172 18 2 14.4183 2 10C2 5.58172 5.58172 2 10 2C14.4183 2 18 5.58172 18 10ZM11 6C11 6.55228 10.5523 7 10 7C9.44772 7 9 6.55228 9 6C9 5.44772 9.44772 5 10 5C10.5523 5 11 5.44772 11 6ZM9 9C8.44772 9 8 9.44772 8 10C8 10.5523 8.44772 11 9 11V14C9 14.5523 9.44772 15 10 15H11C11.5523 15 12 14.5523 12 14C12 13.4477 11.5523 13 11 13V10C11 9.44772 10.5523 9 10 9H9Z" /></svg>'; },
+    // Figma "(old)Doc icon" 48 (bank Step 2 upload row 28555:55555), blue-600 duotone.
+    doc: '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true" class="size-12 shrink-0 text-blue-600 dark:text-blue-400"><path opacity="0.3" d="M11.7143 4H27.4728C28.1822 4 28.8686 4.25137 29.4102 4.70948L38.9374 12.7679C39.6113 13.3379 40 14.1758 40 15.0584V40.1667C40 43.7478 39.9591 44 36.2857 44H11.7143C8.0409 44 8 43.7478 8 40.1667V7.83333C8 4.25225 8.0409 4 11.7143 4Z" /><path d="M28 22H14C12.8954 22 12 22.8954 12 24C12 25.1046 12.8954 26 14 26H28C29.1046 26 30 25.1046 30 24C30 22.8954 29.1046 22 28 22Z" /><path d="M20 30H14C12.8954 30 12 30.8954 12 32C12 33.1046 12.8954 34 14 34H20C21.1046 34 22 33.1046 22 32C22 30.8954 21.1046 30 20 30Z" /></svg>',
     progress: function (cls) { return '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true" class="' + cls + '"><circle cx="10" cy="10" r="7.25" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5" /><path d="M10 2.75A7.25 7.25 0 0 1 17.25 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>'; },
     unlink: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 text-gray-400 dark:text-gray-500"><path d="M12.232 4.232a2.5 2.5 0 0 1 3.536 3.536l-1.225 1.224a.75.75 0 0 0 1.061 1.06l1.224-1.224a4 4 0 0 0-5.656-5.656l-3 3a4 4 0 0 0 .225 5.865.75.75 0 0 0 .977-1.138 2.5 2.5 0 0 1-.142-3.667l3-3Z" /><path d="M11.603 7.963a.75.75 0 0 0-.977 1.138 2.5 2.5 0 0 1 .142 3.667l-3 3a2.5 2.5 0 0 1-3.536-3.536l1.225-1.224a.75.75 0 0 0-1.061-1.06l-1.224 1.224a4 4 0 1 0 5.656 5.656l3-3a4 4 0 0 0-.225-5.865Z" /><path d="M2.22 2.22a.75.75 0 0 1 1.06 0l14.5 14.5a.75.75 0 1 1-1.06 1.06L2.22 3.28a.75.75 0 0 1 0-1.06Z" /></svg>',
     pencil: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4"><path d="M13.488 2.513a1.75 1.75 0 0 0-2.475 0L6.75 6.774a2.75 2.75 0 0 0-.596.892l-.848 2.047a.75.75 0 0 0 .98.98l2.047-.848a2.75 2.75 0 0 0 .892-.596l4.261-4.262a1.75 1.75 0 0 0 0-2.474Z" /><path d="M4.75 3.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h6.5c.69 0 1.25-.56 1.25-1.25V9A.75.75 0 0 1 14 9v2.25A2.75 2.75 0 0 1 11.25 14h-6.5A2.75 2.75 0 0 1 2 11.25v-6.5A2.75 2.75 0 0 1 4.75 2H7a.75.75 0 0 1 0 1.5H4.75Z" /></svg>',
@@ -189,12 +215,13 @@ window.SmartEnrollConnectors = (function () {
     pencilPlain: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4"><path d="m2.695 14.762-1.262 3.155a.5.5 0 0 0 .65.65l3.155-1.262a4 4 0 0 0 1.343-.886L17.5 5.501a2.121 2.121 0 0 0-3-3L3.58 13.419a4 4 0 0 0-.885 1.343Z" /></svg>',
     search: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 shrink-0 text-blue-600 dark:text-blue-400"><path fill-rule="evenodd" d="M9.965 11.026a5 5 0 1 1 1.06-1.06l2.755 2.754a.75.75 0 1 1-1.06 1.06l-2.755-2.754ZM10.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z" clip-rule="evenodd" /></svg>',
     // SMART System eye / eye-slash (payables-pay.html #pp-orig-bank-reveal-btn), gray inside a field.
-    eye: '<svg data-icon="reveal" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-5"><path d="M8 10C9.10457 10 10 9.10457 10 8C10 6.89543 9.10457 6 8 6C6.89543 6 6 6.89543 6 8C6 9.10457 6.89543 10 8 10Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M0.882274 7.63113C1.87378 4.65047 4.68527 2.5 8.00035 2.5C11.3139 2.5 14.1243 4.64848 15.117 7.62697C15.1973 7.86768 15.1973 8.12812 15.1172 8.36887C14.1257 11.3495 11.3142 13.5 7.99918 13.5C4.68565 13.5 1.87522 11.3515 0.882492 8.37303C0.802265 8.13233 0.802188 7.87188 0.882274 7.63113ZM11.5 8C11.5 9.933 9.933 11.5 8 11.5C6.067 11.5 4.5 9.933 4.5 8C4.5 6.067 6.067 4.5 8 4.5C9.933 4.5 11.5 6.067 11.5 8Z"/></svg>',
+    // Figma "heroicons-mini/eye" (bank Step 1 fields 28570:43939, View Details 28623:41847).
+    eye: '<svg data-icon="reveal" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path d="M10 12.5C11.3807 12.5 12.5 11.3807 12.5 10C12.5 8.61929 11.3807 7.5 10 7.5C8.61929 7.5 7.5 8.61929 7.5 10C7.5 11.3807 8.61929 12.5 10 12.5Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M0.664255 10.5904C0.517392 10.2087 0.517518 9.78563 0.66461 9.40408C2.10878 5.65788 5.7433 3 9.99859 3C14.256 3 17.892 5.66051 19.3347 9.40962C19.4816 9.79127 19.4814 10.2144 19.3344 10.5959C17.8902 14.3421 14.2557 17 10.0004 17C5.74298 17 2.10698 14.3395 0.664255 10.5904ZM14.0004 10C14.0004 12.2091 12.2095 14 10.0004 14C7.79123 14 6.00037 12.2091 6.00037 10C6.00037 7.79086 7.79123 6 10.0004 6C12.2095 6 14.0004 7.79086 14.0004 10Z"/></svg>',
     eyeSlash: '<svg data-icon="hide" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="hidden size-5"><path d="M2.35355 1.64645C2.15829 1.45118 1.84171 1.45118 1.64645 1.64645C1.45118 1.84171 1.45118 2.15829 1.64645 2.35355L13.6464 14.3536C13.8417 14.5488 14.1583 14.5488 14.3536 14.3536C14.5488 14.1583 14.5488 13.8417 14.3536 13.6464L2.35355 1.64645Z"/><path d="M15.1172 8.36887C14.7546 9.45913 14.1484 10.4383 13.3631 11.2418L11.2975 9.17615C11.4286 8.80857 11.5 8.41262 11.5 8C11.5 6.067 9.933 4.5 8 4.5C7.58738 4.5 7.19143 4.5714 6.82385 4.70253L5.17265 3.05133C6.04522 2.69587 6.99985 2.5 8.00035 2.5C11.3139 2.5 14.1243 4.64848 15.117 7.62697C15.1973 7.86768 15.1973 8.12812 15.1172 8.36887Z"/><path d="M10.5 8C10.5 8.12011 10.4915 8.23824 10.4752 8.35383L7.64617 5.52485C7.76176 5.50847 7.87989 5.5 8 5.5C9.38071 5.5 10.5 6.61929 10.5 8Z"/><path d="M8.35383 10.4752L5.52485 7.64617C5.50847 7.76176 5.5 7.87989 5.5 8C5.5 9.38071 6.61929 10.5 8 10.5C8.12011 10.5 8.23824 10.4915 8.35383 10.4752Z"/><path d="M4.5 8C4.5 7.58738 4.5714 7.19143 4.70253 6.82385L2.63662 4.75794C1.85124 5.56148 1.24498 6.54076 0.882274 7.63113C0.802188 7.87188 0.802265 8.13233 0.882492 8.37303C1.87522 11.3515 4.68565 13.5 7.99918 13.5C8.9998 13.5 9.95455 13.3041 10.8272 12.9485L9.17615 11.2975C8.80857 11.4286 8.41262 11.5 8 11.5C6.067 11.5 4.5 9.933 4.5 8Z"/></svg>',
     // Heroicons 24 solid exclamation-triangle (Figma confirm dialogs 28555:37239, 28565:35978, 28565:43789: filled triangle).
     triangleSolid: function (cls) { return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003ZM12 8.25a.75.75 0 0 1 .75.75v3.75a.75.75 0 0 1-1.5 0V9a.75.75 0 0 1 .75-.75Zm0 8.25a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" /></svg>'; },
-    // Heroicons 16 solid calendar (Figma 28513:34370 / 28555:34251 "Connection Validity" chip). TODO(confirm) icon node.
-    calendar: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 shrink-0 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" clip-rule="evenodd" d="M4 1.75a.75.75 0 0 1 1.5 0V3h5V1.75a.75.75 0 0 1 1.5 0V3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2V1.75ZM4.5 6a1 1 0 0 0-1 1v4.5a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-7Z" /></svg>',
+    // Figma Icon20/Solid calendar (heroicons v1 solid, as Ownership) in the "Connection Validity" chip (28513:34370 / 28555:34251).
+    calendar: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" clip-rule="evenodd" d="M6 2a1 1 0 0 0-1 1v1H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1V3a1 1 0 1 0-2 0v1H7V3a1 1 0 0 0-1-1Zm0 5a1 1 0 0 0 0 2h8a1 1 0 1 0 0-2H6Z" /></svg>',
   };
 
   /**
@@ -249,6 +276,10 @@ window.SmartEnrollConnectors = (function () {
   function $(sel, scope) { return (scope || document).querySelector(sel); }
 
   function toast(message, tone) {
+    // Phones: a dialog fills the top of the screen, so the top toast would cover its title (Validate Connection in
+    // ERP Step 3 / Details). The dialog already shows the result (role=status alert), so no toast there.
+    var openDialog = document.querySelector('[data-ob-modal]:not([aria-hidden="true"]) [data-ob-modal-dialog]');
+    if (openDialog && window.matchMedia && window.matchMedia("(max-width: 639px)").matches) return;
     if (typeof window.showGlobalTopToast === "function") window.showGlobalTopToast(message, { tone: tone || "success" });
   }
 
@@ -295,7 +326,8 @@ window.SmartEnrollConnectors = (function () {
 
   function sourceById(id) { return (data.sources || []).filter(function (s) { return s.id === id; })[0]; }
   function providerById(id) { return (data.providers || []).filter(function (p) { return p.id === id; })[0]; }
-  function bankById(id) { return (data.banks || []).filter(function (b) { return b.id === id; })[0]; }
+  // "jackhenry" was replaced by KeyBank (Andrian 2026-12-03): banks saved earlier in the session keep resolving.
+  function bankById(id) { if (id === "jackhenry") id = "keybank"; return (data.banks || []).filter(function (b) { return b.id === id; })[0]; }
 
   function mask(value) {
     var v = String(value || "");
@@ -311,25 +343,28 @@ window.SmartEnrollConnectors = (function () {
   }
 
   // SE Connector Status (4515:353665): h20, radius 4, 1px border, 100/200/800 colour family.
-  var STATUS_BADGE = "inline-flex h-5 shrink-0 items-center gap-1 rounded-sm border px-1.5 text-xs/4 font-medium whitespace-nowrap ";
+  var STATUS_BADGE = "inline-flex h-5 shrink-0 items-center gap-0.5 rounded-sm border pr-2 pl-1 text-xs/4 font-medium whitespace-nowrap ";
   var STATUS_TONE = {
     green: "border-green-200 bg-green-100 text-green-800 dark:border-green-500/20 dark:bg-green-400/10 dark:text-green-400",
     blue: "border-blue-200 bg-blue-100 text-blue-800 dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-300",
     yellow: "border-yellow-200 bg-yellow-100 text-yellow-800 dark:border-yellow-400/20 dark:bg-yellow-400/10 dark:text-yellow-500",
   };
   function statusBadge(status) {
-    var t = status === "connected" ? ["green", "Connected", ICON.checkCircle("size-4 text-green-500 dark:text-green-400")]
-      : status === "action" ? ["yellow", "Action Required", ICON.warnMini("size-4 text-amber-500 dark:text-yellow-400")]
+    var t = status === "connected" ? ["green", "Connected", ICON.check14("size-3.5 shrink-0 text-emerald-400")]
+      : status === "action" ? ["yellow", "Action Required", ICON.excl14("size-3.5 shrink-0 text-amber-400")]
       // SE has no "Pending Verification" badge; nearest = "In progress" (blue). Logged as a DS row.
-      : ["blue", "Pending Verification", ICON.progress("size-4 text-blue-400 dark:text-blue-400")];
+      : ["blue", "Pending Verification", ICON.progress("size-3.5 shrink-0 text-blue-400 dark:text-blue-400")];
     return '<span class="' + STATUS_BADGE + STATUS_TONE[t[0]] + '">' + t[2] + esc(t[1]) + "</span>";
   }
 
   // Button/Link Primary: md 32 high, padding 6 / 10 (Data Source / ERP headers 28511:32098, 28554:65726); sm 28, padding 4 / 8
   // (API 28565:34173, Bank 28619:77297).
+  // size "button" = Figma Button (38 high, 20px icon, medium); links carry the 18px icon.
   function inviteLink(where, label, size) {
-    var pad = size === "sm" ? "rounded-md px-2 py-1" : "rounded-md px-2.5 py-1.5";
-    return '<button type="button" data-se-invite="' + esc(where) + '" class="' + LINK.replace("rounded-sm", pad) + '">' + esc(label || "Invite someone to help") + ICON.userPlus + "</button>";
+    var text = esc(label || "Invite someone to help");
+    if (size === "button") return '<button type="button" data-se-invite="' + esc(where) + '" class="' + INVITE_BTN + '">' + text + ICON.userPlus + "</button>";
+    var pad = size === "sm" ? "rounded px-2 py-1" : "rounded-md px-2.5 py-1.5";
+    return '<button type="button" data-se-invite="' + esc(where) + '" class="' + LINK.replace("rounded-sm", pad).replace("gap-1.5", "gap-1") + '">' + text + ICON.userPlus.replace("size-5", "size-4.5") + "</button>";
   }
 
   // Information circle + tooltip (components skill; same markup as shell.js infoTip, end-aligned).
@@ -417,11 +452,11 @@ window.SmartEnrollConnectors = (function () {
 
   function fxSlot() { return root ? root.querySelector("[data-se-fx-slot]") : null; }
 
-  function sectionHead(id, title, actions) {
+  function sectionHead(id, title, actions, actionsGap) {
     return (
       '<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">' +
       '<h2 id="' + id + '" tabindex="-1" class="type-title-section text-default focus:outline-none">' + esc(title) + "</h2>" +
-      '<div class="flex flex-wrap items-center gap-4">' + actions + "</div>" +
+      '<div class="flex flex-wrap items-center ' + (actionsGap || "gap-4") + '">' + actions + "</div>" +
       "</div>"
     );
   }
@@ -441,10 +476,10 @@ window.SmartEnrollConnectors = (function () {
       .replace("{invite}", '<button type="button" data-se-invite="connectors-empty" class="' + LINK_INLINE + '">invite someone</button>');
     if (iconName === "erp") text = text.replace("your bank account", "your accounting software");
     return (
-      '<div class="mt-2 flex flex-col items-center gap-1 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 px-6 py-6 text-center dark:border-white/15 dark:bg-white/5">' +
-      duo(iconName, "mb-2 size-10 text-gray-400 dark:text-gray-500") +
-      '<p class="text-lg/6 font-medium text-gray-900 dark:text-white">' + esc(title) + "</p>" +
-      '<p class="type-body text-tertiary">' + text + "</p>" +
+      '<div class="mt-2 flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 p-5.5 text-center dark:border-white/15 dark:bg-white/5">' +
+      duo(iconName, "size-12 text-gray-400 dark:text-gray-500") +
+      '<div class="flex flex-col gap-0.75"><p class="text-lg/6 font-medium text-gray-900 dark:text-white">' + esc(title) + "</p>" +
+      '<p class="type-body text-tertiary">' + text + "</p></div>" +
       "</div>"
     );
   }
@@ -472,7 +507,7 @@ window.SmartEnrollConnectors = (function () {
     else if (s.id === "batch") action = '<button type="button" data-sec="learn" data-sec-source="batch" class="' + LINK_MD + '">Learn More<span class="sr-only"> about Batch Data Upload</span></button>';
     else action = '<button type="button" data-sec="view" class="' + LINK_MD + '">View Accounts' + ICON.arrowNarrow + "</button>";
     return (
-      '<li class="flex flex-col gap-4 rounded-lg border bg-white p-4 sm:p-6 dark:bg-white/5 ' +
+      '<li class="flex flex-col gap-4 rounded-lg border bg-white p-4 sm:p-5.75 dark:bg-white/5 ' +
       (current ? "border-blue-600 ring-1 ring-blue-600 dark:border-blue-400 dark:ring-blue-400" : "border-gray-300 dark:border-white/10") + '">' +
       '<div class="flex items-center justify-between gap-2">' + tile(s.id) + (current ? '<span class="' + BADGE_CURRENT + '">Current connection</span>' : "") + "</div>" +
       '<div class="flex flex-1 flex-col gap-1"><h3 class="type-label-large text-default">' + esc(s.name) + "</h3>" +
@@ -483,11 +518,11 @@ window.SmartEnrollConnectors = (function () {
   }
 
   // width: Figma Dropdown Menu width (ERP / API 239 → w-60, bank 254 → w-63.5).
-  function rowMenu(label, items, width) {
+  function rowMenu(label, items, width, small) {
     return (
-      '<el-dropdown class="inline-block">' +
-      '<button type="button" class="' + BTN_ICON + '"><span class="sr-only">' + esc(label) + "</span>" + ICON.dots.replace("size-5", "size-4") + "</button>" +
-      '<el-menu anchor="bottom end" popover class="' + (width || "w-60") + " " + MENU + '">' +
+      '<el-dropdown class="inline-flex align-middle">' +
+      '<button type="button" class="' + (small ? BTN_ICON_SM : BTN_ICON) + '"><span class="sr-only">' + esc(label) + "</span>" + ICON.dots + "</button>" +
+      '<el-menu anchor="bottom end" popover class="' + (width || "w-60") + " " + (small ? MENU.replace("py-1", "pt-1") : MENU) + '">' +
       items.map(function (it) {
         return '<button type="button" data-sec="' + it.action + '"' + (it.id ? ' data-sec-id="' + esc(it.id) + '"' : "") + ' class="' + MENU_ITEM + '">' + it.icon + esc(it.label) + "</button>";
       }).join("") +
@@ -517,13 +552,14 @@ window.SmartEnrollConnectors = (function () {
       currentStrip() +
       '<div class="' + DIVIDER + '"></div>' +
       // Phones: fixed layout, ERP column hidden, the e-mail truncates to what Status + menu leave (bank table keeps the same three).
-      '<div class="relative -mx-4 mt-2 overflow-x-auto sm:mx-0"><table class="min-w-full max-sm:w-full max-sm:table-fixed"><thead class="border-b border-dashed border-gray-200 dark:border-white/10"><tr>' +
+      '<div class="relative -mx-4 mt-2 overflow-x-auto sm:mx-0"><table class="w-full table-fixed"><thead class="border-b border-dashed border-gray-200 dark:border-white/10"><tr>' +
       '<th scope="col" class="' + TH + '">Account</th><th scope="col" class="' + TH + ' hidden sm:table-cell sm:w-38.5">ERP</th><th scope="col" class="' + TH + ' w-44 sm:w-45">Status</th>' +
       '<th scope="col" class="w-14 p-0 sm:w-7.5"><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
       "<tr>" +
       '<td class="' + TD_MAIN + ' truncate sm:max-w-72" title="' + esc(state.erp.email) + '">' + esc(state.erp.email) + "</td>" +
       '<td class="' + TD_MUTED + ' hidden sm:table-cell">' + esc(p.name) + "</td>" +
-      '<td class="' + TD + '">' + statusBadge(state.erp.status) + "</td>" +
+      // Badge in a flex box: no inline line-box slack, the row stays 52.
+      '<td class="' + TD + '"><div class="flex">' + statusBadge(state.erp.status) + "</div></td>" +
       '<td class="py-0 pr-4 pl-0 text-right align-middle sm:pr-0">' + rowMenu("Open options for " + state.erp.email, [
         { action: "erp-refresh", label: "Refresh connection", icon: ICON.refresh },
         { action: "erp-details", label: "View Details", icon: ICON.sliders },
@@ -542,7 +578,7 @@ window.SmartEnrollConnectors = (function () {
       currentStrip() +
       '<div class="' + DIVIDER + '"></div>' +
       '<div class="relative -mx-4 mt-2 overflow-x-auto sm:mx-0"><table class="min-w-full"><thead class="border-b border-dashed border-gray-200 dark:border-white/10"><tr>' +
-      '<th scope="col" class="' + TH.replace("py-3", "py-2") + '">Client ID</th><th scope="col" class="w-14 p-0 sm:w-7.5"><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
+      '<th scope="col" class="' + TH.replace("py-3", "h-10 py-2") + '">Client ID</th><th scope="col" class="w-14 p-0 sm:w-7.5"><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
       '<tr><td class="' + TD_MAIN + '">' + esc(data.api.clientId) + "</td>" +
       '<td class="py-0 pr-4 pl-0 text-right align-middle sm:pr-0">' + rowMenu("Open options for the API client", [
         { action: "api-details", label: "View Details", icon: ICON.sliders },
@@ -558,9 +594,9 @@ window.SmartEnrollConnectors = (function () {
     if (!state.banks.length) {
       return (
         '<section aria-labelledby="sec-bank-title" class="' + CARD + '">' +
-        '<div class="flex flex-col gap-2">' +
-        sectionHead("sec-bank-title", c.title, inviteLink("connectors-bank") +
-          '<button type="button" data-sec="bank-connect" class="' + PRIMARY_CONNECT + '">' + ICON.plus + "Connect</button>") +
+        '<div class="flex flex-col gap-4">' +
+        sectionHead("sec-bank-title", c.title, inviteLink("connectors-bank", null, "button") +
+          '<button type="button" data-sec="bank-connect" class="' + PRIMARY_CONNECT + '">' + ICON.plus + "Connect</button>", "gap-6") +
         '<p class="type-description text-tertiary">' + esc(c.text) + "</p></div>" +
         '<div class="' + DIVIDER + '"></div>' +
         emptyState("bank", c.emptyTitle, "bank-connect", "Connect") +
@@ -570,14 +606,15 @@ window.SmartEnrollConnectors = (function () {
     return (
       '<section aria-labelledby="sec-bank-title" class="' + CARD + '">' +
       sectionHead("sec-bank-title", c.tableTitle, inviteLink("connectors-bank", null, "sm") +
-        '<button type="button" data-sec="bank-connect" class="' + BTN_SOFT_MD + '">' + ICON.plus + "Add<span class=\"sr-only\"> bank account</span></button>") +
+        '<button type="button" data-sec="bank-connect" class="' + BTN_SOFT_MD + '">' + ICON.plus.replace("size-5", "size-4.5 text-blue-500 dark:text-blue-400") + "Add<span class=\"sr-only\"> bank account</span></button>") +
       // Separator, then the table 24 below (28619:77297).
       '<div class="' + DIVIDER + '"></div>' +
-      '<div class="relative -mx-4 mt-2 overflow-x-auto sm:mx-0"><table class="min-w-full"><thead class="border-b border-dashed border-gray-200 dark:border-white/10"><tr>' +
+      '<div class="relative -mx-4 mt-2 overflow-x-auto sm:mx-0"><table class="w-full table-fixed"><thead class="border-b border-dashed border-gray-200 dark:border-white/10"><tr>' +
+      // Figma Table (28623:54041): Account / Bank share the rest, Routing 156, Account number 156, Status 148, More 30.
       // Routing number only from 2xl: the main card is ~690px wide at 1280 (details dialog shows it). Phones keep Account, Status, menu.
-      [["Account", ""], ["Bank", " hidden sm:table-cell"], ["Routing number", " hidden 2xl:table-cell"], ["Account number", " hidden sm:table-cell"], ["Status", ""]].map(function (h) { return '<th scope="col" class="' + TH + h[1] + '">' + h[0] + "</th>"; }).join("") +
+      [["Account", ""], ["Bank", " hidden sm:table-cell"], ["Routing number", " hidden 2xl:table-cell 2xl:w-39"], ["Account number", " hidden sm:table-cell sm:w-39"], ["Status", " w-37"]].map(function (h) { return '<th scope="col" class="' + TH + h[1] + '">' + h[0] + "</th>"; }).join("") +
       '<th scope="col" class="w-14 p-0 sm:w-7.5"><span class="sr-only">Actions</span></th></tr></thead>' +
-      '<tbody class="divide-y divide-gray-200 dark:divide-white/10">' + state.banks.map(bankRowHtml).join("") + "</tbody></table></div>" +
+      '<tbody class="divide-y divide-gray-200 border-b border-gray-200 dark:divide-white/10 dark:border-white/10">' + state.banks.map(bankRowHtml).join("") + "</tbody></table></div>" +
       "</section>"
     );
   }
@@ -586,17 +623,19 @@ window.SmartEnrollConnectors = (function () {
     var bank = bankById(b.bankId) || {};
     var label = b.name || b.holder;
     return (
-      '<tr data-sec-row="' + esc(b.id) + '" class="' + (b.status === "action" ? "bg-yellow-50/60 dark:bg-yellow-400/5" : "") + '">' +
+      '<tr data-sec-row="' + esc(b.id) + '" class="' + (b.status === "action" ? "bg-amber-50 dark:bg-amber-400/10" : "") + '">' +
       // The name truncates on phones / narrow cards only; from xl the column (Figma 219) takes the full name.
       '<td class="' + TD_MAIN + ' max-w-28 truncate sm:max-w-40 xl:max-w-none" title="' + esc(label) + '">' + esc(label) + "</td>" +
       '<td class="' + TD_MUTED + ' hidden sm:table-cell">' + esc(bank.name) + "</td>" +
       '<td class="' + TD_MUTED + ' hidden 2xl:table-cell"><span class="sr-only">ending in </span>' + esc(mask(b.routing)) + "</td>" +
       '<td class="' + TD_MUTED + ' hidden sm:table-cell"><span class="sr-only">ending in </span>' + esc(mask(b.account)) + "</td>" +
-      '<td class="' + TD + '">' + statusBadge(b.status) + "</td>" +
-      '<td class="py-0 pr-4 pl-0 text-right align-middle sm:pr-0">' + rowMenu("Open options for " + label, [
+      // Status cell padding 14 / 16 (Table/Cell/Body with a Badge, 28555:65417).
+      '<td class="' + TD.replace("py-4", "py-3.5") + '"><div class="flex">' + statusBadge(b.status) + "</div></td>" +
+      // More options: 20x20 in a 30 column (x 5), menu 254 x 116 (pt 4, no bottom padding).
+      '<td class="py-0 pr-4 pl-0 text-center align-middle sm:pr-0">' + rowMenu("Open options for " + label, [
         { action: "bank-refresh", id: b.id, label: "Refresh Connection", icon: ICON.refresh },
         { action: "bank-details", id: b.id, label: "View Details", icon: ICON.sliders },
-      ], "w-63.5") + "</td></tr>"
+      ], "w-63.5", true) + "</td></tr>"
     );
   }
 
@@ -642,11 +681,46 @@ window.SmartEnrollConnectors = (function () {
   }
 
   // Centered confirm / result dialog (OBModal default 512, built-in X row).
+  /**
+   * Confirm that opens OVER an open OBModal dialog (Figma 28565:43789: the API keys dialog stays behind, dimmed).
+   * OBModal keeps one dialog at a time, so this is the Tailwind Plus el-dialog pattern from the components skill
+   * (gp-decline-confirm-dialog): native <dialog> in the top layer, flat gray-900/75 backdrop, 300/200 ms motion,
+   * rounded-lg, standard X. Its key events are stopped so OBModal's Esc / Tab handler does not act on the dialog behind.
+   */
+  function stackedConfirm(o) {
+    var id = "sec-stack-" + o.id;
+    var host = document.createElement("div");
+    host.innerHTML =
+      '<el-dialog><dialog id="' + id + '" aria-labelledby="' + o.id + '" class="fixed inset-0 z-[60] size-auto max-h-none max-w-none overflow-y-auto bg-transparent backdrop:bg-transparent">' +
+      '<el-dialog-backdrop class="fixed inset-0 bg-gray-900/75 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"></el-dialog-backdrop>' +
+      '<div tabindex="0" class="flex min-h-full items-end justify-center p-4 text-center focus:outline-none sm:items-center sm:p-6">' +
+      '<el-dialog-panel class="relative w-full transform rounded-lg bg-white text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:max-w-lg data-closed:sm:translate-y-0 data-closed:sm:scale-95 dark:bg-gray-900 dark:ring-1 dark:ring-white/10">' +
+      '<div class="flex flex-col items-end px-4 pt-4"><button type="button" command="close" commandfor="' + id + '" class="cursor-pointer rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:focus-visible:outline-blue-400"><span class="sr-only">Close</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg></button></div>' +
+      '<div class="flex flex-col items-center gap-6 px-6 pb-6 text-center">' + ICON.exclamation("size-11 shrink-0 text-red-500 dark:text-red-400") +
+      '<h2 id="' + o.id + '" class="type-title-modal text-default">' + esc(o.title) + "</h2></div>" +
+      '<div class="flex flex-col gap-4 px-6 pb-6"><button type="button" data-stack-ok class="' + BTN.dangerXl + ' w-full">' + esc(o.ok) + "</button>" +
+      '<button type="button" command="close" commandfor="' + id + '" class="' + BTN.secondaryXl + ' w-full">Cancel</button></div>' +
+      "</el-dialog-panel></div></dialog></el-dialog>";
+    var root = host.firstElementChild;
+    document.body.appendChild(root);
+    var dialog = root.querySelector("dialog");
+    dialog.addEventListener("keydown", function (e) { e.stopPropagation(); });
+    dialog.addEventListener("close", function () { setTimeout(function () { root.remove(); }, 250); });
+    root.querySelector("[data-stack-ok]").addEventListener("click", function () {
+      dialog.close();
+      o.onOk();
+    });
+    // el-dialog upgrades async; open once it is defined.
+    (window.customElements && customElements.whenDefined ? customElements.whenDefined("el-dialog") : Promise.resolve()).then(function () {
+      dialog.showModal();
+    });
+  }
+
   function centered(o) {
     var icon =
       o.tone === "success" ? ICON.checkCircle("size-11 text-green-500 dark:text-green-400")
-      : o.tone === "danger" ? ICON.triangleSolid("size-11 text-red-500 dark:text-red-400")
-      : ICON.triangleSolid("size-11 text-amber-500 dark:text-amber-400");
+      : o.tone === "danger" ? ICON.exclamation("size-11 shrink-0 text-red-500 dark:text-red-400")
+      : ICON.exclamation("size-11 shrink-0 text-amber-500 dark:text-amber-400");
     M().open(
       '<div class="flex flex-col items-center gap-6 px-6 pb-6 text-center">' + icon +
       '<div class="flex flex-col gap-2"><h2 id="' + o.id + '" class="type-title-modal text-default">' + esc(o.title) + "</h2>" +
@@ -668,36 +742,46 @@ window.SmartEnrollConnectors = (function () {
     });
   }
 
-  // Header bar for wide dialogs (Figma "SE/Connectors/Modal/*": icon · title · Invite · Step n of N + dots · X).
+  // Header bar for wide dialogs (Figma "Modal/Header" 28517:37945 / 28555:52439): py 12, pl 24, pr 16, groups 24 apart —
+  // [icon · title, gap 10] · [Invite, 14, divider] · [Step n of N, 24, bullets 20 every 30] · X (40 slot).
+  // o.inviteLink: Button/Link Primary md (bank sign-in "Invite to Help", 18px icon) instead of the 38-high Button (ERP).
   function headerBar(o) {
     var steps = "";
     if (o.step) {
       var dots = "";
       for (var i = 1; i <= o.steps; i++) {
+        // Step/Bullet assets: done = mini check-circle, current = blue-600 dot in a blue-200 halo, next = gray-200 dot.
         dots += i < o.step || (o.checkCurrent && i === o.step)
-          ? ICON.checkCircle("size-5 text-blue-600 dark:text-blue-400")
+          ? ICON.checkCircle("size-5 shrink-0 text-blue-600 dark:text-blue-400")
           : i === o.step
-            ? '<span class="inline-flex size-5 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-400/20"><span class="size-2 rounded-full bg-blue-600 dark:bg-blue-400"></span></span>'
-            : '<span class="inline-flex size-5 items-center justify-center"><span class="size-2 rounded-full bg-gray-300 dark:bg-white/20"></span></span>';
+            ? '<span class="inline-flex size-5 items-center justify-center"><span class="inline-flex ' + (o.smallBullet ? "size-4" : "size-5") + ' items-center justify-center rounded-full bg-blue-200 dark:bg-blue-400/30"><span class="' + (o.smallBullet ? "size-2" : "size-2.5") + ' rounded-full bg-blue-600 dark:bg-blue-400"></span></span></span>'
+            : '<span class="inline-flex size-5 items-center justify-center"><span class="size-2.5 rounded-full bg-gray-200 dark:bg-white/20"></span></span>';
       }
       // Phones: the steps take their own row under the title, so the title keeps the width and never truncates.
       steps =
-        '<span class="flex items-center gap-3 max-sm:order-last max-sm:basis-full">' +
+        '<span class="flex items-center gap-6 max-sm:order-last max-sm:basis-full">' +
         '<span class="whitespace-nowrap text-sm/5 font-medium text-gray-900 dark:text-white">Step ' + o.step + " of " + o.steps + "</span>" +
-        '<span aria-hidden="true" class="hidden items-center gap-1 sm:flex">' + dots + "</span></span>";
+        '<span aria-hidden="true" class="hidden items-center gap-2.5 sm:flex">' + dots + "</span></span>";
     }
-    var invite = o.invite === false ? "" :
-      '<button type="button" data-se-invite="connectors-dialog" class="' + LINK.replace("inline-flex ", "") + ' hidden sm:inline-flex">' + esc(o.invite || "Invite") + ICON.userPlus + "</button>";
+    var invite = "";
+    if (o.invite !== false) {
+      var label = esc(o.invite || "Invite");
+      invite = o.inviteLink
+        ? '<button type="button" data-se-invite="connectors-dialog" class="' + LINK.replace("rounded-sm", "rounded-md px-2.5 py-1.5").replace("gap-1.5", "gap-1") + '">' + label + ICON.userPlus.replace("size-5", "size-4.5") + "</button>"
+        : '<button type="button" data-se-invite="connectors-dialog" class="' + INVITE_BTN + '">' + label + ICON.userPlus + "</button>";
+      // Divider after Invite only when the steps follow (no divider before the X).
+      invite = '<span class="hidden shrink-0 items-center gap-3.5 sm:flex">' + invite +
+        (steps ? '<span aria-hidden="true" class="h-6 w-px bg-gray-200 dark:bg-white/10"></span>' : "") + "</span>";
+    }
     return (
-      '<div data-sec-header class="flex flex-wrap items-center gap-x-3 gap-y-1 sm:flex-nowrap border-b border-gray-200 px-4 py-4 sm:min-h-16 sm:pr-4 sm:pl-6 dark:border-white/10">' +
+      '<div data-sec-header class="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-gray-200 px-4 pt-3 pb-2.75 sm:min-h-16 sm:flex-nowrap sm:pr-4 sm:pl-6 dark:border-white/10">' +
+      '<div class="flex min-w-0 flex-1 items-center gap-2.5">' +
       (o.icon ? duo(o.icon, "hidden size-6 shrink-0 text-gray-500 sm:block dark:text-gray-400") : "") +
-      '<h2 id="' + o.id + '" tabindex="-1" class="min-w-0 flex-1 text-lg/6 font-medium break-words text-gray-900 focus:outline-none dark:text-white">' + esc(o.title) + "</h2>" +
+      '<h2 id="' + o.id + '" tabindex="-1" class="min-w-0 flex-1 text-lg/6 font-medium break-words text-gray-900 focus:outline-none dark:text-white">' + esc(o.title) + "</h2></div>" +
       invite +
-      (invite && steps ? '<span aria-hidden="true" class="hidden h-6 w-px bg-gray-200 sm:block dark:bg-white/10"></span>' : "") +
       steps +
-      // No divider before the X when the bar has nothing else (bank View Details 28623:40896).
-      (invite || steps ? '<span aria-hidden="true" class="hidden h-6 w-px bg-gray-200 sm:block dark:bg-white/10"></span>' : "") +
-      M().closeButton("data-ob-modal-close", "shrink-0") +
+      // X keeps the rule-8 button (p-1, 20px icon) centred in Figma's 40 slot.
+      '<span class="flex size-10 shrink-0 items-center justify-center max-sm:-mr-2">' + M().closeButton("data-ob-modal-close", "shrink-0") + "</span>" +
       "</div>"
     );
   }
@@ -730,8 +814,12 @@ window.SmartEnrollConnectors = (function () {
     }
     // Header and footer stay put, the body scrolls (Figma 1150-high frames, e.g. 28555:51801): panel capped to the
     // viewport minus OBModal's py-6 frame (no spacing step for a viewport calc; same cap OBModal documents).
-    var backdrop = M().open(body, labelledBy, { bare: true, header: header, footer: footer, panelClass: panel(width) + " max-h-[calc(100dvh-3rem)]" });
-    backdrop.querySelector("[data-ob-modal-body]").classList.add("overflow-y-auto", "overscroll-contain");
+    // ERP Connect / Details: Figma frames are a fixed 650 high (28513:34370, 28555:34251); the footer keeps that place.
+    var minH = /^erp/.test(key) ? " sm:min-h-162.5" : "";
+    // Bank Sign In (28555:51801 / 55555): Figma panel is a fixed 838 (64 header + body + 84 footer), the body scrolls.
+    var maxH = key === "bank" ? " max-h-[min(--spacing(209.5),calc(100dvh-3rem))]" : " max-h-[calc(100dvh-3rem)]";
+    var backdrop = M().open(body, labelledBy, { bare: true, header: header, footer: footer, panelClass: panel(width) + maxH + minH });
+    backdrop.querySelector("[data-ob-modal-body]").classList.add("overflow-y-auto", "overscroll-contain", "flex-1");
     wide = { key: key, dialog: backdrop.querySelector("[data-ob-modal-dialog]") };
     guardSelectEsc(backdrop);
     return wide.dialog;
@@ -798,7 +886,7 @@ window.SmartEnrollConnectors = (function () {
       return (opt.lead || "") + '<span class="min-w-0 flex-1 ' + (wrap ? "break-words" : "truncate") + '">' + esc(opt.label) + "</span>" + (opt.logo || "");
     }
     var options = o.options.map(function (opt) {
-      return '<el-option value="' + esc(opt.value) + '" class="' + (o.rich ? SELECT_OPTION.replace("py-2 pr-4 pl-3", "p-4 text-sm/5") : SELECT_OPTION) + '"' + ">" +
+      return '<el-option value="' + esc(opt.value) + '" class="' + (o.rich ? SELECT_OPTION.replace("py-2 pr-4 pl-3", "p-4 text-sm/5 max-sm:px-3") : SELECT_OPTION) + '"' + ">" +
         '<span class="flex w-full min-w-0 items-center gap-2 ' + (o.rich ? "min-h-6 font-medium" : "font-normal") + ' group-aria-selected/option:font-semibold">' + optionContent(opt, true) + "</span></el-option>";
     }).join("");
     var picked = o.options.filter(function (opt) { return opt.value === o.value; })[0];
@@ -807,7 +895,8 @@ window.SmartEnrollConnectors = (function () {
       '<span id="' + o.id + '-label" class="' + f.LABEL + '">' + esc(o.label) + "</span>" +
       '<el-select id="' + o.id + '" name="' + esc(o.name || o.id) + '"' + (o.value ? ' value="' + esc(o.value) + '"' : "") + ' class="block">' +
       '<button type="button" data-sec-select="' + o.id + '" aria-labelledby="' + o.id + '-label" aria-describedby="' + o.id + '-error" class="' + SELECT_TRIGGER + '">' +
-      '<el-selectedcontent class="col-start-1 row-start-1 flex min-w-0 items-center gap-2 pr-6 font-normal text-gray-900 dark:text-white">' +
+      // Bank picker: logo 8 before the chevron (28623:54686 at x 319 of 464).
+      '<el-selectedcontent class="col-start-1 row-start-1 flex min-w-0 items-center gap-2 ' + (o.rich ? "pr-7" : "pr-6") + ' font-normal text-gray-900 dark:text-white">' +
       (picked ? optionContent(picked) : '<span class="truncate text-gray-400 dark:text-gray-500">' + esc(o.placeholder || "Select") + "</span>") +
       "</el-selectedcontent>" + (o.upDown ? ICON.selectorUpDown : ICON.selector) + "</button>" +
       '<el-options anchor="bottom start" popover class="' + (o.rich ? SELECT_OPTIONS.replace("max-h-64", "max-h-88").replace("py-1 divide-y divide-gray-100", "pt-1 divide-y divide-gray-200") : SELECT_OPTIONS) + '">' + options + "</el-options>" +
@@ -856,10 +945,10 @@ window.SmartEnrollConnectors = (function () {
     });
   }
 
-  function infoBox(content, extraCls, strong) {
+  function infoBox(content, extraCls, strong, v1Icon) {
     return (
       '<div class="flex gap-3 rounded-md bg-blue-50 p-4 dark:bg-blue-400/10 ' + (extraCls || "") + '">' +
-      ICON.infoMini("size-5 shrink-0 text-blue-400 dark:text-blue-400") +
+      (v1Icon ? ICON.infoV1("size-5 shrink-0 text-blue-500 dark:text-blue-400") : ICON.infoMini("size-5 shrink-0 text-blue-400 dark:text-blue-400")) +
       '<div class="flex min-w-0 flex-1 flex-col ' + (strong ? "gap-2.5 type-label text-blue-800" : "gap-2 type-body text-blue-700") + ' dark:text-blue-300">' + content + "</div></div>"
     );
   }
@@ -912,8 +1001,8 @@ window.SmartEnrollConnectors = (function () {
         }).join("") + "</ul>"
       : "";
     M().open(
-      '<div class="flex flex-col gap-2 px-6">' + tile(id) +
-      '<h2 id="sec-explainer-title" class="text-2xl/8 font-medium text-default">' + esc(s.modalTitle) + "</h2>" + paras + list + "</div>",
+      '<div class="flex flex-col gap-2 px-6 pb-6">' + tile(id) +
+      '<h2 id="sec-explainer-title" class="type-title-modal text-default">' + esc(s.modalTitle) + "</h2>" + paras + list + "</div>",
       "sec-explainer-title",
       {
         panelClass: panel("max-w-170"),
@@ -958,7 +1047,7 @@ window.SmartEnrollConnectors = (function () {
         '<div class="grid gap-x-4 gap-y-8 sm:grid-cols-2">' +
         data.providers.map(function (p) {
           return (
-            '<label class="group/tile relative flex h-20 cursor-pointer items-center justify-center rounded-lg border border-gray-300 bg-white px-4 text-center hover:border-gray-400 has-checked:border-blue-600 has-checked:ring-1 has-checked:ring-blue-600 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 dark:border-white/15 dark:bg-white/5 dark:hover:border-white/25 dark:has-checked:border-blue-400 dark:has-checked:ring-blue-400 dark:has-focus-visible:outline-blue-400">' +
+            '<label class="group/tile relative flex h-20 cursor-pointer items-center justify-center rounded-lg border border-gray-300 bg-white px-6 text-center hover:border-gray-400 has-checked:border-blue-600 has-checked:ring-1 has-checked:ring-blue-600 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 dark:border-white/15 dark:bg-white/5 dark:hover:border-white/25 dark:has-checked:border-blue-400 dark:has-checked:ring-blue-400 dark:has-focus-visible:outline-blue-400">' +
             '<input type="radio" name="sec-erp-provider" value="' + esc(p.id) + '"' + (d.provider === p.id ? " checked" : "") + ' class="absolute inset-0 size-full cursor-pointer appearance-none focus:outline-none" />' +
             '<span class="sr-only">' + esc(p.name) + "</span>" + providerLogo(p) +
             "</label>"
@@ -982,7 +1071,7 @@ window.SmartEnrollConnectors = (function () {
         providerLogo(p, 1.25) + '<span class="sr-only">' + esc(p.name) + "</span>" +
         '<h3 class="type-title-section text-default">Sign in to your account</h3>' +
         '<p class="rounded-md bg-gray-50 px-4 py-2 type-body text-gray-600 dark:bg-white/5 dark:text-gray-400">Need help? ' + guideLink("See the Integration Guide", data.guides.integration) + "</p></div>" +
-        '<form data-sec-form novalidate class="mx-auto flex w-full max-w-md flex-col gap-4">' +
+        '<form data-sec-form novalidate class="mx-auto flex w-full max-w-md flex-col gap-6">' +
         textField({ id: "sec-erp-user", label: "User ID", reveal: true, value: d.user }) +
         textField({ id: "sec-erp-pass", label: "Password", reveal: true, value: d.pass }) +
         textField({ id: "sec-erp-company", label: "Company", reveal: true, value: d.company }) +
@@ -1017,19 +1106,19 @@ window.SmartEnrollConnectors = (function () {
       alert =
         infoBox('<p class="type-label text-blue-800 dark:text-blue-300">Confirmation of connection required</p><p>Your ' + esc(prov.name) + " ERP connection needs a token confirmation to be usable in the SMART Hub.</p>") +
         // Figma 200 wide (library XL button kept, 50 high).
-        '<div class="flex justify-center"><button type="button" data-sec-validate class="' + BTN.primaryXl + ' w-full sm:w-50">Validate Connection</button></div>';
+        '<div class="flex justify-center"><button type="button" data-sec-validate class="' + BTN.primaryXl + ' w-full whitespace-nowrap sm:w-50">Validate Connection</button></div>';
     }
     return (
       '<div class="flex flex-col gap-6 p-4 sm:p-6">' +
       // Figma card radius 10 → nearest scale step rounded-lg (8); account name 14/20 semibold gray-900.
       '<div class="flex flex-wrap items-center gap-3 rounded-lg bg-gray-50 p-4 dark:bg-white/5">' +
       '<img src="../../assets/smart-enroll/avatar-orange.svg?v=20261202b" alt="" width="32" height="32" class="size-8 shrink-0" />' +
-      '<div class="flex min-w-0 flex-1 flex-col"><p class="flex flex-wrap items-center gap-2 text-sm/5 font-semibold text-gray-900 dark:text-white">' + esc(b.legalName || b.name) + statusBadge(d.status) + "</p>" +
+      '<div class="flex min-w-48 flex-1 flex-col gap-0.5"><p class="flex flex-wrap items-center gap-2 text-sm/5 font-semibold text-gray-900 dark:text-white">' + esc(b.legalName || b.name) + statusBadge(d.status) + "</p>" +
       '<p class="truncate type-body text-tertiary" title="' + esc(d.email) + '">' + esc(d.email) + "</p></div>" +
-      (mode === "details" ? '<button type="button" data-sec-edit class="' + SECONDARY_MD_LIB.replace("gap-1.5", "gap-1") + '">' + ICON.pencilEdit + "Edit</button>" : "") +
+      (mode === "details" ? '<button type="button" data-sec-edit class="' + SECONDARY_MD_LIB.replace("gap-1.5", "gap-1") + ' max-sm:ml-11">' + ICON.pencilEdit + "Edit</button>" : "") +
       "</div>" +
       '<div data-sec-alert class="flex flex-col gap-6">' + alert + "</div>" +
-      '<dl class="grid gap-4 border-t border-gray-200 pt-6 sm:grid-cols-2 dark:border-white/10">' +
+      '<dl class="grid gap-4 border-t border-gray-200 pt-6 sm:grid-cols-2 sm:gap-x-9 dark:border-white/10">' +
       '<div class="flex flex-col gap-1"><dt class="type-label text-tertiary">ERP Software</dt><dd class="type-body text-default">' + esc(prov.name) + "</dd></div>" +
       '<div class="flex flex-col gap-1"><dt class="type-label text-tertiary">Connection Validity</dt><dd class="type-body text-default">' +
       (d.validUntil ? esc(d.validUntil) : '<span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-1.5 py-0.5 text-xs/4 font-medium text-gray-800 dark:bg-white/10 dark:text-gray-300">' + ICON.calendar + '<span class="sr-only">Not validated yet</span><span aria-hidden="true">--/--/----</span></span>') +
@@ -1220,10 +1309,11 @@ window.SmartEnrollConnectors = (function () {
     bindReveal(dialog);
     // The masked secret field can't be revealed: it is shown once, at creation.
     dialog.querySelector("[data-sec-generate]").addEventListener("click", function () {
-      wide = null;
-      centered({
-        id: "sec-api-sure-title", tone: "danger", title: "Are you sure you want to do this?", ok: "Confirm",
+      // Figma 28565:43789: the confirm opens over the API keys dialog, which stays open behind it.
+      stackedConfirm({
+        id: "sec-api-sure-title", title: "Are you sure you want to do this?", ok: "Confirm",
         onOk: function () {
+          wide = null;
           var secret = "sk_live_" + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 8);
           centered({
             id: "sec-api-created-title", tone: "success", title: "Client Secret Created", ok: "Done", cancel: false,
@@ -1274,10 +1364,12 @@ window.SmartEnrollConnectors = (function () {
       (where === "header" ? '<span class="sr-only">' + esc(bank.name) + "</span>" : "");
   }
 
-  var PLUS_ICON = '<span aria-hidden="true" class="flex size-12 shrink-0 items-center justify-center self-center"><span class="inline-flex size-10 items-center justify-center rounded-full bg-blue-600 text-white dark:bg-blue-500">' + ICON.plus + "</span></span>";
+  // Figma "Icon24/Duotone/arrows-2" (48: 40 blue-600 circle, 24 plus cut out; 28623:54680), as exported.
+  var PLUS_ICON = '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true" class="size-12 shrink-0 self-center text-blue-600 dark:text-blue-500"><path transform="translate(4 4)" d="M40 20C40 31 31 40 20 40C9 40 0 31 0 20C0 9 9 0 20 0C31 0 40 9 40 20ZM30 18H22V10C22 8.8 21.2 8 20 8C18.8 8 18 8.8 18 10V18H10C8.8 18 8 18.8 8 20C8 21.2 8.8 22 10 22H18V30C18 31.2 18.8 32 20 32C21.2 32 22 31.2 22 30V22H30C31.2 22 32 21.2 32 20C32 18.8 31.2 18 30 18Z" /></svg>';
   var DESC_600 = "type-description text-gray-600 dark:text-gray-400";
   // 512 dialog footer (Modal/Footer): two equal buttons 24 apart.
-  var FOOT_2 = '<div class="grid grid-cols-2 gap-6 border-t border-gray-200 px-6 py-4 dark:border-white/10">';
+  // Figma Modal/Footer: padding 20 / 24.
+  var FOOT_2 = '<div class="grid grid-cols-2 gap-6 border-t border-gray-200 px-6 py-5 dark:border-white/10">';
 
   // Step A — "Connect Your Bank Account" (Figma 28555:49446, 512 wide): Who do you bank with? select.
   function bankSelect() {
@@ -1292,8 +1384,9 @@ window.SmartEnrollConnectors = (function () {
       selectField({ id: "sec-bank-pick", label: "Who do you bank with?", placeholder: "Select a bank", upDown: true, rich: true, value: d.bankId, options: data.banks.map(function (b) { return { value: b.id, label: b.name, logo: bankLogo(b, "option") }; }) }) +
       "</div>" +
       '<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 p-4 dark:bg-white/5">' +
-      '<span class="inline-flex items-center gap-2 text-sm/5 font-semibold text-gray-900 dark:text-white">' + ICON.search.replace("size-4", "size-5") + "Don’t see your bank listed?</span>" +
-      '<button type="button" data-sec-funding class="' + LINK + '">Set up a Funding Account' + ICON.arrowRight + "</button></div>" +
+      '<span class="inline-flex items-center gap-2 text-sm/5 font-semibold text-gray-900 dark:text-white">' + ICON.search.replace("size-4", "size-5") + "Don't see your bank listed?</span>" +
+      // Figma link text ends with a "→" glyph; the no-break space keeps it with "Account" when the row wraps.
+      '<button type="button" data-sec-funding class="' + LINK + '">Set up a Funding Account&nbsp;→</button></div>' +
       "</div>",
       "sec-bank-select-title",
       {
@@ -1320,8 +1413,8 @@ window.SmartEnrollConnectors = (function () {
   /* ---------- Set up a Funding Account (Figma 28564:51779 / 28564:51963 / 28564:52210, Bank Account › Other States) ---------- */
 
   var fundingDraft = null;
-  var ENVELOPE = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 shrink-0 text-blue-600 dark:text-blue-400"><path d="M2.5 3A1.5 1.5 0 0 0 1 4.5v.793c.026.009.051.02.076.032L7.674 8.51c.206.1.446.1.652 0l6.598-3.185A.755.755 0 0 1 15 5.293V4.5A1.5 1.5 0 0 0 13.5 3h-11Z" /><path d="M15 6.954 8.978 9.86a2.25 2.25 0 0 1-1.956 0L1 6.954V11.5A1.5 1.5 0 0 0 2.5 13h11a1.5 1.5 0 0 0 1.5-1.5V6.954Z" /></svg>';
-  var PHONE = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 shrink-0 text-blue-600 dark:text-blue-400"><path fill-rule="evenodd" d="m3.855 7.286 1.067-.534a1 1 0 0 0 .542-1.046l-.44-2.858A1 1 0 0 0 4.036 2H3a1 1 0 0 0-1 1v2c0 .709.082 1.4.238 2.062a9.012 9.012 0 0 0 6.7 6.7A9.024 9.024 0 0 0 11 14h2a1 1 0 0 0 1-1v-1.036a1 1 0 0 0-.848-.988l-2.858-.44a1 1 0 0 0-1.046.542l-.534 1.067a7.52 7.52 0 0 1-4.86-4.859Z" clip-rule="evenodd" /></svg>';
+  var ENVELOPE = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4.5 shrink-0 text-blue-600 dark:text-blue-400"><path d="M2.5 3A1.5 1.5 0 0 0 1 4.5v.793c.026.009.051.02.076.032L7.674 8.51c.206.1.446.1.652 0l6.598-3.185A.755.755 0 0 1 15 5.293V4.5A1.5 1.5 0 0 0 13.5 3h-11Z" /><path d="M15 6.954 8.978 9.86a2.25 2.25 0 0 1-1.956 0L1 6.954V11.5A1.5 1.5 0 0 0 2.5 13h11a1.5 1.5 0 0 0 1.5-1.5V6.954Z" /></svg>';
+  var PHONE = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4.5 shrink-0 text-blue-600 dark:text-blue-400"><path fill-rule="evenodd" d="m3.855 7.286 1.067-.534a1 1 0 0 0 .542-1.046l-.44-2.858A1 1 0 0 0 4.036 2H3a1 1 0 0 0-1 1v2c0 .709.082 1.4.238 2.062a9.012 9.012 0 0 0 6.7 6.7A9.024 9.024 0 0 0 11 14h2a1 1 0 0 0 1-1v-1.036a1 1 0 0 0-.848-.988l-2.858-.44a1 1 0 0 0-1.046.542l-.534 1.067a7.52 7.52 0 0 1-4.86-4.859Z" clip-rule="evenodd" /></svg>';
 
   // The applicant's contact: the active business's Sign up contact, else this tab's Sign up, else the demo applicant.
   function fundingContact() {
@@ -1373,14 +1466,14 @@ window.SmartEnrollConnectors = (function () {
         (who.email ? '<span class="inline-flex min-w-0 items-center gap-1.5">' + ENVELOPE + '<span class="truncate" title="' + esc(who.email) + '">' + esc(who.email) + "</span></span>" : "") +
         (who.phone ? '<span class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap tabular-nums">' + PHONE + esc(who.phone) + "</span>" : "") +
         "</span></label>" +
-        '<div class="flex justify-center pt-3"><button type="button" data-sec-funding-other class="' + SECONDARY_MD_LIB + '">' + esc(c.other) + "</button></div></fieldset>";
+        '<div class="flex justify-center pt-4"><button type="button" data-sec-funding-other class="' + SECONDARY_MD_LIB + '">' + esc(c.other) + "</button></div></fieldset>";
     } else {
       body =
-        '<form data-sec-form novalidate class="flex flex-col gap-4">' +
+        '<form data-sec-form novalidate class="flex flex-col gap-6">' +
         textField({ id: "sec-funding-email", label: "Email Address", type: "email", autocomplete: "email", placeholder: "youremail@example.com", value: f.email }) +
         textField({ id: "sec-funding-phone", label: "Phone Number", type: "tel", autocomplete: "tel", inputmode: "tel", placeholder: "+1 (000) 000-0000", maxlength: 17, value: f.phone }) +
         '<div class="flex flex-col gap-1"><div class="flex items-center justify-between gap-2"><label for="sec-funding-note" class="' + F().LABEL + '">Add a note</label><span class="type-label text-tertiary">Optional</span></div>' +
-        '<textarea id="sec-funding-note" name="sec-funding-note" rows="3" maxlength="500" class="' + F().TEXTAREA + '">' + esc(f.note) + "</textarea></div>" +
+        '<textarea id="sec-funding-note" name="sec-funding-note" rows="3" maxlength="500" class="' + F().TEXTAREA + ' h-26.25">' + esc(f.note) + "</textarea></div>" +
         "</form>";
     }
     wide = null;
@@ -1460,22 +1553,37 @@ window.SmartEnrollConnectors = (function () {
       "sec-funding-done-title",
       {
         footer:
-          '<div class="flex flex-col border-t border-gray-200 px-6 py-4 dark:border-white/10">' +
+          '<div class="flex flex-col border-t border-gray-200 px-6 py-5 dark:border-white/10">' +
           '<button type="button" data-ob-modal-close class="' + BTN.primaryXl + ' w-full">Got it</button></div>',
       }
     );
   }
 
-  function chequeHtml() {
+  // Figma "Check Illustration" (28570:43927): 375x212 frame, card 343 at 16/16 (gray-50, 1px gray-300, r8, p-16), inner gaps
+  // 24 / 36 / 14; pills Inter 500 12/16 gray-700 tracking 0.6 uppercase (87 / 93 wide, h22, 1px blue-600, r4); tooltips = the
+  // Figma "Union" shape (83x34, gray-800, arrow up) 5px under each pill, overflowing the card into the frame.
+  function chequePill(value, tip, widthCls) {
     return (
-      '<div aria-hidden="true" class="mx-auto flex w-full max-w-sm flex-col gap-4 rounded-lg border border-gray-200 bg-gray-50 p-4 pb-10 dark:border-white/10 dark:bg-white/5">' +
-      '<div class="flex items-end gap-3"><span class="h-px flex-1 bg-gray-300 dark:bg-white/15"></span><span class="type-caption text-tertiary">$</span><span class="h-6 w-18 rounded-sm border border-gray-300 dark:border-white/15"></span></div>' +
-      '<span class="h-px bg-gray-300 dark:bg-white/15"></span>' +
-      '<div class="flex gap-6"><span class="h-px flex-1 bg-gray-300 dark:bg-white/15"></span><span class="h-px flex-1 bg-gray-300 dark:bg-white/15"></span></div>' +
-      '<div class="relative flex gap-4">' +
-      '<span class="relative rounded-sm border border-blue-600 px-1.5 font-mono text-xs/5 text-default dark:border-blue-400">012345678<span class="absolute top-full left-0 mt-1.5 rounded-sm bg-gray-900 px-2 py-1 font-sans text-xs/4 whitespace-nowrap text-white dark:bg-gray-950 dark:ring-1 dark:ring-white/10">Routing#</span></span>' +
-      '<span class="relative rounded-sm border border-blue-600 px-1.5 font-mono text-xs/5 text-default dark:border-blue-400">0987654321<span class="absolute top-full left-0 mt-1.5 rounded-sm bg-gray-900 px-2 py-1 font-sans text-xs/4 whitespace-nowrap text-white dark:bg-gray-950 dark:ring-1 dark:ring-white/10">Account#</span></span>' +
-      "</div></div>"
+      '<span class="relative flex flex-col items-center">' +
+      '<span class="flex h-5.5 ' + widthCls + ' items-center justify-center rounded-sm border border-blue-600 text-xs/4 font-medium tracking-wider text-gray-700 uppercase dark:border-blue-400 dark:text-gray-300">' + value + "</span>" +
+      '<span class="absolute top-6.75 left-1/2 flex h-8.5 w-20.75 -translate-x-1/2 items-center justify-center pt-1 text-xs/4 text-white">' +
+      '<svg viewBox="0 0 83 34" fill="currentColor" class="absolute inset-0 size-full text-gray-800 dark:text-gray-700"><path d="M40.0137 0.662109C40.8081 -0.220471 42.1919 -0.220472 42.9863 0.662109L45.9502 3.95508H79C81.2091 3.95508 83 5.74594 83 7.95508V29.9551C82.9998 32.164 81.209 33.9551 79 33.9551H4C1.79099 33.9551 0.000210125 32.164 0 29.9551V7.95508C0 5.74594 1.79086 3.95508 4 3.95508H37.0498L40.0137 0.662109Z" /></svg>' +
+      '<span class="relative">' + tip + "</span></span></span>"
+    );
+  }
+
+  function chequeHtml() {
+    var line = '<span class="h-px flex-1 bg-gray-300 dark:bg-white/15"></span>';
+    return (
+      // Divider -> card 65 (24 gap + 25 + 16 frame inset), card -> "Account type" 66 (frame 212 high + 24 gap).
+      '<div aria-hidden="true" class="mt-6.25 flex justify-center"><div class="h-53 w-full max-w-93.75 px-4 pt-4">' +
+      '<div class="flex flex-col gap-9 rounded-lg border border-gray-300 bg-gray-50 p-4 shadow-xs dark:border-white/15 dark:bg-white/5 dark:shadow-none">' +
+      '<div class="flex flex-col gap-6"><div class="flex items-end gap-4">' + line +
+      '<span class="flex items-start gap-1.75"><span class="text-xs/4 font-medium tracking-wider text-gray-300 uppercase dark:text-gray-500">$</span><span class="h-6 w-18.25 rounded-sm border border-gray-300 dark:border-white/15"></span></span></div>' +
+      '<span class="h-px bg-gray-300 dark:bg-white/15"></span></div>' +
+      '<div class="flex flex-col gap-3.5"><div class="flex gap-6">' + line + line + "</div>" +
+      '<div class="flex items-start gap-4">' + chequePill("012345678", "Routing#", "w-21.75") + chequePill("0987654321", "Account#", "w-23.25") + "</div></div>" +
+      "</div></div></div>"
     );
   }
 
@@ -1494,7 +1602,7 @@ window.SmartEnrollConnectors = (function () {
   function bankStep(step) {
     var d = bankDraft;
     var bank = bankById(d.bankId);
-    var header = headerBar({ id: "sec-bank-signin-title", title: "Sign In to Your Account", invite: "Invite to Help", step: step, steps: 2, checkCurrent: step === 2 });
+    var header = headerBar({ id: "sec-bank-signin-title", title: "Sign In to Your Account", invite: "Invite to Help", inviteLink: true, smallBullet: true, step: step, steps: 2, checkCurrent: step === 2 });
     var logo = bankLogo(bank, "header");
     var logoSlot = '<div class="flex h-12 items-center justify-center">' + logo + "</div>";
     var body, footer;
@@ -1504,18 +1612,18 @@ window.SmartEnrollConnectors = (function () {
       if (["United States", "Canada", "United Kingdom"].indexOf(d.country) < 0) d.country = "United States";
       body =
         '<form data-sec-form novalidate class="' + SIGNIN_FORM + '">' +
-        '<div class="mb-2 flex flex-col items-center gap-2.5 text-center">' + logoSlot + '<h3 class="type-title-section text-default">Sign In to Your Account</h3></div>' +
+        '<div class="mb-2 flex flex-col items-center gap-2.5 text-center">' + logoSlot + '<h3 class="w-full type-title-section text-default">Sign In to Your Account</h3></div>' +
         textField({ id: "sec-bank-holder", label: "Name as it appears on the bank account", value: d.holder, autocomplete: "organization" }) +
         '<div class="' + DIVIDER + '"></div>' +
         textField({ id: "sec-bank-address", label: "Address", value: d.address, autocomplete: "street-address" }) +
         selectField({ id: "sec-bank-country", label: "Country", value: d.country, options: ["United States", "Canada", "United Kingdom"].map(function (c) { return { value: c, label: c, lead: flagImg(c) }; }) }) +
-        '<div class="grid gap-4 sm:grid-cols-2">' +
+        '<div class="grid gap-6 sm:grid-cols-2">' +
         '<div data-sec-state-wrap' + (bankStates(d.country) ? "" : " hidden") + ">" + bankStateField(d) + "</div>" +
         textField({ id: "sec-bank-zip", label: "ZIP / Postal Code", value: d.zip, autocomplete: "postal-code", maxlength: 10 }) +
         "</div>" +
         '<div class="' + DIVIDER + '"></div>' +
         chequeHtml() +
-        '<fieldset class="flex flex-col gap-2"><legend class="mb-2 ' + F().LABEL + '">Account type</legend>' +
+        '<fieldset class="flex flex-col gap-2"><legend class="mb-3 ' + F().LABEL + '">Account type</legend>' +
         '<div class="flex gap-9">' + radio("sec-bank-type", "savings", "Savings", d.type === "savings") + radio("sec-bank-type", "checking", "Checking", d.type === "checking") + "</div>" +
         '<p id="sec-bank-type-error" role="alert" class="hidden ' + F().ERROR_TEXT + '"></p></fieldset>' +
         textField({ id: "sec-bank-routing", label: "ACH Routing Number", reveal: true, value: d.routing, inputmode: "numeric", maxlength: 9 }) +
@@ -1525,17 +1633,18 @@ window.SmartEnrollConnectors = (function () {
     } else {
       var portal = bank.portal
         ? "<p>Access to " + esc(bank.portal) + " for ACH and RTP is required to complete this information. You also will need to obtain API credentials directly from your " + esc(bank.name) + " representative or via the link below:</p>" +
-          '<p><a href="' + esc(bank.portalHref) + '" target="_blank" rel="noopener noreferrer" class="' + LINK_INFO.replace("font-medium", "font-semibold") + '">' + esc(bank.portalLink) + ICON.arrowRight + '<span class="sr-only"> (opens in a new tab)</span></a></p>'
+          // Figma Button/Link Primary (px 0, py 6) with the "→" glyph in the label.
+          '<p><a href="' + esc(bank.portalHref) + '" target="_blank" rel="noopener noreferrer" class="' + LINK_INFO.replace("font-medium", "font-semibold") + ' py-1.5">' + esc(bank.portalLink) + '&nbsp;→<span class="sr-only"> (opens in a new tab)</span></a></p>'
         // TODO(confirm): Figma only shows the Bank of America text; the other banks get this generic line.
         : "<p>Access to your " + esc(bank.name) + " treasury services for ACH and RTP is required to complete this information. You also will need to obtain API credentials directly from your " + esc(bank.name) + " representative.</p>";
       body =
         '<form data-sec-form novalidate class="' + SIGNIN_FORM + '">' +
         // Header (logo -> title 10), 32 to the "Don't have…" row, 32 to the form.
         '<div class="mb-2 flex flex-col items-center gap-2.5 text-center">' + logoSlot +
-        '<h3 class="max-w-md type-title-section text-default">Sign in with Your Treasury Services Banking Credentials</h3></div>' +
-        '<p class="mb-2 flex flex-wrap items-center justify-center gap-2 type-label text-tertiary">Don’t have a treasury account for this bank?' +
-        '<button type="button" data-sec-funding class="' + LINK.replace("rounded-sm", "rounded-md px-2 py-0.5") + '">Set up a Funding Account' + ICON.arrowRight + "</button></p>" +
-        infoBox(portal, "", true) +
+        '<h3 class="w-full type-title-section text-default">Sign in with Your Treasury Services Banking Credentials</h3></div>' +
+        '<p class="mb-2 flex flex-wrap items-center justify-center gap-2 type-label text-tertiary">Don\'t have a treasury account for this bank?' +
+        '<button type="button" data-sec-funding class="' + LINK.replace("rounded-sm", "rounded-md px-2 py-0.5") + '">Set up a Funding Account&nbsp;→</button></p>' +
+        infoBox(portal, "", true, true) +
         '<p class="rounded-md bg-gray-50 p-4 type-body text-gray-600 dark:bg-white/5 dark:text-gray-400">Please ensure that you enter your banking credentials exactly as they were provided by your bank. Failure to do so will result in a connection error that can potentially delay the onboarding process.</p>' +
         '<p class="self-center rounded-md bg-gray-50 p-4 type-body text-gray-600 dark:bg-white/5 dark:text-gray-400">Need help? ' + guideLink("See the Integration Guide", data.guides.integration) + "</p>" +
         data.treasuryFields.map(function (name, i) {
@@ -1546,9 +1655,16 @@ window.SmartEnrollConnectors = (function () {
             ? credMaskedField("sec-bank-cred-" + i, name, d.saved[name])
             : textField({ id: "sec-bank-cred-" + i, name: name, label: name, value: d.creds[name] });
         }).join("") +
-        '<div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">' +
-        '<div class="flex shrink-0 flex-col gap-1"><span id="sec-bank-upload-label" class="text-base/6 font-medium whitespace-nowrap text-gray-900 dark:text-white">Treasury Services Credentials</span><span class="type-description text-tertiary">Upload .PDF or .DOCX file</span></div>' +
-        '<div class="flex w-full flex-col items-center gap-2 sm:max-w-xs"><div data-sec-upload class="w-full"></div>' + '<span class="inline-flex shrink-0 items-center rounded-md bg-gray-100 px-2 py-0.5 text-xs/4 font-medium text-gray-800 dark:bg-white/10 dark:text-gray-300">Optional attachment</span>' + "</div></div>" +
+        // Upload row: new bank = Figma 28555:55555 (48px doc icon, gap 10, border-b gray-200 + pb 16, no badge);
+        // editing a saved bank = 28619:71150 (no icon, no border, "Optional attachment" pill badge 10 under the area).
+        (d.id
+          ? '<div class="flex flex-col gap-4 pb-4 sm:flex-row sm:items-center sm:gap-6">'
+          : '<div class="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:gap-6 dark:border-white/10">') +
+        '<div class="flex min-w-0 flex-1 items-center gap-2.5">' + (d.id ? "" : ICON.doc) +
+        '<div class="flex min-w-0 flex-col gap-0.75"><span id="sec-bank-upload-label" class="text-base/6 font-medium text-gray-900 dark:text-white">Treasury Services Credentials</span><span class="type-description text-tertiary">Upload .PDF or .DOCX file</span></div></div>' +
+        '<div class="flex w-full flex-col items-center gap-2.5 sm:w-auto sm:max-w-xs"><div data-sec-upload class="w-full"></div>' +
+        (d.id ? '<span class="inline-flex shrink-0 items-center rounded-full border border-gray-200 bg-gray-100 px-2 py-px text-xs/4 font-medium text-gray-800 dark:border-white/10 dark:bg-white/10 dark:text-gray-300">Optional attachment</span>' : "") +
+        "</div></div>" +
         "</form>";
     }
     footer = footerBar(backBtn(), '<button type="button" data-sec-next class="' + BTN.primaryXl + ' sm:w-50">Next' + ICON.chevronRight + "</button>");
@@ -1571,7 +1687,7 @@ window.SmartEnrollConnectors = (function () {
       '<label for="' + id + '" class="' + f.LABEL + '">' + esc(label) + "</label>" +
       '<div class="relative"><input id="' + id + '" type="text" readonly value="' + esc(maskX(value)) + '" aria-describedby="' + id + '-hint" class="' + f.INPUT + " pr-11" + READONLY_EXTRA + '" />' +
       '<button type="button" data-sec-cred-edit="' + esc(label) + '" class="absolute inset-y-0 right-0 flex cursor-pointer items-center rounded-r-md px-3 text-gray-400 hover:text-gray-600 ' + FOCUS + ' dark:text-gray-500 dark:hover:text-gray-300">' +
-      '<span class="sr-only">Edit ' + esc(label) + "</span>" + ICON.pencilPlain + "</button></div>" +
+      '<span class="sr-only">Edit ' + esc(label) + "</span>" + ICON.pencilEdit.replace("size-4.5 text-gray-500 dark:text-gray-400", "size-5") + "</button></div>" +
       '<span id="' + id + '-hint" class="sr-only">Saved, ending in ' + esc(String(value).slice(-4)) + "</span>" +
       "</div>"
     );
@@ -1682,7 +1798,7 @@ window.SmartEnrollConnectors = (function () {
     wide = null;
     var backdrop = M().open(
       '<div class="flex flex-col gap-8 px-6 pb-6">' +
-      '<span class="self-center">' + tile("bank", "lg") + "</span>" +
+      '<span class="self-center">' + tile("bank", "xl") + "</span>" +
       '<div class="flex flex-col gap-2 text-center">' +
       '<h2 id="sec-bank-name-title" class="type-title-modal text-default">Name Your Bank Account</h2>' +
       '<p class="type-description text-tertiary">You can name your bank account to be able to easily keep track of all your payment methods.</p></div>' +
@@ -1707,17 +1823,19 @@ window.SmartEnrollConnectors = (function () {
   function waitDialog(id, ms, done) {
     var backdrop = M().open(
       '<div class="flex flex-col items-center gap-6 px-6 py-12 text-center" aria-live="polite">' +
-      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="size-11 animate-spin text-blue-600 motion-reduce:animate-none dark:text-blue-400"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-opacity=".15" stroke-width="2.5" /><path d="M22 12A10 10 0 0 0 12 2" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /></svg>' +
+      // Figma "Progress Indicator/Loader" (44: gray-200 ring + blue-600 arc), as exported.
+      '<svg viewBox="0 0 44 44" fill="none" aria-hidden="true" class="size-11 shrink-0 animate-spin motion-reduce:animate-none"><path class="fill-gray-200 dark:fill-white/15" d="M44 22C44 34.1503 34.1503 44 22 44C9.84974 44 0 34.1503 0 22C0 9.84974 9.84974 0 22 0C34.1503 0 44 9.84974 44 22ZM3.21203 22C3.21203 32.3763 11.6237 40.788 22 40.788C32.3763 40.788 40.788 32.3763 40.788 22C40.788 11.6237 32.3763 3.21203 22 3.21203C11.6237 3.21203 3.21203 11.6237 3.21203 22Z" /><path class="fill-blue-600 dark:fill-blue-400" d="M42.394 22C43.281 22 44.0061 21.28 43.9414 20.3954C43.7703 18.0556 43.2258 15.7548 42.3253 13.581C41.2197 10.9118 39.5992 8.48654 37.5564 6.44365C35.5135 4.40076 33.0882 2.78025 30.419 1.67465C28.2452 0.774238 25.9444 0.229702 23.6046 0.0585935C22.72 -0.00609913 22 0.719038 22 1.60602C22 2.49299 22.7203 3.2049 23.6041 3.28063C25.5217 3.44495 27.4059 3.90323 29.1898 4.64218C31.4693 5.58636 33.5405 6.97027 35.2851 8.7149C37.0297 10.4595 38.4136 12.5307 39.3578 14.8102C40.0968 16.5941 40.555 18.4783 40.7194 20.3959C40.7951 21.2797 41.507 22 42.394 22Z" /></svg>' +
       '<div class="flex flex-col gap-2"><h2 id="' + id + '" class="type-title-modal text-default">Please wait</h2>' +
       '<p class="type-description text-tertiary">This may take a few moments.</p></div></div>',
       id,
-      { bare: true }
+      // 512 panel, r8, shadow-xl; dark: 1px white/10 ring so the edge shows on the dark backdrop.
+      { bare: true, panelClass: panel("max-w-lg") }
     );
     backdrop.setAttribute("data-busy", "");
     // Nothing focusable inside: focus the panel and keep Tab there (OBModal's trap gives up on an empty list).
-    var panel = backdrop.querySelector("[data-ob-modal-dialog]");
-    if (panel) { panel.setAttribute("tabindex", "-1"); panel.classList.add("focus:outline-none"); panel.focus(); }
-    function holdTab(e) { if (e.key === "Tab") { e.preventDefault(); if (panel) panel.focus(); } }
+    var box = backdrop.querySelector("[data-ob-modal-dialog]");
+    if (box) { box.setAttribute("tabindex", "-1"); box.classList.add("focus:outline-none"); box.focus(); }
+    function holdTab(e) { if (e.key === "Tab") { e.preventDefault(); if (box) box.focus(); } }
     document.addEventListener("keydown", holdTab, true);
     setTimeout(function () {
       document.removeEventListener("keydown", holdTab, true);
@@ -1810,19 +1928,24 @@ window.SmartEnrollConnectors = (function () {
     function masked(key, label, value) {
       return (
         '<div class="flex flex-col gap-1"><dt class="type-label text-tertiary">' + esc(label) + "</dt>" +
-        '<dd class="flex items-center gap-2 type-body text-default tabular-nums"><span data-sec-mask="' + key + '">' + MASK_STARS[key] + "</span>" +
-        '<button type="button" data-sec-show="' + key + '" aria-pressed="false" class="inline-flex cursor-pointer rounded-sm text-gray-400 hover:text-gray-600 ' + FOCUS + ' dark:text-gray-500 dark:hover:text-gray-300"><span class="sr-only">Show ' + esc(label) + "</span>" + ICON.eye + ICON.eyeSlash + "</button></dd></div>"
+        // Figma: plain 14/20 sans mask (routing 70, account 119 wide), 18px mini eye 8 to the right.
+        '<dd class="flex items-center gap-2 type-body text-default"><span data-sec-mask="' + key + '">' + MASK_STARS[key] + "</span>" +
+        '<button type="button" data-sec-show="' + key + '" aria-pressed="false" class="inline-flex cursor-pointer rounded-sm text-gray-400 hover:text-gray-600 ' + FOCUS + ' dark:text-gray-500 dark:hover:text-gray-300"><span class="sr-only">Show ' + esc(label) + "</span>" + ICON.eye.replace("size-5", "size-4.5") + ICON.eyeSlash.replace("size-5", "size-4.5") + "</button></dd></div>"
       );
     }
     var body =
       '<div class="flex flex-col gap-6 p-4 sm:p-6">' +
-      '<div class="flex flex-wrap items-center gap-3 rounded-lg bg-gray-50 p-4 dark:bg-white/5">' + '<img src="../../assets/smart-enroll/avatar-navy.svg?v=20261202b" alt="" width="32" height="32" class="size-8 shrink-0" />' +
-      '<div class="flex min-w-0 flex-1 flex-col"><p class="flex flex-wrap items-center gap-2 text-sm/5 font-semibold text-gray-900 dark:text-white">' + esc(b.name || b.holder) + statusBadge(b.status) + "</p>" +
-      '<p class="type-body text-tertiary">' + esc(bank.name) + ", ending in " + esc(String(b.account).slice(-4)) + "</p></div>" +
-      '<div class="flex items-center gap-4"><button type="button" data-sec-edit class="' + SECONDARY_MD_LIB.replace("gap-1.5", "gap-1") + '">' + ICON.pencilEdit + "Edit</button>" +
-      '<button type="button" data-sec-disconnect class="inline-flex cursor-pointer items-center gap-1.5 rounded-sm type-link text-red-600 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:text-red-400 dark:hover:text-red-300 dark:focus-visible:outline-red-400">' +
-      ICON.unlink.replace("text-gray-400 dark:text-gray-500", "text-current") + "Disconnect</button></div></div>" +
-      '<form data-sec-form novalidate class="flex max-w-sm flex-col">' + nameSearchField({
+      // Current Bank Info (28623:40901): p-16 r10 (-> rounded-lg), details | actions 24 apart, icon -> text 16, name -> info 2.
+      '<div class="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg bg-gray-50 p-4 dark:bg-white/5">' +
+      '<div class="flex min-w-48 flex-1 items-center gap-4"><img src="../../assets/smart-enroll/avatar-navy.svg?v=20261202b" alt="" width="32" height="32" class="size-8 shrink-0" />' +
+      '<div class="flex min-w-0 flex-1 flex-col gap-0.5"><p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm/5 font-semibold text-gray-900 dark:text-white">' + esc(b.name || b.holder) + statusBadge(b.status) + "</p>" +
+      '<p class="type-body text-tertiary">' + esc(bank.name) + ", ending in " + esc(String(b.account).slice(-4)) + "</p></div></div>" +
+      '<div class="flex items-center gap-4 max-sm:ml-12"><button type="button" data-sec-edit class="' + SECONDARY_MD_LIB.replace("gap-1.5", "gap-1") + '">' + ICON.pencilEdit + "Edit</button>" +
+      // Figma Button/Link Red md: 32 high, padding 6 / 10, r6, gap 4, 14/20 semibold red-600, 18px Disconnect icon red-500.
+      '<button type="button" data-sec-disconnect class="inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1.5 text-sm/5 font-semibold whitespace-nowrap text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:text-red-400 dark:hover:bg-red-400/10 dark:hover:text-red-300 dark:focus-visible:outline-red-400">' +
+      ICON.disconnect + "Disconnect</button></div></div>" +
+      // Field 358 (half of the 752 body less the 36 column gap).
+      '<form data-sec-form novalidate class="flex w-full flex-col sm:w-89.5">' + nameSearchField({
         id: "sec-bank-rename", value: b.name, options: data.erpBankAccountNames || [], placeholder: "Select a Bank Account Name",
         // Figma 28623:40896 "Intacct Bank Account Name". TODO(confirm): with no ERP connected the demo ERP (first provider,
         // Sage Intacct) names the field — Figma only shows the Intacct case.
@@ -1830,15 +1953,16 @@ window.SmartEnrollConnectors = (function () {
       }) + "</form>" +
       (missing
         ? '<div class="flex gap-3 rounded-md bg-yellow-50 p-4 dark:bg-yellow-400/10">' + ICON.warnMini("size-5 shrink-0 text-yellow-500 dark:text-yellow-400") +
-          '<div class="flex flex-col gap-1"><p class="type-label text-yellow-800 dark:text-yellow-300">' + esc(data.copy.nameMissing.title) + "</p>" +
+          '<div class="flex flex-col gap-2"><p class="type-label text-yellow-800 dark:text-yellow-300">' + esc(data.copy.nameMissing.title) + "</p>" +
           '<p class="type-body text-yellow-700 dark:text-yellow-300/80">' + esc(data.copy.nameMissing.text) + "</p></div></div>"
         : "") +
-      '<dl class="grid gap-4 border-t border-gray-200 pt-6 sm:grid-cols-2 dark:border-white/10">' +
+      // Items: 2 columns of 358, 36 apart, rows 24 apart (28623:40917).
+      '<dl class="grid gap-6 border-t border-gray-200 pt-6 sm:grid-cols-2 sm:gap-x-9 dark:border-white/10">' +
       '<div class="flex flex-col gap-1"><dt class="type-label text-tertiary">Bank Account Name</dt><dd class="type-body text-default">' + esc(b.holder) + "</dd></div>" +
       '<div class="flex flex-col gap-1"><dt class="type-label text-tertiary">Address</dt><dd class="type-body text-default">' + esc(b.address) + (b.zip && b.address.indexOf(b.zip) === -1 ? " " + esc(b.zip) : "") + "</dd></div>" +
       '<div class="flex flex-col gap-1"><dt class="type-label text-tertiary">Country</dt><dd class="flex items-center gap-2 type-body text-default">' + countryValue(b.country) + "</dd></div>" +
       '<div class="flex flex-col gap-1"><dt class="type-label text-tertiary">State</dt><dd class="type-body text-default">' + esc(b.state) + "</dd></div>" +
-      '</dl><dl class="grid gap-4 border-t border-gray-200 pt-6 sm:grid-cols-2 dark:border-white/10">' +
+      '</dl><dl class="grid gap-6 border-t border-gray-200 pt-6 sm:grid-cols-2 sm:gap-x-9 dark:border-white/10">' +
       masked("routing", "ACH Routing Number", b.routing) + masked("account", "Account Number", b.account) +
       "</dl></div>";
     var dialog = wideDialog("bank-details", "max-w-200", headerBar({ id: "sec-bank-details-title", title: b.name || b.holder, invite: false }), body,
