@@ -591,6 +591,19 @@ window.__ppStorageKey = function (name) {
       vcFullNumberEl.textContent = formatCardNumber(card.fullNumber);
     if (vcFullExpiryEl) vcFullExpiryEl.textContent = card.expirationFull || "";
     if (vcCvc2El) vcCvc2El.textContent = card.cvc2 || "";
+    var network = window.CardNetwork.of(card.brand || card.fullNumber);
+    if (cardDetailsDialog) {
+      cardDetailsDialog
+        .querySelectorAll("[data-vc-code-label]")
+        .forEach(function (el) {
+          el.textContent = window.CardNetwork.codeLabel(network, "2");
+        });
+      cardDetailsDialog
+        .querySelectorAll("[data-vc-code-pill]")
+        .forEach(function (el) {
+          el.textContent = window.CardNetwork.codeLabel(network) + " : •••";
+        });
+    }
   }
 
   function initCardModalCopy() {
@@ -4655,7 +4668,7 @@ window.__ppStorageKey = function (name) {
       "</button>" +
       "</div>" +
       '<div class="grid grid-cols-2 gap-4 self-stretch">' +
-      '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">Expires</span>' +
+      '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">Valid Thru</span>' +
       '<button type="button" id="gp-card-expiry-copy-btn-' +
       n +
       '" data-copy-enabled="false" class="copy-btn -ml-1 inline-flex w-fit items-center gap-1.5 rounded-md px-1.5 py-0.5 text-gray-700 dark:text-gray-300 pointer-events-none">' +
@@ -4668,7 +4681,9 @@ window.__ppStorageKey = function (name) {
       "</button>" +
       "</div>" +
       '<div class="grid grid-cols-2 gap-4 self-stretch">' +
-      '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">CVC2</span>' +
+      '<span id="gp-card-cvc-label-' +
+      n +
+      '" class="text-sm font-medium text-gray-900 dark:text-gray-100">CVC2</span>' +
       '<button type="button" id="gp-card-cvc-copy-btn-' +
       n +
       '" data-copy-enabled="false" class="copy-btn -ml-1 inline-flex w-fit items-center gap-1.5 rounded-md px-1.5 py-0.5 text-gray-700 dark:text-gray-300 pointer-events-none">' +
@@ -4808,6 +4823,13 @@ window.__ppStorageKey = function (name) {
 
         setText("gp-card-name-" + n, holderName);
         setText("gp-card-address-" + n, address);
+        setText(
+          "gp-card-cvc-label-" + n,
+          window.CardNetwork.codeLabel(
+            (card && card.brand) || fullDigits,
+            "2",
+          ),
+        );
 
         var numberValueEl = document.getElementById("gp-card-number-" + n);
         var expiryValueEl = document.getElementById("gp-card-expiry-" + n);

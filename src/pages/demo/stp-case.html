@@ -31,6 +31,7 @@
     <script src="../../scripts/data-source.js"></script>
     <script src="../../scripts/stp-state.js?v=20261127fu"></script>
     <script src="../../scripts/sx-demo-case.js?v=20261127rn"></script>
+    <script src="../../scripts/card-network.js?v=20261203cvv"></script>
     <script src="../../scripts/checkbox-component.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindplus/elements@1" type="module"></script>
   </head>
@@ -158,12 +159,12 @@
               <p id="f-card-number-error" class="mt-1 hidden text-sm text-red-600 dark:text-red-400" role="alert"></p>
             </div>
             <div>
-              <label for="f-expires" class="block text-sm/6 font-medium text-gray-900 dark:text-white">Expires (MM/YYYY)</label>
+              <label for="f-expires" class="block text-sm/6 font-medium text-gray-900 dark:text-white">Valid Thru (MM/YYYY)</label>
               <input id="f-expires" data-field="payment.expires" type="text" maxlength="7" placeholder="MM/YYYY" autocomplete="off" aria-describedby="f-expires-error" class="mt-2 block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 hover:outline-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 aria-invalid:outline-red-500 aria-invalid:focus:outline-red-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:hover:outline-white/20 dark:focus:outline-blue-500" />
               <p id="f-expires-error" class="mt-1 hidden text-sm text-red-600 dark:text-red-400" role="alert"></p>
             </div>
             <div>
-              <label for="f-cvc" class="block text-sm/6 font-medium text-gray-900 dark:text-white">CVC</label>
+              <label for="f-cvc" class="block text-sm/6 font-medium text-gray-900 dark:text-white">CVV</label>
               <input id="f-cvc" data-field="payment.cvc" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-describedby="f-cvc-error" class="mt-2 block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 hover:outline-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 aria-invalid:outline-red-500 aria-invalid:focus:outline-red-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:hover:outline-white/20 dark:focus:outline-blue-500" />
               <p id="f-cvc-error" class="mt-1 hidden text-sm text-red-600 dark:text-red-400" role="alert"></p>
             </div>
@@ -349,6 +350,11 @@
             setError(input, "");
           });
           if (key === "signer") updateEmailHint();
+          if (key === "payer") {
+            // Visa → CVV, Mastercard → CVC (CardNetwork); the demo payer card is Visa.
+            var pay = (src || data).payment || {};
+            document.querySelector('label[for="f-cvc"]').textContent = window.CardNetwork.codeLabel(pay.cardBrand || pay.cardNumber);
+          }
         }
 
         function readGroup(key) {

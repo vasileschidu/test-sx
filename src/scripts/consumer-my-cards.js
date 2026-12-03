@@ -341,8 +341,8 @@
     return '<div class="-mt-4 flex flex-col gap-3 rounded-lg border border-gray-200 px-3 pt-7 pb-3 dark:border-white/10">' +
       '<dl class="flex flex-col gap-2">' +
         row('Card Number', number) +
-        row('Expires', escapeHtml(c.expiration)) +
-        row('CVC', detail.revealed ? escapeHtml(c.cvc) : maskedPill('32px')) +
+        row('Valid Thru', escapeHtml(c.expiration)) +
+        row(window.CardNetwork.codeLabel(c.network || c.fullNumber), detail.revealed ? escapeHtml(c.cvc) : maskedPill('32px')) +
       '</dl>' +
       '<div class="flex flex-col gap-3">' +
         '<div class="h-px w-full bg-gray-200 dark:bg-white/10"></div>' +

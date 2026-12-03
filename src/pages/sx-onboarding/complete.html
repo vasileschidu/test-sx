@@ -32,7 +32,8 @@
   <script src="../../scripts/onboarding-sidebar.js?v=20261112cmp"></script>
   <script src="../../scripts/onboarding-field.js?v=20261106a"></script>
   <script src="../../scripts/onboarding-modal.js?v=20261124fix"></script>
-  <script src="../../scripts/sx-onboarding-complete.js?v=20261127fu"></script>
+  <script src="../../scripts/card-network.js?v=20261203cvv"></script>
+  <script src="../../scripts/sx-onboarding-complete.js?v=20261203cvv"></script>
   <link rel="stylesheet" href="../../styles/cursor.css" />
 </head>
 <body data-sx-step="complete" class="min-h-screen bg-white dark:bg-gray-900 px-0 antialiased font-['Inter'] lg:bg-gray-200 dark:lg:bg-gray-950 lg:px-6">
@@ -300,7 +301,7 @@
                         <p
                           class="font-['Roboto_Mono'] text-[7px] font-bold uppercase leading-normal text-white"
                         >
-                          EXPIRATION<br />DATE
+                          Valid<br />Thru
                         </p>
                         <p
                           data-sx-vc="expiry"
@@ -427,21 +428,21 @@
                 <div class="grid grid-cols-2 gap-4 self-stretch">
                   <span
                     class="text-sm font-medium text-gray-900 dark:text-gray-100"
-                    >Expires</span
+                    >Valid Thru</span
                   >
                   <div class="flex items-center gap-3.5">
                     <span data-sx-vc="full-expiry" class="text-sm font-normal text-gray-700 dark:text-gray-300">12/2026</span>
-                    <span data-sx-copy-slot="full-expiry" data-label="Expires"></span>
+                    <span data-sx-copy-slot="full-expiry" data-label="Valid Thru"></span>
                   </div>
                 </div>
                 <div class="grid grid-cols-2 gap-4 self-stretch">
-                  <span
+                  <span data-sx-vc="code-label"
                     class="text-sm font-medium text-gray-900 dark:text-gray-100"
                     >CVC2</span
                   >
                   <div class="flex items-center gap-3.5">
                     <span data-sx-vc="cvc2" class="text-sm font-normal text-gray-700 dark:text-gray-300">999</span>
-                    <span data-sx-copy-slot="cvc2" data-label="CVC2"></span>
+                    <span data-sx-copy-slot="cvc2" data-label="CVC2" data-sx-code-label></span>
                   </div>
                 </div>
               </div>

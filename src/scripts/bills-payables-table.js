@@ -1249,7 +1249,7 @@
         '</span><span data-copy-icon="true" class="hidden">' +
         ICON_COPY +
         "</span></button></div>" +
-        '<div class="grid grid-cols-2 gap-4 self-stretch"><span class="text-sm font-medium text-gray-900 dark:text-gray-100">Expires</span><button type="button" data-copy-id="' +
+        '<div class="grid grid-cols-2 gap-4 self-stretch"><span class="text-sm font-medium text-gray-900 dark:text-gray-100">Valid Thru</span><button type="button" data-copy-id="' +
         expId +
         '" data-copy-enabled="false" data-card-copy-control="true" class="copy-btn -ml-1 inline-flex w-fit items-center gap-1.5 rounded-md px-1.5 py-0.5 text-gray-700 dark:text-gray-300 pointer-events-none"><span id="' +
         expId +
@@ -1262,7 +1262,9 @@
         '</span><span data-copy-icon="true" class="hidden">' +
         ICON_COPY +
         "</span></button></div>" +
-        '<div class="grid grid-cols-2 gap-4 self-stretch"><span class="text-sm font-medium text-gray-900 dark:text-gray-100">CVC2</span><button type="button" data-copy-id="' +
+        '<div class="grid grid-cols-2 gap-4 self-stretch"><span class="text-sm font-medium text-gray-900 dark:text-gray-100">' +
+        window.CardNetwork.codeLabel(row.cardNetwork || cardFull, "2") +
+        '</span><button type="button" data-copy-id="' +
         cvcId +
         '" data-copy-enabled="false" data-card-copy-control="true" class="copy-btn -ml-1 inline-flex w-fit items-center gap-1.5 rounded-md px-1.5 py-0.5 text-gray-700 dark:text-gray-300 pointer-events-none"><span id="' +
         cvcId +
