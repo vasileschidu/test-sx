@@ -1,0 +1,237 @@
+/**
+ * sx-ca-vcard.js
+ * Canada "Instant with Virtual Card" rail of the SMART Exchange token flows, Preboarding and Onboarding with
+ * payment (TCDM-5283 modal + Trademark Disclaimer, TCDM-5284 page + fees on Almost Done, TCDM-5285 card art /
+ * labels / receipt, TCDM-5286 successful submission). Canada region only (`?region=ca`, sx-region.js).
+ * The texts are written in English and French here (EN/FR copy from the tickets), picked from
+ * SXRegion.language, so they do not go through the sx-*-regions/ca.json packs.
+ *
+ *   SXCaVCard.isCa()
+ *   SXCaVCard.t(key)                       text in the current language
+ *   SXCaVCard.openHow()                    "Here's a Virtual Card Sample" modal (TCDM-5283)
+ *   SXCaVCard.howLinkHtml()                the "How you can use your Virtual Card" link (data-vcard-how)
+ *   SXCaVCard.feesHtml(province)           "Virtual Card usage fees:" block / "no fees" line (TCDM-5284)
+ *   SXCaVCard.cardArt()                    card image: default art, CVC / EXP: MM/YY labels, no "debit" (TCDM-5285)
+ *   SXCaVCard.disclaimerHtml()             Trademark Disclaimer toggle for the receipt screen
+ *   SXCaVCard.receiptLines()               text lines for the receipt file (disclaimer included)
+ *   SXCaVCard.bind(root)                   wires [data-vcard-how] / [data-vcard-tm] inside root
+ *
+ * TODO(confirm): no Figma for the page, the card art source (businessId in SMART Configurator) or the Terms &
+ * Conditions files; the fee configuration is the Xodus example from the ticket.
+ */
+window.SXCaVCard = (function () {
+  "use strict";
+
+  var ASSETS = "../../assets/onboarding/";
+
+  function isCa() {
+    return !!(window.SXRegion && window.SXRegion.region === "ca");
+  }
+
+  function fr() {
+    return !!(window.SXRegion && window.SXRegion.language === "fr");
+  }
+
+  function esc(v) {
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  var TEXT = {
+    method: ["Instant with Virtual Card", "Instantané avec carte virtuelle"],
+    methodHint: ["Funds available immediately on a Virtual Card", "Fonds disponibles immédiatement sur une carte virtuelle"],
+    howLink: ["How you can use your Virtual Card", "Comment utiliser votre carte virtuelle"],
+    sampleTitle: ["Here's a Virtual Card Sample", "Voici un exemple de carte virtuelle"],
+    tmTitle: ["Trademark Disclaimer", "Avis de non-responsabilité relative aux marques déposées"],
+    tmText: [
+      "Mastercard is a registered trademark, and the circles design is a trademark of Mastercard International Incorporated. Cards issued by Peoples Trust Company under licence by Mastercard International Incorporated.",
+      "Mastercard est une marque déposée et le concept de cercles est une marque de commerce de Mastercard International Incorporated. Les cartes sont émises par la Compagnie de Fiducie Peoples licence de Mastercard International Incorporated.",
+    ],
+    howTitle: ["How you can use your Virtual Card", "Comment utiliser votre carte virtuelle"],
+    howIntro: [
+      "You may use your Virtual Card for payments where card number, expiry and CVC are required, such as:",
+      "Vous pouvez utiliser votre carte virtuelle pour des paiements où le numéro de carte, l’expiration et le CVC sont obligatoires, par exemple :",
+    ],
+    bullets: [
+      [
+        ["online shopping", "to make online purchases on various retail and non-retail platforms as many e-commerce websites and online service providers accept them;"],
+        ["food ordering and delivery platforms", "to make online purchase from well-known food and grocery ordering and delivery platforms;"],
+        ["app store purchases", "to make purchases on app stores for mobile applications, digital content and various services;"],
+        ["travel booking", "to book transfers, flights, hotels, and other travel-related services online."],
+      ],
+      [
+        ["magasinage en ligne", "pour effectuer des achats en ligne sur diverses plateformes de vente au détail ou autres, puisque de nombreux sites de commerce électronique et fournisseurs de services en ligne les acceptent;"],
+        ["plateformes de commande et de livraison de nourriture", "pour effectuer des achats en ligne sur des plateformes de commande et de livraison de nourriture et d’épicerie connues;"],
+        ["achats dans le magasin d’applications", "pour effectuer des achats d’applications mobiles, de contenu numérique et de divers services dans les magasins d’applications;"],
+        ["réservation de voyages", "pour réserver en ligne des correspondances, des vols, des hôtels et d’autres services liés aux voyages."],
+      ],
+    ],
+    howFunds: [
+      "Your funds are immediately available for your online money management and can be used in mediums where non-tangible payments are accepted.",
+      "Vos fonds peuvent être gérés en ligne immédiatement et utilisés partout où des paiements non tangibles sont acceptés.",
+    ],
+    noteLabel: ["Please note:", "Veuillez prendre note :"],
+    noteText: [
+      "you will not be able to withdraw cash from your Virtual Card or transfer money to bank accounts.",
+      "il n’est pas possible de retirer de l’argent liquide de votre carte virtuelle ou de transférer de l’argent vers des comptes bancaires.",
+    ],
+    terms: ["Terms & Conditions", "Modalités et conditions"],
+    feesTitle: ["Virtual Card usage fees:", "Frais d’utilisation de la carte virtuelle:"],
+    noFees: ["This Virtual Card comes with no fees.", "Cette carte virtuelle est sans frais."],
+    fxFee: ["Foreign exchange fee", "Frais de conversion de devises"],
+    inactivityFee: ["Inactivity fee (after 12 months)", "Frais d’inactivité (après 12 mois)"],
+    inactivityCharge: ["$4.95/month", "4,95 $ /mois"],
+    info: ["Account Information", "Renseignements sur le compte"],
+    cardLabel: ["Virtual Card", "Carte virtuelle"],
+  };
+
+  function t(key) {
+    var v = TEXT[key];
+    return v ? v[fr() ? 1 : 0] : key;
+  }
+
+  // ---- Fees (TCDM-5284, example configuration "for Xodus") ----------------------
+
+  /** Configuration-driven in the real product; here the example of the ticket. exceptProvinces: no fee there. */
+  var FEES = [
+    { name: "fxFee", charge: function () { return "3%"; } },
+    { name: "inactivityFee", charge: function () { return t("inactivityCharge"); }, exceptProvinces: ["SK", "QC"] },
+  ];
+
+  function feesFor(province) {
+    return FEES.filter(function (f) {
+      return !(f.exceptProvinces && f.exceptProvinces.indexOf(String(province || "").toUpperCase()) !== -1);
+    });
+  }
+
+  function feesHtml(province) {
+    var list = feesFor(province);
+    if (!list.length)
+      return '<p data-vcard-fees class="text-sm leading-5 text-gray-700 dark:text-gray-300">' + esc(t("noFees")) + "</p>";
+    return (
+      '<div data-vcard-fees class="flex flex-col gap-2">' +
+      '<h2 class="text-sm leading-5 font-semibold text-gray-900 dark:text-white">' + esc(t("feesTitle")) + "</h2>" +
+      list
+        .map(function (f) {
+          return (
+            '<div class="grid grid-cols-2 gap-4 self-stretch">' +
+            '<span class="text-sm font-medium text-gray-900 dark:text-white">' + esc(t(f.name)) + "</span>" +
+            '<span class="min-w-0 text-sm font-normal break-words text-gray-700 dark:text-gray-300">' + esc(f.charge()) + "</span>" +
+            "</div>"
+          );
+        })
+        .join("") +
+      "</div>"
+    );
+  }
+
+  // ---- Card art (TCDM-5285) ------------------------------------------------------
+
+  /** Default card image (no business art configured): gradient card, CVC and EXP: MM/YY labels, no "debit". */
+  function cardArt() {
+    return (
+      '<div role="img" aria-label="' + esc(t("cardLabel")) + '" class="relative flex h-[178px] w-[280px] shrink-0 flex-col justify-between rounded-lg bg-gradient-to-b from-[#1e326f] to-[#090c38] p-5 text-white drop-shadow-[-3px_20px_12.5px_rgba(0,0,0,0.1)]">' +
+      '<div class="flex items-start justify-between"><span class="block h-[18px] w-[101px] rounded-full bg-white/20"></span><span class="text-xs leading-4 font-semibold">CVC</span></div>' +
+      '<div class="flex h-[17px] items-center gap-1">' +
+      '<span class="block h-full min-w-0 flex-1 rounded-full bg-white/20"></span><span class="block h-0.5 w-[7px] shrink-0 bg-white"></span>' +
+      '<span class="block h-full min-w-0 flex-1 rounded-full bg-white/20"></span><span class="block h-0.5 w-[7px] shrink-0 bg-white"></span>' +
+      '<span class="block h-full min-w-0 flex-1 rounded-full bg-white/20"></span><span class="block h-0.5 w-[7px] shrink-0 bg-white"></span>' +
+      '<span class="block h-full min-w-0 flex-1 rounded-full bg-white/20"></span></div>' +
+      '<div class="flex items-end justify-between"><span class="text-xs leading-4 font-medium">EXP: MM/YY</span>' +
+      '<img src="' + ASSETS + 'vc-mastercard.svg" alt="" width="42" height="26" class="h-[26px] w-[42px]"></div>' +
+      "</div>"
+    );
+  }
+
+  // ---- Trademark Disclaimer ------------------------------------------------------
+
+  function disclaimerHtml() {
+    return (
+      '<div class="flex flex-col items-center gap-2">' +
+      '<button type="button" data-vcard-tm aria-expanded="false" class="-my-1.5 flex cursor-pointer items-center gap-2 rounded px-2.5 py-1.5 text-xs leading-4 font-medium text-gray-500 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-gray-400 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">' +
+      '<img src="' + ASSETS + 'icon-info-mini.svg" alt="" width="14" height="14" class="size-3.5">' + esc(t("tmTitle")) + "</button>" +
+      '<p data-vcard-tm-text class="hidden text-center text-xs leading-4 text-gray-500 dark:text-gray-400">' + esc(t("tmText")) + "</p>" +
+      "</div>"
+    );
+  }
+
+  function howLinkHtml() {
+    return (
+      '<button type="button" data-vcard-how class="w-fit cursor-pointer rounded text-sm leading-5 font-medium text-blue-600 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:focus-visible:outline-blue-400">' +
+      esc(t("howLink")) + "</button>"
+    );
+  }
+
+  function bind(root) {
+    root = root || document;
+    root.querySelectorAll("[data-vcard-how]").forEach(function (b) {
+      if (b.__vcardBound) return;
+      b.__vcardBound = true;
+      b.addEventListener("click", openHow);
+    });
+    root.querySelectorAll("[data-vcard-tm]").forEach(function (b) {
+      if (b.__vcardBound) return;
+      b.__vcardBound = true;
+      b.addEventListener("click", function () {
+        var open = b.getAttribute("aria-expanded") !== "true";
+        b.setAttribute("aria-expanded", open ? "true" : "false");
+        var text = b.parentElement.querySelector("[data-vcard-tm-text]");
+        if (text) text.classList.toggle("hidden", !open);
+      });
+    });
+  }
+
+  // ---- "Here's a Virtual Card Sample" modal (TCDM-5283) --------------------------
+
+  function openHow() {
+    var M = window.OBModal;
+    if (!M) return;
+    var items = TEXT.bullets[fr() ? 1 : 0]
+      .map(function (b) {
+        return '<li><span class="font-semibold text-gray-900 dark:text-white">' + esc(b[0]) + "</span> " + esc(b[1]) + "</li>";
+      })
+      .join("");
+    var backdrop = M.open(
+      '<div class="flex flex-col items-center gap-4 px-6 pb-4">' +
+        '<h2 id="vcard-how-title" class="text-center text-3xl leading-9 text-gray-900 dark:text-white">' + esc(t("sampleTitle")) + "</h2>" +
+        cardArt() +
+        disclaimerHtml() +
+        '<div class="flex w-full flex-col gap-2.5 text-left">' +
+        '<p class="text-base leading-5 font-semibold text-gray-900 dark:text-white">' + esc(t("howTitle")) + "</p>" +
+        '<p class="text-[13px] leading-4 text-gray-500 dark:text-gray-400">' + esc(t("howIntro")) + "</p>" +
+        '<ul class="list-inside list-disc space-y-2 text-[13px] leading-4 text-gray-500 dark:text-gray-400">' + items + "</ul>" +
+        '<p class="text-[13px] leading-4 text-gray-500 dark:text-gray-400">' + esc(t("howFunds")) + "</p>" +
+        '<p class="text-[13px] leading-4 text-gray-500 dark:text-gray-400"><span class="font-semibold text-gray-900 dark:text-white">' + esc(t("noteLabel")) + "</span> " + esc(t("noteText")) + "</p>" +
+        "</div></div>",
+      "vcard-how-title",
+      {
+        footer:
+          '<div class="flex justify-center border-t border-gray-300 p-4 dark:border-white/10">' +
+          // TODO(confirm): the Terms & Conditions files are not attached to the ticket; opens the sample document.
+          '<a href="../onboarding/sample-lorem.pdf" target="_blank" rel="noopener" class="-my-0.5 cursor-pointer rounded px-1.5 py-0.5 text-xs leading-4 font-semibold text-blue-600 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:focus-visible:outline-blue-400">' +
+          esc(t("terms")) + "</a></div>",
+      }
+    );
+    bind(backdrop);
+  }
+
+  function receiptLines() {
+    return [t("tmTitle") + ": " + t("tmText")];
+  }
+
+  return {
+    isCa: isCa,
+    t: t,
+    openHow: openHow,
+    howLinkHtml: howLinkHtml,
+    feesHtml: feesHtml,
+    cardArt: cardArt,
+    disclaimerHtml: disclaimerHtml,
+    receiptLines: receiptLines,
+    bind: bind,
+    METHOD_LABEL: "Virtual Card",
+  };
+})();

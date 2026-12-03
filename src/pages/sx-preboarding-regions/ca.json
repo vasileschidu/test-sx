@@ -16,6 +16,12 @@
  ],
  "dateFormat": "{d} {m} {y}",
  "text": {
+  "Instant with Virtual Card": "Instantané avec carte virtuelle",
+  "Instant with Virtual Card · SMART Exchange": "Instantané avec carte virtuelle · SMART Exchange",
+  "Funds available immediately on a Virtual Card": "Fonds disponibles immédiatement sur une carte virtuelle",
+  "Legal Business Name": "Dénomination sociale de l’entreprise",
+  "Primary Business Address": "Adresse principale de l’entreprise",
+  "Virtual Card": "Carte virtuelle",
   "(Slowest payment method, approximately 7-10 days)": "(Mode de paiement le plus lent, environ 7 à 10 jours)",
   "(Slowest, approximately 7-10 days)": "(Le plus lent, environ 7 à 10 jours)",
   ") and its": ") et ses",

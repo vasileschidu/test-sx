@@ -74,7 +74,7 @@
     { id: "confirm-identity", label: "Confirm Identity" },
     { id: "confirm-business-details", label: "Confirm Business Details" },
     { id: "review-documents", label: "Review Documents" },
-    { id: "payment", label: "Confirm Payment", alsoMatches: ["bank-account", "request-check"] },
+    { id: "payment", label: "Confirm Payment", alsoMatches: ["bank-account", "request-check", "virtual-card"] },
     { id: "card-processing", label: "Automatic Card Processing" },
     { id: "create-account", label: "Create SMART Exchange" },
     { id: "summary", label: "Complete" },
@@ -704,7 +704,7 @@
   function skipCardProcessingLinks() {
     if (!skipsCardProcessing()) return;
     var back = document.querySelectorAll('a[href="card-processing.html"]');
-    var step = hasBankStep() ? (paymentMethod() === "bank-account" ? "bank-account.html" : paymentMethod() === "check" ? "request-check.html" : "") : "";
+    var step = hasBankStep() ? (paymentMethod() === "bank-account" ? "bank-account.html" : paymentMethod() === "check" ? "request-check.html" : paymentMethod() === "virtual-card" ? "virtual-card.html" : "") : "";
     for (var i = 0; i < back.length; i += 1) back[i].setAttribute("href", step || "payment.html");
   }
 
@@ -1137,12 +1137,14 @@
       "bank-account": hasBankStep() ? "bank-account.html" : "create-account.html",
       // UK / Canada: Request a Cheque (billing address) first (TCDM-5271).
       check: hasBankStep() ? "request-check.html" : "create-account.html",
+      // Canada (TCDM-5283 / 5284): Instant with Virtual Card, the Account Information page.
+      "virtual-card": "virtual-card.html",
     };
     var group = document.querySelector("[data-sx-methods]");
     // Payment methods per region (TCDM-5267): US = Card; UK = FPS (bank) + External Check; Canada = EFT (bank) +
     // External Check + Virtual Card (the card row).
-    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["card", "bank-account", "check"] }[(window.SXRegion && window.SXRegion.region) || "us"];
-    ["card", "bank-account", "check"].forEach(function (v) {
+    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["card", "bank-account", "check", "virtual-card"] }[(window.SXRegion && window.SXRegion.region) || "us"];
+    ["card", "bank-account", "check", "virtual-card"].forEach(function (v) {
       var r = group.querySelector('input[value="' + v + '"]');
       if (r && r.closest("label") && offered.indexOf(v) === -1) r.closest("label").hidden = true;
     });
@@ -1279,6 +1281,30 @@
         saveState({ bank: bank });
         go("create-account.html");
       },
+    });
+  });
+
+  // ---- Instant with Virtual Card (Canada; TCDM-5283 / 5284) ----------------------------
+
+  page("virtual-card", function (c) {
+    var V = window.SXCaVCard;
+    if (!V || !V.isCa()) {
+      go("create-account.html");
+      return;
+    }
+    saveState({ paymentMethod: "virtual-card" });
+    c = ensureUkSupplier(c);
+    // Fields the Virtual Card rail resolves (ResolveFieldsAsync): read-only, from Business Details.
+    document.querySelector("[data-sx-vcard]").innerHTML =
+      '<h2 class="type-title-small text-default">' + esc(V.t("info")) + "</h2>" +
+      row("Legal Business Name", esc(c.supplier.name)) +
+      row("Primary Business Address", esc(c.supplier.address), "whitespace-pre-line") +
+      row("Primary Contact Email Address", esc(c.supplier.email)) +
+      row("Primary Contact Phone Number", esc(c.supplier.phone)) +
+      V.howLinkHtml();
+    V.bind(document.querySelector("[data-sx-vcard]"));
+    document.querySelector("[data-sx-next]").addEventListener("click", function () {
+      go("create-account.html");
     });
   });
 
@@ -1462,6 +1488,8 @@
     var ETA = {
       "bank-account": { label: "Up to 3 Days", bg: "bg-amber-500", icon: "icon-check-circle-badge.svg" },
       check: { label: "7-10 Days", bg: "bg-red-500", icon: "icon-exclamation-circle-badge.svg" },
+      // Canada Virtual Card: instant, keeps the green chip; no cardholder block.
+      "virtual-card": { label: "Instant", bg: "bg-emerald-500", icon: "icon-check-circle-badge.svg" },
     }[paymentMethod()];
     if (ETA) {
       var chip = document.querySelector("[data-sx-eta]");
@@ -1480,6 +1508,11 @@
           return row(f[0], esc(f[1]));
         })
         .join("");
+      bankBox.hidden = false;
+    }
+    // Canada Virtual Card (TCDM-5284): no other fields, then the mandatory fee display.
+    if (bankBox && window.SXCaVCard && window.SXCaVCard.isCa() && paymentMethod() === "virtual-card") {
+      bankBox.innerHTML = window.SXCaVCard.feesHtml((c.supplier.uk || {}).state);
       bankBox.hidden = false;
     }
     // UK / Canada check (TCDM-5271): Billing Address + the "check will be mailed" banner.

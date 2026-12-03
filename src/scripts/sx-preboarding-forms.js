@@ -574,6 +574,29 @@
 
   // ---- Payment Preference → Request a Paper Check ----------------------------
 
+  // Canada: Instant with Virtual Card (TCDM-5283 / 5284). Account Information, read-only from Business Details.
+  P.page("virtual-card", function (s) {
+    var V = window.SXCaVCard;
+    if (!V || !V.isCa()) {
+      window.location.replace("create-account.html");
+      return;
+    }
+    P.saveState({ method: "virtual-card" });
+    var b = P.business(s);
+    var box = document.querySelector("[data-pb-vcard]");
+    box.innerHTML =
+      '<h2 class="type-title-small text-default">' + esc(V.t("info")) + "</h2>" +
+      P.row("Legal Business Name", esc(b.name)) +
+      P.row("Primary Business Address", esc(P.addressText(b.address)), "whitespace-pre-line") +
+      P.row("Primary Contact Email Address", esc(b.email)) +
+      P.row("Primary Contact Phone Number", esc(b.phone ? "+1 " + String(b.phone).replace(/^\+1\s*/, "") : "—")) +
+      V.howLinkHtml();
+    V.bind(box);
+    document.querySelector("[data-pb-next]").addEventListener("click", function () {
+      P.go("create-account.html");
+    });
+  });
+
   P.page("paper-check", function (s) {
     P.saveState({ method: "check" });
     var b = P.business(s);

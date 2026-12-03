@@ -50,7 +50,7 @@
       id: "payment-preference",
       label: "Payment Preference",
       href: "payment-preference.html",
-      alsoMatches: ["accept-card", "bank-account", "paper-check"],
+      alsoMatches: ["accept-card", "bank-account", "paper-check", "virtual-card"],
     },
     { id: "create-account", label: "Create an Account", href: "create-account.html" },
     { id: "summary", label: "Complete", href: null },
@@ -814,13 +814,13 @@
 
   // ---- 3. Payment Preference (Figma 38223:36887 / 36966 / 37042) ------------
 
-  var METHOD_PAGE = { card: "accept-card.html", "bank-account": "bank-account.html", check: "paper-check.html" };
+  var METHOD_PAGE = { card: "accept-card.html", "bank-account": "bank-account.html", check: "paper-check.html", "virtual-card": "virtual-card.html" };
 
   page("payment-preference", function () {
     // Payment methods per region (TCDM-5267): US = Card; UK = FPS (bank) + External Check; Canada = EFT (bank) +
     // External Check + Virtual Card (the card row).
-    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["card", "bank-account", "check"] }[(window.SXRegion && window.SXRegion.region) || "us"];
-    ["card", "bank-account", "check"].forEach(function (v) {
+    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["card", "bank-account", "check", "virtual-card"] }[(window.SXRegion && window.SXRegion.region) || "us"];
+    ["card", "bank-account", "check", "virtual-card"].forEach(function (v) {
       var r = document.querySelector('input[name="pb-method"][value="' + v + '"]');
       if (r && r.closest("label") && offered.indexOf(v) === -1) r.closest("label").hidden = true;
     });
@@ -1156,6 +1156,11 @@
     // TODO(confirm): Figma has no summary for "I'll choose it later": no method box.
     methodBox.innerHTML = rows;
     methodBox.hidden = !rows;
+    // Canada Virtual Card (TCDM-5284): no other fields, then the mandatory fee display.
+    if (m === "virtual-card" && window.SXCaVCard && window.SXCaVCard.isCa()) {
+      methodBox.innerHTML = window.SXCaVCard.feesHtml(b.address && b.address.state);
+      methodBox.hidden = false;
+    }
     // UK / Canada check (TCDM-5271): the "check will be mailed" banner above the billing address.
     var R = window.SXRegion;
     var checkNote = document.querySelector("[data-pb-check-note]");

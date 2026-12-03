@@ -38,7 +38,7 @@
   // UK (TCDM-5270): the bank transfer is FPS, not ACH.
   var UK = !!(window.SXUkBank && window.SXUkBank.isUk());
   var CA = !!(window.SXCaBank && window.SXCaBank.isCa()); // Canada (TCDM-5270): EFT, not ACH
-  var METHOD_LABEL = { "bank-account": UK ? "Bank Transfer - FPS" : CA ? "Bank Transfer - EFT" : "Bank Transfer - ACH", check: "Check" };
+  var METHOD_LABEL = { "bank-account": UK ? "Bank Transfer - FPS" : CA ? "Bank Transfer - EFT" : "Bank Transfer - ACH", check: "Check", "virtual-card": "Virtual Card" };
 
 
   function methodText(c) {
@@ -51,6 +51,10 @@
   function bankRows() {
     var st = X.getState && X.getState();
     return CA && X.paymentMethod() === "bank-account" && st && st.bank ? window.SXCaBank.fields(st.bank, { mask: true }) : [];
+  }
+
+  function isVCard() {
+    return !!(window.SXCaVCard && window.SXCaVCard.isCa() && X.paymentMethod() === "virtual-card");
   }
 
   function download(c) {
@@ -69,6 +73,8 @@
     bankRows().forEach(function (r) {
       lines.push(r[0] + ": " + r[1]);
     });
+    // Canada Virtual Card (TCDM-5285): the receipt carries the Trademark Disclaimer.
+    if (isVCard()) window.SXCaVCard.receiptLines().forEach(function (l) { lines.push(l); });
     var blob = new Blob([lines.join("\n") + "\n"], { type: "text/plain" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -115,6 +121,14 @@
       methodRow.parentElement.appendChild(el);
     });
     $("[data-sx-card-section]").hidden = !isCard;
+    // Canada Virtual Card (TCDM-5285 / 5286): the card art (CVC, EXP: MM/YY) and the Trademark Disclaimer.
+    if (isVCard()) {
+      var art = document.createElement("div");
+      art.className = "mt-5 flex flex-col items-center gap-3";
+      art.innerHTML = window.SXCaVCard.cardArt() + window.SXCaVCard.disclaimerHtml();
+      $("[data-sx-card-section]").insertAdjacentElement("beforebegin", art);
+      window.SXCaVCard.bind(art);
+    }
     var username = (c.enrol.account && c.enrol.account.username) || c.supplier.email;
     var userEl = $("[data-sx-username]");
     userEl.textContent = username;
