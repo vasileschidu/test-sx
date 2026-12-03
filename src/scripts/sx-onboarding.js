@@ -788,22 +788,32 @@
     if (learn)
       learn.addEventListener("click", function () {
         var M = window.OBModal;
+        // Same modal as the US Preboarding welcome (sx-preboarding.js): copy, title, spacing.
+        var payer = esc(c.payer.name);
+        var strong = function (text) {
+          return '<span class="font-semibold text-gray-900 dark:text-white">' + esc(text) + "</span>";
+        };
         M.open(
-          '<div class="flex flex-col gap-4 px-8 pb-8">' +
-            M.illustration("icon-info-circle-blue.svg", "bg-blue-50 dark:bg-blue-500/10") +
-            '<h2 id="sx-learn-title" class="text-xl font-bold text-gray-900 dark:text-white">' +
-            esc(c.payer.name) +
-            " is enhancing the way they pay you</h2>" +
-            '<div class="flex flex-col gap-4 text-sm text-gray-500 dark:text-gray-400">' +
+          '<div class="flex flex-col gap-4 px-6 pb-6">' +
+            '<img src="../../assets/onboarding/icon-info-circle-blue.svg" alt="" width="24" height="24" class="size-6">' +
+            '<h2 id="sx-learn-title" class="type-title-modal text-default">' +
+            payer +
+            " is enhancing the way they will be paying you</h2>" +
+            '<div class="flex flex-col gap-3 text-sm text-gray-500 dark:text-gray-400">' +
             "<p>" +
-            esc(c.payer.name) +
-            " has partnered with Transcard to move payments and documents online and retire the paper-based process.</p>" +
-            "<p>With SMART Exchange you see every payment from " +
-            esc(c.payer.name) +
-            " in one place, with faster processing and better tracking and reconciliation.</p>" +
-            "<p>Questions about the change? Use <span class=\"font-semibold text-gray-900 dark:text-white\">Contact Us</span> in the menu.</p>" +
-            "</div>" +
-            "</div>",
+            strong(c.payer.name) +
+            " has partnered with Transcard to transition to digital payment interactions and remove the legacy paper-based process.</p>" +
+            "<p>With the new solution, the speed of sending payments and documentation is greatly enhanced with improved tracking, reporting, and reconciliation.</p>" +
+            "<p>For more details on the changes we are making, you can contact " +
+            strong(c.payer.name) +
+            " by emailing " +
+            strong(c.payer.email || "ap@horizon-inc.com") +
+            " or calling " +
+            strong(c.payer.phone || "+1 (555) 010-2000") +
+            ", your reference code is " +
+            strong(c.id || "PB-58210") +
+            ".</p>" +
+            "</div></div>",
           "sx-learn-title",
         );
       });
