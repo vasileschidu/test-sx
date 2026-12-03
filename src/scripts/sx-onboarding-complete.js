@@ -47,6 +47,12 @@
     return (c.payment.cardBrand || "Visa") + " •••• " + String(c.payment.cardNumber || "").replace(/\D/g, "").slice(-4);
   }
 
+  /** Canada EFT (TCDM-5281): masked bank rows for the confirmation page and the receipt. */
+  function bankRows() {
+    var st = X.getState && X.getState();
+    return CA && X.paymentMethod() === "bank-account" && st && st.bank ? window.SXCaBank.fields(st.bank, { mask: true }) : [];
+  }
+
   function download(c) {
     var lines = [
       "SMART Exchange · Payment receipt",
@@ -60,6 +66,9 @@
         (METHOD_LABEL[X.paymentMethod()] ||
           (c.payment.cardBrand || "Visa") + " ending in " + String(c.payment.cardNumber).slice(-4)),
     ];
+    bankRows().forEach(function (r) {
+      lines.push(r[0] + ": " + r[1]);
+    });
     var blob = new Blob([lines.join("\n") + "\n"], { type: "text/plain" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -94,6 +103,17 @@
     $("[data-sx-txid]").title = txid(c);
     $("[data-sx-date]").textContent = X.longDate(c.payment.dateInitiated);
     $("[data-sx-method]").textContent = methodText(c);
+    // Canada EFT: the bank details (masked) under Payment method.
+    var methodRow = $("[data-sx-method]").parentElement;
+    bankRows().forEach(function (r) {
+      var el = methodRow.cloneNode(true);
+      el.querySelector("dt").textContent = r[0];
+      var dd = el.querySelector("dd");
+      dd.removeAttribute("data-sx-method");
+      dd.removeAttribute("data-ob-skeleton");
+      dd.textContent = r[1];
+      methodRow.parentElement.appendChild(el);
+    });
     $("[data-sx-card-section]").hidden = !isCard;
     var username = (c.enrol.account && c.enrol.account.username) || c.supplier.email;
     var userEl = $("[data-sx-username]");

@@ -140,9 +140,11 @@ window.SXCaBank = (function () {
     bank = bank || {};
     var mask = !!(opts && opts.mask);
     var acct = String(bank.account || "");
+    var transit = String(bank.transit || "");
+    // Receipt (TCDM-5281): Transit last 2 digits, Institution all 3 (public data), Account last 4.
     return [
       ["Company Name (Account Holder)", bank.holder || ""],
-      ["Transit Number", bank.transit || ""],
+      ["Transit Number", mask && transit.length > 2 ? "•••" + transit.slice(-2) : transit],
       ["Institution Number", bank.institution || ""],
       ["Account Number", mask && acct.length > 4 ? "••••" + acct.slice(-4) : acct],
     ].filter(function (f) {
