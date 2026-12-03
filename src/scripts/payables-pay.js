@@ -4925,7 +4925,18 @@
           (_payContext.row && _payContext.row.currency) || "USD",
         ),
     );
-    setText("gp-vc-cvv-pill", "CVV : " + getResolvedCardCvv(selection));
+    var codeNetwork = window.CardNetwork.of(
+      selection.cardBrand || getResolvedCardNumber(selection),
+    );
+    setText(
+      "gp-vc-cvv-pill",
+      window.CardNetwork.codeLabel(codeNetwork) +
+        " : " +
+        getResolvedCardCvv(selection),
+    );
+    document.querySelectorAll("[data-vc-code-label]").forEach(function (el) {
+      el.textContent = window.CardNetwork.codeLabel(codeNetwork, "2");
+    });
     setText("gp-vc-amount", getCardRevealPrimaryAmountText(selection));
     setText("gp-vc-card-amount", getCardRevealPrimaryAmountText(selection));
     setText("gp-vc-card-number", getResolvedCardNumber(selection));

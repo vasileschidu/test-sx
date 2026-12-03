@@ -52,6 +52,18 @@ state and add a row here in the same change. Tokens: see the `design-system` ski
 Global Preferences default order is stored in `<prefix>default_methods_v1` (Save writes it, restored once after the
 bank / check options render); the Supplier Portal also merges the method saved by SX Preboarding (`sx_preboarding_v1`).
 
+### Card detail labels (`CardNetwork`, `card-network.js`)
+
+Security-code label follows the card network (QA 2026-12): **Visa → CVV, Mastercard → CVC**; expiry label is
+always **Valid Thru** (card face `Valid<br />Thru` with `uppercase`; i18n: fr "Valide jusqu'au", es "Válida hasta").
+- `CardNetwork.of(networkOrNumber)` → `"visa" | "mastercard"`: brand/network name first, else the number
+  (4… Visa; 51–55 / 2221–2720 Mastercard); unknown → Mastercard (SMART virtual cards are 5444…).
+- `CardNetwork.codeLabel(networkOrNumber, suffix)` → `"CVV"`/`"CVC"` + suffix (`"2"` keeps the `CVV2`/`CVC2` style; pills `codeLabel(n) + " : " + value`).
+- Pass the card's own `network`/`brand`/`cardType`/`cardBrand` field when it has one, else the number. Never write `if visa` in a page.
+- Load `card-network.js?v=…` before the script that uses it (and in `shell-navigation.js` `PAGE_CONFIGS` for SPA pages).
+  Static HTML labels next to a JS-filled card: mark them `data-vc-code-label` (CVC2 row) / `data-vc-code-pill` and set them when the card is populated.
+- Inline list meta ("Expires 12/27" under a card name, table column "Expires") is not a card-details label: leave it.
+
 ## SMART Disburse flow (`src/pages/onboarding/`)
 
 | Component | Where |

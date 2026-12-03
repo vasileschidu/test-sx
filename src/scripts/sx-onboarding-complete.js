@@ -116,6 +116,13 @@
     vc("full-number").textContent = digits.replace(/(\d{4})(?=\d)/g, "$1 ");
     vc("full-expiry").textContent = c.payment.expires;
     vc("cvc2").textContent = c.payment.cvc;
+    // Security-code label follows the payer card's network (Visa → CVV, Mastercard → CVC).
+    var network = window.CardNetwork.of(c.payment.cardBrand || digits);
+    vc("code-label").textContent = window.CardNetwork.codeLabel(network, "2");
+    vc("cvv-pill").textContent = window.CardNetwork.codeLabel(network) + " : •••";
+    document.querySelectorAll("[data-sx-code-label]").forEach(function (slot) {
+      slot.setAttribute("data-label", window.CardNetwork.codeLabel(network, "2"));
+    });
 
     // "How can you use the payer's card?" opens and closes.
     var howBtn = $("[data-sx-how-toggle]");

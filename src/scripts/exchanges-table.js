@@ -2595,6 +2595,9 @@
       cardHolderName: cardHolderName,
       cardHolderAddress: cardHolderAddress,
       cardType: paymentInfo.cardType || payerCardInfo.cardType || "Visa",
+      network: window.CardNetwork.of(
+        paymentInfo.cardType || payerCardInfo.cardType || fullCardNumber,
+      ),
       maskedCardNumber: maskedCardNumber,
       fullCardNumber: fullCardNumber,
       expiryFull: expiryFull,
@@ -2843,7 +2846,7 @@
         "</button>" +
         "</div>" +
         '<div class="grid grid-cols-2 gap-4 self-stretch">' +
-        '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">Expires</span>' +
+        '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">Valid Thru</span>' +
         '<button type="button" data-copy-id="' +
         expiryCopyId +
         '" data-copy-enabled="false" data-card-copy-control="true" class="copy-btn -ml-1 inline-flex w-fit items-center gap-1.5 rounded-md px-1.5 py-0.5 text-gray-700 dark:text-gray-300 pointer-events-none">' +
@@ -2862,7 +2865,9 @@
         "</button>" +
         "</div>" +
         '<div class="grid grid-cols-2 gap-4 self-stretch">' +
-        '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">CVC2</span>' +
+        '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">' +
+        window.CardNetwork.codeLabel(cardDetails.network, "2") +
+        "</span>" +
         '<button type="button" data-copy-id="' +
         cvcCopyId +
         '" data-copy-enabled="false" data-card-copy-control="true" class="copy-btn -ml-1 inline-flex w-fit items-center gap-1.5 rounded-md px-1.5 py-0.5 text-gray-700 dark:text-gray-300 pointer-events-none">' +
@@ -7566,7 +7571,12 @@
     if (vcFullNumberEl) vcFullNumberEl.textContent = displayCardNumber;
     if (vcFullExpiryEl) vcFullExpiryEl.textContent = expiryFull;
     if (vcCvcEl) vcCvcEl.textContent = cvcValue;
-    if (vcCvvPillEl) vcCvvPillEl.textContent = "CVV : " + cvcValue;
+    if (vcCvvPillEl)
+      vcCvvPillEl.textContent =
+        window.CardNetwork.codeLabel(cardDetails.network) + " : " + cvcValue;
+    document.querySelectorAll("[data-vc-code-label]").forEach(function (el) {
+      el.textContent = window.CardNetwork.codeLabel(cardDetails.network, "2");
+    });
 
     var footer = document.getElementById("gp-card-details-footer");
     var markPaidBtn = document.getElementById("gp-card-mark-paid-btn");

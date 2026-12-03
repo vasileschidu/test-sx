@@ -8,7 +8,7 @@
  *     shown for Active too, as in Figma), red text button **Remove from view**.
  *   - Underline sub-tabs Card Details · Bills History (Figma 10001:268787).
  *     State in `?view=bills` (pushState; absent = Card Details), as on the SMART card page.
- *   - Card Details: card visual (no balance) + info panel (Card Number / Expires / CVC masked,
+ *   - Card Details: card visual (no balance) + info panel (Card Number / Valid Thru / CVC|CVV masked,
  *     Reveal Details), divider, "Card Details" rows: Card Name, Created, Payment Network, Address.
  *   - Bill History: the S10 tab (card-manager-bills.js) drawn read-only into
  *     [data-cm-details-panel="bills"]; this script emits `details-tab` and lets
@@ -218,8 +218,8 @@
       '<div class="-mt-4 flex w-full max-w-80 flex-col gap-3 rounded-lg border border-gray-200 px-3 pt-7 pb-3 dark:border-white/10">' +
       '<dl class="flex flex-col gap-2">' +
       infoRow("Card Number", number, "data-cm-ld-number", revealed) +
-      infoRow("Expires", esc(mmyyyy(card.expires)), "", revealed) +
-      infoRow("CVC", cvc, "data-cm-ld-cvc", revealed) +
+      infoRow("Valid Thru", esc(mmyyyy(card.expires)), "", revealed) +
+      infoRow(window.CardNetwork.codeLabel(card.network || card.number), cvc, "data-cm-ld-cvc", revealed) +
       "</dl>" +
       '<div class="flex flex-col gap-3"><div class="h-px w-full bg-gray-200 dark:bg-white/10"></div>' +
       '<button type="button" data-cm-ld-reveal aria-pressed="' + revealed + '" class="' + LINK_BTN + '">' +
