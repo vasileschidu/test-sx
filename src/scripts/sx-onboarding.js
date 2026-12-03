@@ -1152,17 +1152,12 @@
     };
     var group = document.querySelector("[data-sx-methods]");
     // Payment methods per region (TCDM-5267): US = Card; UK = FPS (bank) + External Check; Canada = EFT (bank) +
-    // External Check + Virtual Card (the card row).
-    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["card", "bank-account", "check", "virtual-card"] }[(window.SXRegion && window.SXRegion.region) || "us"];
+    // External Check + Virtual Card (no payer-card option).
+    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["bank-account", "check", "virtual-card"] }[(window.SXRegion && window.SXRegion.region) || "us"];
     ["card", "bank-account", "check", "virtual-card"].forEach(function (v) {
       var r = group.querySelector('input[value="' + v + '"]');
       if (r && r.closest("label") && offered.indexOf(v) === -1) r.closest("label").hidden = true;
     });
-    if (window.SXRegion && window.SXRegion.region === "ca") {
-      var cardTitle = group.querySelector('input[value="card"]');
-      cardTitle = cardTitle && cardTitle.closest("label").querySelector("span.font-semibold");
-      if (cardTitle) cardTitle.textContent = "Accept Virtual Card Payment";
-    }
     var radios = group.querySelectorAll('input[name="sx-payment-method"]');
     var nextBtn = document.querySelector("[data-sx-next]");
     var saved = paymentMethod();
