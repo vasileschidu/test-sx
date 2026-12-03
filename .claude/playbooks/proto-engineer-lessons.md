@@ -182,3 +182,12 @@ Tags in brackets help grep: [sd] [tables] [shell] [tokens] [merge] [cache] [figm
 - 2026-12-03 [smart-enroll][storage] Persisting session-based tab data without touching the tabs: wrap `Storage.prototype.setItem/removeItem`
   (`this === sessionStorage` + key filter) and save in a microtask (written before the tab can close); restore in shell init before tabs render.
   Playwright: `ctx.newPage()` = fresh sessionStorage, same localStorage — the "closed tab" test. Northwind/Harbor demo businesses open Approved/seeded.
+- 2026-12-03 [smart-enroll][demo bar] The shell's init can run before a later `defer` tab script executed (data fetched first): a shell control that
+  reads `window.SmartEnroll<Tab>` must re-render on that tab's first event (`smart-enroll:connectors-change`), else it is missing ~1 load in 3.
+  A tab demo seed under the paused-save rule needs its own session backup too (no-email users) and must patch SEED_BACKUP when a status seed runs mid-demo.
+- 2026-12-03 SE demo pill menu: chips carry only the STATE (the row label names the source) — Andrian rejected chips repeating the label and dot rows; use labelled round chips + glyph, full text in title/sr-only.
+- 2026-12-03 Demo dialogs: `?connectors=<seed>&open=<dialog>` opened once after the tab's first draw (DEMO_OPEN in connectors.js); refactor inline dialog bodies into named functions so a demo can open them.
+- 2026-12-03 Never `git stash` to compare against HEAD in a dirty shared tree (it stashes colleagues' work too); use `git show HEAD:<file>` into the scratchpad.
+
+- 2026-12-03 SE demo: el-menu closes on any click inside it (tabs in a menu fail); for stateful demo controls use the SD fixed "Scenario" panel pattern. Playwright: use tools/ui-qa/browser.mjs `launch()` (own chromium path), not playwright-core directly.
+- 2026-12-03 SE: every row-menu icon = solid 20 size-5 shrink-0 text-gray-500 dark:text-gray-400; every Invite = LINK md (px-2.5 py-1.5 gap-1, 14/20 semibold, size-4.5 user-plus). macOS sed needs -i ''.

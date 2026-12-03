@@ -169,7 +169,7 @@
     "inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-red-600 px-3.5 py-2.5 text-base font-semibold text-white shadow-xs hover:bg-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:bg-red-500 dark:shadow-none dark:hover:bg-red-400 dark:focus-visible:outline-red-400";
   var CLOSE_X =
     "rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
-  var GRAY_BOX = "rounded-md bg-gray-50 p-4 dark:bg-white/5";
+  var GRAY_BOX = "rounded-lg bg-gray-50 p-4 dark:bg-white/5";
   var DIVIDER = "border-t border-default";
 
   /* ---------- icons ---------- */
@@ -408,7 +408,7 @@
       "<" + tag + (opts.noFor ? ' id="' + esc(forId) + '-label"' : ' for="' + esc(forId) + '"') + ' class="' + F.LABEL + '">' + esc(label) + "</" + tag + ">" +
       (opts.tip ? infoTip(forId + "-tip", "About " + label, opts.tip) : "") +
       "</span>" +
-      (opts.optional ? '<span class="shrink-0 ' + F.HELPER + '">Optional</span>' : "") +
+      (opts.optional ? '<span class="shrink-0 text-sm/5 font-medium text-gray-400 dark:text-gray-500">Optional</span>' : "") +
       "</div>"
     );
   }
@@ -533,14 +533,13 @@
     icon: { box: "size-12 rounded-full", img: "object-cover" },
     logo: { box: "h-12 w-48.75 rounded-lg", img: "object-contain p-1" },
   };
-  var BTN_SECONDARY_MD =
-    "inline-flex cursor-pointer items-center justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
   var IMAGE_MARK = '<svg viewBox="0 0 28 28" fill="none" aria-hidden="true" class="size-7"><circle cx="21" cy="8" r="2" class="fill-gray-300 dark:fill-gray-600" /><path d="M2 23 10 12l5 7H2Z" class="fill-gray-300 dark:fill-gray-600" /><path d="M8 23l7.5-9L23 23H8Z" class="fill-gray-500 dark:fill-gray-400" /></svg>';
 
+  // Heroicons 24 solid exclamation-triangle, same as Connectors confirm dialogs (Figma 28570:55462: 44px, no circle).
+  var TRIANGLE_SOLID = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="size-11 shrink-0 text-red-500 dark:text-red-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003ZM12 8.25a.75.75 0 0 1 .75.75v3.75a.75.75 0 0 1-1.5 0V9a.75.75 0 0 1 .75-.75Zm0 8.25a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" /></svg>';
   var TRASH = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path fill-rule="evenodd" d="M5 3.25V4H2.75a.75.75 0 0 0 0 1.5h.3l.815 8.15A1.5 1.5 0 0 0 5.357 15h5.285a1.5 1.5 0 0 0 1.493-1.35l.815-8.15h.3a.75.75 0 0 0 0-1.5H11v-.75A2.25 2.25 0 0 0 8.75 1h-1.5A2.25 2.25 0 0 0 5 3.25Zm2.25-.75a.75.75 0 0 0-.75.75V4h3v-.75a.75.75 0 0 0-.75-.75h-1.5ZM6.05 6a.75.75 0 0 1 .787.713l.275 5.5a.75.75 0 0 1-1.498.075l-.275-5.5A.75.75 0 0 1 6.05 6Zm3.9 0a.75.75 0 0 1 .712.787l-.275 5.5a.75.75 0 0 1-1.498-.075l.275-5.5a.75.75 0 0 1 .786-.712Z" clip-rule="evenodd" /></svg>';
   var BTN_SECONDARY_XS =
-    "inline-flex cursor-pointer items-center justify-center rounded-sm bg-white px-2 py-1 text-sm font-medium text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
+    "inline-flex cursor-pointer items-center justify-center rounded-sm bg-white px-1.5 py-0.5 text-xs/4 font-medium text-gray-700 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
     " dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
 
   function imagePickerHtml(key, id) {
@@ -560,7 +559,7 @@
       // Figma Upload Container: gray-50, 1px gray-300 dash 5/5 (circle for the icon, r8 for the logo).
       : '<span class="relative flex shrink-0 items-center justify-center bg-gray-50 dark:bg-white/5 ' + cfg.box + '">' + dashOutline("text-gray-300 dark:text-white/15", key === "icon" ? "50%" : 8, 1, "5 5") + IMAGE_MARK + "</span>" +
         input +
-        '<button type="button" data-se-bi-image-pick="' + esc(key) + '" class="' + BTN_SECONDARY_MD + '"' + (ro ? " disabled" : "") + '>Upload<span class="sr-only"> ' + name + "</span></button>";
+        '<button type="button" data-se-bi-image-pick="' + esc(key) + '" class="' + BTN_SECONDARY_XS + '"' + (ro ? " disabled" : "") + '>Upload<span class="sr-only"> ' + name + "</span></button>";
     return (
       '<div data-se-bi-image="' + esc(key) + '" class="flex flex-col gap-2">' +
       '<div class="flex flex-wrap items-center gap-5">' + row + "</div>" +
@@ -735,7 +734,7 @@
       textField("phone", "Main Business Phone Number", m.phone, { type: "tel", autocomplete: "tel", phone: true }) +
       textField("email", "Main Business Email Address", m.email, { type: "email", autocomplete: "email" }) +
       websiteField(m.website) +
-      '<div role="group" aria-labelledby="se-bi-cs-title" class="flex min-w-0 flex-col gap-5 ' + GRAY_BOX + '">' +
+      '<div role="group" aria-labelledby="se-bi-cs-title" class="flex min-w-0 flex-col gap-6 ' + GRAY_BOX + '">' +
       '<p id="se-bi-cs-title" class="type-label text-default">Your Customer Service Contact</p>' +
       textField("csEmail", "Email", m.csEmail, { type: "email", placeholder: "example@mail.com" }) +
       textField("csPhone", "Phone Number", m.csPhone, { type: "tel", phone: true, placeholder: isUK(m) ? UK_PHONE : US_PHONE }) +
@@ -753,7 +752,7 @@
       // Applicant Information (read-only)
       '<section aria-labelledby="se-bi-applicant-title" class="mt-6 flex flex-col gap-5">' +
       '<div class="flex flex-col gap-1 border-b border-default pb-5">' +
-      '<h2 id="se-bi-applicant-title" class="type-title-card text-default">Applicant Information</h2>' +
+      '<h2 id="se-bi-applicant-title" class="text-lg/6 font-medium text-default">Applicant Information</h2>' +
       '<p class="type-description text-tertiary">We\'ll contact you with the progress of your application or request for additional information.</p>' +
       "</div>" +
       '<div class="grid grid-cols-1 gap-x-5 gap-y-5 md:grid-cols-2">' +
@@ -831,7 +830,7 @@
     if (!window.OBModal) { onConfirm(); return; }
     window.OBModal.open(
       '<div class="flex flex-col items-center gap-6 px-6 pb-6">' +
-      '<span class="inline-flex size-11 items-center justify-center rounded-full bg-red-100 dark:bg-red-500/10">' + ICON.warning + "</span>" +
+      TRIANGLE_SOLID +
       '<h2 id="se-bi-delete-title" class="text-center type-title-modal text-default">Are you sure you want to do this?</h2>' +
       "</div>",
       "se-bi-delete-title",

@@ -27,6 +27,8 @@
  *   incompleteMessage()   warning text for the Submit modal (null when complete)
  *   getState()            copy of { source, erp, api, banks }
  *   fxSlot()              the `<div data-se-fx-slot hidden>` under Bank Account (null before the tab rendered)
+ *   demoSpec() / demoKey(spec) / demoDialogs(spec)  Scenario panel model (shell #se-demo-bar): spec of ?connectors=
+ *                         { src, erp, n, bank }, its key "<src>.<erp|->.<n>.<bank|->", the dialogs valid for it (?open=)
  * Events (document CustomEvents, same `smart-enroll:` prefix as the shell):
  *   smart-enroll:connectors-rendered  { slot, root }   after every draw of the tab: T9 fills `slot` (and
  *                                     removes `hidden`); the slot element is re-created on each draw.
@@ -205,7 +207,7 @@ window.SmartEnrollConnectors = (function () {
     // Figma "(old)Doc icon" 48 (bank Step 2 upload row 28555:55555), blue-600 duotone.
     doc: '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true" class="size-12 shrink-0 text-blue-600 dark:text-blue-400"><path opacity="0.3" d="M11.7143 4H27.4728C28.1822 4 28.8686 4.25137 29.4102 4.70948L38.9374 12.7679C39.6113 13.3379 40 14.1758 40 15.0584V40.1667C40 43.7478 39.9591 44 36.2857 44H11.7143C8.0409 44 8 43.7478 8 40.1667V7.83333C8 4.25225 8.0409 4 11.7143 4Z" /><path d="M28 22H14C12.8954 22 12 22.8954 12 24C12 25.1046 12.8954 26 14 26H28C29.1046 26 30 25.1046 30 24C30 22.8954 29.1046 22 28 22Z" /><path d="M20 30H14C12.8954 30 12 30.8954 12 32C12 33.1046 12.8954 34 14 34H20C21.1046 34 22 33.1046 22 32C22 30.8954 21.1046 30 20 30Z" /></svg>',
     progress: function (cls) { return '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true" class="' + cls + '"><circle cx="10" cy="10" r="7.25" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5" /><path d="M10 2.75A7.25 7.25 0 0 1 17.25 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>'; },
-    unlink: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 text-gray-400 dark:text-gray-500"><path d="M12.232 4.232a2.5 2.5 0 0 1 3.536 3.536l-1.225 1.224a.75.75 0 0 0 1.061 1.06l1.224-1.224a4 4 0 0 0-5.656-5.656l-3 3a4 4 0 0 0 .225 5.865.75.75 0 0 0 .977-1.138 2.5 2.5 0 0 1-.142-3.667l3-3Z" /><path d="M11.603 7.963a.75.75 0 0 0-.977 1.138 2.5 2.5 0 0 1 .142 3.667l-3 3a2.5 2.5 0 0 1-3.536-3.536l1.225-1.224a.75.75 0 0 0-1.061-1.06l-1.224 1.224a4 4 0 1 0 5.656 5.656l3-3a4 4 0 0 0-.225-5.865Z" /><path d="M2.22 2.22a.75.75 0 0 1 1.06 0l14.5 14.5a.75.75 0 1 1-1.06 1.06L2.22 3.28a.75.75 0 0 1 0-1.06Z" /></svg>',
+    unlink: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-500 dark:text-gray-400"><path d="M12.232 4.232a2.5 2.5 0 0 1 3.536 3.536l-1.225 1.224a.75.75 0 0 0 1.061 1.06l1.224-1.224a4 4 0 0 0-5.656-5.656l-3 3a4 4 0 0 0 .225 5.865.75.75 0 0 0 .977-1.138 2.5 2.5 0 0 1-.142-3.667l3-3Z" /><path d="M11.603 7.963a.75.75 0 0 0-.977 1.138 2.5 2.5 0 0 1 .142 3.667l-3 3a2.5 2.5 0 0 1-3.536-3.536l1.225-1.224a.75.75 0 0 0-1.061-1.06l-1.224 1.224a4 4 0 1 0 5.656 5.656l3-3a4 4 0 0 0-.225-5.865Z" /><path d="M2.22 2.22a.75.75 0 0 1 1.06 0l14.5 14.5a.75.75 0 1 1-1.06 1.06L2.22 3.28a.75.75 0 0 1 0-1.06Z" /></svg>',
     pencil: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4"><path d="M13.488 2.513a1.75 1.75 0 0 0-2.475 0L6.75 6.774a2.75 2.75 0 0 0-.596.892l-.848 2.047a.75.75 0 0 0 .98.98l2.047-.848a2.75 2.75 0 0 0 .892-.596l4.261-4.262a1.75 1.75 0 0 0 0-2.474Z" /><path d="M4.75 3.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h6.5c.69 0 1.25-.56 1.25-1.25V9A.75.75 0 0 1 14 9v2.25A2.75 2.75 0 0 1 11.25 14h-6.5A2.75 2.75 0 0 1 2 11.25v-6.5A2.75 2.75 0 0 1 4.75 2H7a.75.75 0 0 1 0 1.5H4.75Z" /></svg>',
     // Heroicons 20 solid pencil (Figma 28619:71150 field edit icon).
     // Figma "heroicons-solid/pencil" 18px in the Edit Button/Secondary md (28555:34251, 28623:40896), paths as exported, gray-500.
@@ -444,6 +446,11 @@ window.SmartEnrollConnectors = (function () {
       root.addEventListener("click", onClick);
     }
     draw();
+    if (demoOpenPending) {
+      var open = demoOpenFn(demoOpenPending);
+      demoOpenPending = null;
+      if (!readOnly()) setTimeout(open, 0);
+    }
   }
 
   function draw(focusSel) {
@@ -485,7 +492,7 @@ window.SmartEnrollConnectors = (function () {
   function emptyState(iconName, title, connectAction, connectLabel) {
     var text = esc(data.copy.bank.emptyText)
       .replace("{connect}", '<button type="button" data-sec="' + connectAction + '" class="' + LINK_INLINE + '">' + esc(connectLabel) + "</button>")
-      .replace("{invite}", '<button type="button" data-se-invite="connectors-empty" class="' + LINK_INLINE + '">invite someone</button>');
+      .replace("{invite}", '<button type="button" data-se-invite="connectors-empty" class="' + LINK_INLINE.replace("font-medium", "font-semibold") + '">invite someone</button>');
     if (iconName === "erp") text = text.replace("your bank account", "your accounting software");
     return (
       '<div class="mt-2 flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 p-5.5 text-center dark:border-white/15 dark:bg-white/5">' +
@@ -778,9 +785,8 @@ window.SmartEnrollConnectors = (function () {
     var invite = "";
     if (o.invite !== false) {
       var label = esc(o.invite || "Invite");
-      invite = o.inviteLink
-        ? '<button type="button" data-se-invite="connectors-dialog" class="' + LINK.replace("rounded-sm", "rounded-md px-2.5 py-1.5").replace("gap-1.5", "gap-1") + '">' + label + ICON.userPlus.replace("size-5", "size-4.5") + "</button>"
-        : '<button type="button" data-se-invite="connectors-dialog" class="' + INVITE_BTN + '">' + label + ICON.userPlus + "</button>";
+      // Same Link Primary md + 18px user-plus as every other Invite in SMART Enroll (Andrian 2026-12-03).
+      invite = '<button type="button" data-se-invite="connectors-dialog" class="' + LINK.replace("rounded-sm", "rounded-md px-2.5 py-1.5").replace("gap-1.5", "gap-1") + '">' + label + ICON.userPlus.replace("size-5", "size-4.5") + "</button>";
       // Divider after Invite only when the steps follow (no divider before the X).
       invite = '<span class="hidden shrink-0 items-center gap-3.5 sm:flex">' + invite +
         (steps ? '<span aria-hidden="true" class="h-6 w-px bg-gray-200 dark:bg-white/10"></span>' : "") + "</span>";
@@ -1070,7 +1076,7 @@ window.SmartEnrollConnectors = (function () {
         '<p id="sec-erp-provider-error" role="alert" class="mt-2 hidden ' + F().ERROR_TEXT + '"></p></fieldset>' +
         infoBox('<p>Your ERP is not listed? Let us know your accounting software provider.</p><p><a href="' + esc(data.guides.help) + '" target="_blank" rel="noopener noreferrer" class="' + LINK_INFO + '">Help from Transcard' + ICON.arrowRight + '<span class="sr-only"> (opens in a new tab)</span></a></p>', "mx-auto w-full max-w-md", true) +
         "</div>";
-      footer = footerBar("", '<button type="button" data-sec-next class="' + BTN.primaryXl + ' sm:w-50">Next</button>');
+      footer = footerBar(d.fromDetails ? backBtn() : "", '<button type="button" data-sec-next class="' + BTN.primaryXl + ' sm:w-50">Next</button>');
     } else if (step === 2) {
       var p = providerById(d.provider);
       body =
@@ -1170,7 +1176,11 @@ window.SmartEnrollConnectors = (function () {
   function wireErpStep(dialog, step) {
     var next = dialog.querySelector("[data-sec-next]");
     var back = dialog.querySelector("[data-sec-back]");
-    if (back) back.addEventListener("click", function () { erpWizard(step - 1); });
+    // Edit from the ERP details: Back on Step 1 returns to the (unchanged) details dialog, like the bank Edit.
+    if (back) back.addEventListener("click", function () {
+      if (step === 1) { wide = null; erpDetails(); return; }
+      erpWizard(step - 1);
+    });
     if (step === 1) {
       dialog.querySelectorAll('input[name="sec-erp-provider"]').forEach(function (r) {
         r.addEventListener("change", function () { erpDraft.provider = r.value; providerError(""); });
@@ -1232,7 +1242,7 @@ window.SmartEnrollConnectors = (function () {
       });
     });
     next.addEventListener("click", function () {
-      state.erp = { provider: erpDraft.provider, email: erpDraft.email, status: erpDraft.status, validUntil: erpDraft.validUntil || null };
+      state.erp = { provider: erpDraft.provider, email: erpDraft.email, status: erpDraft.status, validUntil: erpDraft.validUntil || null, user: erpDraft.user || "", pass: erpDraft.pass || "", company: erpDraft.company || "" };
       state.view = "detail";
       M().close();
       wide = null;
@@ -1274,7 +1284,9 @@ window.SmartEnrollConnectors = (function () {
       var edit = dialog.querySelector("[data-sec-edit]");
       edit.addEventListener("click", function () {
         wide = null;
-        erpWizard(2, { provider: d.provider, status: d.status, validUntil: d.validUntil, email: d.email, hideTip: true });
+        // Edit = the connect flow again from Step 1 (provider preselected), Step 2 prefilled with the saved sign-in.
+        // Nothing is written to state.erp until Step 3 Save; Back on Step 1 / closing keeps the connection as it was.
+        erpWizard(1, { provider: d.provider, status: d.status, validUntil: d.validUntil, email: d.email, hideTip: true, fromDetails: true, user: d.user || d.email || "", pass: d.pass || "", company: d.company || "" });
       });
     }
     wireEdit();
@@ -1320,22 +1332,29 @@ window.SmartEnrollConnectors = (function () {
       footerBar("", '<button type="button" data-sec-generate class="' + BTN.primaryMd + '">Generate New Client Secret</button>'), "sec-api-title");
     bindReveal(dialog);
     // The masked secret field can't be revealed: it is shown once, at creation.
-    dialog.querySelector("[data-sec-generate]").addEventListener("click", function () {
-      // Figma 28565:43789: the confirm opens over the API keys dialog, which stays open behind it.
-      stackedConfirm({
-        id: "sec-api-sure-title", title: "Are you sure you want to do this?", ok: "Confirm",
-        onOk: function () {
-          wide = null;
-          var secret = "sk_live_" + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 8);
-          centered({
-            id: "sec-api-created-title", tone: "success", title: "Client Secret Created", ok: "Done", cancel: false,
-            // Figma 28565:44000: two lines, the second sentence on its own line.
-            text: ["Please copy the new client secret and save it somewhere safe.", "For security reasons, we cannot show it to you again."],
-            // Figma 28565:44000: the secret in mono, copy icon beside it, no box.
-            extra: '<p class="flex items-center gap-3 font-mono text-sm text-secondary"><span class="break-all">' + esc(secret) + "</span>" + M().copyButton("client secret", secret) + "</p>",
-          });
-        },
-      });
+    dialog.querySelector("[data-sec-generate]").addEventListener("click", apiGenerateConfirm);
+  }
+
+  // Figma 28565:43789: the confirm opens over the API keys dialog, which stays open behind it.
+  function apiGenerateConfirm() {
+    stackedConfirm({
+      id: "sec-api-sure-title", title: "Are you sure you want to do this?", ok: "Confirm",
+      onOk: function () {
+        wide = null;
+        apiSecretCreated();
+      },
+    });
+  }
+
+  // Figma 28565:44000 "Client Secret Created" (also opened by the demo pill: ?open=api-secret).
+  function apiSecretCreated() {
+    var secret = "sk_live_" + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 8);
+    centered({
+      id: "sec-api-created-title", tone: "success", title: "Client Secret Created", ok: "Done", cancel: false,
+      // Figma 28565:44000: two lines, the second sentence on its own line.
+      text: ["Please copy the new client secret and save it somewhere safe.", "For security reasons, we cannot show it to you again."],
+      // Figma 28565:44000: the secret in mono, copy icon beside it, no box.
+      extra: '<p class="flex items-center gap-3 font-mono text-sm text-secondary"><span class="break-all">' + esc(secret) + "</span>" + M().copyButton("client secret", secret) + "</p>",
     });
   }
 
@@ -1377,7 +1396,7 @@ window.SmartEnrollConnectors = (function () {
   }
 
   // Figma "Icon24/Duotone/arrows-2" (48: 40 blue-600 circle, 24 plus cut out; 28623:54680), as exported.
-  var PLUS_ICON = '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true" class="size-12 shrink-0 self-center text-blue-600 dark:text-blue-500"><path transform="translate(4 4)" d="M40 20C40 31 31 40 20 40C9 40 0 31 0 20C0 9 9 0 20 0C31 0 40 9 40 20ZM30 18H22V10C22 8.8 21.2 8 20 8C18.8 8 18 8.8 18 10V18H10C8.8 18 8 18.8 8 20C8 21.2 8.8 22 10 22H18V30C18 31.2 18.8 32 20 32C21.2 32 22 31.2 22 30V22H30C31.2 22 32 21.2 32 20C32 18.8 31.2 18 30 18Z" /></svg>';
+  var PLUS_ICON = '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true" class="size-12 shrink-0 self-center text-blue-600 dark:text-blue-500"><path transform="translate(4 4)" d="M40 20C40 31 31 40 20 40C9 40 0 31 0 20C0 9 9 0 20 0C31 0 40 9 40 20Z" /><path transform="translate(4 4)" class="fill-blue-600/30 dark:fill-blue-500/30" d="M30 18H22V10C22 8.8 21.2 8 20 8C18.8 8 18 8.8 18 10V18H10C8.8 18 8 18.8 8 20C8 21.2 8.8 22 10 22H18V30C18 31.2 18.8 32 20 32C21.2 32 22 31.2 22 30V22H30C31.2 22 32 21.2 32 20C32 18.8 31.2 18 30 18Z" /></svg>';
   var DESC_600 = "type-description text-gray-600 dark:text-gray-400";
   // 512 dialog footer (Modal/Footer): two equal buttons 24 apart.
   // Figma Modal/Footer: padding 20 / 24.
@@ -1674,7 +1693,7 @@ window.SmartEnrollConnectors = (function () {
           : '<div class="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:gap-6 dark:border-white/10">') +
         '<div class="flex min-w-0 flex-1 items-center gap-2.5">' + (d.id ? "" : ICON.doc) +
         '<div class="flex min-w-0 flex-col gap-0.75"><span id="sec-bank-upload-label" class="text-base/6 font-medium text-gray-900 dark:text-white">Treasury Services Credentials</span><span class="type-description text-tertiary">Upload .PDF or .DOCX file</span></div></div>' +
-        '<div class="flex w-full flex-col items-center gap-2.5 sm:w-auto sm:max-w-xs"><div data-sec-upload class="w-full"></div>' +
+        '<div class="flex w-full flex-col items-center gap-2.5 sm:w-78 sm:shrink-0"><div data-sec-upload class="w-full"></div>' +
         (d.id ? '<span class="inline-flex shrink-0 items-center rounded-full border border-gray-200 bg-gray-100 px-2 py-px text-xs/4 font-medium text-gray-800 dark:border-white/10 dark:bg-white/10 dark:text-gray-300">Optional attachment</span>' : "") +
         "</div></div>" +
         "</form>";
@@ -2024,40 +2043,184 @@ window.SmartEnrollConnectors = (function () {
     });
     dialog.querySelector("[data-sec-disconnect]").addEventListener("click", function () {
       wide = null;
-      centered({
-        id: "sec-bank-disconnect-title", tone: "danger", title: "Disconnect", text: "Are you sure you want to disconnect?", ok: "Disconnect",
-        onOk: function () {
-          state.banks = state.banks.filter(function (x) { return x.id !== id; });
-          commit({ focus: "#sec-bank-title" });
-          toast("Bank account disconnected.");
-        },
-      });
+      bankDisconnect(id);
+    });
+  }
+
+  function bankDisconnect(id) {
+    centered({
+      id: "sec-bank-disconnect-title", tone: "danger", title: "Disconnect", text: "Are you sure you want to disconnect?", ok: "Disconnect",
+      onOk: function () {
+        state.banks = state.banks.filter(function (x) { return x.id !== id; });
+        commit({ focus: "#sec-bank-title" });
+        toast("Bank account disconnected.");
+      },
     });
   }
 
   /* ---------- boot ---------- */
 
-  // Demo / QA: ?connectors=demo → ERP pending + one bank Action Required + one Connected; =api → API Connection;
-  // =reset → empty. Overwrites the tab's sessionStorage once.
+  // Demo / QA: ?connectors=<key> (shell demo bar pill "Connectors: <state>", Andrian 2026-12-03). Every load with the
+  // param re-seeds the tab's sessionStorage; the shell pauses saving and keeps the user's own copy (se_connectors_demo_backup_v1).
+  var C = "connected", A = "action";
+  var DEMO_ALIASES = { reset: "none" };
+  // ?open=<dialog>: opened once after the first draw of the seeded tab (not in read-only statuses).
+  // Demo dialog registry (scenario panel "Open a dialog"): every dialog the Connectors tab can open, grouped by where the user is
+  // on the page, in flow order. t = the dialog's own title, f = where it opens from, when(sp) = states where that trigger exists,
+  // bank = one entry per seeded bank ("ok" connected only, "action" Action Required only, "any"). open(bankId?) runs the real function.
+  var firstBank = function (status) { return state.banks.filter(function (x) { return !status || x.status === status; })[0]; };
+  var bankOf = function (id) { return state.banks.filter(function (x) { return x.id === id; })[0] || firstBank(); };
+  var editDraft = function (b) { var d = JSON.parse(JSON.stringify(b)); d.saved = d.creds || {}; d.creds = {}; d.credsEdit = {}; return d; };
+  var ERP_ENTRY = function (p) { return p.src === "none" || p.src === "batch" || p.src === "api"; };
+  var ERP_LIVE = function (p) { return p.src === "erp" && (p.erp === "pending" || p.erp === "connected"); };
+  var ERP_FLOW = function (p) { return ERP_ENTRY(p) || (p.src === "erp" && p.erp === "pending"); };
+  var ALWAYS = function () { return true; };
+  var DEMO_GROUPS = ["ERP/Accounting Software", "Batch Data Upload", "API", "Bank Account", "Funding account"];
+  var DEMO_DIALOGS = [
+    // ERP/Accounting Software: connect, then manage
+    { id: "erp-explainer", g: 0, t: "Enable ERP/Accounting Software", f: "Data Source Preferences \u2192 ERP card \u2192 Select", when: ERP_ENTRY, open: function () { explainer("erp"); } },
+    { id: "erp-step1", g: 0, t: "Connect your Accounting Software \u2014 step 1", f: "ERP explainer \u2192 Continue", when: ERP_ENTRY, open: function () { erpWizard(1, { provider: null }); } },
+    { id: "erp-step2", g: 0, t: "Connect your Accounting Software \u2014 step 2", f: "Step 1 \u2192 Next", when: function (p) { return ERP_ENTRY(p) || ERP_LIVE(p); }, open: function () { erpWizard(2, { provider: "sage-intacct" }); } },
+    { id: "erp-wait", g: 0, t: "Please wait", f: "Step 2 \u2192 Connect", when: ERP_FLOW, open: function () { waitDialog("sec-erp-wait-title", 2500, function () {}); } },
+    { id: "erp-validate", g: 0, t: "Connect Your Accounting Software \u2014 step 3", f: "Step 2 \u2192 Connect (Pending Verification)", when: ERP_FLOW, open: function () { var e = state.erp || { provider: "sage-intacct", status: "pending", validUntil: null, email: erpEmail() }; erpWizard(3, { provider: e.provider, status: e.status, validUntil: e.validUntil, email: e.email }); } },
+    { id: "erp-failed", g: 0, t: "Failed Connection", f: "Step 2 \u2192 Connect, when it fails", when: ERP_FLOW, open: function () { erpDraft = { provider: "sage-intacct" }; erpFailed(); } }, // "Try again" \u2192 sign-in step
+    { id: "erp-details", g: 0, t: "ERP account details", f: "ERP accounts \u2192 \u22ee \u2192 View details", when: ERP_LIVE, open: function () { if (state.erp) erpDetails(); } },
+    { id: "erp-edit", g: 0, t: "Edit \u2014 Connect your Accounting Software step 1", f: "ERP account details \u2192 Edit", when: ERP_LIVE, open: function () { var e = state.erp; if (e) erpWizard(1, { provider: e.provider, status: e.status, validUntil: e.validUntil, email: e.email, hideTip: true, fromDetails: true, user: e.user || e.email || "", pass: e.pass || "", company: e.company || "" }); } },
+    { id: "source-lost", g: -1, t: "Information will be lost", f: "Switch to Another Connection \u2192 Select a source", when: function (p) { return p.src !== "none"; }, open: function () { chooseSource(state.source === "erp" ? "batch" : "erp"); } },
+    { id: "erp-disconnect", g: 0, t: "Disconnect ERP", f: "ERP accounts \u2192 \u22ee \u2192 Disconnect", when: ERP_LIVE, open: function () { erpDisconnect(); } },
+    // Batch Data Upload
+    { id: "batch-explainer", g: 1, t: "Batch Data Upload", f: "Data Source Preferences \u2192 Batch card \u2192 Select", when: function (p) { return p.src === "none" || p.src === "api" || (p.src === "erp" && p.erp === "switching"); }, open: function () { explainer("batch"); } },
+    { id: "batch-learn", g: 1, t: "Batch Data Upload", f: "Batch card \u2192 Learn More", when: function (p) { return p.src === "batch"; }, open: function () { explainer("batch", { info: true }); } },
+    // API
+    { id: "api-explainer", g: 2, t: "API Connection", f: "Data Source Preferences \u2192 API card \u2192 Select", when: function (p) { return p.src === "none" || p.src === "batch" || (p.src === "erp" && p.erp === "switching"); }, open: function () { explainer("api"); } },
+    { id: "api-details", g: 2, t: "Your API Keys and Credentials", f: "API accounts \u2192 View details", when: function (p) { return p.src === "api"; }, open: function () { apiDetails(); } },
+    { id: "api-sure", g: 2, t: "Are you sure you want to do this?", f: "API keys \u2192 Generate New Client Secret", when: function (p) { return p.src === "api"; }, open: function () { apiDetails(); setTimeout(apiGenerateConfirm, 350); } },
+    { id: "api-secret", g: 2, t: "Client Secret Created", f: "Are you sure \u2192 Confirm", when: function (p) { return p.src === "api"; }, open: function () { apiSecretCreated(); } },
+    { id: "api-disconnect", g: 2, t: "Disconnect", f: "API accounts \u2192 \u22ee \u2192 Disconnect", when: function (p) { return p.src === "api"; }, open: function () { apiDisconnect(); } },
+    // Bank Account: add, then manage each bank
+    { id: "bank-connect", g: 3, t: "Connect Your Bank Account", f: "Bank Account \u2192 Connect / Add", when: ALWAYS, open: function () { bankWizard({}); } },
+    { id: "bank-signin1", g: 3, t: "Sign In to Your Account \u2014 step 1", f: "Connect Your Bank Account \u2192 Next", when: ALWAYS, open: function () { bankDraft = { bankId: "bofa" }; bankStep(1); } },
+    { id: "bank-signin2", g: 3, t: "Sign In to Your Account \u2014 step 2", f: "Sign in step 1 \u2192 Next", when: ALWAYS, open: function () { bankDraft = { bankId: "bofa" }; bankStep(2); } },
+    { id: "bank-name", g: 3, t: "Name Your Bank Account", f: "Sign in step 2 \u2192 Next", when: ALWAYS, open: function () { bankDraft = { bankId: "bofa", name: "" }; bankName(); } },
+    { id: "bank-wait", g: 3, t: "Please wait", f: "Name Your Bank Account \u2192 Save", when: ALWAYS, open: function () { waitDialog("sec-bank-wait-title", 2500, function () {}); } },
+    { id: "bank-details", g: 3, bank: "ok", t: "View details", f: "Bank Accounts \u2192 \u22ee \u2192 View details", open: function (id) { var m = bankOf(id); if (m) bankDetails(m.id); } },
+    { id: "bank-details", g: 3, bank: "action", t: "Action Required details", f: "Bank Accounts \u2192 \u22ee \u2192 View details", open: function (id) { var m = bankOf(id); if (m) bankDetails(m.id); } },
+    { id: "bank-edit1", g: 3, bank: "any", t: "Edit \u2014 sign in step 1", f: "Bank details \u2192 Edit", open: function (id) { var m = bankOf(id); if (m) { bankDraft = editDraft(m); bankStep(1); } } },
+    { id: "bank-edit2", g: 3, bank: "any", t: "Edit \u2014 sign in step 2", f: "Bank details \u2192 Edit \u2192 Next", open: function (id) { var m = bankOf(id); if (m) { bankDraft = editDraft(m); bankStep(2); } } },
+    { id: "bank-disconnect", g: 3, bank: "any", t: "Disconnect", f: "Bank details \u2192 Disconnect", open: function (id) { var m = bankOf(id); if (m) bankDisconnect(m.id); } },
+    // Funding account
+    { id: "funding-contact", g: 4, t: "Set up a Funding Account", f: "Connect Your Bank Account \u2192 Funding account link", when: ALWAYS, open: function () { bankDraft = {}; funding(bankSelect); } },
+    { id: "funding-other", g: 4, t: "Set up a Funding Account \u2014 other contact", f: "Funding account \u2192 Someone else", when: ALWAYS, open: function () { bankDraft = {}; funding(bankSelect); fundingDraft.other = true; fundingStep(); } },
+    { id: "funding-done", g: 4, t: "Your request has been received!", f: "Funding account \u2192 Send request", when: ALWAYS, open: function () { bankDraft = {}; fundingDraft = { back: bankSelect }; fundingDone(); } }
+  ];
+  var DEMO_OPEN = {};
+  DEMO_DIALOGS.forEach(function (d) { if (!DEMO_OPEN[d.id]) DEMO_OPEN[d.id] = d.open; });
+  // "<id>:<bankId>" opens that bank's dialog; the plain id keeps working (first matching bank).
+  function demoOpenFn(key) {
+    var i = (key || "").indexOf(":"), id = i < 0 ? key : key.slice(0, i), bid = i < 0 ? undefined : key.slice(i + 1);
+    var d = DEMO_DIALOGS.filter(function (x) { return x.id === id && (!bid || !x.bank || true); })[0];
+    if (!d) return null;
+    var bank = bid ? state.banks.filter(function (b) { return b.id === bid; })[0] : null;
+    var entry = DEMO_DIALOGS.filter(function (x) { return x.id === id && (!x.bank || !bank || x.bank === "any" || (x.bank === "action") === (bank.status === A)); })[0] || d;
+    return function () { entry.open(bid); };
+  }
+  var demoOpenPending = null;
+
+  // Bank names a scenario seeds ("" = Action Required). Single source for seedDemo and the panel's chips.
+  function demoBankNames(sp) {
+    if (sp.n === 2) return ["", "Payroll account"]; // legacy "demo"
+    if (sp.n === 3) return sp.bank === "connected" ? ["Operating Account", "Savings Account", "Payroll Account"] : sp.bank === "action" ? ["", "", ""] : ["Operating Account", "", "Payroll Account"];
+    if (sp.n === 1) return [sp.bank === "action" ? "" : "Operating Account"];
+    return [];
+  }
+  /** { connected, action } bank counts a scenario seeds. */
+  function demoBankCounts(sp) {
+    var names = demoBankNames(sp), ok = names.filter(Boolean).length;
+    return { connected: ok, action: names.length - ok };
+  }
+
   function seedDemo() {
-    var mode = new URLSearchParams(window.location.search).get("connectors");
+    var params = new URLSearchParams(window.location.search);
+    var mode = params.get("connectors");
     if (!mode) return;
+    mode = DEMO_ALIASES[mode] || mode;
+    if (params.get("open")) demoOpenPending = params.get("open");
     var d = data.bankDefaults;
-    var b = biz();
+    var b = (SE.getBusiness && SE.getBusiness()) || biz();
     var bank = function (id, bankId, name, account) {
       return { id: id, bankId: bankId, name: name, holder: b.legalName || b.name, address: d.address, country: "United States", state: d.state, zip: d.zip, type: "checking", routing: d.routing, account: account, companyId: "", creds: Object.assign({}, d.treasuryCreds), status: name ? "connected" : "action" };
     };
+    var erp = function (status) { return { provider: "sage-intacct", email: erpEmail(), status: status, validUntil: status === "connected" ? validUntil() : null }; };
+    var ids = [["ba_demo1", "bofa", d.account], ["ba_demo2", "wells", "7700552218"], ["ba_demo3", "chase", "5300419907"]];
     state = { source: null, view: "choices", erp: null, api: null, banks: [] };
-    if (mode === "demo") {
+    var sp = demoSpecOf(mode);
+    if (!sp) return;
+    if (sp.src === "erp") {
       state.source = "erp";
-      state.view = "detail";
-      state.erp = { provider: "sage-intacct", email: erpEmail(), status: "pending", validUntil: null };
-      state.banks = [bank("ba_demo1", "bofa", "", d.account), bank("ba_demo2", "wells", "Payroll account", "7700552218")];
-    } else if (mode === "api") {
+      state.view = sp.erp === "switching" ? "choices" : "detail"; // Switching → the cards, ERP stays "Current connection"
+      if (sp.erp !== "empty") state.erp = erp(sp.erp === "connected" || sp.erp === "switching" ? "connected" : "pending");
+    }
+    if (sp.src === "batch") state.source = "batch"; // stays on the cards with "Current connection", like applySource
+    if (sp.src === "api") {
       state.source = "api";
-      state.view = "detail";
+      state.view = sp.view === "choices" ? "choices" : "detail"; // choices = right after selecting it (applySource)
       state.api = { created: true };
     }
+    state.banks = demoBankNames(sp).map(function (nm, k) { return bank(ids[k][0], ids[k][1], nm, ids[k][2]); });
+  }
+
+  // Scenario panel model (Andrian 2026-12-03): src none | erp | batch | api, erp pending | connected | switching (| empty),
+  // n 0 | 1 | 3 banks, bank connected | action | mixed. Key = "<src>.<erp|->.<n>.<bank|->", e.g. "erp.pending.3.mixed";
+  // the old pill keys still resolve (DEMO_LEGACY).
+  var DEMO_LEGACY = {
+    "erp-empty": { src: "erp", erp: "empty" }, "erp-pending": { src: "erp", erp: "pending" }, "erp-connected": { src: "erp", erp: "connected" },
+    "erp-switch": { src: "erp", erp: "switching" }, batch: { src: "batch" }, "api-cards": { src: "api", view: "choices" }, api: { src: "api" },
+    "bank-connected": { n: 1, bank: C }, "bank-action": { n: 1, bank: A }, banks: { n: 3, bank: "mixed" }, "banks-connected": { n: 3, bank: C },
+    "banks-action": { n: 3, bank: A }, none: {}, demo: { src: "erp", erp: "pending", n: 2, bank: "mixed" },
+    "erp-banks": { src: "erp", erp: C, n: 3, bank: "mixed" }, "api-banks": { src: "api", n: 3, bank: "mixed" }, "batch-bank": { src: "batch", n: 1, bank: C },
+  };
+  function demoSpecOf(key) {
+    key = DEMO_ALIASES[key] || key;
+    var raw = DEMO_LEGACY[key];
+    if (!raw) {
+      var m = /^(none|erp|batch|api)\.([a-z]+|-)\.([013])\.([a-z]+|-)$/.exec(key || "");
+      if (!m) return null;
+      raw = { src: m[1], erp: m[2] === "-" ? null : m[2], n: +m[3], bank: m[4] === "-" ? null : m[4] };
+    }
+    var sp = { src: raw.src || "none", erp: raw.erp || null, n: raw.n || 0, bank: raw.bank || null, view: raw.view || null };
+    if (sp.src === "erp" && !sp.erp) sp.erp = "pending";
+    if (sp.src !== "erp") sp.erp = null;
+    if (!sp.n) sp.bank = null;
+    return sp;
+  }
+  function demoKey(sp) {
+    return sp.src + "." + (sp.src === "erp" ? sp.erp || "pending" : "-") + "." + sp.n + "." + (sp.n ? sp.bank || (sp.n === 3 ? "mixed" : C) : "-");
+  }
+  /** Spec of the current URL (?connectors=); null = My data or an unknown key. */
+  function demoSpec() {
+    var key = new URLSearchParams(window.location.search).get("connectors");
+    return key ? demoSpecOf(key) : null;
+  }
+  /** Dialogs whose trigger exists for a spec, in page / flow order: [{ id, group, label, from }]. Bank rows get "<id>:<bankId>" + the bank name. */
+  function demoDialogs(sp) {
+    var out = [];
+    var names = demoBankNames(sp);
+    DEMO_DIALOGS.forEach(function (d, order) {
+      var g = d.g;
+      if (d.id === "source-lost") g = sp.src === "batch" ? 1 : sp.src === "api" ? 2 : 0;
+      if (d.bank) {
+        names.forEach(function (nm, k) {
+          var action = !nm;
+          if (d.bank === "ok" && action) return;
+          if (d.bank === "action" && !action) return;
+          var bid = ["bofa", "wells", "chase"][k], brand = (data ? (bankById(bid) || {}).name : "") || { bofa: "Bank of America", wells: "Wells Fargo", chase: "JPMorgan Chase & Co." }[bid];
+          out.push({ id: d.id + ":ba_demo" + (k + 1), group: DEMO_GROUPS[g], g: g, order: order, label: d.t + " \u2014 " + (nm || brand), from: d.f });
+        });
+        return;
+      }
+      if (d.when(sp)) out.push({ id: d.id, group: DEMO_GROUPS[g], g: g, order: order, label: d.t, from: d.f });
+    });
+    return out.sort(function (a, b) { return a.g - b.g || a.order - b.order; });
   }
 
   if (SE) {
@@ -2087,5 +2250,10 @@ window.SmartEnrollConnectors = (function () {
     incompleteMessage: function () { return isComplete() || !data ? null : data.copy.incomplete; },
     getState: function () { return JSON.parse(JSON.stringify({ source: state.source, erp: state.erp, api: state.api, banks: state.banks })); },
     fxSlot: fxSlot,
+    demoSpec: demoSpec,
+    demoKey: demoKey,
+    demoIcon: duo,
+    demoBankCounts: demoBankCounts,
+    demoDialogs: demoDialogs,
   };
 })();
