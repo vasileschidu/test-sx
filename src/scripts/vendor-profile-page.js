@@ -319,7 +319,7 @@
       rows =
         row("Name on Card", escapeHtml(m.title)) +
         row("Card Number", escapeHtml(shown ? m.cardNumber.replace(/(\d{4})(?=\d)/g, "$1 ") : maskTail(m.cardNumber, 4, 16))) +
-        row("Expiration", escapeHtml(m.expiry));
+        row("Valid Thru", escapeHtml(m.expiry));
     } else {
       var v = m.validated || {};
       rows =

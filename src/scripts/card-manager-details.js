@@ -298,8 +298,8 @@
       '<div class="-mt-4 flex w-full max-w-80 flex-col gap-3 rounded-lg border border-gray-200 px-3 pt-7 pb-3 dark:border-white/10">' +
       '<dl class="flex flex-col gap-2">' +
       infoRow("Card Number", number, "data-cm-details-number", revealed) +
-      infoRow("Expires", esc(mmyyyy(card.expires)), "", revealed) +
-      infoRow("CVC", cvc, "data-cm-details-cvc", revealed) +
+      infoRow("Valid Thru", esc(mmyyyy(card.expires)), "", revealed) +
+      infoRow(window.CardNetwork.codeLabel(card.network || card.number), cvc, "data-cm-details-cvc", revealed) +
       "</dl>" +
       '<div class="flex flex-col gap-3"><div class="h-px w-full bg-gray-200 dark:bg-white/10"></div>' +
       '<button type="button" data-cm-details-reveal aria-pressed="' + revealed + '" class="' + LINK_BTN + '">' +

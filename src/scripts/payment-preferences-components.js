@@ -201,7 +201,7 @@
       "</span>" +
       copyIcon +
       "</button></div>" +
-      '<div class="grid grid-cols-2 gap-4 self-stretch"><span class="text-sm font-medium text-gray-900 dark:text-gray-100">Expires</span><button type="button" data-copy-id="' +
+      '<div class="grid grid-cols-2 gap-4 self-stretch"><span class="text-sm font-medium text-gray-900 dark:text-gray-100">Valid Thru</span><button type="button" data-copy-id="' +
       expiryCopyId +
       '" class="copy-btn -ml-1 inline-flex w-fit items-center gap-1.5 rounded-md px-1.5 py-0.5 text-gray-700 transition-colors hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-white/20 cursor-pointer"><span id="' +
       expiryCopyId +
@@ -210,7 +210,9 @@
       "</span>" +
       copyIcon +
       "</button></div>" +
-      '<div class="grid grid-cols-2 gap-4 self-stretch"><span class="text-sm font-medium text-gray-900 dark:text-gray-100">CVC2</span><button type="button" data-copy-id="' +
+      '<div class="grid grid-cols-2 gap-4 self-stretch"><span class="text-sm font-medium text-gray-900 dark:text-gray-100">' +
+      window.CardNetwork.codeLabel(card.brand || fullCardNumber, "2") +
+      '</span><button type="button" data-copy-id="' +
       cvcCopyId +
       '" class="copy-btn -ml-1 inline-flex w-fit items-center gap-1.5 rounded-md px-1.5 py-0.5 text-gray-700 transition-colors hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-white/20 cursor-pointer"><span id="' +
       cvcCopyId +

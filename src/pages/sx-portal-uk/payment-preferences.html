@@ -154,11 +154,12 @@
     <script src="../../../src/scripts/sidebar.js?v=20261116m2" defer></script>
     <script src="../../../src/scripts/data-source.js"></script>
     <script src="../../../src/scripts/shared.js?v=20261123mrg" defer></script>
-    <script src="../../../src/scripts/shell-navigation.js?v=20261123mrg" defer></script>
+    <script src="../../../src/scripts/shell-navigation.js?v=20261203cvv" defer></script>
     <script>
       if (window.SXDemoCase) window.SXDemoCase.applyPageConfig();
     </script>
-    <script src="../../../src/scripts/payment-preferences-components.js?v=20261113mf"></script>
+    <script src="../../../src/scripts/card-network.js?v=20261203cvv"></script>
+    <script src="../../../src/scripts/payment-preferences-components.js?v=20261203cvv"></script>
     <script
       src="../../../src/scripts/payment-preferences-tabs.js"
       defer
@@ -2949,7 +2950,7 @@
                     <div
                       class="flex items-center rounded-full bg-white/20 px-2.5 py-0.5"
                     >
-                      <span class="font-['Inter'] text-[11px] text-white"
+                      <span data-vc-code-pill class="font-['Inter'] text-[11px] text-white"
                         >CVV : •••</span
                       >
                     </div>
@@ -2988,7 +2989,7 @@
                         <p
                           class="font-['Roboto_Mono'] text-[7px] font-bold uppercase leading-normal text-white"
                         >
-                          EXPIRATION<br />DATE
+                          Valid<br />Thru
                         </p>
                         <p
                           id="pp-vc-expiry"
@@ -3127,7 +3128,7 @@
                 <div class="grid grid-cols-2 gap-4 self-stretch">
                   <span
                     class="text-sm font-medium text-gray-900 dark:text-gray-100"
-                    >Expires</span
+                    >Valid Thru</span
                   >
                   <button
                     type="button"
@@ -3154,7 +3155,7 @@
                   </button>
                 </div>
                 <div class="grid grid-cols-2 gap-4 self-stretch">
-                  <span
+                  <span data-vc-code-label
                     class="text-sm font-medium text-gray-900 dark:text-gray-100"
                     >CVC2</span
                   >
@@ -5239,7 +5240,7 @@
 
     <script src="../../../src/scripts/table-ui.js?v=20261113es3" defer></script>
     <script
-      src="../../../src/scripts/pages/payment-preferences-page.js?v=20261202cv"
+      src="../../../src/scripts/pages/payment-preferences-page.js?v=20261203cvm"
       defer
     ></script>
   </body>

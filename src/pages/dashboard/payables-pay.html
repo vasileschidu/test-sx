@@ -50,7 +50,7 @@
     <script src="../../../src/scripts/sidebar.js?v=20261116m2" defer></script>
     <script src="../../../src/scripts/data-source.js"></script>
     <script src="../../../src/scripts/shared.js?v=20261123mrg" defer></script>
-    <script src="../../../src/scripts/shell-navigation.js?v=20261123mrg" defer></script>
+    <script src="../../../src/scripts/shell-navigation.js?v=20261203cvv" defer></script>
     <script src="../../../src/scripts/table-skeleton.js" defer></script>
     <style>
       #gp-signature-canvas {
@@ -4220,7 +4220,7 @@
                         <p
                           class="font-['Roboto_Mono'] text-[7px] font-bold uppercase leading-normal text-white"
                         >
-                          EXPIRATION<br />DATE
+                          Valid<br />Thru
                         </p>
                         <p
                           id="gp-vc-expiry"
@@ -4357,7 +4357,7 @@
                 <div class="grid grid-cols-2 gap-4 self-stretch">
                   <span
                     class="text-sm font-medium text-gray-900 dark:text-gray-100"
-                    >Expires</span
+                    >Valid Thru</span
                   >
                   <button
                     type="button"
@@ -4383,7 +4383,7 @@
                   </button>
                 </div>
                 <div class="grid grid-cols-2 gap-4 self-stretch">
-                  <span
+                  <span data-vc-code-label
                     class="text-sm font-medium text-gray-900 dark:text-gray-100"
                     >CVC2</span
                   >
@@ -4799,7 +4799,8 @@
 
     <!-- OBModal.copyButton: the shared copy button (components skill "Copy value button"). -->
     <script src="../../scripts/onboarding-modal.js?v=20261203mo"></script>
-    <script src="../../../src/scripts/payables-pay.js?v=20261116td2"></script>
+    <script src="../../../src/scripts/card-network.js?v=20261203cvv"></script>
+    <script src="../../../src/scripts/payables-pay.js?v=20261203cvm"></script>
     <script src="../../../src/scripts/review-modal.js?v=20261112pj"></script>
   </body>
 </html>
