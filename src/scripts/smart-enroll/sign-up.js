@@ -949,6 +949,9 @@ window.SmartEnrollSignUp = (function () {
         state.newBusiness = true;
         state.businessId = "biz_su_" + Date.now().toString(36);
         state.number = String(100000000 + Math.floor(Math.random() * 900000000));
+        // The signed-in user's email is the new business's email, read-only like the first sign-up (verifier 2026-12-03).
+        var acc = readJson("sessionStorage", ACCOUNT_KEY);
+        if (acc && acc.email && !emailFromUrl) { state.business.email = acc.email; state.emailFromEnroll = true; }
       }
       if (emailFromUrl) {
         // The email typed on the Enroll entry (and verified with the code) is the business email, read-only.
