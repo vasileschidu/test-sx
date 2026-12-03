@@ -155,7 +155,7 @@
   var ADD_OWNER = "group/add inline-flex cursor-pointer items-center gap-2 rounded-full border border-gray-200 bg-white py-1 pr-4 pl-1 type-button text-blue-600 transition-colors hover:text-blue-700 active:bg-gray-50 " + FOCUS +
     " dark:border-white/10 dark:bg-white/5 dark:text-blue-400 dark:hover:text-blue-300 dark:active:bg-white/10";
   var ADD_OWNER_ICON = "inline-flex size-8 shrink-0 items-center justify-center rounded-full text-gray-400 ring-2 ring-gray-300 transition-colors group-hover/add:ring-blue-400 dark:text-gray-500 dark:ring-white/15 dark:group-hover/add:ring-blue-400/60";
-  var ADD_OWNER_LINK = "-ml-2 inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 type-button text-blue-600 hover:bg-blue-50 hover:text-blue-700 " + FOCUS + " dark:text-blue-400 dark:hover:bg-white/5 dark:hover:text-blue-300";
+  var ADD_OWNER_LINK = "-ml-2.5 inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1.5 text-sm/5 font-semibold whitespace-nowrap text-blue-600 transition-colors hover:text-blue-700 " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300"; // Link Primary md (same as Connectors "Invite someone to help")
   // Link secondary (Remove) — text button, hover tint like the shell's footer nav.
   var BTN_REMOVE = "inline-flex shrink-0 cursor-pointer items-center rounded-md px-2 py-1 type-button text-gray-700 hover:bg-gray-100 hover:text-gray-900 " + FOCUS + " dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white";
   // Button/Gray 28px icon button (expand / collapse).
@@ -584,7 +584,7 @@
         : emptyHtml()) +
       '<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-2">' +
       // Figma R1 2. Ownership 29761:29724 (Andrian 2026-11-30): a plain "+ Add Owner" link (the SE pill, DS-060, is gone).
-      (showAddOwner() ? '<button type="button" data-own-add class="' + ADD_OWNER_LINK + '">' + ICON.plus + "Add Owner</button>" : "<span></span>") +
+      (showAddOwner() ? '<button type="button" data-own-add class="' + ADD_OWNER_LINK + '">' + ICON.plus.replace("size-4", "size-4.5 text-blue-500 dark:text-blue-400") + "Add Owner</button>" : "<span></span>") +
       '<p data-own-total aria-live="polite" class="ml-auto flex items-center gap-4">' + totalHtml() + "</p>" +
       "</div></section>" +
       '<section aria-labelledby="se-own-legal-title" class="flex flex-col gap-4">' +

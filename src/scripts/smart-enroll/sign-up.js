@@ -242,7 +242,7 @@ window.SmartEnrollSignUp = (function () {
         '<el-option value="' + esc(o.value) + '" class="' + SELECT_OPTION + '">' +
         '<span class="flex min-w-0 items-center gap-2">' +
         (o.flag ? '<span class="relative inline-flex h-5 w-7 shrink-0 overflow-hidden rounded-xs ring-1 ring-black/10 dark:ring-white/10"><img src="' + FLAGS + o.flag + '" alt="" class="size-full object-cover"></span>' : "") +
-        '<span class="block truncate font-medium group-aria-selected/option:font-semibold in-[el-selectedcontent]:font-normal!">' + esc(o.label) + "</span></span>" +
+        '<span class="block truncate font-medium group-aria-selected/option:font-semibold in-[el-selectedcontent]:font-medium!">' + esc(o.label) + "</span></span>" +
         '<span class="absolute inset-y-0 right-0 flex items-center pr-4 text-green-500 group-not-aria-selected/option:hidden in-[el-selectedcontent]:hidden dark:text-green-400">' + CHECK + "</span>" +
         "</el-option>"
       );

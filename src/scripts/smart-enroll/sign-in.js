@@ -45,7 +45,7 @@
   var SECONDARY =
     "inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-white px-2.5 py-1.5 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 active:bg-gray-100 " + FOCUS +
     " dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
-  var LINK = "cursor-pointer rounded-sm font-semibold text-blue-600 hover:text-blue-500 " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
+  var LINK = "cursor-pointer rounded-sm font-semibold text-blue-600 hover:text-blue-700 " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
   // Dismiss X (CLAUDE.md rule 8, Decline Payment dialog).
   var CLOSE =
     "shrink-0 rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 cursor-pointer " + FOCUS;
@@ -620,7 +620,7 @@
       '<div class="flex justify-center">' + LOGO_PALE + "</div>" +
       '<div class="flex flex-col gap-2"><h2 class="text-2xl/8 font-semibold text-default">SMART <span class="font-normal">' + opts.product + "</span></h2>" +
       '<p class="type-description text-tertiary">' + opts.text + "</p></div>" +
-      '<span class="flex items-center justify-between gap-2 type-link text-blue-600 group-hover:text-blue-500 dark:text-blue-400 dark:group-hover:text-blue-300">' + opts.action + ICON.arrowUpRight + "</span></a>"
+      '<span class="flex items-center justify-between gap-2 type-link text-blue-600 group-hover:text-blue-700 dark:text-blue-400 dark:group-hover:text-blue-300">' + opts.action + ICON.arrowUpRight + "</span></a>"
     );
   }
 
