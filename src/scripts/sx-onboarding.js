@@ -510,7 +510,10 @@
   /** UK: the supplier carries structured UK party data; seeded once from the UK sample. */
   function ensureUkSupplier(c) {
     var U = window.SXUkBusiness;
-    if (c.supplier.uk) return c;
+    // The seeded party is kept per region: a UK session must not leak its address/phone into Canada (or the US).
+    var region = (window.SXRegion && window.SXRegion.region) || "us";
+    var seeded = c.supplier.ukRegion || "uk";
+    if (c.supplier.uk && seeded === region) return c;
     var uk = {
       line1: U.SAMPLE.line1,
       line2: U.SAMPLE.line2,
@@ -524,6 +527,7 @@
       update({
         supplier: {
           uk: uk,
+          ukRegion: region,
           address: U.addressText(uk),
           phone: U.phone.display(U.SAMPLE.phone),
           phoneE164: U.phone.e164(U.SAMPLE.phone),
