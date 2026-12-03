@@ -578,8 +578,8 @@
    "Nous avons avisé votre client. Si vous avez des questions, communiquez avec $1 par courriel à $2; votre code de référence est $3."
   ],
   [
-   "^The cheque will be mailed to the address provided below\\. If address is wrong, please <1>contact us</1> or <2>select different payment method</2>\\.$",
-   "Le chèque sera posté à l’adresse fournie ci-dessous. Si l’adresse est incorrecte, veuillez <1>nous joindre</1> ou <2>choisir un autre mode de paiement</2>."
+   "^The che(?:que|ck) will be mailed to the address provided below\\. If address is wrong, please <1>contact us</1> or <2>select different payment method</2>\\.$",
+   "Votre chèque vous sera envoyé par la poste à l’adresse indiquée ci-dessous. Si l’adresse est incorrecte, veuillez <1>nous contacter</1> ou <2>sélectionnez autre mode de paiement</2>."
   ]
  ]
 }
