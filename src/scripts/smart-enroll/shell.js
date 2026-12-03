@@ -876,7 +876,7 @@ window.SmartEnroll = (function () {
       erp: { provider: "quickbooks", email: applicant.email || "", status: "connected", validUntil: "11/26/2027" },
       banks: [{ id: "ba_demo1", bankId: "bofa", name: "Pacific Coast Bank Checking", holder: ((d.businesses || [])[0] || {}).legalName || "", address: "", country: "United States", state: "OR", zip: "97209", type: "checking", routing: "021000021", account: "000123454821", companyId: "", status: "connected" }],
     });
-    write("configuration", { account: "ba_chk_4821", min: "100.00", max: "50,000.00" });
+    write("configuration", { account: "ba_demo1", min: "100.00", max: "50,000.00" }); // = the demo bank seeded in connectors above
     if (state.addons["cross-border"]) {
       write("transactional", { "estimated-count": "1200", "average-value": "2,500.00", "highest-value": "40,000.00", purpose: "Paying overseas suppliers for inventory.", activities: "no" });
     }

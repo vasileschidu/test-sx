@@ -2,7 +2,7 @@
 title: SMART Enroll — Configuration tab
 type: flow
 status: draft
-last_reviewed: 2026-11-18
+last_reviewed: 2026-12-03
 product: smart-enroll
 area: configuration
 version: "R1"
@@ -26,7 +26,7 @@ Save is disabled until something changes and disabled again after saving.
 
 | Field | Rule |
 |---|---|
-| Select Default Receiving Account | required; lists the Connected bank accounts from [Connectors](connectors.md) + "Add New Bank Account" (→ Connectors bank flow) |
+| Select Default Receiving Account | required; lists **only** the bank accounts added in [Connectors](connectors.md) (any status; an Action Required bank without a name shows the account holder, as in the Connectors table), then "Add New Bank Account" (→ Connectors tab). No bank yet → the list holds just "Add New Bank Account" (Andrian 2026-12-03; Figma 30669:28414) |
 | Min. invoice amount | optional, USD |
 | Max. invoice amount | optional, USD, must be ≥ min |
 
@@ -35,4 +35,6 @@ Exchange. If no values are entered, all invoices will be eligible." **Save**.
 
 ## Rules
 - The tab counts as complete when it was saved once (account chosen; min / max optional). Save needs the account ("Select a default receiving account.").
+- The list follows Connectors live: a bank added / removed there shows up / disappears here without a reload. Removing the
+  bank that was the saved default clears the selection and the tab is incomplete again.
 - Error text for max < min (not drawn; agent-written copy accepted by the product owner 2026-11-25): "Max. invoice amount must be greater than Min. invoice amount."
