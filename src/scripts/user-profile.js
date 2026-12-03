@@ -21,7 +21,7 @@
   var PHOTO_TYPES = ["image/png", "image/jpeg"];
 
   // UK (SMART Exchange portal UK, TCDM-5277): phone as "+44 4567 894523", watermark "+44 0000 000000".
-  var UK = !!(window.SXRegion && window.SXRegion.region === "uk");
+  var UK = !!(window.SXRegion && window.SXRegion.regionalPhone); // UK (+44) or Canada (+1) portal
 
   var FIELDS = [
     { key: "email", label: "Email", readOnly: true },
@@ -220,7 +220,7 @@
   function validate(field, value) {
     if (field.required && !value) return field.label + " is Required";
     if (UK && field.key === "phone" && value) {
-      return /^\+44 \d{4} \d{6}$/.test(value) ? "" : window.SXRegion.config.phone.error;
+      return window.SXRegion.phoneRe.test(value) ? "" : window.SXRegion.config.phone.error;
     }
     if (field.key === "phone" && value) {
       var digits = value.replace(/\D/g, "");

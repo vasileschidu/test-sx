@@ -36,7 +36,7 @@ window.SXRegion = (function () {
 
   var KEY = "sx-region";
   var REGIONS = { uk: "en-GB", ca: "fr-CA" };
-  var FLOW_FOLDERS = { "sx-preboarding": "sx-preboarding-regions", "sx-onboarding": "sx-onboarding-regions", "sx-portal-uk": "sx-portal-uk" };
+  var FLOW_FOLDERS = { "sx-preboarding": "sx-preboarding-regions", "sx-onboarding": "sx-onboarding-regions", "sx-portal-uk": "sx-portal-uk", "sx-portal-ca": "sx-portal-ca" };
   var ATTRS = ["placeholder", "aria-label", "title", "alt", "data-tooltip", "aria-description"];
 
   // ---- Region setting (TCDM-5267) -----------------------------------------------
@@ -141,10 +141,12 @@ window.SXRegion = (function () {
     }
   }
   api.language = language;
-  if (region === "ca" && language === "en") {
+  // The Canada portal (sx-portal-ca/) loads its own en-CA pack (EFT wording) even in English.
+  if (region === "ca" && language === "en" && !/\/sx-portal-ca\//.test(location.pathname)) {
     api.region = region;
     api.lang = "en-CA";
     document.documentElement.setAttribute("lang", "en-CA");
+    installRegionHelpers(); // phone format + portal links also apply to English Canada (the portal)
     return api;
   }
 
@@ -414,20 +416,32 @@ window.SXRegion = (function () {
     return !!VALUES[s];
   }
 
+  installRegionHelpers();
+
+  function installRegionHelpers() {
   // UK phone (TCDM-5277): "+44 4567 894523" (country code, 4 + 6 digits); the watermark is "+44 0000 000000".
   // A national leading 0 is dropped; typed into a field it keeps the +44 prefix. Other regions: unchanged.
+  // Canada portal (TCDM-5291): "+1 (456) 789-4523", watermark "+1 (000) 000-0000" (the ticket's watermark is one digit short, TODO(confirm)).
+  api.regionalPhone = region === "uk" || region === "ca";
+  api.phoneRe = region === "ca" ? /^\+1 \(\d{3}\) \d{3}-\d{4}$/ : /^\+44 \d{4} \d{6}$/;
   api.formatPhone = function (value) {
+    if (region === "ca") {
+      var c = String(value || "").trim().replace(/^\+\s*1/, "").replace(/\D/g, "").slice(0, 10);
+      if (!c) return "";
+      return "+1 (" + c.slice(0, 3) + (c.length >= 3 ? ")" : "") + (c.length > 3 ? " " + c.slice(3, 6) : "") + (c.length > 6 ? "-" + c.slice(6) : "");
+    }
     if (region !== "uk") return value;
     var v = String(value || "").trim();
     var d = v.replace(/^\+\s*44/, "").replace(/\D/g, "").replace(/^0+/, "").slice(0, 10);
     if (!d) return "";
     return "+44 " + d.slice(0, 4) + (d.length > 4 ? " " + d.slice(4) : "");
   };
-  api.phoneWatermark = "+44 0000 000000";
+  api.phoneWatermark = region === "ca" ? "+1 (000) 000-0000" : "+44 0000 000000";
   // Phone as shown on a UK page: a stored non-UK sample number (the user store is shared with the US portal)
   // is shown as a +44 number built from its last 10 digits, so no +1 number reaches a UK screen.
   api.localPhone = function (value) {
     var v = String(value || "").trim();
+    if (region === "ca") return api.formatPhone(v);
     if (region !== "uk" || !v || /^\+\s*44/.test(v)) return api.formatPhone(v);
     var d = v.replace(/\D/g, "").slice(-10);
     return api.formatPhone("+44" + d.replace(/^0+/, ""));
@@ -436,7 +450,8 @@ window.SXRegion = (function () {
   // SMART Exchange portal UK (TCDM-5273 / 5275): its pages live in sx-portal-uk/ but the sidebar links
   // (relative to <base> = dashboard/) point at the US pages. Links to a page that has a UK copy go to the copy.
   var UK_PORTAL_PAGES = { "supplier-portal.html": true, "payment-preferences.html": true, "my-company-profile.html": true, "user-management.html": true, "user-profile.html": true };
-  if (/\/sx-portal-uk\/[^/]*$/.test(location.pathname)) {
+  var PORTAL_FOLDER = (/\/sx-portal-(uk|ca)\/[^/]*$/.exec(location.pathname) || [])[1];
+  if (PORTAL_FOLDER) {
     document.addEventListener(
       "click",
       function (e) {
@@ -452,10 +467,12 @@ window.SXRegion = (function () {
         if (url.origin !== location.origin || !UK_PORTAL_PAGES[file] || url.pathname.indexOf("/dashboard/") === -1) return;
         e.preventDefault();
         e.stopImmediatePropagation();
-        location.href = url.pathname.replace("/dashboard/", "/sx-portal-uk/") + url.search + url.hash;
+        location.href = url.pathname.replace("/dashboard/", "/sx-portal-" + PORTAL_FOLDER + "/") + url.search + url.hash;
       },
       true,
     );
+  }
+
   }
 
   return api;

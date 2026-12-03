@@ -1,0 +1,33 @@
+{
+  "id": "my-business",
+  "legalName": "Pinnacle Group",
+  "businessPhone": "+1 (416) 555-0123",
+  "businessEmail": "accounts@pinnaclegroup.ca",
+  "legalAddress": {
+    "nickname": "Headquarters",
+    "line1": "123 King St W",
+    "line2": "Suite 1010",
+    "city": "Toronto",
+    "state": "Ontario",
+    "postalCode": "M5H 1J9",
+    "countryCode": "ca",
+    "country": "Canada"
+  },
+  "mailingAddress": {
+    "name": "Pinnacle Group",
+    "address": "123 King St W\nSuite 1010\nToronto, Ontario M5H 1J9\nCanada"
+  },
+  "businessStructure": "Corporations (C-Corp and S-Corp)",
+  "organizationIdType": "BN",
+  "organizationIdLabel": "Business Number",
+  "organizationIdValue": "123456789",
+  "website": "",
+  "stockSymbol": "",
+  "dbaEnabled": true,
+  "dbaName": "Pinnacle Trading",
+  "contact": {
+    "name": "Johnny Anderson",
+    "email": "j.anderson@pinnaclegroup.ca",
+    "phone": "+1 (416) 555-0188"
+  }
+}

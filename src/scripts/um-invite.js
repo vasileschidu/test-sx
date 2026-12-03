@@ -23,7 +23,7 @@ window.UMInvite = (function () {
   "use strict";
 
   // UK (TCDM-5277): phone as "+44 4567 894523", watermark "+44 0000 000000".
-  var UK = !!(window.SXRegion && window.SXRegion.region === "uk");
+  var UK = !!(window.SXRegion && window.SXRegion.regionalPhone); // UK (+44) or Canada (+1) portal
 
   var DEFAULT_MESSAGE = "Hi, please help me with setting up the company profile for SMART Hub.";
   var esc = function (v) {
@@ -393,7 +393,7 @@ window.UMInvite = (function () {
       return "";
     }
     if (id === "umi-phone" && value && UK) {
-      return /^\+44 \d{4} \d{6}$/.test(value) ? "" : window.SXRegion.config.phone.error;
+      return window.SXRegion.phoneRe.test(value) ? "" : window.SXRegion.config.phone.error;
     }
     if (id === "umi-phone" && value) {
       var digits = value.replace(/\D/g, "");

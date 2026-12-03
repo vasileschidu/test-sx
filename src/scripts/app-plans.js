@@ -410,7 +410,7 @@ window.AppPlans = (function () {
   // on its own SX plan. Without ?case= nothing changes.
   var DEMO_BUSINESS_ID = "sx-demo";
   // UK portal pages (sx-portal-uk/) always wear the UK SMART Exchange menu.
-  var IS_UK_PORTAL = /\/sx-portal-uk\/[^/]*$/.test(window.location.pathname || "");
+  var IS_UK_PORTAL = /\/sx-portal-(uk|ca)\/[^/]*$/.test(window.location.pathname || "");
   var demoCase =
     window.SXDemoCase && window.SXDemoCase.isPortalInstance()
       ? window.SXDemoCase.get()

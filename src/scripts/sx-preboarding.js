@@ -1259,7 +1259,7 @@
     setText("[data-pb-username]", account.username || business(s).email);
     // UK (TCDM-5273): the link goes to the portal copy that shows GBP.
     var portalLink = document.querySelector('a[href$="dashboard/supplier-portal.html"]');
-    if (portalLink && window.SXRegion && window.SXRegion.region === "uk") portalLink.href = "../sx-portal-uk/supplier-portal.html";
+    if (portalLink && window.SXRegion && (window.SXRegion.region === "uk" || window.SXRegion.region === "ca")) portalLink.href = "../sx-portal-" + window.SXRegion.region + "/supplier-portal.html";
     var widget = document.querySelector("[data-pb-feedback]");
     if (!widget) return;
     widget.addEventListener("click", function (event) {

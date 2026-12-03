@@ -16,6 +16,11 @@
  ],
  "dateFormat": "{d} {m} {y}",
  "text": {
+  "Valid Thru": "Valide jusqu’au",
+  "Valid<br>Thru": "Valide<br>jusqu’au",
+  "We have notified your customer. If you have any questions, please contact": "Nous avons avisé votre client. Pour toute question, veuillez communiquer avec",
+  "by emailing": "par courriel à",
+  ", your reference code is": ", votre code de référence est",
   "(Slowest payment method, approximately 7-10 days)": "(Mode de paiement le plus lent, environ 7 à 10 jours)",
   "(Slowest, approximately 7-10 days)": "(Le plus lent, environ 7 à 10 jours)",
   ") and its": ") et ses",

@@ -311,7 +311,7 @@
     return {
       enrol: abs("index.html"),
       // UK (TCDM-5273): the portal copy that shows GBP.
-      portal: abs(window.SXRegion && window.SXRegion.region === "uk" ? "../sx-portal-uk/supplier-portal.html" : "../dashboard/supplier-portal.html"),
+      portal: abs(window.SXRegion && (window.SXRegion.region === "uk" || window.SXRegion.region === "ca") ? "../sx-portal-" + window.SXRegion.region + "/supplier-portal.html" : "../dashboard/supplier-portal.html"),
       launcher: abs("../demo/stp-case.html"),
       // ?sample=1: the signer page reads the shared sample, not the stored demo case.
       sign: abs("sign-agreement.html") + "?sample=1",

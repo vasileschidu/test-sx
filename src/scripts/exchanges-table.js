@@ -422,7 +422,7 @@
 
   // Page currency (UK portal, TCDM-5273: "GBP"): shown for every payable instead of the data's USD.
   var PAGE_CURRENCY = typeof PAGE_CONFIG.currency === "string" ? PAGE_CONFIG.currency : "";
-  var CURRENCY_SYMBOLS = { GBP: "£", CAD: "$", USD: "$" };
+  var CURRENCY_SYMBOLS = { GBP: "£", CAD: "CA$", USD: "$" };
 
   function formatCurrency(amount, currency) {
     try {
@@ -2504,7 +2504,7 @@
   // The red failure box under the payment method card. The UK portal states the failure in the Activity Log instead
   // (buildEntryActivityLogItems), so there it is left out.
   function exceptionBannerHtml(entry) {
-    if (PAGE_CONFIG.region === "uk") return "";
+    if (PAGE_CONFIG.region === "uk" || PAGE_CONFIG.region === "ca") return "";
     return (
       '<div class="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
       escapeHtml(getExceptionContextMessage(entry)) +
@@ -3247,12 +3247,12 @@
           invoice +
           "</span> has an exception and needs review.";
       // UK portal: the failure message from the log (e.g. "payment failed — payment declined") is stated here.
-      if (!reason && !declined && PAGE_CONFIG.region === "uk" && failedLogEntry && failedLogEntry.type === "failed" && failedLogEntry.action) {
+      if (!reason && !declined && (PAGE_CONFIG.region === "uk" || PAGE_CONFIG.region === "ca") && failedLogEntry && failedLogEntry.type === "failed" && failedLogEntry.action) {
         reason = String(failedLogEntry.action);
       }
       if (reason) {
         exceptionDescription +=
-          (PAGE_CONFIG.region === "uk"
+          (PAGE_CONFIG.region === "uk" || PAGE_CONFIG.region === "ca"
             ? ' <span class="text-gray-700 dark:text-gray-300">Reason: '
             : '<span class="mt-1 block text-gray-700 dark:text-gray-300">Reason: ') +
           escapeHtml(reason) +
@@ -7766,7 +7766,7 @@
     };
     methodEl.textContent = methodLabels[paymentValue] || "—";
     // UK: Bank Transfer shows its currency (TCDM-5273, TODO(confirm) exact wording).
-    if (PAGE_CURRENCY === "GBP" && paymentValue === "bank-account") methodEl.textContent += " (GBP)";
+    if ((PAGE_CURRENCY === "GBP" || PAGE_CURRENCY === "CAD") && paymentValue === "bank-account") methodEl.textContent += " (" + PAGE_CURRENCY + ")";
     destinationEl.textContent =
       getConfirmSummaryDestination(paymentValue) || "—";
   }
@@ -9220,12 +9220,16 @@
   // Account Number, City/Town, Postcode, no State, Country fixed to United Kingdom. No Consumer account validation.
   function initBankModals() {
     var UK = PAGE_CONFIG.region === "uk";
+    var CA = PAGE_CONFIG.region === "ca"; // Canada (TCDM-5290): Transit (5) + Institution (3) + Account (7-12), Canadian address
     var byId = function (id) { return document.getElementById(id); };
     var digits = function (v, max) { return String(v || "").replace(/\D/g, "").slice(0, max); };
     var sortCode = function (v) { return digits(v, 6).replace(/(\d{2})(?=\d)/g, "$1-"); };
-    var ROUTING_LEN = UK ? 6 : 9;
-    var ACCOUNT_LEN = UK ? 8 : 17;
-    var fmtRouting = function (v) { return UK ? sortCode(v) : digits(v, 9); };
+    var ROUTING_LEN = UK ? 6 : CA ? 5 : 9;
+    var ACCOUNT_LEN = UK ? 8 : CA ? 12 : 17;
+    var fmtRouting = function (v) { return UK ? sortCode(v) : CA ? digits(v, 8).slice(-5) : digits(v, 9); };
+    var CA_PROVINCES = ["Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Nova Scotia", "Northwest Territories", "Nunavut", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan", "Yukon"];
+    var CA_POSTAL_RE = /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$/i;
+    var caPostal = function (v) { var r = String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6); return r.length > 3 ? r.slice(0, 3) + " " + r.slice(3) : r; };
     var US_STATES = { AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut", DE: "Delaware", DC: "District of Columbia", FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming" };
     var stateCode = function (name) { return Object.keys(US_STATES).filter(function (k) { return US_STATES[k] === name; })[0] || name; };
 
@@ -9276,6 +9280,42 @@
           p.zip.value = formatUkPostcode(p.zip.value);
           p.zip.setAttribute("aria-invalid", "false");
         });
+      } else if (CA) {
+        // Transit Number (5) + Institution Number (3): the routing field becomes the transit, a copy after it takes the institution.
+        var routingLabel = p.routing.parentElement.querySelector("label");
+        if (routingLabel) routingLabel.textContent = "Transit Number";
+        var institutionWrap = p.routing.parentElement.cloneNode(true);
+        var institutionLabel = institutionWrap.querySelector("label");
+        p.institution = institutionWrap.querySelector("input");
+        p.institution.id = "gp-" + prefix + "-bank-institution";
+        p.institution.value = "";
+        institutionLabel.setAttribute("for", p.institution.id);
+        institutionLabel.textContent = "Institution Number";
+        p.routing.parentElement.after(institutionWrap);
+        p.routing.maxLength = 5; p.routing.placeholder = "00000";
+        p.institution.maxLength = 3; p.institution.placeholder = "000";
+        p.name.placeholder = "Company Name";
+        [p.account, p.confirm].forEach(function (input) { input.maxLength = 12; input.placeholder = "000000000000"; });
+        [p.routing, p.institution, p.account, p.confirm].forEach(function (input) {
+          var max = input === p.routing ? 5 : input === p.institution ? 3 : 12;
+          input.addEventListener("input", function () { input.value = digits(input.value, max); });
+        });
+        // Country fixed to Canada, Province / Territory select, Postal Code A0A 0A0.
+        p.country.value = "ca";
+        p.country.disabled = true;
+        p.country.classList.remove("bg-white", "text-gray-900", "dark:bg-white/5", "dark:text-white");
+        p.country.classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/10", "dark:text-gray-400");
+        var caChevron = p.country.parentElement && p.country.parentElement.querySelector("svg");
+        if (caChevron) { caChevron.classList.remove("text-gray-500", "dark:text-gray-400"); caChevron.classList.add("text-gray-400", "dark:text-gray-500"); }
+        p.flag.className = p.flag.className.replace(/fi-\w+/, "fi-ca");
+        p.state.innerHTML = '<option value="">Select</option>' + CA_PROVINCES.map(function (n) { return '<option value="' + n + '">' + n + "</option>"; }).join("");
+        var stateLabel = p.state.closest(".flex-col") && p.state.closest(".flex-col").querySelector("label");
+        if (stateLabel) stateLabel.textContent = "Province / Territory";
+        var zipLabel = p.zip.closest(".flex-col") && p.zip.closest(".flex-col").querySelector("label");
+        if (zipLabel) zipLabel.textContent = "Postal Code";
+        p.zip.maxLength = 7;
+        p.zip.placeholder = "A0A 0A0";
+        p.zip.addEventListener("input", function () { p.zip.value = caPostal(p.zip.value); p.zip.setAttribute("aria-invalid", "false"); });
       } else {
       p.routing.maxLength = 9;
       [p.account, p.confirm].forEach(function (input) {
@@ -9290,6 +9330,14 @@
     }
 
     function buildAddress(p) {
+      if (CA) {
+        var caCity = [p.city.value.trim(), [p.state.value, p.zip.value.trim()].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+        return [p.line1.value, p.line2.value, p.line3.value]
+          .map(function (l) { return l.trim(); })
+          .filter(Boolean)
+          .concat(caCity ? [caCity] : [], ["Canada"])
+          .join("\n");
+      }
       if (!UK) {
         var usCity = [p.city.value.trim(), [stateCode(p.state.value), p.zip.value.trim()].filter(Boolean).join(" ")].filter(Boolean).join(", ");
         return [p.line1.value, p.line2.value, p.line3.value]
@@ -9308,6 +9356,20 @@
 
     // "14 Westbourne Grove\nSuite 1010\nLondon W2 5RH\nUnited Kingdom" -> lines, city, postcode.
     function fillAddress(p, text) {
+      if (CA) {
+        var cl = String(text || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+        if (cl.length > 2 && /^Canada$/i.test(cl[cl.length - 1])) cl.pop();
+        var cc = cl.length > 1 ? cl.pop() : "";
+        var cm = cc.match(/^(.+?),\s*(.+?)\s+([A-Z]\d[A-Z] ?\d[A-Z]\d)$/i);
+        p.line1.value = cl[0] || "";
+        p.line2.value = cl[1] || "";
+        p.line3.value = cl[2] || "";
+        p.city.value = cm ? cm[1] : cc;
+        p.state.value = cm && CA_PROVINCES.indexOf(cm[2]) !== -1 ? cm[2] : "";
+        p.zip.value = cm ? caPostal(cm[3]) : "";
+        p.zip.setAttribute("aria-invalid", "false");
+        return;
+      }
       if (!UK) {
         var ul = String(text || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
         if (ul.length > 2 && /^(US|USA|United States)$/i.test(ul[ul.length - 1])) ul.pop();
@@ -9335,6 +9397,19 @@
     }
 
     function formValues(p) {
+      if (CA) {
+        var cName = (p.name.value || "").trim();
+        var cTransit = digits(p.routing.value, 5);
+        var cInst = digits(p.institution.value, 3);
+        var cAcc = digits(p.account.value, 12);
+        var cConf = digits(p.confirm.value, 12);
+        if (!cName || cTransit.length !== 5 || cInst.length !== 3 || cAcc.length < 7 || cAcc !== cConf) return null;
+        if (!p.line1.value.trim() || !p.city.value.trim() || !p.state.value) return null;
+        var postalOk = CA_POSTAL_RE.test(p.zip.value.trim());
+        p.zip.setAttribute("aria-invalid", postalOk ? "false" : "true");
+        if (!postalOk) return null;
+        return { name: cName, routing: cInst + cTransit, account: cAcc, nickname: (p.nickname.value || "").trim() };
+      }
       var name = (p.name.value || "").trim();
       var routing = digits(p.routing.value, ROUTING_LEN);
       var account = digits(p.account.value, ACCOUNT_LEN);
@@ -9360,9 +9435,10 @@
       account.displayName = values.nickname || values.name;
       account.last4 = last4;
       account.accountNumber = values.account;
-      account.maskedAccount = (UK ? "••••" : "•••••••••••••") + last4;
+      account.maskedAccount = (UK || CA ? "••••" : "•••••••••••••") + last4;
       account.routingNumber = values.routing;
-      account.maskedRouting = UK ? "••-••-" + values.routing.slice(-2) : "•••••" + values.routing.slice(-4);
+      account.maskedRouting = UK ? "••-••-" + values.routing.slice(-2) : CA ? "•••••" + values.routing.slice(-3) : "•••••" + values.routing.slice(-4);
+      if (CA) { account.institutionNumber = values.routing.slice(0, 3); account.transitNumber = values.routing.slice(-5); }
       account.address = buildAddress(p);
       account.isDefault = !!(p.isDefault && p.isDefault.checked);
       account.validationStatus = "verified";
@@ -9393,6 +9469,7 @@
         editingId = account.id;
         edit.name.value = account.name || "";
         edit.routing.value = fmtRouting(account.routingNumber);
+        if (CA && edit.institution) edit.institution.value = digits(account.routingNumber, 8).slice(0, 3);
         edit.account.value = digits(account.accountNumber, ACCOUNT_LEN);
         edit.confirm.value = edit.account.value;
         edit.nickname.value = account.displayName || "";
@@ -9422,17 +9499,19 @@
         var optionsEl = sel.querySelector("el-options");
         try { if (optionsEl && optionsEl.hidePopover) optionsEl.hidePopover(); } catch (e) { /* already closed */ }
         var index = ((_myBusiness && _myBusiness.bankAccounts) || []).length + 1;
-        add.name.value = UK ? "Pinnacle Group" : "Nexus Financial Group";
-        add.routing.value = UK ? "20-42-35" : "121000248";
-        add.account.value = UK ? String(40000000 + index).slice(-8) : String(400000000000 + index).slice(-12);
+        add.name.value = UK || CA ? "Pinnacle Group" : "Nexus Financial Group";
+        add.routing.value = UK ? "20-42-35" : CA ? "12345" : "121000248";
+        if (CA && add.institution) add.institution.value = "003";
+        add.account.value = UK ? String(40000000 + index).slice(-8) : CA ? String(5000000 + index) : String(400000000000 + index).slice(-12);
         add.confirm.value = add.account.value;
         add.nickname.value = "My Bank Account " + index;
-        add.line1.value = UK ? "14 Westbourne Grove" : "1200 Market Street";
+        add.line1.value = UK ? "14 Westbourne Grove" : CA ? "123 King St W" : "1200 Market Street";
         add.line2.value = "";
         add.line3.value = "";
-        add.city.value = UK ? "London" : "San Francisco";
-        if (!UK) add.state.value = "California";
-        add.zip.value = UK ? "W2 5RH" : "94102";
+        add.city.value = UK ? "London" : CA ? "Toronto" : "San Francisco";
+        if (CA) add.state.value = "Ontario";
+        else if (!UK) add.state.value = "California";
+        add.zip.value = UK ? "W2 5RH" : CA ? "M5H 1J9" : "94102";
         add.zip.setAttribute("aria-invalid", "false");
         if (add.isDefault) add.isDefault.checked = false;
         add.dialog.showModal();
@@ -9487,10 +9566,19 @@
         zip = ukMatch[2];
       }
 
+      // Canada: "Toronto, Ontario M5H 1J9" is city, province (full name) and postal code.
+      var caMatch = PAGE_CONFIG.region === "ca" && cityStateLine.match(/^(.+?),\s*(.+?)\s+([A-Z]\d[A-Z] ?\d[A-Z]\d)$/i);
+      if (caMatch) {
+        city = caMatch[1];
+        state = caMatch[2];
+        zip = caMatch[3];
+      }
+
       var setVal = function (id, val) {
         var el = document.getElementById(id);
         if (el) el.value = val || "";
       };
+      if (PAGE_CONFIG.region === "ca") setupCaCheckAddressDialog(document.getElementById("gp-edit-check-dialog"));
       setVal("gp-edit-check-nickname", addr.displayName);
       setVal("gp-edit-check-line1", line1);
       setVal("gp-edit-check-line2", line2);
@@ -9542,6 +9630,65 @@
         "click",
         function (e) {
           if (UK_POSTCODE_RE.test(zip.value.trim())) return;
+          zip.setAttribute("aria-invalid", "true");
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        },
+        true,
+      );
+  }
+
+  // Canada address (TCDM-5290): Province / Territory select (full names), Postal Code `A0A 0A0` (mask, validation),
+  // Country fixed to Canada (flag, greyed out). The State field is un-hidden in the Canada page.
+  var CA_CHECK_PROVINCES = ["Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Nova Scotia", "Northwest Territories", "Nunavut", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan", "Yukon"];
+  var CA_CHECK_POSTAL_RE = /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$/i;
+  function formatCaPostal(value) {
+    var raw = String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+    return raw.length > 3 ? raw.slice(0, 3) + " " + raw.slice(3) : raw;
+  }
+  function setupCaCheckAddressDialog(dialog) {
+    var zip = document.getElementById("gp-edit-check-zip");
+    var country = document.getElementById("gp-edit-check-country");
+    var flag = document.getElementById("gp-edit-check-country-flag");
+    var state = document.getElementById("gp-edit-check-state");
+    if (state && state.tagName === "INPUT") {
+      var select = document.createElement("select");
+      select.id = state.id;
+      select.className = state.className + " appearance-none pr-8";
+      select.innerHTML = '<option value="">Select</option>' + CA_CHECK_PROVINCES.map(function (n) { return '<option value="' + n + '">' + n + "</option>"; }).join("");
+      state.parentNode.replaceChild(select, state);
+    }
+    var stateLabel = document.querySelector('label[for="gp-edit-check-state"]');
+    if (stateLabel) stateLabel.textContent = "Province / Territory";
+    var zipLabel = document.querySelector('label[for="gp-edit-check-zip"]');
+    if (zipLabel) zipLabel.textContent = "Postal Code";
+    if (zip) {
+      zip.value = formatCaPostal(zip.value);
+      zip.setAttribute("aria-invalid", "false");
+      zip.placeholder = "A0A 0A0";
+      zip.maxLength = 7;
+    }
+    if (country) {
+      country.value = "ca";
+      country.disabled = true;
+      country.classList.remove("bg-white", "text-gray-900", "dark:bg-white/5", "dark:text-white");
+      country.classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/10", "dark:text-gray-400");
+      var chevron = country.parentElement && country.parentElement.querySelector("svg");
+      if (chevron) { chevron.classList.remove("text-gray-500", "dark:text-gray-400"); chevron.classList.add("text-gray-400", "dark:text-gray-500"); }
+    }
+    if (flag) flag.className = flag.className.replace(/fi-\w+/, "fi-ca");
+    if (!dialog || dialog.getAttribute("data-ca-address") === "1") return;
+    dialog.setAttribute("data-ca-address", "1");
+    zip.addEventListener("input", function () {
+      zip.value = formatCaPostal(zip.value);
+      zip.setAttribute("aria-invalid", "false");
+    });
+    var update = dialog.querySelector('button.bg-blue-600[command="close"]');
+    if (update)
+      update.addEventListener(
+        "click",
+        function (e) {
+          if (CA_CHECK_POSTAL_RE.test(zip.value.trim())) return;
           zip.setAttribute("aria-invalid", "true");
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -9756,7 +9903,7 @@
           dateEl.textContent = formatDate(_activeGetPaidEntry.dateInitiated);
         if (methodEl)
           methodEl.textContent = methodLabels[paymentValue] || paymentValue;
-        if (PAGE_CURRENCY === "GBP" && paymentValue === "bank-account") methodEl.textContent += " (GBP)"; // TODO(confirm) wording
+        if ((PAGE_CURRENCY === "GBP" || PAGE_CURRENCY === "CAD") && paymentValue === "bank-account") methodEl.textContent += " (" + PAGE_CURRENCY + ")"; // TODO(confirm) wording
         if (cardLast4El) cardLast4El.textContent = cardLast4 || "0000";
 
         // Show card section only for payer's card
