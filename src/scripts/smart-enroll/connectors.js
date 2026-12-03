@@ -85,8 +85,8 @@ window.SmartEnrollConnectors = (function () {
   // Figma "Button" with no fill (bank empty section "Invite someone to help" 28555:51970, ERP wizard header "Invite"
   // 28517:37945): 38 high, padding 9 / 17 left / 15 right, gap 8, 14/20 medium blue-600, 20px user-add blue-500.
   var INVITE_BTN =
-    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md py-2.25 pr-3.75 pl-4.25 text-sm/5 font-medium whitespace-nowrap text-blue-600 hover:bg-blue-50 hover:text-blue-700 transition-colors " + FOCUS +
-    " dark:text-blue-400 dark:hover:bg-blue-400/10 dark:hover:text-blue-300";
+    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md py-2.25 pr-3.75 pl-4.25 text-sm/5 font-medium whitespace-nowrap text-blue-600 hover:text-blue-700 transition-colors " + FOCUS +
+    " dark:text-blue-400 dark:hover:text-blue-300";
   var BTN = {
     primaryMd: PRIMARY + MD, primaryLg: PRIMARY + LG, primaryXl: PRIMARY_XL + XL,
     secondarySm: SECONDARY + SM, secondaryMd: SECONDARY + MD, secondaryXl: SECONDARY_XL + XL,
@@ -552,7 +552,7 @@ window.SmartEnrollConnectors = (function () {
       currentStrip() +
       '<div class="' + DIVIDER + '"></div>' +
       // Phones: fixed layout, ERP column hidden, the e-mail truncates to what Status + menu leave (bank table keeps the same three).
-      '<div class="relative -mx-4 mt-2 overflow-x-auto sm:mx-0"><table class="w-full table-fixed"><thead class="border-b border-dashed border-gray-200 dark:border-white/10"><tr>' +
+      '<div class="relative -mx-4 mt-2 overflow-x-auto scroll-px-1 px-1 sm:-mx-1"><table class="w-full table-fixed"><thead class="border-b border-dashed border-gray-200 dark:border-white/10"><tr>' +
       '<th scope="col" class="' + TH + '">Account</th><th scope="col" class="' + TH + ' hidden sm:table-cell sm:w-38.5">ERP</th><th scope="col" class="' + TH + ' w-44 sm:w-45">Status</th>' +
       '<th scope="col" class="w-14 p-0 sm:w-7.5"><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
       "<tr>" +
@@ -577,7 +577,7 @@ window.SmartEnrollConnectors = (function () {
       sectionHead("sec-ds-title", "API Keys and Credentials", inviteLink("connectors-api", null, "sm")) +
       currentStrip() +
       '<div class="' + DIVIDER + '"></div>' +
-      '<div class="relative -mx-4 mt-2 overflow-x-auto sm:mx-0"><table class="min-w-full"><thead class="border-b border-dashed border-gray-200 dark:border-white/10"><tr>' +
+      '<div class="relative -mx-4 mt-2 overflow-x-auto scroll-px-1 px-1 sm:-mx-1"><table class="min-w-full"><thead class="border-b border-dashed border-gray-200 dark:border-white/10"><tr>' +
       '<th scope="col" class="' + TH.replace("py-3", "h-10 py-2") + '">Client ID</th><th scope="col" class="w-14 p-0 sm:w-7.5"><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
       '<tr><td class="' + TD_MAIN + '">' + esc(data.api.clientId) + "</td>" +
       '<td class="py-0 pr-4 pl-0 text-right align-middle sm:pr-0">' + rowMenu("Open options for the API client", [
@@ -609,7 +609,7 @@ window.SmartEnrollConnectors = (function () {
         '<button type="button" data-sec="bank-connect" class="' + BTN_SOFT_MD + '">' + ICON.plus.replace("size-5", "size-4.5 text-blue-500 dark:text-blue-400") + "Add<span class=\"sr-only\"> bank account</span></button>") +
       // Separator, then the table 24 below (28619:77297).
       '<div class="' + DIVIDER + '"></div>' +
-      '<div class="relative -mx-4 mt-2 overflow-x-auto sm:mx-0"><table class="w-full table-fixed"><thead class="border-b border-dashed border-gray-200 dark:border-white/10"><tr>' +
+      '<div class="relative -mx-4 mt-2 overflow-x-auto scroll-px-1 px-1 sm:-mx-1"><table class="w-full table-fixed"><thead class="border-b border-dashed border-gray-200 dark:border-white/10"><tr>' +
       // Figma Table (28623:54041): Account / Bank share the rest, Routing 156, Account number 156, Status 148, More 30.
       // Routing number only from 2xl: the main card is ~690px wide at 1280 (details dialog shows it). Phones keep Account, Status, menu.
       [["Account", ""], ["Bank", " hidden sm:table-cell"], ["Routing number", " hidden 2xl:table-cell 2xl:w-39"], ["Account number", " hidden sm:table-cell sm:w-39"], ["Status", " w-37"]].map(function (h) { return '<th scope="col" class="' + TH + h[1] + '">' + h[0] + "</th>"; }).join("") +
@@ -887,7 +887,7 @@ window.SmartEnrollConnectors = (function () {
     }
     var options = o.options.map(function (opt) {
       return '<el-option value="' + esc(opt.value) + '" class="' + (o.rich ? SELECT_OPTION.replace("py-2 pr-4 pl-3", "p-4 text-sm/5 max-sm:px-3") : SELECT_OPTION) + '"' + ">" +
-        '<span class="flex w-full min-w-0 items-center gap-2 ' + (o.rich ? "min-h-6 font-medium" : "font-normal") + ' group-aria-selected/option:font-semibold">' + optionContent(opt, true) + "</span></el-option>";
+        '<span class="flex w-full min-w-0 items-center gap-2 ' + (o.rich ? "min-h-6 font-medium" : "font-medium") + ' group-aria-selected/option:font-semibold">' + optionContent(opt, true) + "</span></el-option>";
     }).join("");
     var picked = o.options.filter(function (opt) { return opt.value === o.value; })[0];
     return (
@@ -896,7 +896,7 @@ window.SmartEnrollConnectors = (function () {
       '<el-select id="' + o.id + '" name="' + esc(o.name || o.id) + '"' + (o.value ? ' value="' + esc(o.value) + '"' : "") + ' class="block">' +
       '<button type="button" data-sec-select="' + o.id + '" aria-labelledby="' + o.id + '-label" aria-describedby="' + o.id + '-error" class="' + SELECT_TRIGGER + '">' +
       // Bank picker: logo 8 before the chevron (28623:54686 at x 319 of 464).
-      '<el-selectedcontent class="col-start-1 row-start-1 flex min-w-0 items-center gap-2 ' + (o.rich ? "pr-7" : "pr-6") + ' font-normal text-gray-900 dark:text-white">' +
+      '<el-selectedcontent class="col-start-1 row-start-1 flex min-w-0 items-center gap-2 ' + (o.rich ? "pr-7" : "pr-6") + ' font-medium text-gray-900 dark:text-white">' +
       (picked ? optionContent(picked) : '<span class="truncate text-gray-400 dark:text-gray-500">' + esc(o.placeholder || "Select") + "</span>") +
       "</el-selectedcontent>" + (o.upDown ? ICON.selectorUpDown : ICON.selector) + "</button>" +
       '<el-options anchor="bottom start" popover class="' + (o.rich ? SELECT_OPTIONS.replace("max-h-64", "max-h-88").replace("py-1 divide-y divide-gray-100", "pt-1 divide-y divide-gray-200") : SELECT_OPTIONS) + '">' + options + "</el-options>" +
