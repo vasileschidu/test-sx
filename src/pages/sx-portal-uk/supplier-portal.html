@@ -51,11 +51,12 @@
     <script src="../../../src/scripts/sidebar-boot.js?v=20261112cmp"></script>
     <!-- STP walkthrough: ?case=<id> turns this page into the demo case's portal. -->
     <script src="../../../src/scripts/sx-demo-case.js?v=20261127rn"></script>
-    <script src="../../../src/scripts/app-plans.js?v=20261123mrg"></script>
-    <script src="../../../src/scripts/nav-component.js?v=20261123mrg"></script>
+    <script src="../../../src/scripts/app-plans.js?v=20261203uk"></script>
+    <script src="../../../src/scripts/onboarding-sidebar.js?v=20261203us"></script>
+    <script src="../../../src/scripts/nav-component.js?v=20261203lang"></script>
     <script src="../../../src/scripts/stp-state.js?v=20261127fu"></script>
     <script src="../../../src/scripts/app-switch.js?v=20261123mrg"></script>
-    <script src="../../../src/scripts/topbar-component.js?v=20261202uk"></script>
+    <script src="../../../src/scripts/topbar-component.js?v=20261203bd"></script>
     <script src="../../scripts/checkbox-component.js"></script>
     <script src="../../../src/scripts/sidebar.js?v=20261116m2" defer></script>
     <script src="../../../src/scripts/data-source.js"></script>
@@ -72,6 +73,7 @@
         region: "uk", // UK address rules in the Get paid check address dialog (TCDM-5276)
         checkMethod: true, // External Check is its own method type (TCDM-5274)
         methodLabels: { check: "External Check" },
+        statusBadgeIcons: true, // Paid + Exceptions badges get a left icon, Exceptions read "Failed" (Figma R3 27080:88095, 27080:95041)
         dataset: "exchanges-uk",
         storageKey: "sx_uk_exchange_entry_overrides_v1",
       };
@@ -3643,7 +3645,7 @@
     <script src="../../../src/scripts/table-export.js?v=20261113tt2"></script>
     <script src="../../../src/scripts/date-range-calendar.js?v=20261116m2"></script>
     <script src="../../../src/scripts/column-filter.js?v=20261120cf11"></script>
-    <script src="../../../src/scripts/exchanges-table.js?v=20261202cx"></script>
+    <script src="../../../src/scripts/exchanges-table.js?v=20261203rw"></script>
 
     <script src="../../../src/scripts/review-modal.js?v=20261112pj"></script>
   </body>

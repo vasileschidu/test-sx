@@ -158,7 +158,12 @@
   ];
 
   function isSx() {
-    return /\/pages\/sx-(onboarding|preboarding)\//.test(location.pathname);
+    return /\/pages\/sx-(onboarding|preboarding|portal-uk)\//.test(location.pathname);
+  }
+
+  /** UK SMART Exchange portal: the same dropdown in the sidebar footer, rows don't switch region yet. */
+  function isPortal() {
+    return /\/pages\/sx-portal-uk\//.test(location.pathname);
   }
 
   function countries() {
@@ -170,8 +175,10 @@
     var region = R.region || 'us';
     var buttons = (c.langs || [{ code: '', label: c.lang }]).map(function (l) {
       var current = region === c.region && (!l.code || (R.language || 'en') === l.code);
-      return '<button type="button" data-ob-lang-option data-ob-region="' + c.region + '"' + (l.code ? ' data-ob-lang-code="' + l.code + '"' : '') + ' aria-pressed="' + current + '" ' +
-        'class="flex cursor-pointer items-center gap-1 rounded-md ' + (current ? 'bg-gray-200 dark:bg-white/10' : 'hover:bg-gray-100 dark:hover:bg-white/10') + ' px-2.5 py-1.5 text-sm leading-5 font-semibold text-gray-900 dark:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
+      // TODO(confirm): the portal exists for US and UK only, so Canada is shown but can't be picked there yet.
+      var off = isPortal() && c.region === 'ca';
+      return '<button type="button" data-ob-lang-option data-ob-region="' + c.region + '"' + (l.code ? ' data-ob-lang-code="' + l.code + '"' : '') + ' aria-pressed="' + current + '"' + (off ? ' disabled' : '') + ' ' +
+        'class="flex ' + (off ? 'cursor-not-allowed opacity-50' : 'cursor-pointer') + ' items-center gap-1 rounded-md ' + (current ? 'bg-gray-200 dark:bg-white/10' : (off ? '' : 'hover:bg-gray-100 dark:hover:bg-white/10')) + ' px-2.5 py-1.5 text-sm leading-5 font-semibold text-gray-900 dark:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
         l.label + (current ? '<img src="' + ASSETS + 'icon-check.svg" alt="" width="18" height="18" class="size-[18px] shrink-0">' : '') +
       '</button>';
     }).join('');
@@ -209,6 +216,11 @@
         var now = (window.SXRegion && window.SXRegion.region) || 'us';
         var nowLang = (window.SXRegion && window.SXRegion.language) || 'en';
         setOpen(false);
+        if (isPortal()) {
+          // TODO(confirm): no link to the US portal for now; every row just closes the menu.
+          toggle.focus();
+          return;
+        }
         if (picked && (picked !== now || (code && code !== nowLang)) && isSx()) {
           var url = new URL(location.href);
           url.searchParams.set('region', picked);
@@ -336,6 +348,16 @@
       bindLanguage(footers[j]);
     }
   }
+
+  // For the UK portal sidebar (nav-component.js): the same dropdown, rendered and bound there.
+  window.OBSidebar = {
+    language: language,
+    bind: function (root) {
+      Array.prototype.forEach.call(root.querySelectorAll('[data-ob-lang]'), function (wrap) {
+        bindLanguage(wrap.parentNode);
+      });
+    }
+  };
 
   // Registered before the stepper's and mobile header's DOMContentLoaded
   // listeners, so both find the nav already in place.

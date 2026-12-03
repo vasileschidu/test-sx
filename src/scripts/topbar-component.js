@@ -936,9 +936,10 @@
       idBadge(active) +
       "      </span>" +
       "    </div>" +
-      '    <a href="business-details.html" class="' +
-      secondaryBtn +
-      '">Business Details</a>' +
+      // UK portal (Figma SH/Side Menu has no Business Details): no link in the card.
+      (/\/sx-portal-uk\/[^/]*$/.test(window.location.pathname || "")
+        ? ""
+        : '    <a href="business-details.html" class="' + secondaryBtn + '">Business Details</a>') +
       "  </div>" +
       "</div>";
     var others = plans

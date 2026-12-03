@@ -236,6 +236,7 @@
     ach: "ACH",
   };
   Object.assign(STATUS_LABELS, PAGE_CONFIG.statusLabels || {});
+  if (PAGE_CONFIG.statusBadgeIcons) STATUS_LABELS.exception = "Failed";
   if (IS_SUPPLIER_PORTAL) {
     STATUS_LABELS["action-required"] = "Pending Your Action";
   }
@@ -1996,12 +1997,21 @@
         declined: "border-red-200 bg-red-100 text-red-800 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-400",
       };
       var withClock = status === "pending" || status === "action-required";
+      // UK portal (statusBadgeIcons, Figma R3 27080:95041 / 27080:88095): Paid and Exceptions get a left icon
+      // (check-circle, exclamation-circle) and Exceptions read "Failed"; Paid's border is green/300.
+      var withFailed = status === "exception" && !!PAGE_CONFIG.statusBadgeIcons;
+      var withPaid = status === "paid" && !!PAGE_CONFIG.statusBadgeIcons;
+      var withIcon = withClock || withFailed || withPaid;
+      var badgeCls = supplierBadge[status] || supplierBadge.pending;
+      if (withPaid) badgeCls = badgeCls.replace("border-emerald-200", "border-emerald-300");
       return (
         '<span class="inline-flex items-center justify-center whitespace-nowrap rounded border text-sm/5 font-medium ' +
-        (withClock ? "gap-0.5 py-0.5 pr-2 pl-1 " : "gap-1 px-2 py-0.5 ") +
-        (supplierBadge[status] || supplierBadge.pending) +
+        (withIcon ? "gap-0.5 py-0.5 pr-2 pl-1 " : "gap-1 px-2 py-0.5 ") +
+        badgeCls +
         '">' +
         (withClock ? tableIcon("clock-14.svg", 14, 14) : "") +
+        (withFailed ? tableIcon("exclamation-circle-14.svg", 14, 14) : "") +
+        (withPaid ? tableIcon("check-circle-14.svg", 14, 14) : "") +
         escapeHtml(getStatusLabel(status)) +
         "</span>"
       );
@@ -2491,6 +2501,17 @@
     return next;
   }
 
+  // The red failure box under the payment method card. The UK portal states the failure in the Activity Log instead
+  // (buildEntryActivityLogItems), so there it is left out.
+  function exceptionBannerHtml(entry) {
+    if (PAGE_CONFIG.region === "uk") return "";
+    return (
+      '<div class="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
+      escapeHtml(getExceptionContextMessage(entry)) +
+      "</div>"
+    );
+  }
+
   function getExceptionContextMessage(entry) {
     if (entry && entry.status === "declined") {
       var declineReason = getDeclineReason(entry);
@@ -2744,10 +2765,7 @@
         "</div>";
       var achRows = achCardHtml;
       if (status === "exception" || status === "declined") {
-        achRows +=
-          '<div class="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-          escapeHtml(getExceptionContextMessage(entry)) +
-          "</div>";
+        achRows += exceptionBannerHtml(entry);
       }
       return {
         key:
@@ -2778,10 +2796,7 @@
           false,
         );
       if (status === "exception" || status === "declined") {
-        checkRows +=
-          '<div class="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-          escapeHtml(getExceptionContextMessage(entry)) +
-          "</div>";
+        checkRows += exceptionBannerHtml(entry);
       }
       return {
         key: status === "exception" || status === "declined" ? "exception_check" : "check",
@@ -2895,10 +2910,7 @@
         "</div>" +
         "</div>";
       if (status === "exception" || status === "declined") {
-        cardRows +=
-          '<div class="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-          escapeHtml(getExceptionContextMessage(entry)) +
-          "</div>";
+        cardRows += exceptionBannerHtml(entry);
       }
       return {
         key:
@@ -3229,9 +3241,15 @@
         : 'Payment for invoice <span class="font-medium text-blue-600 dark:text-blue-400">#' +
           invoice +
           "</span> has an exception and needs review.";
+      // UK portal: the failure message from the log (e.g. "payment failed — payment declined") is stated here.
+      if (!reason && !declined && PAGE_CONFIG.region === "uk" && failedLogEntry && failedLogEntry.type === "failed" && failedLogEntry.action) {
+        reason = String(failedLogEntry.action);
+      }
       if (reason) {
         exceptionDescription +=
-          '<span class="mt-1 block text-gray-700 dark:text-gray-300">Reason: ' +
+          (PAGE_CONFIG.region === "uk"
+            ? ' <span class="text-gray-700 dark:text-gray-300">Reason: '
+            : '<span class="mt-1 block text-gray-700 dark:text-gray-300">Reason: ') +
           escapeHtml(reason) +
           "</span>";
       }
