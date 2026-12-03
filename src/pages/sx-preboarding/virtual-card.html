@@ -28,16 +28,17 @@
   <script src="../../scripts/design-tokens.js"></script>
   <script src="../../scripts/data-source.js"></script>
   <script src="../../scripts/onboarding-transitions.js?v=20261127sb"></script>
-  <script src="../../scripts/sx-preboarding.js?v=20261203cm"></script>
-  <script src="../../scripts/sx-preboarding-forms.js?v=20261203cl"></script>
+  <script src="../../scripts/sx-preboarding.js?v=20261203cn"></script>
+  <script src="../../scripts/sx-preboarding-forms.js?v=20261203cm"></script>
   <script src="../../scripts/onboarding-sidebar.js?v=20261203ca"></script>
   <script src="../../scripts/onboarding-field.js?v=20261106a"></script>
   <script src="../../scripts/sx-uk-business.js?v=20261202cu"></script>
-  <script src="../../scripts/sx-ca-vcard.js?v=20261203cl"></script>
+  <script src="../../scripts/sx-ca-vcard.js?v=20261203cm"></script>
   <script src="../../scripts/onboarding-modal.js?v=20261203mo"></script>
   <script src="../../scripts/checkbox-component.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindplus/elements@1" type="module"></script>
   <script src="../../scripts/onboarding-stepper.js?v=20261104a"></script>
+  <script src="../../scripts/onboarding-substeps.js?v=20261109c"></script>
   <script src="../../scripts/onboarding-mobile-header.js"></script>
   <link rel="stylesheet" href="../../styles/cursor.css" />
   <link rel="stylesheet" href="../../styles/checkbox.css" />
@@ -53,16 +54,20 @@
       <div class="flex flex-1 flex-col lg:min-h-screen">
 
         <div data-ob-content class="flex flex-1 flex-col gap-14">
-          <div class="flex flex-col gap-6 px-4 pt-10 lg:px-14 lg:pt-14">
+          <div class="flex flex-col gap-9 px-4 pt-10 lg:px-14 lg:pt-14">
+            <div data-ob-substeps="Account Information|Summary" data-ob-substep="0"></div>
+
+            <div class="flex w-full flex-col gap-6">
             <div class="flex w-full flex-col items-center gap-3">
               <div class="flex w-full flex-col gap-4">
-                <h1 data-vcard-title class="text-3xl leading-9 text-gray-800 dark:text-white">Instant with a <span class="font-semibold">Virtual Card</span></h1>
-                <p data-vcard-sub class="text-sm leading-5 text-gray-500 dark:text-gray-400"></p>
+                <h1 data-vcard-title class="type-title-page text-default">Instant with a <span class="font-semibold">Virtual Card</span></h1>
+                <p data-vcard-sub class="type-description text-tertiary"></p>
               </div>
               <div data-vcard-how-slot class="w-full"></div>
             </div>
 
-            <div data-pb-vcard class="flex w-full flex-col gap-4 rounded-lg border border-gray-300 px-4 pt-6 pb-4 dark:border-white/10"></div>
+            <div data-pb-vcard class="flex w-full flex-col gap-4"></div>
+            </div>
           </div>
 
           <div class="mt-auto flex flex-col items-center gap-6 px-4 pb-6 lg:px-14 lg:pb-14">

@@ -1299,15 +1299,23 @@
     }
     saveState({ paymentMethod: "virtual-card" });
     c = ensureUkSupplier(c);
-    // Fields the Virtual Card rail resolves (ResolveFieldsAsync): read-only, from Business Details.
-    document.querySelector("[data-sx-vcard]").innerHTML =
-      '<h2 class="type-title-small text-default">' + esc(V.t("info")) + "</h2>" +
-      row("Legal Business Name", esc(c.supplier.name)) +
-      row("Primary Business Address", esc(c.supplier.address), "whitespace-pre-line") +
-      row("Primary Contact Email Address", esc(c.supplier.email)) +
-      row("Primary Contact Phone Number", esc(c.supplier.phone));
+    // Open Account Information fields, as the SMART Disburse step; prefilled from Business Details.
+    var saved = getState().vcard || {};
+    var next = document.querySelector("[data-sx-next]");
+    var form = window.SXCaVCard.mountForm(
+      document.querySelector("[data-sx-vcard]"),
+      {
+        name: saved.name || c.supplier.name,
+        address: saved.address || c.supplier.uk || {},
+        email: saved.email || c.supplier.email,
+        phone: saved.phone || window.SXUkBusiness.phone.mask(c.supplier.phoneE164 || c.supplier.phone),
+      },
+      next
+    );
     V.mountPage({ amount: money(c.payment.amount, c.payment.currency), onBank: function () { go("bank-account.html"); } });
-    document.querySelector("[data-sx-next]").addEventListener("click", function () {
+    next.addEventListener("click", function () {
+      if (next.disabled) return;
+      saveState({ vcard: form.read() });
       go("create-account.html");
     });
   });
@@ -1516,7 +1524,7 @@
     }
     // Canada Virtual Card (TCDM-5284): no other fields, then the mandatory fee display.
     if (bankBox && window.SXCaVCard && window.SXCaVCard.isCa() && paymentMethod() === "virtual-card") {
-      bankBox.innerHTML = window.SXCaVCard.feesHtml((c.supplier.uk || {}).state);
+      bankBox.innerHTML = window.SXCaVCard.feesHtml(((getState().vcard || {}).address || c.supplier.uk || {}).state);
       bankBox.hidden = false;
     }
     // UK / Canada check (TCDM-5271): Billing Address + the "check will be mailed" banner.

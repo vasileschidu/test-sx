@@ -584,14 +584,22 @@
     P.saveState({ method: "virtual-card" });
     var b = P.business(s);
     var box = document.querySelector("[data-pb-vcard]");
-    box.innerHTML =
-      '<h2 class="type-title-small text-default">' + esc(V.t("info")) + "</h2>" +
-      P.row("Legal Business Name", esc(b.name)) +
-      P.row("Primary Business Address", esc(P.addressText(b.address)), "whitespace-pre-line") +
-      P.row("Primary Contact Email Address", esc(b.email)) +
-      P.row("Primary Contact Phone Number", esc(b.phone ? "+1 " + String(b.phone).replace(/^\+1\s*/, "") : "—"));
+    var next = document.querySelector("[data-pb-next]");
+    var saved = P.getState().vcard || {};
+    var form = V.mountForm(
+      box,
+      {
+        name: saved.name || b.name,
+        address: saved.address || b.address || {},
+        email: saved.email || b.email,
+        phone: saved.phone || window.SXUkBusiness.phone.mask(b.phone),
+      },
+      next
+    );
     V.mountPage({ onBank: function () { P.saveState({ method: "bank-account" }); P.go("bank-account.html"); } });
-    document.querySelector("[data-pb-next]").addEventListener("click", function () {
+    next.addEventListener("click", function () {
+      if (next.disabled) return;
+      P.saveState({ vcard: form.read() });
       P.go("create-account.html");
     });
   });

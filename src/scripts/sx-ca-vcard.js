@@ -197,6 +197,60 @@ window.SXCaVCard = (function () {
     bind(document);
   }
 
+  // ---- Account Information form (SMART Disburse step, open fields) ------------------
+
+  var GROUP = "flex w-full flex-col gap-4 rounded-lg border border-gray-200 px-4 pt-6 pb-4 dark:border-white/10";
+
+  function textField(id, label, value, o) {
+    var F = window.OBField;
+    o = o || {};
+    return (
+      '<div class="flex w-full min-w-0 flex-col gap-1">' +
+      '<div class="flex min-h-5 items-center gap-1"><label for="' + id + '" class="' + F.LABEL + '">' + esc(label) + "</label></div>" +
+      '<div class="relative"><input id="' + id + '" type="' + (o.type || "text") + '" value="' + esc(value) + '" autocomplete="' + (o.autocomplete || "off") + '"' +
+      (o.placeholder ? ' placeholder="' + esc(o.placeholder) + '"' : "") +
+      ' aria-invalid="false" aria-describedby="' + id + '-error" class="' + F.INPUT + '">' + F.errorIcon() + "</div>" +
+      '<p id="' + id + '-error" class="hidden ' + F.ERROR_TEXT + '"></p></div>'
+    );
+  }
+
+  /**
+   * Renders the editable Account Information groups (Legal Business Name / Business Address / Primary Contact)
+   * prefilled from d = { name, address, email, phone } and enables `next` once everything is valid.
+   * Returns { read() }.
+   */
+  function mountForm(box, d, next) {
+    var U = window.SXUkBusiness;
+    var el = function (id) { return document.getElementById(id); };
+    box.innerHTML =
+      '<div class="' + GROUP + '">' + textField("vcf-name", "Legal Business Name", d.name || "", { autocomplete: "organization" }) + "</div>" +
+      '<div class="' + GROUP + '">' + U.addressFields("vcf", d.address || {}) + "</div>" +
+      '<div class="' + GROUP + '">' +
+      textField("vcf-email", "Primary Contact Email Address", d.email || "", { type: "email", autocomplete: "email", placeholder: "you@email.com" }) +
+      U.phoneField("vcf-phone", d.phone || "") + "</div>";
+    var lab = box.querySelector('label[for="vcf-phone"]');
+    if (lab) lab.textContent = "Primary Contact Phone Number";
+    U.wire("vcf", "vcf-phone");
+    function read() {
+      return { name: el("vcf-name").value.trim(), address: U.read("vcf"), email: el("vcf-email").value.trim(), phone: el("vcf-phone").value.trim() };
+    }
+    function emailError(v) {
+      return !v ? "Email is required" : /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? "" : "Enter a valid email address";
+    }
+    function valid() {
+      var v = read();
+      return !!v.name && !emailError(v.email) && !Object.keys(U.errors(v.address)).length && !U.phone.error(v.phone);
+    }
+    function sync() { next.disabled = !valid(); }
+    var name = el("vcf-name"), email = el("vcf-email");
+    name.addEventListener("blur", function () { U.setError(name, name.value.trim() ? "" : "Legal Business Name is required"); });
+    email.addEventListener("blur", function () { U.setError(email, emailError(email.value.trim())); });
+    box.addEventListener("input", sync);
+    box.addEventListener("change", sync);
+    sync();
+    return { read: read, valid: valid };
+  }
+
   function howLinkHtml() {
     return (
       '<button type="button" data-vcard-how class="w-fit cursor-pointer rounded text-sm leading-5 font-medium text-blue-600 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:focus-visible:outline-blue-400">' +
@@ -285,6 +339,7 @@ window.SXCaVCard = (function () {
     openHow: openHow,
     howLinkHtml: howLinkHtml,
     mountPage: mountPage,
+    mountForm: mountForm,
     feesHtml: feesHtml,
     cardArt: cardArt,
     disclaimerHtml: disclaimerHtml,

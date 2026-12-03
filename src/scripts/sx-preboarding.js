@@ -1153,7 +1153,7 @@
     methodBox.hidden = !rows;
     // Canada Virtual Card (TCDM-5284): no other fields, then the mandatory fee display.
     if (m === "virtual-card" && window.SXCaVCard && window.SXCaVCard.isCa()) {
-      methodBox.innerHTML = window.SXCaVCard.feesHtml(b.address && b.address.state);
+      methodBox.innerHTML = window.SXCaVCard.feesHtml(((getState().vcard || {}).address || b.address || {}).state);
       methodBox.hidden = false;
     }
     // UK / Canada check (TCDM-5271): the "check will be mailed" banner above the billing address.
