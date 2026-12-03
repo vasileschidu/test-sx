@@ -230,6 +230,10 @@ window.SXCaVCard = (function () {
       U.phoneField("vcf-phone", d.phone || "") + "</div>";
     var lab = box.querySelector('label[for="vcf-phone"]');
     if (lab) lab.textContent = "Primary Contact Phone Number";
+    // "Optional" in the SMART Disburse gray (virtual-card.js).
+    box.querySelectorAll("span.ml-auto").forEach(function (o) {
+      o.className = "ml-auto text-sm leading-5 font-medium text-gray-400 dark:text-gray-500";
+    });
     U.wire("vcf", "vcf-phone");
     function read() {
       return { name: el("vcf-name").value.trim(), address: U.read("vcf"), email: el("vcf-email").value.trim(), phone: el("vcf-phone").value.trim() };
