@@ -595,7 +595,7 @@ window.SmartEnrollConnectors = (function () {
       return (
         '<section aria-labelledby="sec-bank-title" class="' + CARD + '">' +
         '<div class="flex flex-col gap-4">' +
-        sectionHead("sec-bank-title", c.title, inviteLink("connectors-bank", null, "button") +
+        sectionHead("sec-bank-title", c.title, inviteLink("connectors-bank") + // same Link Primary as the other sections (Andrian 2026-12-03), not the Figma filled Button
           '<button type="button" data-sec="bank-connect" class="' + PRIMARY_CONNECT + '">' + ICON.plus + "Connect</button>", "gap-6") +
         '<p class="type-description text-tertiary">' + esc(c.text) + "</p></div>" +
         '<div class="' + DIVIDER + '"></div>' +
