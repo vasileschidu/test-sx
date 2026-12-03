@@ -354,7 +354,7 @@
         "paymentInfo": {
           "type": "card",
           "cardholderName": "Atlas Brand Studio Inc.",
-          "cardholderAddress": "1000 De La Gauchetière O\nBureau 2100\nMontréal, Quebec H3B 4W5\nCanada",
+          "cardholderAddress": "1000 De La Gauchetière O\nBureau 2100\nMontréal, Quebec H3B 4M5\nCanada",
           "cardType": "Visa",
           "cardNumber": "4242",
           "expires": "12/2027",
@@ -1916,7 +1916,7 @@
       "vendorEntries": [
         "Pacific Office"
       ],
-      "address": "1000 De La Gauchetière O\nBureau 2100\nMontréal, Quebec H3B 4W5\nCanada"
+      "address": "1000 De La Gauchetière O\nBureau 2100\nMontréal, Quebec H3B 4M5\nCanada"
     },
     {
       "id": "mason-field-services-ltd",
@@ -1964,7 +1964,7 @@
       "vendorEntries": [
         "SteelCore"
       ],
-      "address": "700 2 St SW\nCalgary, Alberta T2P 2W1\nCanada"
+      "address": "700 2 St SW\nCalgary, Alberta T2P 2M1\nCanada"
     },
     {
       "id": "maplewood-services-ltd",
@@ -2028,7 +2028,7 @@
       "vendorEntries": [
         "FreshBrew"
       ],
-      "address": "333 7 Ave SW\nFloor 5\nCalgary, Alberta T2P 2Z1\nCanada"
+      "address": "333 7 Ave SW\nFloor 5\nCalgary, Alberta T2P 2X1\nCanada"
     },
     {
       "id": "voltedge-electrical-ltd",
@@ -2076,7 +2076,7 @@
       "vendorEntries": [
         "Kensington Tech"
       ],
-      "address": "1 Yonge St\nSuite 1801\nToronto, Ontario M5E 1W7\nCanada"
+      "address": "1 Yonge St\nSuite 1801\nToronto, Ontario M5E 1M7\nCanada"
     },
     {
       "id": "cardiff-ventures-ltd",

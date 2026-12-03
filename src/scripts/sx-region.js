@@ -60,7 +60,7 @@ window.SXRegion = (function () {
       businessId: { label: "Business Number", error: "Enter the 9-digit Business Number", digits: 9, placeholder: "000000000" },
       address: {
         region: "Province / Territory", city: "City", postal: "Postal Code", postalError: "Enter a valid postal code, for example A0A 0A0",
-        postalRe: "^[ABCEGHJ-NPRSTVXY]\\d[ABCEGHJ-NPRSTV-Z] ?\\d[ABCEGHJ-NPRSTV-Z]\\d$", postalMask: "A0A 0A0", postalMax: 7,
+        postalRe: "^[ABCEGHJKLMNPRSTVXY]\\d[ABCEGHJKLMNPRSTVXY][ -]?\\d[ABCEGHJKLMNPRSTVXY]\\d$", postalMask: "A0A 0A0", postalMax: 7,
         provinces: { AB: "Alberta", BC: "British Columbia", MB: "Manitoba", NB: "New Brunswick", NL: "Newfoundland and Labrador", NS: "Nova Scotia", NT: "Northwest Territories", NU: "Nunavut", ON: "Ontario", PE: "Prince Edward Island", QC: "Quebec", SK: "Saskatchewan", YT: "Yukon" },
       },
       phone: { prefix: "+1", digits: 10, placeholder: "(000) 000-0000", error: "Enter a 10-digit phone number" },
@@ -93,7 +93,7 @@ window.SXRegion = (function () {
   var CA_ADDRESSES = [
     { line1: "1200 Rue Sherbrooke O", line2: "Bureau 400", city: "Montréal", state: "QC", zip: "H3A 1H6", phone: "(514) 555-0142" },
     { line1: "350 Burrard St", line2: "Suite 1500", city: "Vancouver", state: "BC", zip: "V6C 2G8", phone: "(604) 555-0187" },
-    { line1: "801 6 Ave SW", line2: "Floor 12", city: "Calgary", state: "AB", zip: "T2P 3W2", phone: "(403) 555-0119" },
+    { line1: "801 6 Ave SW", line2: "Floor 12", city: "Calgary", state: "AB", zip: "T2P 3M2", phone: "(403) 555-0119" },
     { line1: "10180 101 St NW", line2: "Suite 2200", city: "Edmonton", state: "AB", zip: "T5J 3S4", phone: "(780) 555-0163" },
     { line1: "275 Portage Ave", line2: "Suite 300", city: "Winnipeg", state: "MB", zip: "R3B 2B3", phone: "(204) 555-0138" },
     { line1: "1801 Hollis St", line2: "Suite 700", city: "Halifax", state: "NS", zip: "B3J 3N4", phone: "(902) 555-0175" },
