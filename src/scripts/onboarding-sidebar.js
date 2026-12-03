@@ -118,6 +118,13 @@
 
   var langCount = 0;
 
+  // SX region showcases (?region=uk|ca, sx-region.js) show their own flag; every
+  // other flow keeps the US one. The country name is translated by sx-region.js.
+  function flagFile() {
+    var r = window.SXRegion && window.SXRegion.region;
+    return r === 'uk' ? 'flag-gb.svg' : r === 'ca' ? 'flag-ca.svg' : 'flag-us.svg';
+  }
+
   /**
    * Language button + dropdown (Figma node 21874:66338), trimmed to the one
    * locale this flow supports: United States / English, shown as selected.
@@ -129,20 +136,51 @@
     return '<div data-ob-lang class="relative">' +
       '<button type="button" data-ob-lang-toggle aria-haspopup="true" aria-expanded="false" aria-controls="' + id + '" ' +
         'class="flex cursor-pointer items-center justify-center gap-1 rounded px-1.5 py-0.5 text-xs leading-4 ' + look.button + '">' +
-        flag('flag-us.svg') + 'English' +
+        flag(flagFile()) + 'English' +
         '<img src="' + ASSETS + look.chevron + '" alt="" width="16" height="16" data-ob-lang-chevron class="size-4 shrink-0 transition-transform duration-150">' +
       '</button>' +
       '<div id="' + id + '" data-ob-lang-menu class="absolute bottom-full left-1/2 z-10 mb-2 hidden w-max -translate-x-1/2 flex-col gap-1 rounded-md bg-white dark:bg-gray-900 p-[5px] shadow-lg ring-1 ring-black/5 dark:ring-white/10">' +
-        '<div class="flex items-start gap-3 rounded-md bg-gray-100 dark:bg-white/10 px-4 py-3">' +
-          flag('flag-us.svg', 'size-5') +
-          '<div class="flex flex-col items-start gap-1">' +
-            '<p class="text-sm leading-5 font-medium text-gray-900 dark:text-white">United States</p>' +
-            '<button type="button" data-ob-lang-option aria-pressed="true" ' +
-              'class="flex cursor-pointer items-center gap-1 rounded-md bg-gray-200 dark:bg-white/10 px-2.5 py-1.5 text-sm leading-5 font-semibold text-gray-900 dark:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
-              'English<img src="' + ASSETS + 'icon-check.svg" alt="" width="18" height="18" class="size-[18px] shrink-0">' +
-            '</button>' +
-          '</div>' +
-        '</div>' +
+        countries().map(countryRow).join('') +
+      '</div>' +
+    '</div>';
+  }
+
+  /**
+   * Countries in the menu. The SX flows (Preboarding, Onboarding with payment)
+   * list United States, United Kingdom and Canada; choosing one opens the same
+   * page in that region's flow (?region=, sx-region.js). Other flows: US only.
+   * The rows carry data-no-i18n: they always show each country's own names.
+   */
+  var COUNTRIES = [
+    { region: 'us', flag: 'flag-us.svg', name: 'United States', lang: 'English' },
+    { region: 'uk', flag: 'flag-gb.svg', name: 'United Kingdom', lang: 'English (UK)' },
+    { region: 'ca', flag: 'flag-ca.svg', name: 'Canada', langs: [{ code: 'en', label: 'English' }, { code: 'fr', label: 'Fran\u00e7ais' }] }
+  ];
+
+  function isSx() {
+    return /\/pages\/sx-(onboarding|preboarding)\//.test(location.pathname);
+  }
+
+  function countries() {
+    return isSx() ? COUNTRIES : [COUNTRIES[0]];
+  }
+
+  function countryRow(c) {
+    var R = window.SXRegion || {};
+    var region = R.region || 'us';
+    var buttons = (c.langs || [{ code: '', label: c.lang }]).map(function (l) {
+      var current = region === c.region && (!l.code || (R.language || 'en') === l.code);
+      return '<button type="button" data-ob-lang-option data-ob-region="' + c.region + '"' + (l.code ? ' data-ob-lang-code="' + l.code + '"' : '') + ' aria-pressed="' + current + '" ' +
+        'class="flex cursor-pointer items-center gap-1 rounded-md ' + (current ? 'bg-gray-200 dark:bg-white/10' : 'hover:bg-gray-100 dark:hover:bg-white/10') + ' px-2.5 py-1.5 text-sm leading-5 font-semibold text-gray-900 dark:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
+        l.label + (current ? '<img src="' + ASSETS + 'icon-check.svg" alt="" width="18" height="18" class="size-[18px] shrink-0">' : '') +
+      '</button>';
+    }).join('');
+    var here = region === c.region;
+    return '<div data-no-i18n class="flex items-start gap-3 rounded-md px-4 py-3 ' + (here ? 'bg-gray-100 dark:bg-white/10' : '') + '">' +
+      flag(c.flag, 'size-5') +
+      '<div class="flex flex-col items-start gap-1">' +
+        '<p class="text-sm leading-5 font-medium text-gray-900 dark:text-white">' + c.name + '</p>' +
+        '<div class="flex flex-col items-start gap-1">' + buttons + '</div>' +
       '</div>' +
     '</div>';
   }
@@ -164,9 +202,22 @@
     toggle.addEventListener('click', function () {
       setOpen(menu.classList.contains('hidden'));
     });
-    wrap.querySelector('[data-ob-lang-option]').addEventListener('click', function () {
-      setOpen(false);
-      toggle.focus();
+    Array.prototype.forEach.call(wrap.querySelectorAll('[data-ob-lang-option]'), function (option) {
+      option.addEventListener('click', function () {
+        var picked = option.getAttribute('data-ob-region');
+        var code = option.getAttribute('data-ob-lang-code');
+        var now = (window.SXRegion && window.SXRegion.region) || 'us';
+        var nowLang = (window.SXRegion && window.SXRegion.language) || 'en';
+        setOpen(false);
+        if (picked && (picked !== now || (code && code !== nowLang)) && isSx()) {
+          var url = new URL(location.href);
+          url.searchParams.set('region', picked);
+          if (code) url.searchParams.set('lang', code);
+          location.href = url.toString();
+          return;
+        }
+        toggle.focus();
+      });
     });
     document.addEventListener('click', function (event) {
       if (!wrap.contains(event.target)) setOpen(false);
@@ -181,6 +232,14 @@
 
   /** noDecline: the payment is already done, so only Contact Us is offered. */
   function markup(noDecline) {
+    var card = function (cls) {
+      return '<div class="' + cls + ' flex flex-col items-start justify-center gap-3 self-stretch rounded-lg border border-white/10 p-3">' +
+        action('icon-envelope.svg', 'Contact Us', 'data-ob-contact') +
+        (noDecline ? '' :
+        '<div class="h-px w-full self-stretch bg-white/10"></div>' +
+        action('icon-x-circle.svg', 'Decline Payment', 'data-ob-decline')) +
+      '</div>';
+    };
     return (
       // Top icon: shown as in the design, no behaviour yet.
       '<div class="flex shrink-0 items-center rounded-lg bg-gray-900/25 p-2.5">' +
@@ -192,13 +251,9 @@
       '<nav aria-label="Progress" data-ob-stepper class="w-full flex-1"></nav>' +
 
       '<div class="flex w-[212px] shrink-0 flex-col gap-6">' +
-        '<div class="mt-auto flex flex-col items-start justify-center gap-3 self-stretch rounded-lg border border-white/10 p-3">' +
-          action('icon-envelope.svg', 'Contact Us', 'data-ob-contact') +
-          (noDecline ? '' :
-          '<div class="h-px w-full self-stretch bg-white/10"></div>' +
-          action('icon-x-circle.svg', 'Decline Payment', 'data-ob-decline')) +
-        '</div>' +
-
+        // SX flows (Figma [R3] 40180:234795): the language selector (left aligned) sits above the Contact Us /
+        // Decline card; terms and Powered by Transcard are at the bottom of the content zone (footerMarkup).
+        (isSx() ? '<div class="mt-auto flex flex-col items-start">' + language('dark') + '</div>' + card('') : card('mt-auto') +
         '<div class="flex flex-col items-center gap-4">' +
           language('dark') +
           '<div class="flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 opacity-80">' + terms() + '</div>' +
@@ -209,7 +264,7 @@
             '<img src="' + ASSETS + 'powered-by.svg" alt="" width="86.2589" height="18" class="absolute left-0 top-0 block">' +
             '<img src="' + ASSETS + 'transcard-wordmark.svg" alt="" width="63.1235" height="11.8737" class="absolute inset-[11.46%_0_22.58%_59.04%] block">' +
           '</span>' +
-        '</div>' +
+        '</div>') +
       '</div>'
     );
   }
@@ -219,20 +274,35 @@
       return '<a href="#" class="rounded text-xs leading-4 font-semibold text-gray-700 dark:text-gray-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' + label + '</a>';
     }).join('<span aria-hidden="true" class="text-xs leading-4 font-medium text-gray-500 dark:text-gray-400">&bull;</span>');
 
+    var powered =
+      '<span class="relative block h-[18px] w-[154.123px]" role="img" aria-label="Powered by Transcard">' +
+        '<img src="' + ASSETS + 'powered-by-dark.svg" alt="" width="86.2589" height="18" class="absolute left-0 top-0 block dark:hidden">' +
+        '<img src="' + ASSETS + 'transcard-wordmark-dark.svg" alt="" width="63.1235" height="11.8737" class="absolute inset-[11.46%_0_22.58%_59.04%] block dark:hidden">' +
+        // Dark mode: the light logo the navy sidebar uses.
+        '<img src="' + ASSETS + 'powered-by.svg" alt="" width="86.2589" height="18" class="absolute left-0 top-0 hidden dark:block">' +
+        '<img src="' + ASSETS + 'transcard-wordmark.svg" alt="" width="63.1235" height="11.8737" class="absolute inset-[11.46%_0_22.58%_59.04%] hidden dark:block">' +
+      '</span>';
+
+    if (isSx()) {
+      // Figma [R3] 40180:234795 (SD/Footer): one centred row at the bottom of the content zone,
+      // Powered by Transcard | Terms of Use • Privacy Policy • E-Sign Consent (the language selector
+      // stays in the sidebar). On phones the sidebar is hidden, so the language selector sits above the links.
+      // Canadian French: the terms links are too long for one row next to Powered by, so they get their own row.
+      var twoRows = !!(window.SXRegion && window.SXRegion.region === 'ca' && window.SXRegion.language === 'fr');
+      return '<div class="flex flex-col items-center justify-end gap-6 px-4 py-6 ' + (twoRows ? 'lg:gap-3' : 'lg:flex-row lg:justify-center lg:gap-3') + ' lg:px-4 lg:py-4">' +
+        '<div class="order-1 lg:hidden">' + language('light') + '</div>' +
+        '<div class="order-3 flex h-5 items-center justify-center lg:order-1">' + powered + '</div>' +
+        (twoRows ? '' : '<div aria-hidden="true" class="hidden h-5 w-px bg-gray-300 dark:bg-white/20 lg:order-2 lg:block"></div>') +
+        '<div class="order-2 flex flex-wrap items-center justify-center gap-2 ' + (twoRows ? 'lg:order-2' : 'lg:order-3 lg:flex-nowrap lg:whitespace-nowrap') + '">' + links + '</div>' +
+      '</div>';
+    }
+
     return '<div class="flex flex-col items-center justify-end gap-6 px-4 py-6">' +
       '<div class="flex w-full flex-col items-center gap-4">' +
         language('light') +
         '<div class="flex flex-wrap items-center justify-center gap-2">' + links + '</div>' +
       '</div>' +
-      '<div class="flex h-5 items-center justify-center">' +
-        '<span class="relative block h-[18px] w-[154.123px]" role="img" aria-label="Powered by Transcard">' +
-          '<img src="' + ASSETS + 'powered-by-dark.svg" alt="" width="86.2589" height="18" class="absolute left-0 top-0 block dark:hidden">' +
-          '<img src="' + ASSETS + 'transcard-wordmark-dark.svg" alt="" width="63.1235" height="11.8737" class="absolute inset-[11.46%_0_22.58%_59.04%] block dark:hidden">' +
-          // Dark mode: the light logo the navy sidebar uses.
-          '<img src="' + ASSETS + 'powered-by.svg" alt="" width="86.2589" height="18" class="absolute left-0 top-0 hidden dark:block">' +
-          '<img src="' + ASSETS + 'transcard-wordmark.svg" alt="" width="63.1235" height="11.8737" class="absolute inset-[11.46%_0_22.58%_59.04%] hidden dark:block">' +
-        '</span>' +
-      '</div>' +
+      '<div class="flex h-5 items-center justify-center">' + powered + '</div>' +
     '</div>';
   }
 
@@ -247,6 +317,9 @@
       // A page can pick the stepper state on the slot, e.g. data-ob-step="none".
       var step = slots[i].getAttribute('data-ob-step');
       if (step) slots[i].querySelector('[data-ob-stepper]').setAttribute('data-ob-step', step);
+      // SX flows restyle the menu (logo, padding) here, before first paint,
+      // so it doesn't shift when the next page loads.
+      if (typeof window.SXSidebarLook === 'function') window.SXSidebarLook(slots[i]);
       bindLanguage(slots[i]);
     }
 

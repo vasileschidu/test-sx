@@ -3,6 +3,9 @@
  * serves more than one product. The Consumer Portal uses it:
  *   dataset        its own data file under src/data (banks, addresses, payers)
  *   storagePrefix  its own localStorage prefix instead of 'pp_'
+ *   region         "uk": SMART Exchange portal UK (TCDM-5275): bank accounts take a 6-digit Sort Code
+ *                  and an 8-digit Account Number (no routing number), shown as 00-00-00
+ *   validation     false: a dataset page without the Consumer Portal's bank validation
  * With a dataset, nothing is borrowed from the supplier — no shared check
  * addresses, no company profile, and no payers' cards pulled from payments.
  * The Supplier Portal sets nothing and keeps every default.
@@ -1965,6 +1968,13 @@ window.__ppStorageKey = function (name) {
 })();
 
 (function () {
+  var PP_CONFIG = window.__ppConfig;
+  var IS_UK = PP_CONFIG.region === "uk";
+  // Consumer Portal only: validate a new account before it is added.
+  var BANK_VALIDATION = !!PP_CONFIG.dataset && PP_CONFIG.validation !== false;
+  // Routing number (US, 9 digits) = Sort Code in the UK (6); account number 12 digits in the US, 8 in the UK.
+  var ROUTING_LEN = IS_UK ? 6 : 9;
+  var ACCOUNT_LEN = IS_UK ? 8 : 12;
   var BANK_ACCOUNTS_STORAGE_KEY = window.__ppStorageKey("my_bank_accounts_v1");
   var CHECK_ADDRESSES_STORAGE_KEY = window.__ppStorageKey(
     "my_check_addresses_v1",
@@ -2228,8 +2238,16 @@ window.__ppStorageKey = function (name) {
     return id;
   }
 
+  // Sort Code (UK) types as 00-00-00; the US routing number is plain digits.
+  function formatRouting(value) {
+    var digits = sanitizeDigits(value, ROUTING_LEN);
+    if (!IS_UK) return digits;
+    return digits.replace(/(\d{2})(?=\d)/g, "$1-");
+  }
+
   function formatAccountNumber(value) {
-    var digits = sanitizeDigits(value, 12);
+    var digits = sanitizeDigits(value, ACCOUNT_LEN);
+    if (IS_UK) return digits;
     var groups = [];
     for (var i = 0; i < digits.length; i += 4) {
       groups.push(digits.slice(i, i + 4));
@@ -2300,10 +2318,12 @@ window.__ppStorageKey = function (name) {
 
   function buildDefaultBankFormValues() {
     var index = bankAccounts.length + 1;
-    var accountDigits = String(400000000000 + index).slice(-12);
+    var accountDigits = IS_UK
+      ? String(40000000 + index).slice(-8)
+      : String(400000000000 + index).slice(-12);
     return {
-      accountName: "Nexus Financial Group",
-      routing: "021000021",
+      accountName: IS_UK ? "Pinnacle Group" : "Nexus Financial Group",
+      routing: IS_UK ? "20-42-35" : "021000021",
       accountNumber: formatAccountNumber(accountDigits),
       nickname: "My Bank Account " + index,
     };
@@ -2318,6 +2338,18 @@ window.__ppStorageKey = function (name) {
     nicknameInput.value = defaults.nickname;
     // The bank address block exists only on the Consumer Portal page.
     if (!addBankCountrySelect) return;
+    if (IS_UK) {
+      addBankCountrySelect.value = "gb";
+      updateAddBankCountryFlag();
+      addBankLine1Input.value = "14 Westbourne Grove";
+      addBankLine2Input.value = "";
+      addBankLine3Input.value = "";
+      addBankCityInput.value = "London";
+      addBankZipInput.value = "W2 5RH";
+      setZipInvalid(addBankZipInput, false);
+      addBankDefaultInput.checked = false;
+      return;
+    }
     addBankCountrySelect.value = "us";
     updateAddBankCountryFlag();
     addBankLine1Input.value = "1200 Market Street";
@@ -2339,6 +2371,7 @@ window.__ppStorageKey = function (name) {
 
   function buildAddBankAddress() {
     if (!addBankCountrySelect) return "";
+    if (IS_UK) return buildUkBankAddress(addBankLine1Input, addBankLine2Input, addBankLine3Input, addBankCityInput, addBankZipInput);
     var countryText =
       addBankCountrySelect.value === "us"
         ? "US"
@@ -2394,6 +2427,16 @@ window.__ppStorageKey = function (name) {
 
   function buildDefaultCheckFormValues() {
     var index = checkAddresses.length + 1;
+    if (IS_UK)
+      return {
+        nickname: "My Check Address " + index,
+        line1: 20 + index + " Baker Street",
+        line2: "Floor " + (2 + index),
+        city: "London",
+        state: "",
+        zip: "NW1 6XE",
+        country: "gb",
+      };
     return {
       nickname: "My Check Address " + index,
       line1: 1100 + index + " Market Street",
@@ -2434,8 +2477,14 @@ window.__ppStorageKey = function (name) {
     var city = "";
     var state = "";
     var zip = "";
+    var ukMatch = IS_UK
+      ? cityStateZip.match(/^(.*?)\s+([A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2})$/)
+      : null;
     var match = cityStateZip.match(/^(.*?),\s*([A-Za-z]{2,})\s+(.+)$/);
-    if (match) {
+    if (ukMatch) {
+      city = ukMatch[1].trim();
+      zip = formatPostcode(ukMatch[2]);
+    } else if (match) {
       city = match[1].trim();
       state = match[2].trim();
       zip = match[3].trim();
@@ -2757,7 +2806,7 @@ window.__ppStorageKey = function (name) {
           account && (account.routing || account.routingNumber)
             ? String(account.routing || account.routingNumber)
             : "";
-        var routing = sanitizeDigits(routingRaw, 9);
+        var routing = sanitizeDigits(routingRaw, ROUTING_LEN);
         var accountNumber = (
           account && account.accountNumber ? String(account.accountNumber) : ""
         ).trim();
@@ -2941,8 +2990,103 @@ window.__ppStorageKey = function (name) {
     window.dispatchEvent(new Event("pp-accounts-ready"));
   }
 
+  // UK address (TCDM-5276): City/Town + Postcode (SW1A 1AA, saved with the space), no State / Province,
+  // Country fixed to United Kingdom (flag, greyed out).
+  var UK_POSTCODE_RE = /^[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2}$/;
+  function formatPostcode(value) {
+    var raw = String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 7);
+    return raw.length > 3 ? raw.slice(0, raw.length - 3) + " " + raw.slice(-3) : raw;
+  }
+  function isValidPostcode(value) {
+    return UK_POSTCODE_RE.test(String(value || "").trim());
+  }
+  function setZipInvalid(input, invalid) {
+    input.setAttribute("aria-invalid", invalid ? "true" : "false");
+  }
+  if (IS_UK) {
+    [
+      [addCheckStateInput, addCheckZipInput, addCheckCountrySelect],
+      [editCheckStateInput, editCheckZipInput, editCheckCountrySelect],
+    ].forEach(function (set) {
+      var stateField = set[0].closest(".grid > div");
+      var grid = stateField && stateField.parentElement;
+      if (stateField) stateField.classList.add("hidden");
+      if (grid) grid.classList.replace("grid-cols-2", "grid-cols-1");
+      set[1].maxLength = 8;
+      set[1].placeholder = "SW1A 1AA";
+      set[1].addEventListener("input", function () {
+        set[1].value = formatPostcode(set[1].value);
+        setZipInvalid(set[1], false);
+      });
+      set[2].value = "gb";
+      set[2].disabled = true;
+      set[2].classList.remove("bg-white", "text-gray-900", "dark:bg-white/5", "dark:text-white");
+      set[2].classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/10", "dark:text-gray-400");
+      var chevron = set[2].parentElement && set[2].parentElement.querySelector("svg");
+      if (chevron) { chevron.classList.remove("text-gray-500", "dark:text-gray-400"); chevron.classList.add("text-gray-400", "dark:text-gray-500"); }
+    });
+  }
+
+  // UK (TCDM-5275): Sort Code 00-00-00 and an 8-digit account number in both bank dialogs.
+  if (IS_UK) {
+    routingInput.maxLength = 8;
+    routingInput.placeholder = "00-00-00";
+    editBankRoutingInput.maxLength = 8;
+    editBankRoutingInput.placeholder = "00-00-00";
+    [accountInput, confirmAccountInput, editBankAccountInput, editBankConfirmInput].forEach(function (input) {
+      input.maxLength = 8;
+      input.placeholder = "00000000";
+    });
+    nameInput.placeholder = "Company Name";
+    // Same Add / Edit Bank Account modals as Get paid: UK address (City/Town + Postcode, no State, Country fixed).
+    [
+      [addBankStateSelect, addBankZipInput, addBankCountrySelect, addBankCountryFlag],
+      [editBankStateSelect, editBankZipInput, editBankCountrySelect, editBankCountryFlag],
+    ].forEach(function (set) {
+      if (!set[0] || !set[1] || !set[2]) return;
+      var stateField = set[0].closest(".flex-col");
+      if (stateField) stateField.classList.add("hidden");
+      if (stateField && stateField.parentElement) stateField.parentElement.classList.replace("grid-cols-2", "grid-cols-1");
+      set[1].maxLength = 8;
+      set[1].placeholder = "SW1A 1AA";
+      set[1].addEventListener("input", function () {
+        set[1].value = formatPostcode(set[1].value);
+        setZipInvalid(set[1], false);
+      });
+      set[2].value = "gb";
+      set[2].disabled = true;
+      set[2].classList.remove("bg-white", "text-gray-900", "dark:bg-white/5", "dark:text-white");
+      set[2].classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/10", "dark:text-gray-400");
+      var chevron = set[2].parentElement && set[2].parentElement.querySelector("svg");
+      if (chevron) { chevron.classList.remove("text-gray-500", "dark:text-gray-400"); chevron.classList.add("text-gray-400", "dark:text-gray-500"); }
+      if (set[3]) set[3].className = set[3].className.replace(/fi-\w+/, "fi-gb");
+    });
+  }
+
+  // UK bank address: "line1\n[line2\n[line3\n]]City W2 5RH\nUnited Kingdom" <-> fields.
+  function buildUkBankAddress(l1, l2, l3, city, zip) {
+    var cityLine = [city.value.trim(), zip.value.trim()].filter(Boolean).join(" ");
+    return [l1.value, l2.value, l3.value]
+      .map(function (l) { return l.trim(); })
+      .filter(Boolean)
+      .concat(cityLine ? [cityLine] : [], ["United Kingdom"])
+      .join("\n");
+  }
+  function fillUkBankAddress(l1, l2, l3, city, zip, text) {
+    var lines = String(text || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    if (lines.length > 2 && /^(UK|United Kingdom)$/i.test(lines[lines.length - 1])) lines.pop();
+    var cityLine = lines.length > 1 ? lines.pop() : "";
+    var m = cityLine.match(/^(.+?)\s+([A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2})$/);
+    l1.value = lines[0] || "";
+    l2.value = lines[1] || "";
+    l3.value = lines[2] || "";
+    city.value = m ? m[1] : cityLine;
+    zip.value = m ? formatPostcode(m[2]) : "";
+    setZipInvalid(zip, false);
+  }
+
   routingInput.addEventListener("input", function () {
-    routingInput.value = sanitizeDigits(routingInput.value, 9);
+    routingInput.value = formatRouting(routingInput.value);
   });
 
   accountInput.addEventListener("input", function () {
@@ -3077,6 +3221,12 @@ window.__ppStorageKey = function (name) {
 
   function fillEditBankAddress(account) {
     if (!editBankCountrySelect) return;
+    if (IS_UK) {
+      editBankCountrySelect.value = "gb";
+      updateEditBankCountryFlag();
+      fillUkBankAddress(editBankLine1Input, editBankLine2Input, editBankLine3Input, editBankCityInput, editBankZipInput, account.address);
+      return;
+    }
     var a = parseBankAddress(account.address);
     editBankCountrySelect.value = a.country;
     updateEditBankCountryFlag();
@@ -3089,6 +3239,7 @@ window.__ppStorageKey = function (name) {
   }
 
   function buildEditBankAddress() {
+    if (IS_UK) return buildUkBankAddress(editBankLine1Input, editBankLine2Input, editBankLine3Input, editBankCityInput, editBankZipInput);
     var countryText =
       editBankCountrySelect.value === "us"
         ? "US"
@@ -3131,7 +3282,7 @@ window.__ppStorageKey = function (name) {
       if (!account) return;
       editingBankAccountId = editId;
       editBankNameInput.value = account.name || "";
-      editBankRoutingInput.value = account.routing || "";
+      editBankRoutingInput.value = formatRouting(account.routing || "");
       editBankAccountInput.value = account.accountNumber || "";
       editBankConfirmInput.value = account.accountNumber || "";
       editBankNicknameInput.value = account.nickname || "";
@@ -3398,16 +3549,20 @@ window.__ppStorageKey = function (name) {
 
   saveBtn.addEventListener("click", function () {
     var accountName = (nameInput.value || "").trim();
-    var routingDigits = sanitizeDigits(routingInput.value, 9);
-    var accountDigits = sanitizeDigits(accountInput.value, 12);
-    var confirmDigits = sanitizeDigits(confirmAccountInput.value, 12);
+    var routingDigits = sanitizeDigits(routingInput.value, ROUTING_LEN);
+    var accountDigits = sanitizeDigits(accountInput.value, ACCOUNT_LEN);
+    var confirmDigits = sanitizeDigits(confirmAccountInput.value, ACCOUNT_LEN);
     var nickname = (nicknameInput.value || "").trim();
     var displayName = nickname || accountName;
 
     if (!accountName) return;
-    if (routingDigits.length !== 9) return;
-    if (accountDigits.length < 4) return;
+    if (routingDigits.length !== ROUTING_LEN) return;
+    if (accountDigits.length < (IS_UK ? ACCOUNT_LEN : 4)) return;
     if (accountDigits !== confirmDigits) return;
+    if (IS_UK && addBankCountrySelect) {
+      if (!addBankLine1Input.value.trim() || !addBankCityInput.value.trim()) return;
+      if (!isValidPostcode(addBankZipInput.value)) { setZipInvalid(addBankZipInput, true); return; }
+    }
 
     var last4 = accountDigits.slice(-4);
     var newAccount = {
@@ -3440,7 +3595,7 @@ window.__ppStorageKey = function (name) {
     }
 
     // Consumer Portal: the account is validated before it is added.
-    if (window.__ppConfig.dataset) {
+    if (BANK_VALIDATION) {
       runBankValidation(routingDigits, function (outcome) {
         if (outcome === "verified") {
           commitNewAccount("verified");
@@ -3456,7 +3611,7 @@ window.__ppStorageKey = function (name) {
     notifyCrud('Added bank account "' + newAccount.name + '".');
   });
 
-  if (window.__ppConfig.dataset) {
+  if (BANK_VALIDATION) {
     dialog.addEventListener("close", function () {
       // Closed while validation isn't mid-flight → the attempt session ends.
       if (!bankValidationDialog || !bankValidationDialog.open)
@@ -3472,7 +3627,7 @@ window.__ppStorageKey = function (name) {
   if (editBankCountrySelect)
     editBankCountrySelect.addEventListener("change", updateEditBankCountryFlag);
   editBankRoutingInput.addEventListener("input", function () {
-    editBankRoutingInput.value = sanitizeDigits(editBankRoutingInput.value, 9);
+    editBankRoutingInput.value = formatRouting(editBankRoutingInput.value);
   });
   editBankAccountInput.addEventListener("input", function () {
     editBankAccountInput.value = formatAccountNumber(
@@ -3494,14 +3649,18 @@ window.__ppStorageKey = function (name) {
 
     var accountName = (editBankNameInput.value || "").trim();
     var nickname = (editBankNicknameInput.value || "").trim();
-    var routingDigits = sanitizeDigits(editBankRoutingInput.value, 9);
-    var accountDigits = sanitizeDigits(editBankAccountInput.value, 12);
-    var confirmDigits = sanitizeDigits(editBankConfirmInput.value, 12);
+    var routingDigits = sanitizeDigits(editBankRoutingInput.value, ROUTING_LEN);
+    var accountDigits = sanitizeDigits(editBankAccountInput.value, ACCOUNT_LEN);
+    var confirmDigits = sanitizeDigits(editBankConfirmInput.value, ACCOUNT_LEN);
 
     if (!accountName) return;
-    if (routingDigits && routingDigits.length !== 9) return;
-    if (accountDigits && accountDigits.length < 4) return;
+    if (routingDigits && routingDigits.length !== ROUTING_LEN) return;
+    if (accountDigits && accountDigits.length < (IS_UK ? ACCOUNT_LEN : 4)) return;
     if (accountDigits !== confirmDigits) return;
+    if (IS_UK && editBankCountrySelect) {
+      if (!editBankLine1Input.value.trim() || !editBankCityInput.value.trim()) return;
+      if (!isValidPostcode(editBankZipInput.value)) { setZipInvalid(editBankZipInput, true); return; }
+    }
 
     account.name = accountName;
     account.nickname = nickname;
@@ -3547,9 +3706,13 @@ window.__ppStorageKey = function (name) {
       : "United States";
     var cityState = [city, state].filter(Boolean).join(", ");
 
-    if (!nickname || !line1 || !city || !state || !zip) return;
+    if (!nickname || !line1 || !city || (!IS_UK && !state) || !zip) return;
+    if (IS_UK && !isValidPostcode(zip)) {
+      setZipInvalid(editCheckZipInput, true);
+      return;
+    }
 
-    var companyName = (address.name || "Nexus Financial Group").trim();
+    var companyName = (address.name || (IS_UK ? "Pinnacle Group" : "Nexus Financial Group")).trim();
     var addressLines = [companyName, line1];
     if (line2) addressLines.push(line2);
     if (line3) addressLines.push(line3);
@@ -3583,9 +3746,14 @@ window.__ppStorageKey = function (name) {
       : "United States";
     var cityState = [city, state].filter(Boolean).join(", ");
 
-    if (!nickname || !line1 || !city || !state || !zip) return;
+    if (!nickname || !line1 || !city || (!IS_UK && !state) || !zip) return;
+    if (IS_UK && !isValidPostcode(zip)) {
+      setZipInvalid(addCheckZipInput, true);
+      return;
+    }
+    var companyLegalName = IS_UK ? "Pinnacle Group" : "Nexus Financial Group";
 
-    var addressLines = ["Nexus Financial Group", line1];
+    var addressLines = [companyLegalName, line1];
     if (line2) addressLines.push(line2);
     if (line3) addressLines.push(line3);
     addressLines.push(cityState + " " + zip);
@@ -3594,7 +3762,7 @@ window.__ppStorageKey = function (name) {
     var newAddress = {
       id: createAddressId(nickname, cityState),
       displayName: nickname,
-      name: "Nexus Financial Group",
+      name: companyLegalName,
       address: addressLines.join("\n"),
       cityState: cityState,
       summary: [line1, cityState, zip].filter(Boolean).join(", "),
@@ -4539,6 +4707,7 @@ window.__ppStorageKey = function (name) {
 
   function maskRouting(routing) {
     if (!routing || routing.length < 4) return routing || "";
+    if (IS_UK) return "••-••-" + routing.slice(-2);
     return "•••••" + routing.slice(-4);
   }
 

@@ -95,7 +95,11 @@
   function readSample() {
     try {
       var parsed = JSON.parse(sessionStorage.getItem(SAMPLE_KEY) || "null");
-      return isPlainObject(parsed) && parsed.id ? parsed : null;
+      if (!isPlainObject(parsed) || !parsed.id) return null;
+      // Canada: the buyer address is a Canadian one too, not the US sample.
+      var R = window.SXRegion;
+      if (parsed.buyer && R && (R.region === "ca" || R.region === "uk") && R.config.payerAddress) parsed.buyer.address = R.config.payerAddress;
+      return parsed;
     } catch (error) {
       return null;
     }
@@ -129,6 +133,21 @@
     var saved = getState().business;
     if (saved) return saved;
     var sup = s.supplier;
+    // Region setting (TCDM-5267 / 5269): UK and Canada show their own demo party, not the US sample.
+    var R = window.SXRegion;
+    var rs = R && R.region !== "us" && R.config.sample;
+    if (rs)
+      return {
+        contactFirst: sup.contactFirst,
+        contactLast: sup.contactLast,
+        email: sup.email,
+        phone: rs.phone,
+        name: sup.name,
+        dba: sup.dba,
+        dbaSameAsLegal: !!sup.dbaSameAsLegal,
+        tin: rs.businessId,
+        address: { country: R.config.code, line1: rs.line1, line2: rs.line2, line3: rs.line3, city: rs.city, state: rs.state || "", zip: rs.zip },
+      };
     return {
       contactFirst: sup.contactFirst,
       contactLast: sup.contactLast,
@@ -177,10 +196,16 @@
   /** { line1, line2, line3, city, state, zip, country } → 4-line address. */
   function addressText(a) {
     if (!a) return "";
+    if (a.country === "GB")
+      return [a.line1, a.line2, a.line3, a.city, a.zip, "United Kingdom"]
+        .filter(function (line) {
+          return line && String(line).trim();
+        })
+        .join("\n");
     var cityLine = [a.city, [STATE_NAMES[a.state] || a.state, a.zip].filter(Boolean).join(" ")]
       .filter(Boolean)
       .join(", ");
-    return [a.line1, a.line2, a.line3, cityLine, a.country === "US" || !a.country ? "United States" : a.country]
+    return [a.line1, a.line2, a.line3, cityLine, a.country === "CA" ? "Canada" : a.country === "US" || !a.country ? "United States" : a.country]
       .filter(function (line) {
         return line && String(line).trim();
       })
@@ -269,6 +294,31 @@
     );
   }
 
+  // The info tip bubble leaves its scrolling content zone (it can reach over the sidebar), so it would be
+  // clipped there. While it is open it is positioned against the window (position: fixed) at the same spot.
+  function placeTip(host) {
+    var tip = host.querySelector('[role="tooltip"]');
+    if (!tip) return;
+    var r = host.getBoundingClientRect();
+    tip.style.position = "fixed";
+    tip.style.left = r.left + r.width / 2 + "px";
+    tip.style.top = r.bottom + "px";
+  }
+  ["mouseover", "focusin"].forEach(function (type) {
+    document.addEventListener(type, function (event) {
+      var host = event.target.closest && event.target.closest(".group\\/info");
+      if (host) placeTip(host);
+    });
+  });
+  document.addEventListener(
+    "scroll",
+    function () {
+      var open = document.querySelector(".group\\/info:hover, .group\\/info:focus-within");
+      if (open) placeTip(open);
+    },
+    true,
+  );
+
   /** Label row: label (+ info tip) left, "Optional" right (smart-enroll labelRow). */
   function labelRow(id, label, opts) {
     opts = opts || {};
@@ -304,7 +354,8 @@
       lead =
         '<span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center border-r border-gray-300 dark:border-white/10"><img src="' +
         ASSETS +
-        'flag-us.svg" alt="" width="20" height="14" class="h-3.5 w-5 rounded-xs"></span>';
+        (opts.flagFile || "flag-us.svg") +
+        '" alt="" width="20" height="14" class="h-3.5 w-5 rounded-xs"></span>';
       pad = " pl-14";
     }
     return (
@@ -354,6 +405,11 @@
     window.OBField.setError(input, !!message, helper, message || "");
   }
 
+  // Disabled Country (Figma Text Field [New], State=Disabled): chevron-down, gray-400.
+  var CHEVRON_DOWN_DISABLED = ICON.selector
+    .replace('viewBox="0 0 16 16"', 'viewBox="0 0 20 20"')
+    .replace(/d="[^"]+"/, 'd="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z"');
+
   /** el-select field (components skill trigger at Text Field size). options: [{ value, label, html? }]. */
   function selectField(id, label, options, value, opts) {
     opts = opts || {};
@@ -390,11 +446,15 @@
       id +
       '-error" class="' +
       SELECT_TRIGGER +
+      '"' +
+      (opts.disabled ? " disabled" : "") +
+      ">" +
+      '<el-selectedcontent class="col-start-1 row-start-1 flex min-w-0 items-center gap-2 pr-6 font-medium ' +
+      (opts.disabled ? "text-gray-500 dark:text-gray-400" : "text-gray-900 dark:text-white") +
       '">' +
-      '<el-selectedcontent class="col-start-1 row-start-1 flex min-w-0 items-center gap-2 pr-6 font-medium text-gray-900 dark:text-white">' +
       (value ? "" : '<span class="truncate font-normal text-gray-400 dark:text-gray-500">' + esc(opts.placeholder || "Select") + "</span>") +
       "</el-selectedcontent>" +
-      ICON.selector +
+      (opts.disabled ? CHEVRON_DOWN_DISABLED : ICON.selector) +
       "</button>" +
       '<el-options anchor="bottom start" popover class="' +
       OPTIONS +
@@ -431,14 +491,15 @@
   }
 
   /** The US flag + name for the Country select (only the US for now). */
-  function countryOption(label) {
+  function countryOption(label, code, flagFile) {
     return {
-      value: "US",
+      value: code || "US",
       label: label,
       html:
         '<span class="flex items-center gap-2"><img src="' +
         ASSETS +
-        'flag-us.svg" alt="" width="20" height="14" class="h-3.5 w-5 shrink-0 rounded-xs"><span class="truncate font-normal group-aria-selected/option:font-semibold in-[el-selectedcontent]:font-medium">' +
+        (flagFile || "flag-us.svg") +
+        '" alt="" width="20" height="14" class="h-3.5 w-5 shrink-0 rounded-xs"><span class="truncate font-normal group-aria-selected/option:font-semibold in-[el-selectedcontent]:font-medium">' +
         esc(label) +
         "</span></span>",
     };
@@ -521,7 +582,7 @@
       var last4 = acct.slice(-4);
       record.bankAccount = {
         id: "pb-bank-" + last4,
-        displayName: (st.bank.type === "savings" ? "Savings" : "Checking") + " Account",
+        displayName: (st.bank.type === "savings" ? "Savings" : st.bank.type === "business" ? "Business" : st.bank.type === "personal" ? "Personal" : "Checking") + " Account",
         name: st.bank.holder || b.name,
         last4: last4,
         routingNumber: digits(st.bank.routing),
@@ -589,12 +650,14 @@
   });
 
   /** SX logo in the shared SD sidebar + Contact only (same look as sx-onboarding.js). */
-  function applySidebarLook() {
-    var slots = document.querySelectorAll("[data-ob-sidebar]");
+  function applySidebarLook(only) {
+    var slots = only && only.nodeType === 1 ? [only] : document.querySelectorAll("[data-ob-sidebar]");
     for (var i = 0; i < slots.length; i += 1) {
-      slots[i].classList.replace("px-14", "px-12");
+      // Figma "SD Footer/Destop(2.1)" (SX Token – Regions 41:11429): Menu 325 wide, 56 padding on all sides
+      // (logo y=56, Steps x=56 width 213, footer x=56 width 213 ending 56 above the bottom).
+      slots[i].classList.replace("pb-8", "pb-14");
       var footer = slots[i].querySelector(".w-\\[212px\\]");
-      if (footer) footer.classList.add("self-center");
+      if (footer) footer.classList.replace("w-[212px]", "w-[213px]");
       var logo = slots[i].querySelector('img[src$="menu-logo.svg"]');
       if (!logo) continue;
       logo.parentNode.classList.remove("rotate-180");
@@ -604,15 +667,10 @@
       logo.className = "absolute inset-0 block size-full";
     }
   }
+  // Called by onboarding-sidebar.js while it builds the menu (no late shift).
+  window.SXSidebarLook = applySidebarLook;
   document.addEventListener("DOMContentLoaded", function () {
     setTimeout(applySidebarLook, 0);
-  });
-
-  // Bank / check pages: "I'd rather get paid with card" switches the method.
-  document.addEventListener("click", function (event) {
-    if (!event.target.closest("[data-pb-use-card]")) return;
-    saveState({ method: "card" });
-    go("accept-card.html");
   });
 
   function setText(selector, text) {
@@ -679,8 +737,9 @@
     var next = document.querySelector("[data-pb-next]");
     card.insertAdjacentHTML(
       "afterbegin",
-      textField("pb-tax-id", "Tax ID", identity.taxId || "", { inputmode: "numeric", maxLength: 20 }) +
-        textField("pb-vendor-id", "Your Vendor ID", identity.vendorId || "", { maxLength: 20 }),
+      // Always prefilled from the supplier (never the previous session's input): Tax ID = 9 digits, Vendor ID = last 4.
+      textField("pb-tax-id", "Tax ID", digits(s.supplier.tin).slice(0, 9), { inputmode: "numeric", maxLength: 9, placeholder: "000000000" }) +
+        textField("pb-vendor-id", "Your Vendor ID", digits(s.supplier.tin).slice(-4), { inputmode: "numeric", maxLength: 4, placeholder: "0000" }),
     );
     var inputs = [document.getElementById("pb-tax-id"), document.getElementById("pb-vendor-id")];
     var labels = { "pb-tax-id": "Tax ID", "pb-vendor-id": "Your Vendor ID" };
@@ -745,16 +804,47 @@
     setText("[data-pb-buyer-email]", s.buyer.email);
   });
 
+  // ---- Thank you for the update! (UK "This isn't my business", Figma 26820:50737) ----
+
+  page("business-updated", function (s) {
+    setText("[data-pb-buyer]", s.buyer.name);
+    setText("[data-pb-buyer-email]", s.buyer.email);
+    setText("[data-pb-reference]", s.referenceCode || s.id);
+  });
+
   // ---- 3. Payment Preference (Figma 38223:36887 / 36966 / 37042) ------------
 
   var METHOD_PAGE = { card: "accept-card.html", "bank-account": "bank-account.html", check: "paper-check.html" };
 
   page("payment-preference", function () {
+    // Payment methods per region (TCDM-5267): US = Card; UK = FPS (bank) + External Check; Canada = EFT (bank) +
+    // External Check + Virtual Card (the card row).
+    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["card", "bank-account", "check"] }[(window.SXRegion && window.SXRegion.region) || "us"];
+    ["card", "bank-account", "check"].forEach(function (v) {
+      var r = document.querySelector('input[name="pb-method"][value="' + v + '"]');
+      if (r && r.closest("label") && offered.indexOf(v) === -1) r.closest("label").hidden = true;
+    });
+    if (window.SXRegion && window.SXRegion.region === "ca") {
+      var cardRow = document.querySelector('input[name="pb-method"][value="card"]');
+      cardRow = cardRow && cardRow.closest("label").querySelector("span.font-semibold");
+      if (cardRow) cardRow.textContent = "Accept Payer’s Virtual Card";
+    }
     var radios = document.querySelectorAll('input[name="pb-method"]');
     var saved = method();
     // Figma shows a row always selected; the first one by default.
-    var initial = METHOD_PAGE[saved] ? saved : "card";
+    var initial = METHOD_PAGE[saved] && offered.indexOf(saved) !== -1 ? saved : offered[0];
     for (var i = 0; i < radios.length; i += 1) radios[i].checked = radios[i].value === initial;
+    // US (card is the only method): selecting it goes straight to the next step, no Next button.
+    if (!window.SXRegion || window.SXRegion.region === "us") {
+      document.querySelector("[data-pb-next]").style.display = "none";
+      for (var j = 0; j < radios.length; j += 1) {
+        radios[j].checked = false;
+        radios[j].addEventListener("click", function (e) {
+          saveState({ method: e.target.value });
+          go(METHOD_PAGE[e.target.value]);
+        });
+      }
+    }
     document.querySelector("[data-pb-next]").addEventListener("click", function () {
       var picked = document.querySelector('input[name="pb-method"]:checked');
       if (!picked) return;
@@ -1013,10 +1103,14 @@
       bizBox.innerHTML =
         row("Business Legal Name", esc(b.name)) +
         row("Business Address", esc(addressText(b.address)), "whitespace-pre-line") +
-        row("Taxpayer Identification Number (TIN)", tinHtml(b.tin, revealed)) +
+        (b.address && b.address.country === "GB"
+          ? row("Company Registration Number", esc(b.tin || "—"))
+          : b.address && b.address.country === "CA"
+            ? row("Business Number", esc(b.tin || "—"))
+            : row("Taxpayer Identification Number (TIN)", tinHtml(b.tin, revealed))) +
         row("Primary Contact Name", esc(contactName(b))) +
         row("Primary Contact Email Address", esc(b.email)) +
-        row("Primary Contact Phone Number", esc(b.phone ? "+1 " + b.phone.replace(/^\+1\s*/, "") : "—"));
+        row("Primary Contact Phone Number", esc(b.phone ? (b.address && b.address.country === "GB" ? "+44 " + b.phone.replace(/^\+44\s*/, "") : "+1 " + b.phone.replace(/^\+1\s*/, "")) : "—"));
     }
     bizBox.addEventListener("click", function (event) {
       if (!event.target.closest("[data-pb-tin-toggle]")) return;
@@ -1034,8 +1128,25 @@
         row("Cardholder Name", esc(s.buyer.name)) +
         row("Cardholder Address", esc(s.buyer.address), "whitespace-pre-line") +
         row("Type", MASTERCARD);
+    else if (m === "bank-account" && st.bank && st.bank.transit && window.SXCaBank)
+      // Canada (EFT): the labels of the bank step (TCDM-5270).
+      rows = window.SXCaBank.fields(st.bank)
+        .map(function (f) {
+          return row(f[0], esc(f[1]));
+        })
+        .join("");
     else if (m === "bank-account" && st.bank)
-      rows = row("Routing Number", esc(st.bank.routing)) + row("Account Number", esc(st.bank.account));
+      rows = st.bank.sortCode
+        ? window.SXUkBank
+          ? // UK (FPS): the labels of the bank step (TCDM-5270).
+            window.SXUkBank.fields(st.bank)
+              .map(function (f) {
+                return row(f[0], esc(f[1]));
+              })
+              .join("")
+          : row("Sort Code", esc(String(st.bank.sortCode).replace(/^(\d{2})(\d{2})(\d{2})$/, "$1-$2-$3"))) +
+            row("Account Number", esc(st.bank.account))
+        : row("Routing Number", esc(st.bank.routing)) + row("Account Number", esc(st.bank.account));
     else if (m === "check" && st.check)
       rows = row(
         "Billing Address",
@@ -1045,6 +1156,17 @@
     // TODO(confirm): Figma has no summary for "I'll choose it later": no method box.
     methodBox.innerHTML = rows;
     methodBox.hidden = !rows;
+    // UK / Canada check (TCDM-5271): the "cheque will be mailed" banner above the billing address.
+    var R = window.SXRegion;
+    var checkNote = document.querySelector("[data-pb-check-note]");
+    if (checkNote && m === "check" && st.check && R && R.region !== "us") {
+      checkNote.innerHTML =
+        '<img src="../../assets/onboarding/icon-info-circle-blue.svg" alt="" width="20" height="20" class="size-5 shrink-0">' +
+        '<p class="min-w-0 flex-1 text-sm leading-5 text-blue-800 dark:text-blue-300">The cheque will be mailed to the address provided below. If address is wrong, please ' +
+        '<button type="button" data-ob-contact class="cursor-pointer font-semibold underline focus-visible:outline-2 focus-visible:outline-blue-600">contact us</button> or ' +
+        '<a href="payment-preference.html" class="font-semibold underline focus-visible:outline-2 focus-visible:outline-blue-600">select different payment method</a>.</p>';
+      checkNote.hidden = false;
+    }
 
     var submit = document.querySelector("[data-pb-submit]");
     var list = document.querySelector("[data-pb-consents]");
@@ -1069,8 +1191,34 @@
     });
     paintBusiness();
 
+    // UK / Canada bank: Confirmation of Payee runs here, on Next (Almost Done), before the request is processed.
+    var copEngine =
+      m === "bank-account" && st.bank && window.SXUkBank && (window.SXUkBank.isUk() || (window.SXCaBank && window.SXCaBank.isCa()))
+        ? window.SXUkBank.cop
+        : null;
+    if (copEngine) {
+      copEngine.start({
+        fieldsEl: null,
+        nextBtn: submit,
+        paymentHref: "payment-preference.html",
+        onEdit: function () {
+          M.close();
+          go("bank-account.html");
+        },
+        onVerified: function () {
+          processRequest();
+        },
+      });
+    }
     submit.addEventListener("click", function () {
-      if (submit.disabled) return;
+      if (submit.disabled || submit.dataset.copLabel) return;
+      if (copEngine) {
+        copEngine.run(Object.assign({ type: "business" }, st.bank));
+        return;
+      }
+      processRequest();
+    });
+    function processRequest() {
       // Figma Pending 38728:48548: "We're processing your request" over the page.
       M.open(
         '<div role="status" class="flex flex-col items-center gap-6 px-6 py-12">' +
@@ -1100,7 +1248,7 @@
         M.close();
         go("complete.html");
       }, 1500);
-    });
+    }
     return loaded;
   });
 
@@ -1109,6 +1257,9 @@
   page("complete", function (s) {
     var account = getState().account || {};
     setText("[data-pb-username]", account.username || business(s).email);
+    // UK (TCDM-5273): the link goes to the portal copy that shows GBP.
+    var portalLink = document.querySelector('a[href$="dashboard/supplier-portal.html"]');
+    if (portalLink && window.SXRegion && window.SXRegion.region === "uk") portalLink.href = "../sx-portal-uk/supplier-portal.html";
     var widget = document.querySelector("[data-pb-feedback]");
     if (!widget) return;
     widget.addEventListener("click", function (event) {
