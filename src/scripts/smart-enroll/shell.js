@@ -931,12 +931,13 @@ window.SmartEnroll = (function () {
     if (!a) { slot.className = "hidden"; slot.innerHTML = ""; return; }
     var tone = STATUS_TONE[a.tone] || STATUS_TONE.amber;
     var cls = "mt-0.5 size-5 shrink-0 " + tone.icon;
-    slot.className = "mb-4";
+    // Figma Info Box (28619:77297): padding 12 / 16, title -> text 8, 24 above the tab card (92 high with two text lines).
+    slot.className = "mb-6";
     slot.innerHTML =
-      '<div role="alert" class="flex flex-col gap-3 rounded-md p-4 sm:flex-row sm:items-start ' + tone.box + '">' +
+      '<div role="alert" class="flex flex-col gap-3 rounded-md px-4 py-3 sm:flex-row sm:items-start ' + tone.box + '">' +
       '<div class="flex min-w-0 flex-1 gap-3">' +
       (a.icon === "warning" ? ICON.warningMini(cls) : ICON.exclamationCircle(cls)) +
-      '<div class="flex min-w-0 flex-col gap-1">' +
+      '<div class="flex min-w-0 flex-col gap-2">' +
       '<p class="type-label ' + tone.title + '">' + esc(a.title) + "</p>" +
       (a.text ? '<p class="type-body ' + tone.text + '">' + esc(a.text) + "</p>" : "") + "</div></div>" +
       (a.action ? '<button type="button" data-se-tab-alert-action="' + esc(state.activeTab) + '" class="' + BTN_SECONDARY_SM + ' self-start max-sm:ml-8">' + esc(a.action) + "</button>" : "") +

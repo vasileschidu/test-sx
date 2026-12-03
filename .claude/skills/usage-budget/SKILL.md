@@ -47,3 +47,16 @@ Unsure → `sonnet`; escalate only if the result is wrong.
 2. Mechanical? `sonnet`.
 3. Someone already on that file / page? Queue it.
 4. Prompt has ids, paths, expected report length?
+
+## 7. UI quality loop without burning tokens (Andrian 2026-12-03)
+Lesson from 2026-12-02/03 (Connectors, ~4M agent tokens): full 39-frame re-verifications, 3 verifiers at once and
+4 fix rounds cost far more than they found.
+- Small mechanical fix (≤ 1–2 files, known cause): do it inline + one quick Playwright check. No agents.
+- Bigger change: ONE builder, then ONE `sonnet` verifier on the frames/states that changed only — never a whole
+  section again. Reuse saved specs / screenshots (`tools/ui-qa/spec-diff.mjs`, figma-measure skill).
+- Figma: no `get_metadata` on whole sections (it returned 1.1M chars); `get_design_context` only on the nodes being
+  checked; the MCP has a call limit.
+- Max 2 fix rounds per task, then show Andrian a short list of what's left (with Figma vs app numbers) and let him
+  decide. System-level differences go to `wiki/design-system/discrepancies.md`, not into another round.
+- Verifier reports write every number as "Figma X / app Y" (they came back reversed twice).
+- Background agents: don't run more than 2 at once on the same worktree; brief them with paths and node ids.
