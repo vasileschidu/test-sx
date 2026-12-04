@@ -33,6 +33,7 @@ window.AppPlans = (function () {
       capability: "ap-ar",
       order: 20,
       upgradeHref: "ap-ar-payments.html",
+      byPlan: { "sx-uk": { nav: { trailingChevron: true } } },
       nav: {
         type: "link",
         label: "AP/AR Payments",
@@ -111,6 +112,8 @@ window.AppPlans = (function () {
       byPlan: {
         "supplier-portal": { nav: { type: "link", label: "Payments" } },
         "sx-instance": { dividerBefore: false, nav: { type: "link" } },
+        // UK portal (Figma SX Token – Regions, SH/Side Menu): SMART Exchange is a plain link.
+        "sx-uk": { dividerBefore: false, nav: { type: "link" } },
       },
     },
 
@@ -128,6 +131,8 @@ window.AppPlans = (function () {
         "supplier-portal": { parent: null, nav: { type: "link" } },
         // Prod SX menu: Payment Preferences is a top-level link after SMART Exchange.
         "sx-instance": { parent: null, nav: { type: "link" } },
+        // UK portal: Settings › My Company Profile, Payment Preferences, User Management.
+        "sx-uk": { parent: "settings", order: 53 },
       },
     },
 
@@ -144,6 +149,7 @@ window.AppPlans = (function () {
       },
       byPlan: {
         "sx-instance": { order: 52, dividerBefore: false, nav: { type: "link" } },
+        "sx-uk": { parent: "settings", order: 52, dividerBefore: false },
       },
     },
 
@@ -172,6 +178,20 @@ window.AppPlans = (function () {
       // open and holds only User Management.
       byPlan: {
         "sx-instance": {
+          dividerBefore: false,
+          nav: {
+            expanded: true,
+            children: [
+              {
+                id: "user-management",
+                label: "User Management",
+                href: "user-management.html",
+              },
+            ],
+          },
+        },
+        // UK portal: Settings is open; the module children come first, then User Management.
+        "sx-uk": {
           dividerBefore: false,
           nav: {
             expanded: true,
@@ -301,6 +321,17 @@ window.AppPlans = (function () {
       upgradeGrants: [],
       hideAccountInfo: true,
     },
+    // UK SMART Exchange portal (dashboard/ pages with ?region=uk, TCDM-5296; Figma SX Token – Regions, SH/Side Menu):
+    // Insights, AP/AR Payments (Upgrade), SMART Exchange, Settings › My Company Profile,
+    // Payment Preferences, User Management. No Help block, no Account Information.
+    "sx-uk": {
+      label: "SMART Exchange",
+      home: "supplier-portal.html",
+      capabilities: ["core", "insights", "supplier-portal"],
+      locked: ["ap-ar"],
+      upgradeGrants: ["ap-ar"],
+      hideShellExtras: true,
+    },
     "bills-payables": {
       label: "Bills & Payables",
       home: "bills-and-payables.html",
@@ -351,25 +382,25 @@ window.AppPlans = (function () {
     {
       id: "transcard",
       name: "Transcard",
-      view: "Transcard view",
+      view: "All products",
       plan: "full",
     },
     {
       id: "abm-corp",
       name: "ABM Corp",
-      view: "Supplier view",
+      view: "SMART Exchange",
       plan: "supplier-portal",
     },
     {
       id: "big-kahuna-burger",
       name: "Big Kahuna Burger Ltd",
-      view: "Buyer view",
+      view: "SMART Hub",
       plan: "bills-payables",
     },
     {
       id: "johnny-anderson",
       name: "Johnny Anderson",
-      view: "Consumer view",
+      view: "Consumer Portal",
       plan: "consumer-portal",
     },
   ];
@@ -378,6 +409,8 @@ window.AppPlans = (function () {
   // loaded before this script) the demo case's supplier is the only business,
   // on its own SX plan. Without ?case= nothing changes.
   var DEMO_BUSINESS_ID = "sx-demo";
+  // UK portal pages (portal pages with ?region=uk, sx-portal-region.js) always wear the UK SMART Exchange menu.
+  var IS_UK_PORTAL = !!(window.SXPortalRegion && window.SXPortalRegion.uk);
   var demoCase =
     window.SXDemoCase && window.SXDemoCase.isPortalInstance()
       ? window.SXDemoCase.get()
@@ -386,8 +419,8 @@ window.AppPlans = (function () {
     var demoBusiness = {
       id: DEMO_BUSINESS_ID,
       name: (demoCase.supplier && demoCase.supplier.name) || "Demo Supplier",
-      view: "Supplier view",
-      plan: "sx-instance",
+      view: "SMART Exchange",
+      plan: IS_UK_PORTAL ? "sx-uk" : "sx-instance",
     };
     BUSINESSES.length = 0;
     BUSINESSES.push(demoBusiness);
@@ -398,12 +431,33 @@ window.AppPlans = (function () {
     });
   }
 
+  if (IS_UK_PORTAL && !demoCase) {
+    BUSINESSES.length = 0;
+    BUSINESSES.push({
+      id: "abm-corp-uk",
+      name: "ABM Corp",
+      view: "SMART Exchange",
+      plan: "sx-uk",
+    });
+  }
+
   // Persistence is deliberately behind this pair so it can become a URL
   // parameter, or the Worker, without touching a single caller.
   var SESSION_KEY = "app-active-business";
   var activeBusinessId = (function () {
     // The instance never touches the tab's saved view.
     if (demoCase) return DEMO_BUSINESS_ID;
+    // Deep link (TCDM-5294): ?business=<id> (transcard, abm-corp, big-kahuna-burger, johnny-anderson) opens that
+    // business and keeps it for the tab, like picking it in the switcher. An unknown id changes nothing.
+    try {
+      var asked = new URLSearchParams(window.location.search).get("business");
+      for (var b = 0; asked && b < BUSINESSES.length; b += 1) {
+        if (BUSINESSES[b].id === asked) {
+          sessionStorage.setItem(SESSION_KEY, asked);
+          return asked;
+        }
+      }
+    } catch (error) {}
     try {
       var saved = sessionStorage.getItem(SESSION_KEY);
       for (var i = 0; i < BUSINESSES.length; i += 1)

@@ -174,7 +174,7 @@
     );
   }
 
-  // Flag pattern of the Consumer language selector (nav-component.js LANG_FLAG_US): 16x12, 1.5px radius, shadow, gloss, ring.
+  // Flag pattern of the Consumer language selector (nav-component.js langFlag): 16x12, 1.5px radius, shadow, gloss, ring.
   var FLAG_FILES = { "United States": "us-20.svg", Canada: "ca-20.svg", Mexico: "mx-20.svg", "United Kingdom": "gb-20.svg" };
 
   function flagUrl(file) {

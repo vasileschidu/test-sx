@@ -221,7 +221,7 @@
     "action-required": "Action Required",
     processing: "Processing",
     paid: "Paid",
-    exception: "Exception",
+    exception: "Failed", // TCDM-5295: the tab is Exceptions, a failed payment's status is Failed
     declined: "Declined",
   };
 
@@ -1996,12 +1996,21 @@
         declined: "border-red-200 bg-red-100 text-red-800 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-400",
       };
       var withClock = status === "pending" || status === "action-required";
+      // Figma R3 27080:95041 / 27080:88095 (TCDM-5295, every region): Paid and Failed get a left icon
+      // (check-circle, exclamation-circle); Paid's border is green/300.
+      var withFailed = status === "exception";
+      var withPaid = status === "paid";
+      var withIcon = withClock || withFailed || withPaid;
+      var badgeCls = supplierBadge[status] || supplierBadge.pending;
+      if (withPaid) badgeCls = badgeCls.replace("border-emerald-200", "border-emerald-300");
       return (
         '<span class="inline-flex items-center justify-center whitespace-nowrap rounded border text-sm/5 font-medium ' +
-        (withClock ? "gap-0.5 py-0.5 pr-2 pl-1 " : "gap-1 px-2 py-0.5 ") +
-        (supplierBadge[status] || supplierBadge.pending) +
+        (withIcon ? "gap-0.5 py-0.5 pr-2 pl-1 " : "gap-1 px-2 py-0.5 ") +
+        badgeCls +
         '">' +
         (withClock ? tableIcon("clock-14.svg", 14, 14) : "") +
+        (withFailed ? tableIcon("exclamation-circle-14.svg", 14, 14) : "") +
+        (withPaid ? tableIcon("check-circle-14.svg", 14, 14) : "") +
         escapeHtml(getStatusLabel(status)) +
         "</span>"
       );
@@ -2278,11 +2287,6 @@
           '">' +
           escapeHtml(getStatusLabel(displayStatus)) +
           "</span>") +
-      (declineReason
-        ? '<div class="max-w-2xl rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300"><span class="font-medium">Decline reason:</span> ' +
-          escapeHtml(declineReason) +
-          "</div>"
-        : "") +
       "</div>" +
       "</div>"
     );
@@ -2489,6 +2493,12 @@
       });
     }
     return next;
+  }
+
+  // TCDM-5295: no red failure box in the expanded row (not in Figma); the reason is in the Failure Reason
+  // column and the Activity Log.
+  function exceptionBannerHtml() {
+    return "";
   }
 
   function getExceptionContextMessage(entry) {
@@ -2747,10 +2757,7 @@
         "</div>";
       var achRows = achCardHtml;
       if (status === "exception" || status === "declined") {
-        achRows +=
-          '<div class="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-          escapeHtml(getExceptionContextMessage(entry)) +
-          "</div>";
+        achRows += exceptionBannerHtml(entry);
       }
       return {
         key:
@@ -2781,10 +2788,7 @@
           false,
         );
       if (status === "exception" || status === "declined") {
-        checkRows +=
-          '<div class="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-          escapeHtml(getExceptionContextMessage(entry)) +
-          "</div>";
+        checkRows += exceptionBannerHtml(entry);
       }
       return {
         key: status === "exception" || status === "declined" ? "exception_check" : "check",
@@ -2900,10 +2904,7 @@
         "</div>" +
         "</div>";
       if (status === "exception" || status === "declined") {
-        cardRows +=
-          '<div class="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-          escapeHtml(getExceptionContextMessage(entry)) +
-          "</div>";
+        cardRows += exceptionBannerHtml(entry);
       }
       return {
         key:
@@ -2923,10 +2924,7 @@
         typeLabel: METHOD_TYPE_LABELS.smart_exchange,
         titleLabel: "No Payment Method Selected",
         revealKind: "",
-        rowsHtml:
-          '<div class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-          escapeHtml(getExceptionContextMessage(entry)) +
-          "</div>",
+        rowsHtml: "", // TCDM-5295: the title only, no red box
       };
     }
 
@@ -3234,9 +3232,13 @@
         : 'Payment for invoice <span class="font-medium text-blue-600 dark:text-blue-400">#' +
           invoice +
           "</span> has an exception and needs review.";
+      // The failure message from the log (e.g. "payment failed — payment declined") is stated here (TCDM-5295).
+      if (!reason && !declined && failedLogEntry && failedLogEntry.type === "failed" && failedLogEntry.action) {
+        reason = String(failedLogEntry.action);
+      }
       if (reason) {
         exceptionDescription +=
-          '<span class="mt-1 block text-gray-700 dark:text-gray-300">Reason: ' +
+          ' <span class="text-gray-700 dark:text-gray-300">Reason: ' +
           escapeHtml(reason) +
           "</span>";
       }
@@ -4944,7 +4946,7 @@
         pending: "Pending",
         processing: "Processing",
         paid: "Paid",
-        exception: "Exception",
+        exception: "Failed",
         declined: "Declined",
       };
       var rows = statusOrder
@@ -8340,7 +8342,7 @@
       return;
     }
     if (entry.status === "exception") {
-      setGetPaidHeaderBadge(badge, "Exception", "red", false);
+      setGetPaidHeaderBadge(badge, "Failed", "red", false);
       return;
     }
     if (entry.status === "processing") {

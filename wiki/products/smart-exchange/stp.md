@@ -242,7 +242,7 @@ See [penny test](../../suite/glossary.md).
 ### Card payments once STP is active
 
 - **Intended:** card payments to the supplier on the STP rail are processed to their merchant account automatically.
-- **Prototype:** nothing changes. Supplier Portal rows still show **Get paid** for card payments, and no Hub screen
+- **Prototype:** nothing changes. SMART Exchange portal rows still show **Get paid** for card payments, and no Hub screen
   reads STP state. The only effect is the badge, the card text and the banner going away.
 - **To be decided** (product owner, 2026-11-05): what the supplier and the payer see on an STP-processed payment (status,
   activity log, notification). The success dialog already says "you'll receive a notification".
@@ -299,7 +299,7 @@ its own copies:
 
 Confirmed with design on 2026-10-20 (moved here from [standard.md](standard.md#automatic-card-processing-stp)).
 
-- **Go to Payments guide.** The Supplier Portal guide (`?guide=card-rows`) dims the screen and highlights the card rows
+- **Go to Payments guide.** The SMART Exchange portal guide (`?guide=card-rows`) dims the screen and highlights the card rows
   and their **Get paid** buttons. That is intended: it is the visual cue that the supplier has to process a payment
   through **Get paid**.
 - There is no "Generic pending" step. An earlier draft listed one; design found no such frame.

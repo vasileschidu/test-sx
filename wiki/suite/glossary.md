@@ -28,7 +28,7 @@ Shared vocabulary. If a term is used differently in one product, say so in that 
 | **Revoked (Disburse)** | The payment is cancelled because the payee ran out of attempts (verification code, identity questions or bank verification). |
 | **Declined (Disburse)** | The payee chose not to accept the payment, giving a reason. |
 | **Origination account** | The payer bank account a Hub payment is sent from. |
-| **Supplier Portal** | Name used in the code and nav for SMART Exchange. TODO(confirm). |
+| **Supplier Portal** | Old name of SMART Exchange. Only in file names and ids (`supplier-portal.html`, plan `supplier-portal`); the UI says SMART Exchange (TCDM-5294). |
 | **Due Date** | When a bill is due. SMART Hub AP only. |
 | **Date Initiated** | When a payment was started. On by default while a payment is in flight (In Progress / Processing, Scheduled) and on Exceptions; off by default on Pending and Paid tabs (switch on in Manage columns). |
 | **Payment Date** | When a Hub AP payment completed. Paid tab. SMART Exchange and Consumer Portal call the same thing **Date Processed**. |

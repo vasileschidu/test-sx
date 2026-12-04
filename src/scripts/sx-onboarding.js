@@ -311,7 +311,7 @@
     return {
       enrol: abs("index.html"),
       // The portal in the flow's region (TCDM-5296: one portal, ?region=us|uk; UK shows GBP).
-      portal: abs("../dashboard/supplier-portal.html?region=" + ((window.SXRegion && window.SXRegion.region) || "us")),
+      portal: abs("../dashboard/supplier-portal.html?business=abm-corp&region=" + ((window.SXRegion && window.SXRegion.region) || "us")),
       launcher: abs("../demo/stp-case.html"),
       // ?sample=1: the signer page reads the shared sample, not the stored demo case.
       sign: abs("sign-agreement.html") + "?sample=1",
@@ -1248,7 +1248,7 @@
         nextBtn: document.querySelector("[data-sx-next]"),
         saved: getState().bank || {},
         defaultHolder: c.supplier.name,
-        withDefault: false,
+        withDefault: true,
         deferCop: true, // CoP runs on Almost Done
         paymentHref: withCase("payment.html"),
         onVerified: function (bank) {
@@ -1268,7 +1268,7 @@
       nextBtn: document.querySelector("[data-sx-next]"),
       saved: getState().bank || {},
       defaultHolder: c.supplier.name,
-      withDefault: false,
+      withDefault: true,
       deferCop: true, // CoP runs on Almost Done
       paymentHref: withCase("payment.html"),
       onVerified: function (bank) {
@@ -1478,7 +1478,7 @@
         .join("");
       bankBox.hidden = false;
     }
-    // UK / Canada check (TCDM-5271): Billing Address + the "cheque will be mailed" banner.
+    // UK / Canada check (TCDM-5271): Billing Address + the "check will be mailed" banner.
     var chk = getState().check;
     if (bankBox && hasBankStep() && paymentMethod() === "check" && chk) {
       var billing = chk.sameAsBusiness ? c.supplier.address : window.SXUkBusiness.addressText(chk.address);
@@ -1488,7 +1488,7 @@
       if (note) {
         note.innerHTML =
           '<img src="../../assets/onboarding/icon-info-circle-blue.svg" alt="" width="20" height="20" class="size-5 shrink-0">' +
-          '<p class="min-w-0 flex-1 text-sm leading-5 text-blue-800 dark:text-blue-300">The cheque will be mailed to the address provided below. If address is wrong, please ' +
+          '<p class="min-w-0 flex-1 text-sm leading-5 text-blue-800 dark:text-blue-300">The check will be mailed to the address provided below. If address is wrong, please ' +
           '<button type="button" data-ob-contact class="cursor-pointer font-semibold underline focus-visible:outline-2 focus-visible:outline-blue-600">contact us</button> or ' +
           '<a href="payment.html" class="font-semibold underline focus-visible:outline-2 focus-visible:outline-blue-600">select different payment method</a>.</p>';
         note.hidden = false;

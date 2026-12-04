@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="../../scripts/theme-init.js?v=20261127sys"></script>
-  <script src="../../scripts/sx-region.js?v=20261204rg"></script>
+  <script src="../../scripts/sx-region.js?v=20261204sf"></script>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <style type="text/tailwindcss">
     @custom-variant dark (&:where(.dark, .dark *));
@@ -29,14 +29,14 @@
   <script src="../../scripts/stp-state.js?v=20261203tc"></script>
   <script src="../../scripts/sx-demo-case.js?v=20261127rn"></script>
   <script src="../../scripts/onboarding-transitions.js?v=20261127sb"></script>
-  <script src="../../scripts/sx-onboarding.js?v=20261204rg"></script>
-  <script src="../../scripts/onboarding-sidebar.js?v=20261130fr"></script>
-  <script src="../../scripts/onboarding-field.js?v=20261106a"></script>
-  <script src="../../scripts/sx-ca-bank.js?v=20261202cop"></script>
-  <script src="../../scripts/sx-uk-bank.js?v=20261203tc"></script>
-  <script src="../../scripts/onboarding-modal.js?v=20261130sw"></script>
-  <script src="../../scripts/card-network.js?v=20261203cvv"></script>
-  <script src="../../scripts/sx-onboarding-complete.js?v=20261203cvm"></script>
+  <script src="../../scripts/sx-onboarding.js?v=20261204lf"></script>
+  <script src="../../scripts/onboarding-sidebar.js?v=20261204sf"></script>
+  <script src="../../scripts/onboarding-field.js?v=20261204sf"></script>
+  <script src="../../scripts/sx-ca-bank.js?v=20261204sf"></script>
+  <script src="../../scripts/sx-uk-bank.js?v=20261204sf"></script>
+  <script src="../../scripts/onboarding-modal.js?v=20261204sf"></script>
+  <script src="../../scripts/card-network.js?v=20261204sf"></script>
+  <script src="../../scripts/sx-onboarding-complete.js?v=20261204sf"></script>
   <link rel="stylesheet" href="../../styles/cursor.css" />
 </head>
 <body data-sx-step="complete" class="min-h-screen bg-white dark:bg-gray-900 px-0 antialiased font-['Inter'] lg:bg-gray-200 dark:lg:bg-gray-950 lg:px-6">
@@ -47,9 +47,7 @@
 
       <!-- Success header -->
       <div class="flex flex-col items-center gap-3 text-center">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-11 text-green-500" aria-hidden="true">
-          <path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z" clip-rule="evenodd" />
-        </svg>
+        <img src="../../assets/onboarding/icon-check-circle-green.svg" alt="" width="40" height="40" class="size-10">
         <h1 class="type-title-modal text-default">Successfully Submitted!</h1>
       </div>
 
@@ -173,7 +171,7 @@
                   <button
                     type="button"
                     data-sx-download
-                    class="inline-flex cursor-pointer items-center gap-2 -ml-2.5 rounded-md px-2.5 py-1.5 text-sm font-semibold text-blue-600 hover:bg-blue-100 hover:text-blue-700 dark:text-blue-400 dark:hover:bg-white/10 dark:hover:text-blue-300"
+                    class="inline-flex cursor-pointer items-center gap-2 rounded-sm text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400"
                   >
                     Download Details
                     <svg
@@ -207,7 +205,7 @@
             </div>
           </dl>
           <div class="border-t border-gray-200 dark:border-white/10 p-4">
-            <a data-sx-portal href="../dashboard/supplier-portal.html" target="_blank" rel="noopener" class="-ml-2.5 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-100 hover:text-blue-700 dark:hover:bg-blue-500/10 dark:hover:text-blue-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">
+            <a data-sx-portal href="../dashboard/supplier-portal.html" target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-sm text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">
               Go to SMART Exchange
               <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
             </a>
@@ -233,7 +231,7 @@
           class="flex min-h-full items-end justify-center p-4 text-center focus:outline-none sm:items-center sm:p-6"
         >
           <el-dialog-panel
-            class="relative w-full max-w-[512px] transform overflow-hidden rounded-xl bg-white text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in data-closed:sm:translate-y-0 data-closed:sm:scale-95 dark:bg-gray-900 dark:ring-1 dark:ring-white/10"
+            class="relative w-full max-w-[512px] transform overflow-hidden rounded-lg bg-white text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in data-closed:sm:translate-y-0 data-closed:sm:scale-95 dark:bg-gray-900 dark:ring-1 dark:ring-white/10"
           >
             <!-- Close button -->
             <div class="flex items-center justify-end px-4 pt-4">

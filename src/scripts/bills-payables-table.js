@@ -47,7 +47,7 @@
     ready_to_pay: "Ready to Pay",
     in_progress: "In Progress",
     paid: "Paid",
-    exception: "Exception",
+    exception: "Failed", // TCDM-5295
   };
 
   function normalizeTabKey(tabKey) {
