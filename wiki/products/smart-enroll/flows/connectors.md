@@ -56,9 +56,20 @@ someone from your team to help." **Connect** →
    Step 1 prefilled from Business Information (empty when BI is empty) — differs from Figma 28555:51801 (empty);
    TODO(confirm) with design (Andrian 2026-12-02, TCDM-5246). Name = legal business name; Address = BI address, line 2 and
    city joined; Country (United States / Canada / United Kingdom) drives the State / Province list (UK: no state); ZIP.
-   All editable. Editing a saved bank keeps the bank's stored values.
+   All editable. Editing a saved bank keeps the bank's stored values. Country options show the long names of Business
+   Information's list ("United States of America (the)", "United Kingdom of Great Britain and Northern Ireland (the)"); the
+   stored value stays "United States" / "Canada" / "United Kingdom".
+   **United Kingdom** (Andrian 2026-12-04, screenshot; no R1 frame has "Sort Code" — TODO(confirm) with design): after the
+   divider Country first, then Address, City / Town, Postcode (full width, no State) · divider · Account type Business /
+   Personal (Business default) · Sort Code (`00-00-00`, 6 digits, formatted while typing) · Account Number (`00000000`,
+   8 digits, eye). No cheque, no ACH Routing / Company ID. BI prefill splits City / Town from Address. Switching Country
+   between US/Canada and UK rebuilds Step 1 in place (address kept, bank numbers + type reset). Saved UK banks keep
+   city / postcode / sort code; the table shows the sort code masked under "Routing number" (TODO(confirm) label) and
+   View Details labels it "Sort Code".
 3. Step 2 of 2 — "Sign in with Your Treasury Services Banking Credentials" (bank-specific API fields; optional credentials
-   upload; link "Set up a Funding Account →").
+   upload; link "Set up a Funding Account →"). **Always opens prefilled** (Figma 28619:71150, Andrian 2026-12-04): the 8
+   credentials show masked `XXXX…2312` + pencil, also on a first connect (demo values, saved on the bank by Next, so a later
+   edit shows the same); the upload row stays an empty drop zone.
 4. "Name Your Bank Account" (Skip) → "Please wait" → table.
 
 **Set up a Funding Account** ([28564:51779](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28564-51779),
@@ -69,7 +80,7 @@ Number (`+1 (000) 000-0000`), Add a note (Optional); Back returns to the card, t
 → "Your request has been received!" (blue check) **Got it**. Nothing is stored (Figma shows no resulting state).
 TODO(confirm): Email + Phone required ("<Field> is required", valid email, 10 digits) — Figma shows no error state.
 
-**Step 2 when editing a bank** ([28619:71150](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28619-71150)):
+**Step 2 (new and edited bank)** ([28619:71150](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28619-71150)):
 the 8 treasury credentials are kept on the bank and show read-only, masked `XXXX…2312` (last 4) with a pencil; the pencil
 opens that field empty for a new value (TODO(confirm): Figma has no edit state). Untouched fields keep the saved value.
 
@@ -123,7 +134,8 @@ event `smart-enroll:connectors-rendered`); the Submit warning (T11) reads `Smart
     copy icon, no box (28565:44000). Connection Validity chip has a calendar icon (TODO(confirm) icon node).
   - 2026-12-02 (Figma measure pass, TCDM-5246): ERP Step 1 matches 28513:33711 (spec-diff PASS); Next is always enabled
     and with no provider shows "Select a provider." under the tiles (TODO(confirm) copy, Figma has no error state). Bank
-    sign-in Step 2 shows both step bullets as checks, as drawn in 28555:55555 / 28619:71150. Phones: dialog titles wrap
+    sign-in Step 2: bullet 1 = check, bullet 2 = current dot like every other wizard (decision Andrian 2026-12-04;
+    28555:55555 / 28619:71150 draw both as checks). Phones: dialog titles wrap
     (steps move to a second row); the bank table keeps Account, Status and the menu (Bank / Account number from sm).
   - Country in bank Step 1 shows the flag; the bank picker uses the up-down chevron and lists all six banks without a scroll.
   - Long wide dialogs (bank Sign In) keep header and footer visible and scroll their body, as in the 1150-high frames.
@@ -136,8 +148,9 @@ event `smart-enroll:connectors-rendered`); the Submit warning (T11) reads `Smart
     Required row amber-50, 20px More options that opens as a 30 circle, menu 254x116 with the Figma icons.
   - "Bank account name missing" banner: padding 12 / 16, 24 above the tab card.
   - Bank Sign In: fixed 838 panel; Step 1 cheque illustration as drawn (343 card, pills + Routing# / Account# tooltips);
-    Step 2 for a new bank has the document icon and a bottom border on the upload row, the saved-bank edit (28619:71150)
-    has the "Optional attachment" pill instead. Funding links end with "→" as in Figma.
+    Step 2 upload row = the shared File Upload in attach mode (doc icon + title + description, 312 zone; with a file the
+    Done row takes the full width, file name truncated with a title, Re-upload / Delete on the same line), no divider under
+    it (Andrian 2026-12-04); the saved-bank edit (28619:71150) adds the "Optional attachment" pill under the zone. Funding links end with "→" as in Figma.
   - View Details: Disconnect is the red Link button with the Figma icon; name field 358; two 358 columns.
   - Phones: no top toast while a dialog is open (it would cover the dialog title); the bank picker keeps every bank on one line.
   - Open (needs design / platform): "Are you sure?" (28565:43789) can't stack over API details (OBModal shows one dialog

@@ -53,55 +53,24 @@ window.SmartEnrollConnectors = (function () {
   /* ---------- classes (components skill + shell.js; SMART System button sizes) ---------- */
 
   var FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
-  var PRIMARY =
-    "inline-flex cursor-pointer items-center justify-center gap-1.5 bg-blue-600 font-semibold text-white shadow-xs hover:bg-blue-500 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:bg-blue-300 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:disabled:bg-blue-500/40 dark:disabled:text-white/60";
-  var SECONDARY =
-    "inline-flex cursor-pointer items-center justify-center gap-1.5 bg-white font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
-  var DANGER =
-    "inline-flex cursor-pointer items-center justify-center gap-1.5 bg-red-600 font-semibold text-white shadow-xs hover:bg-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:bg-red-500 dark:shadow-none dark:hover:bg-red-400 dark:focus-visible:outline-red-400";
-  // Sizes (SMART System): sm 28 · md 32 · lg 40 · xl 44.
-  var SM = " rounded px-2 py-1 text-sm";
-  var MD = " rounded-md px-2.5 py-1.5 text-sm";
-  var LG = " rounded-md px-3 py-2 text-base";
-  // xl = SMART System library Button in the connector Modal/Footer (28517:38021): 50 high, text-base/6 font-medium,
-  // padding 25 / 13 (Andrian 2026-12-02; the shared PRIMARY elsewhere stays semibold 44).
-  var XL = " rounded-md px-6.25 py-3.25 text-base/6";
-  // Library states (Button, Size=Extra Large): Primary hover blue-700, Secondary text gray-700 / hover gray-50,
-  // Focus = 2px white + 2px blue ring (outline-offset-2), Disabled = whole button at 40 % opacity, no shadow
-  // (Secondary disabled text gray-500). The shared PRIMARY (hover blue-500, disabled bg-blue-300) stays for md / lg.
-  var PRIMARY_XL =
-    "inline-flex cursor-pointer items-center justify-center gap-1.5 bg-blue-600 font-medium text-white shadow-xs hover:bg-blue-700 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:hover:bg-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:disabled:hover:bg-blue-500";
-  var SECONDARY_XL =
-    "inline-flex cursor-pointer items-center justify-center gap-1.5 bg-white font-medium text-gray-700 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:text-gray-500 disabled:opacity-40 disabled:shadow-none disabled:hover:bg-white dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20 dark:disabled:text-gray-400 dark:disabled:hover:bg-white/10";
-  // Library Button/Secondary md (source-card "Select", 28511:32098: 63x32, padding 6 / 10, r6, 14/20 semibold gray-700).
-  var SECONDARY_MD_LIB = SECONDARY.replace("text-gray-900", "text-gray-700") + MD;
-  // Section "Connect" (ERP 28554:65726, Bank 28555:48340): 38 high, padding 9 / 15, 14/20 medium, 20px plus.
-  // Figma Button (28555:51975): 117x38, padding 9 / 15 left / 17 right, gap 8, 20px plus.
-  var PRIMARY_CONNECT =
-    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md bg-blue-600 py-2.25 pr-4.25 pl-3.75 text-sm/5 font-medium text-white shadow-xs hover:bg-blue-500 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:bg-blue-300 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:disabled:bg-blue-500/40 dark:disabled:text-white/60";
-  // Figma "Button" with no fill (bank empty section "Invite someone to help" 28555:51970, ERP wizard header "Invite"
-  // 28517:37945): 38 high, padding 9 / 17 left / 15 right, gap 8, 14/20 medium blue-600, 20px user-add blue-500.
-  var INVITE_BTN =
-    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md py-2.25 pr-3.75 pl-4.25 text-sm/5 font-medium whitespace-nowrap text-blue-600 hover:text-blue-700 transition-colors " + FOCUS +
-    " dark:text-blue-400 dark:hover:text-blue-300";
+  // Buttons = SMART System library via SEButton (buttons.js, DS-087; Andrian 2026-12-04): every size and state from the
+  // library (label semibold; xl 44 = padding 10 / 14). R1 frames only say WHICH button: the 50px "Extra Large" footer
+  // buttons are library xl, the 38px "Button" (Connect / Invite) is md.
+  var B = window.SEButton;
+  var SECONDARY_MD_LIB = B("secondary", "md"); // source-card "Select" (28511:32098)
+  var PRIMARY_CONNECT = B("primary", "md"); // section "Connect" (ERP 28554:65726, Bank 28555:48340) + 20px plus
+  var INVITE_BTN = B("link", "md", "whitespace-nowrap"); // bank empty section "Invite someone to help" (28555:51970)
   var BTN = {
-    primaryMd: PRIMARY + MD, primaryLg: PRIMARY + LG, primaryXl: PRIMARY_XL + XL,
-    secondarySm: SECONDARY + SM, secondaryMd: SECONDARY + MD, secondaryXl: SECONDARY_XL + XL,
-    dangerMd: DANGER + MD, dangerXl: DANGER + XL,
+    primaryMd: B("primary", "md"), primaryLg: B("primary", "lg"), primaryXl: B("primary", "xl"),
+    secondarySm: B("secondary", "sm"), secondaryMd: B("secondary", "md"), secondaryXl: B("secondary", "xl"),
+    dangerMd: B("danger", "md"), dangerXl: B("danger", "xl"),
   };
   // Soft (Figma "+ Add" on Your Bank Accounts): blue-50 fill, blue text, md.
-  var BTN_SOFT_MD =
-    "inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-blue-50 px-2.5 py-1.5 text-sm font-semibold text-blue-600 hover:bg-blue-100 " + FOCUS +
-    " dark:bg-blue-400/10 dark:text-blue-400 dark:hover:bg-blue-400/20";
+  var BTN_SOFT_MD = B("soft", "md"); // approved as Primary Transparent md
   var LINK = "inline-flex cursor-pointer items-center gap-1.5 rounded-sm type-link text-blue-600 hover:text-blue-700 transition-colors " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
   // Button/Link Primary md (source cards "View Accounts →" / "Learn More", 28555:35899): 32 high, padding 6 / 10, gap 4,
   // 14/20 semibold blue-600 → hover blue-700, 18px arrow blue-500.
-  var LINK_MD = "group/lnk inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1.5 text-sm/5 font-semibold text-blue-600 hover:text-blue-700 transition-colors " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
+  var LINK_MD = B("link", "md", "group/lnk");
   // Badge Square / Large / Blue (Figma "Current connection"): 24 high, padding 2 / 8, radius 4, blue-100 + 1px blue-200, 14/20 medium blue-800.
   var BADGE_CURRENT = "inline-flex h-6 shrink-0 items-center rounded-sm bg-blue-100 px-2 py-0.5 text-sm/5 font-medium whitespace-nowrap text-blue-800 inset-ring inset-ring-blue-200 dark:bg-blue-400/10 dark:text-blue-300 dark:inset-ring-blue-400/20";
   // Inline text link inside a sentence (no flex, keeps the line).
@@ -298,6 +267,8 @@ window.SmartEnrollConnectors = (function () {
 
   // Bank Step 1 address follows the Country like Business Information / Ownership: US states, Canada provinces, UK none.
   var BANK_COUNTRIES = { US: "United States", GB: "United Kingdom", CA: "Canada" };
+  // Shown names = Business Information's country list (business-information.js COUNTRIES); the stored value stays short.
+  var COUNTRY_LABEL = { "United States": "United States of America (the)", "Canada": "Canada", "United Kingdom": "United Kingdom of Great Britain and Northern Ireland (the)" };
   var US_STATES = ["Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "District of Columbia",
     "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland",
     "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey",
@@ -320,6 +291,8 @@ window.SmartEnrollConnectors = (function () {
     return {
       holder: s(m.legalName),
       address: [s(m.address), s(m.address2), s(m.city)].filter(Boolean).join(", "),
+      street: [s(m.address), s(m.address2)].filter(Boolean).join(", "), // UK: City / Town is its own field
+      city: s(m.city),
       country: country,
       state: states && states.indexOf(s(m.state)) > -1 ? s(m.state) : "",
       zip: s(m.zip),
@@ -339,6 +312,16 @@ window.SmartEnrollConnectors = (function () {
   function mask(value) {
     var v = String(value || "");
     return v ? "******" + v.slice(-4) : "";
+  }
+  // Inter's contextual alternates centre every "*" that follows another "*", but the FIRST star of a run keeps the raised
+  // glyph, so "******1234" looked uneven (Andrian 2026-12-04). Figma (28623:54041) shows all stars centred on the digits:
+  // drop only the first star by 3px. A run of stars alone (Bank details, no digits) stays uniform: the whole run moves 2px. Returns HTML.
+  function starRun(stars, nudge) {
+    return stars ? '<span class="relative ' + (nudge || "top-0.75") + '">*</span>' + stars.slice(1) : "";
+  }
+  function maskHtml(value, nudge) {
+    var m = mask(value);
+    return m ? starRun(m.slice(0, 6), nudge) + esc(m.slice(6)) : "";
   }
 
   function initials(name) {
@@ -369,9 +352,8 @@ window.SmartEnrollConnectors = (function () {
   // size "button" = Figma Button (38 high, 20px icon, medium); links carry the 18px icon.
   function inviteLink(where, label, size) {
     var text = esc(label || "Invite someone to help");
-    if (size === "button") return '<button type="button" data-se-invite="' + esc(where) + '" class="' + INVITE_BTN + '">' + text + ICON.userPlus + "</button>";
-    var pad = size === "sm" ? "rounded px-2 py-1" : "rounded-md px-2.5 py-1.5";
-    return '<button type="button" data-se-invite="' + esc(where) + '" class="' + LINK.replace("rounded-sm", pad).replace("gap-1.5", "gap-1") + '">' + text + ICON.userPlus.replace("size-5", "size-4.5") + "</button>";
+    if (size === "button") return '<button type="button" data-se-invite="' + esc(where) + '" class="' + INVITE_BTN + '">' + text + ICON.userPlus.replace("size-5", "size-4.5") + "</button>";
+    return '<button type="button" data-se-invite="' + esc(where) + '" class="' + B("link", size === "sm" ? "sm" : "md") + '">' + text + ICON.userPlus.replace("size-5", "size-4.5") + "</button>";
   }
 
   // Information circle + tooltip (components skill; same markup as shell.js infoTip, end-aligned).
@@ -381,22 +363,35 @@ window.SmartEnrollConnectors = (function () {
       '<span ' + (start ? "data-se-tip-fit " : "") + 'class="group/info relative inline-flex size-5 shrink-0 items-center justify-center">' +
       '<span tabindex="0" role="button" aria-describedby="' + esc(id) + '" class="inline-flex cursor-help rounded-full text-gray-400 hover:text-gray-900 focus-visible:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:text-white dark:focus-visible:text-white dark:focus-visible:outline-blue-400">' +
       '<span class="sr-only">' + esc(label) + "</span>" + ICON.infoMini("size-4.5") + "</span>" +
-      '<span id="' + esc(id) + '" role="tooltip" class="pointer-events-none invisible absolute top-full z-30 mt-3 w-max ' + (start ? "left-0 -ml-1 translate-x-(--tip-shift) max-w-[min(343px,calc(100vw-5rem))]" : "right-0 -mr-1 max-w-64 sm:max-w-[343px]") + ' rounded-lg bg-gray-900 p-3 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-xs transition-opacity duration-150 group-hover/info:visible group-hover/info:opacity-100 group-has-focus-visible/info:visible group-has-focus-visible/info:opacity-100 before:absolute before:-top-1 ' + (start ? "before:left-[calc(--spacing(1.5)-var(--tip-shift,0px))]" : "before:right-1.5") + ' before:size-3 before:rotate-45 before:rounded-[2px] before:bg-inherit dark:bg-gray-950 dark:ring-1 dark:ring-white/10">' +
+      '<span id="' + esc(id) + '" role="tooltip" class="pointer-events-none invisible absolute top-full z-30 mt-3 w-max ' + (start ? "left-0 -ml-1 translate-x-(--tip-shift) max-w-[min(343px,calc(100vw-5rem))]" : "right-0 -mr-1 max-w-64 sm:max-w-[343px]") + ' rounded-lg bg-gray-900 p-3 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-xs transition-opacity duration-150 group-hover/info:visible group-hover/info:opacity-100 group-has-focus-visible/info:visible group-has-focus-visible/info:opacity-100 before:absolute before:-top-1 ' + (start ? "before:left-[calc(--spacing(1.5)-var(--tip-shift,0px))] data-up:top-auto data-up:bottom-full data-up:mt-0 data-up:mb-3 data-up:before:top-auto data-up:before:-bottom-1" : "before:right-1.5") + ' before:size-3 before:rotate-45 before:rounded-[2px] before:bg-inherit dark:bg-gray-950 dark:ring-1 dark:ring-white/10">' +
       esc(text) + "</span></span>"
     );
   }
 
   // Start-aligned tips (dialog fields): before they show, slide the bubble left just enough to stay inside the dialog /
-  // viewport and move the arrow back onto the icon (--tip-shift). Hover and keyboard focus.
+  // viewport and move the arrow back onto the icon (--tip-shift); when the room below (dialog scroll area / viewport) is
+  // too short, flip it above the icon with the arrow pointing down (data-up). Hover and keyboard focus.
+  function scrollBox(el) {
+    for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      var o = getComputedStyle(p).overflowY;
+      if (o === "auto" || o === "scroll" || o === "hidden") return p;
+    }
+    return null;
+  }
   function fitTip(e) {
     var wrap = e.target.closest && e.target.closest("[data-se-tip-fit]");
     var tip = wrap && wrap.querySelector('[role="tooltip"]');
     if (!tip) return;
     tip.style.setProperty("--tip-shift", "0px");
+    tip.removeAttribute("data-up");
     var box = wrap.closest('[role="dialog"], el-dialog-panel');
     var limit = Math.min(box ? box.getBoundingClientRect().right - 12 : window.innerWidth, window.innerWidth - 8);
     var over = tip.getBoundingClientRect().right - limit;
     tip.style.setProperty("--tip-shift", (over > 0 ? -over : 0) + "px");
+    var clip = scrollBox(wrap), cr = clip ? clip.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+    var bottom = Math.min(cr.bottom, window.innerHeight) - 8, top = Math.max(cr.top, 0) + 8;
+    var w = wrap.getBoundingClientRect(), need = tip.offsetHeight + 12;
+    if (w.bottom + need > bottom && w.top - need - top > bottom - w.bottom - need) tip.setAttribute("data-up", "");
   }
   document.addEventListener("pointerover", fitTip);
   document.addEventListener("focusin", fitTip);
@@ -502,7 +497,7 @@ window.SmartEnrollConnectors = (function () {
 
   function emptyState(iconName, title, connectAction, connectLabel) {
     var text = esc(data.copy.bank.emptyText)
-      .replace("{connect}", '<button type="button" data-sec="' + connectAction + '" class="' + LINK_INLINE + '">' + esc(connectLabel) + "</button>")
+      .replace("{connect}", '<button type="button" data-sec="' + connectAction + '" class="' + LINK_INLINE.replace("font-medium", "font-semibold") + '">' + esc(connectLabel) + "</button>")
       .replace("{invite}", '<button type="button" data-se-invite="connectors-empty" class="' + LINK_INLINE.replace("font-medium", "font-semibold") + '">invite someone</button>');
     if (iconName === "erp") text = text.replace("your bank account", "your accounting software");
     return (
@@ -567,7 +562,7 @@ window.SmartEnrollConnectors = (function () {
         '<section aria-labelledby="sec-ds-title" class="' + CARD + '">' +
         '<div class="flex flex-col gap-2">' +
         sectionHead("sec-ds-title", s.name, inviteLink("connectors-erp") +
-          '<button type="button" data-sec="erp-connect" class="' + PRIMARY_CONNECT + '">' + ICON.plus + "Connect</button>") +
+          '<button type="button" data-sec="erp-connect" class="' + PRIMARY_CONNECT + '">' + ICON.plus.replace("size-5", "size-4.5") + "Connect</button>") +
         '<p class="type-description text-tertiary">' + esc(s.sectionText) + "</p></div>" +
         currentStrip() +
         '<div class="' + DIVIDER + '"></div>' +
@@ -626,7 +621,7 @@ window.SmartEnrollConnectors = (function () {
         '<section aria-labelledby="sec-bank-title" class="' + CARD + '">' +
         '<div class="flex flex-col gap-4">' +
         sectionHead("sec-bank-title", c.title, inviteLink("connectors-bank") + // same Link Primary as the other sections (Andrian 2026-12-03), not the Figma filled Button
-          '<button type="button" data-sec="bank-connect" class="' + PRIMARY_CONNECT + '">' + ICON.plus + "Connect</button>", "gap-6") +
+          '<button type="button" data-sec="bank-connect" class="' + PRIMARY_CONNECT + '">' + ICON.plus.replace("size-5", "size-4.5") + "Connect</button>", "gap-6") +
         '<p class="type-description text-tertiary">' + esc(c.text) + "</p></div>" +
         '<div class="' + DIVIDER + '"></div>' +
         emptyState("bank", c.emptyTitle, "bank-connect", "Connect") +
@@ -642,6 +637,7 @@ window.SmartEnrollConnectors = (function () {
       '<div class="relative -mx-4 mt-2 overflow-x-auto scroll-px-1 px-1 sm:-mx-1"><table class="w-full table-fixed"><thead class="border-b border-dashed border-gray-200 dark:border-white/10"><tr>' +
       // Figma Table (28623:54041): Account / Bank share the rest, Routing 156, Account number 156, Status 148, More 30.
       // Routing number only from 2xl: the main card is ~690px wide at 1280 (details dialog shows it). Phones keep Account, Status, menu.
+      // A UK bank shows its Sort Code (masked) in "Routing number" — TODO(confirm) the column label for mixed tables.
       [["Account", ""], ["Bank", " hidden sm:table-cell"], ["Routing number", " hidden 2xl:table-cell 2xl:w-39"], ["Account number", " hidden sm:table-cell sm:w-39"], ["Status", " w-37"]].map(function (h) { return '<th scope="col" class="' + TH + h[1] + '">' + h[0] + "</th>"; }).join("") +
       '<th scope="col" class="w-14 p-0 sm:w-7.5"><span class="sr-only">Actions</span></th></tr></thead>' +
       '<tbody class="divide-y divide-gray-200 border-b border-gray-200 dark:divide-white/10 dark:border-white/10">' + state.banks.map(bankRowHtml).join("") + "</tbody></table></div>" +
@@ -657,8 +653,8 @@ window.SmartEnrollConnectors = (function () {
       // The name truncates on phones / narrow cards only; from xl the column (Figma 219) takes the full name.
       '<td class="' + TD_MAIN + ' max-w-28 truncate sm:max-w-40 xl:max-w-none" title="' + esc(label) + '">' + esc(label) + "</td>" +
       '<td class="' + TD_MUTED + ' hidden sm:table-cell">' + esc(bank.name) + "</td>" +
-      '<td class="' + TD_MUTED + ' hidden 2xl:table-cell"><span class="sr-only">ending in </span>' + esc(mask(b.routing)) + "</td>" +
-      '<td class="' + TD_MUTED + ' hidden sm:table-cell"><span class="sr-only">ending in </span>' + esc(mask(b.account)) + "</td>" +
+      '<td class="' + TD_MUTED + ' hidden 2xl:table-cell"><span class="sr-only">ending in </span>' + maskHtml(b.routing) + "</td>" +
+      '<td class="' + TD_MUTED + ' hidden sm:table-cell"><span class="sr-only">ending in </span>' + maskHtml(b.account) + "</td>" +
       // Status cell padding 14 / 16 (Table/Cell/Body with a Badge, 28555:65417).
       '<td class="' + TD.replace("py-4", "py-3.5") + '"><div class="flex">' + statusBadge(b.status) + "</div></td>" +
       // More options: 20x20 in a 30 column (x 5), menu 254 x 116 (pt 4, no bottom padding).
@@ -781,7 +777,7 @@ window.SmartEnrollConnectors = (function () {
       var dots = "";
       for (var i = 1; i <= o.steps; i++) {
         // Step/Bullet assets: done = mini check-circle, current = blue-600 dot in a blue-200 halo, next = gray-200 dot.
-        dots += i < o.step || (o.checkCurrent && i === o.step)
+        dots += i < o.step
           ? ICON.checkCircle("size-5 shrink-0 text-blue-600 dark:text-blue-400")
           : i === o.step
             ? '<span class="inline-flex size-5 items-center justify-center"><span class="inline-flex ' + (o.smallBullet ? "size-4" : "size-5") + ' items-center justify-center rounded-full bg-blue-200 dark:bg-blue-400/30"><span class="' + (o.smallBullet ? "size-2" : "size-2.5") + ' rounded-full bg-blue-600 dark:bg-blue-400"></span></span></span>'
@@ -797,7 +793,7 @@ window.SmartEnrollConnectors = (function () {
     if (o.invite !== false) {
       var label = esc(o.invite || "Invite");
       // Same Link Primary md + 18px user-plus as every other Invite in SMART Enroll (Andrian 2026-12-03).
-      invite = '<button type="button" data-se-invite="connectors-dialog" class="' + LINK.replace("rounded-sm", "rounded-md px-2.5 py-1.5").replace("gap-1.5", "gap-1") + '">' + label + ICON.userPlus.replace("size-5", "size-4.5") + "</button>";
+      invite = '<button type="button" data-se-invite="connectors-dialog" class="' + B("link", "md") + '">' + label + ICON.userPlus.replace("size-5", "size-4.5") + "</button>";
       // Divider after Invite only when the steps follow (no divider before the X).
       invite = '<span class="hidden shrink-0 items-center gap-3.5 sm:flex">' + invite +
         (steps ? '<span aria-hidden="true" class="h-6 w-px bg-gray-200 dark:bg-white/10"></span>' : "") + "</span>";
@@ -1503,10 +1499,10 @@ window.SmartEnrollConnectors = (function () {
         '<label class="relative flex min-w-0 cursor-pointer flex-col gap-1 rounded-lg border border-gray-300 bg-white px-4 py-4 text-left shadow-xs sm:px-6 hover:border-gray-400 has-checked:border-blue-600 has-checked:ring-1 has-checked:ring-blue-600 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 dark:border-white/15 dark:bg-white/5 dark:hover:border-white/25 dark:has-checked:border-blue-400 dark:has-checked:ring-blue-400 dark:has-focus-visible:outline-blue-400">' +
         '<input type="radio" name="sec-funding-contact" value="primary"' + (f.picked ? " checked" : "") + ' class="absolute inset-0 size-full cursor-pointer appearance-none focus:outline-none" />' +
         '<span class="text-base/6 font-medium text-gray-900 dark:text-white">' + esc(who.name || who.email) + "</span>" +
-        // Email and phone on one row (Figma 28564:51779); a long email truncates.
-        '<span class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 type-body text-tertiary">' +
-        (who.email ? '<span class="inline-flex min-w-0 items-center gap-1.5">' + ENVELOPE + '<span class="truncate" title="' + esc(who.email) + '">' + esc(who.email) + "</span></span>" : "") +
-        (who.phone ? '<span class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap tabular-nums">' + PHONE + esc(who.phone) + "</span>" : "") +
+        // Email and phone stacked, one per line, at every width (Andrian 2026-12-04, overrides the one-row Figma 28564:51779).
+        '<span class="flex min-w-0 flex-col gap-2 type-body text-tertiary">' +
+        (who.email ? '<span class="inline-flex min-w-0 items-center gap-1.5">' + ENVELOPE + '<span class="min-w-0 break-words">' + esc(who.email) + "</span></span>" : "") +
+        (who.phone ? '<span class="inline-flex items-center gap-1.5">' + PHONE + esc(who.phone) + "</span>" : "") +
         "</span></label>" +
         '<div class="flex justify-center pt-3"><button type="button" data-sec-funding-other class="' + SECONDARY_MD_LIB + '">' + esc(c.other) + "</button></div></fieldset>";
     } else {
@@ -1644,7 +1640,7 @@ window.SmartEnrollConnectors = (function () {
   function bankStep(step) {
     var d = bankDraft;
     var bank = bankById(d.bankId);
-    var header = headerBar({ id: "sec-bank-signin-title", title: "Sign In to Your Account", invite: "Invite to Help", inviteLink: true, smallBullet: true, step: step, steps: 2, checkCurrent: step === 2 });
+    var header = headerBar({ id: "sec-bank-signin-title", title: "Sign In to Your Account", invite: "Invite to Help", inviteLink: true, smallBullet: true, step: step, steps: 2 }); // Step 2: 1 = check, 2 = current dot (Andrian 2026-12-04)
     var logo = bankLogo(bank, "header");
     var logoSlot = '<div class="flex h-12 items-center justify-center">' + logo + "</div>";
     var body, footer;
@@ -1652,25 +1648,14 @@ window.SmartEnrollConnectors = (function () {
       // New bank: prefill from Business Information; editing a saved bank keeps its stored values.
       if (d.holder == null) Object.assign(d, bizInfo());
       if (["United States", "Canada", "United Kingdom"].indexOf(d.country) < 0) d.country = "United States";
+      var uk = d.country === "United Kingdom";
+      if (uk) { ukPrefill(d); if (!d.type) d.type = "business"; }
       body =
         '<form data-sec-form novalidate class="' + SIGNIN_FORM + '">' +
         '<div class="mb-2 flex flex-col items-center gap-2.5 text-center">' + logoSlot + '<h3 class="w-full type-title-section text-default">Sign In to Your Account</h3></div>' +
         textField({ id: "sec-bank-holder", label: "Name as it appears on the bank account", value: d.holder, autocomplete: "organization" }) +
         '<div class="' + DIVIDER + '"></div>' +
-        textField({ id: "sec-bank-address", label: "Address", value: d.address, autocomplete: "street-address" }) +
-        selectField({ id: "sec-bank-country", label: "Country", value: d.country, options: ["United States", "Canada", "United Kingdom"].map(function (c) { return { value: c, label: c, lead: flagImg(c) }; }) }) +
-        '<div class="grid gap-6 sm:grid-cols-2">' +
-        '<div data-sec-state-wrap' + (bankStates(d.country) ? "" : " hidden") + ">" + bankStateField(d) + "</div>" +
-        textField({ id: "sec-bank-zip", label: "ZIP / Postal Code", value: d.zip, autocomplete: "postal-code", maxlength: 10 }) +
-        "</div>" +
-        '<div class="' + DIVIDER + '"></div>' +
-        chequeHtml() +
-        '<fieldset class="flex flex-col gap-2"><legend class="mb-3 ' + F().LABEL + '">Account type</legend>' +
-        '<div class="flex gap-9">' + radio("sec-bank-type", "savings", "Savings", d.type === "savings") + radio("sec-bank-type", "checking", "Checking", d.type === "checking") + "</div>" +
-        '<p id="sec-bank-type-error" role="alert" class="hidden ' + F().ERROR_TEXT + '"></p></fieldset>' +
-        textField({ id: "sec-bank-routing", label: "ACH Routing Number", reveal: true, value: d.routing, inputmode: "numeric", maxlength: 9 }) +
-        textField({ id: "sec-bank-account", label: "Account Number", reveal: true, value: d.account, inputmode: "numeric", maxlength: 17 }) +
-        textField({ id: "sec-bank-company", label: "ACH Company ID", reveal: true, optional: true, value: d.companyId }) +
+        (uk ? ukStep1(d) : usStep1(d));
         "</form>";
     } else {
       var portal = bank.portal
@@ -1692,27 +1677,92 @@ window.SmartEnrollConnectors = (function () {
         data.treasuryFields.map(function (name, i) {
           d.creds = d.creds || {};
           d.credsEdit = d.credsEdit || {};
-          // Editing a saved bank (Figma 28619:71150): saved values masked + pencil; the pencil opens the field empty.
-          return d.id && d.saved && d.saved[name] && !d.credsEdit[name]
+          // Step 2 always opens prefilled (Figma 28619:71150, Andrian 2026-12-04): saved values masked + pencil, the pencil
+          // opens the field empty. A first connect gets demo values (demoCreds), saved on the bank by Next.
+          if (!d.saved || !Object.keys(d.saved).some(function (k) { return d.saved[k]; })) d.saved = demoCreds();
+          return d.saved[name] && !d.credsEdit[name]
             ? credMaskedField("sec-bank-cred-" + i, name, d.saved[name])
             : textField({ id: "sec-bank-cred-" + i, name: name, label: name, value: d.creds[name] });
         }).join("") +
-        // Upload row: new bank = Figma 28555:55555 (48px doc icon, gap 10, border-b gray-200 + pb 16, no badge);
-        // editing a saved bank = 28619:71150 (no icon, no border, "Optional attachment" pill badge 10 under the area).
-        (d.id
-          ? '<div class="flex flex-col gap-4 pb-4 sm:flex-row sm:items-center sm:gap-6 sm:has-[[data-fu-list]:not(:empty)]:items-start">'
-          : '<div class="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:gap-6 sm:has-[[data-fu-list]:not(:empty)]:items-start dark:border-white/10">') +
-        '<div class="flex min-w-0 flex-1 items-center gap-2.5">' + (d.id ? "" : ICON.doc) +
-        '<div class="flex min-w-0 flex-col gap-0.75"><span id="sec-bank-upload-label" class="text-base/6 font-medium text-gray-900 dark:text-white">Treasury Services Credentials</span><span class="type-description text-tertiary">Upload .PDF or .DOCX file</span></div></div>' +
-        '<div class="flex w-full flex-col items-center gap-2.5 sm:w-78 sm:shrink-0"><div data-sec-upload class="w-full"></div>' +
-        (d.id ? '<span class="inline-flex shrink-0 items-center rounded-full border border-gray-200 bg-gray-100 px-2 py-px text-xs/4 font-medium text-gray-800 dark:border-white/10 dark:bg-white/10 dark:text-gray-300">Optional attachment</span>' : "") +
-        "</div></div>" +
+        // Upload row = the shared File Upload in attach mode (doc icon + title + description left, 312 zone right; with a
+        // file the Done row takes the full width: name, then Re-upload / Delete on the same line), like Business
+        // Information (Andrian 2026-12-04). No divider under it. Editing a saved bank (28619:71150) adds the
+        // "Optional attachment" pill under the zone.
+        '<div class="flex flex-col items-end gap-2.5"><div data-sec-upload class="w-full"></div>' +
+        (d.id ? '<span class="flex w-full justify-center sm:w-78"><span class="inline-flex shrink-0 items-center rounded-full border border-gray-200 bg-gray-100 px-2 py-px text-xs/4 font-medium text-gray-800 dark:border-white/10 dark:bg-white/10 dark:text-gray-300">Optional attachment</span></span>' : "") +
+        "</div>" +
         "</form>";
     }
     footer = footerBar(backBtn(), '<button type="button" data-sec-next class="' + BTN.primaryXl + ' sm:w-50">Next' + ICON.chevronRight + "</button>");
     var dialog = wideDialog("bank", "max-w-250", header, body, footer, "sec-bank-signin-title");
     bindReveal(dialog);
     wireBankStep(dialog, step);
+  }
+
+  // Demo treasury credentials for a first connect (prototype: the bank "returns" them, so Step 2 shows them masked).
+  function demoCreds() {
+    var out = {};
+    data.treasuryFields.forEach(function (name, i) {
+      out[name] = "SMRT" + name.replace(/\W/g, "").slice(0, 6).toUpperCase() + String(2312 + i * 1117);
+    });
+    return out;
+  }
+
+  // Bank Step 1, US / Canada (Figma 28555:51801): Address · Country · State + ZIP · cheque · Savings / Checking · ACH Routing ·
+  // Account Number · ACH Company ID.
+  function usStep1(d) {
+    return (
+      textField({ id: "sec-bank-address", label: "Address", value: d.address, autocomplete: "street-address" }) +
+      countryField(d) +
+      '<div class="grid gap-6 sm:grid-cols-2">' +
+      '<div data-sec-state-wrap' + (bankStates(d.country) ? "" : " hidden") + ">" + bankStateField(d) + "</div>" +
+      textField({ id: "sec-bank-zip", label: "ZIP / Postal Code", value: d.zip, autocomplete: "postal-code", maxlength: 10 }) +
+      "</div>" +
+      '<div class="' + DIVIDER + '"></div>' +
+      chequeHtml() +
+      '<fieldset class="flex flex-col gap-2"><legend class="mb-3 ' + F().LABEL + '">Account type</legend>' +
+      '<div class="flex gap-9">' + radio("sec-bank-type", "savings", "Savings", d.type === "savings") + radio("sec-bank-type", "checking", "Checking", d.type === "checking") + "</div>" +
+      '<p id="sec-bank-type-error" role="alert" class="hidden ' + F().ERROR_TEXT + '"></p></fieldset>' +
+      textField({ id: "sec-bank-routing", label: "ACH Routing Number", reveal: true, value: d.routing, inputmode: "numeric", maxlength: 9 }) +
+      textField({ id: "sec-bank-account", label: "Account Number", reveal: true, value: d.account, inputmode: "numeric", maxlength: 17 }) +
+      textField({ id: "sec-bank-company", label: "ACH Company ID", reveal: true, optional: true, value: d.companyId })
+    );
+  }
+
+  // Bank Step 1, United Kingdom (Andrian 2026-12-04 screenshot; no R1 frame has "Sort Code" — TODO(confirm) with design):
+  // Country first, then Address · City / Town · Postcode (full width, no State) · divider · Business / Personal ·
+  // Sort Code (00-00-00) · Account Number (8 digits, eye). No cheque, no ACH Routing / Company ID.
+  function ukStep1(d) {
+    return (
+      countryField(d) +
+      textField({ id: "sec-bank-address", label: "Address", value: d.address, autocomplete: "street-address" }) +
+      textField({ id: "sec-bank-city", label: "City / Town", value: d.city, autocomplete: "address-level2" }) +
+      textField({ id: "sec-bank-zip", label: "Postcode", value: d.zip, autocomplete: "postal-code", maxlength: 8 }) +
+      '<div class="' + DIVIDER + '"></div>' +
+      '<fieldset class="flex flex-col gap-2"><legend class="mb-3 ' + F().LABEL + '">Account type</legend>' +
+      '<div class="flex gap-9">' + radio("sec-bank-type", "business", "Business", d.type === "business") + radio("sec-bank-type", "personal", "Personal", d.type === "personal") + "</div>" +
+      '<p id="sec-bank-type-error" role="alert" class="hidden ' + F().ERROR_TEXT + '"></p></fieldset>' +
+      textField({ id: "sec-bank-routing", label: "Sort Code", placeholder: "00-00-00", value: sortCode(d.routing), inputmode: "numeric", maxlength: 8 }) +
+      textField({ id: "sec-bank-account", label: "Account Number", placeholder: "00000000", reveal: true, value: d.account, inputmode: "numeric", maxlength: 8 })
+    );
+  }
+
+  function countryField(d) {
+    return selectField({ id: "sec-bank-country", label: "Country", value: d.country, options: ["United States", "Canada", "United Kingdom"].map(function (c) { return { value: c, label: COUNTRY_LABEL[c], lead: flagImg(c) }; }) });
+  }
+
+  // "123456" → "12-34-56" (partial input formats as it goes).
+  function sortCode(v) {
+    var x = String(v || "").replace(/\D/g, "").slice(0, 6);
+    return x.replace(/^(\d{2})(\d{1,2})?(\d{1,2})?$/, function (m, a, b, c) { return [a, b, c].filter(Boolean).join("-"); });
+  }
+
+  // UK prefill from Business Information: street in Address, BI city in City / Town (US joins the city into Address).
+  function ukPrefill(d) {
+    if (d.city != null) return;
+    var bi = bizInfo();
+    d.city = bi.city;
+    if (!d.address || d.address === bi.address) d.address = bi.street;
   }
 
   // "XXXX…2312": every character but the last 4 as X (Figma 28619:71150).
@@ -1763,6 +1813,7 @@ window.SmartEnrollConnectors = (function () {
       if (window.FileUpload) {
         window.FileUpload.mount(dialog.querySelector("[data-sec-upload]"), {
           id: "sec-bank-upload", name: "treasury-credentials", label: "Treasury Services Credentials",
+          attach: { title: "Treasury Services Credentials", text: "Upload .PDF or .DOCX file" },
           accept: ".pdf,.doc,.docx", acceptLabel: "PDF, DOC, DOCX up to 10MB", maxSizeMb: 10,
           files: d.file ? [d.file] : [],
           onChange: function (files) { d.file = files && files[0] ? { name: files[0].name, size: files[0].size, type: files[0].type } : null; },
@@ -1772,10 +1823,18 @@ window.SmartEnrollConnectors = (function () {
       next.addEventListener("click", function () { bankName(); });
       return;
     }
-    var map = { "sec-bank-holder": "holder", "sec-bank-address": "address", "sec-bank-zip": "zip", "sec-bank-routing": "routing", "sec-bank-account": "account", "sec-bank-company": "companyId" };
+    var uk = d.country === "United Kingdom";
+    var map = { "sec-bank-holder": "holder", "sec-bank-address": "address", "sec-bank-city": "city", "sec-bank-zip": "zip", "sec-bank-routing": "routing", "sec-bank-account": "account", "sec-bank-company": "companyId" };
     Object.keys(map).forEach(function (id) {
-      dialog.querySelector("#" + id).addEventListener("input", function (e) {
-        d[map[id]] = e.target.value;
+      var input = dialog.querySelector("#" + id);
+      if (!input) return; // UK has no ACH Company ID, US no City / Town
+      input.addEventListener("input", function (e) {
+        if (uk && id === "sec-bank-routing") {
+          // Sort Code: keep the digits, show 00-00-00 while typing.
+          d.routing = e.target.value.replace(/\D/g, "").slice(0, 6);
+          var f = sortCode(d.routing);
+          if (e.target.value !== f) e.target.value = f;
+        } else d[map[id]] = e.target.value;
         setFieldError(dialog, id, null);
       });
     });
@@ -1793,7 +1852,14 @@ window.SmartEnrollConnectors = (function () {
     }
     function submit() {
       d.state = selectValue(dialog, "sec-bank-state") || d.state;
-      var checks = [
+      var checks = uk ? [
+        ["sec-bank-holder", (d.holder || "").trim() ? null : "Enter the name on the bank account."],
+        ["sec-bank-address", (d.address || "").trim() ? null : "Enter the address."],
+        ["sec-bank-city", (d.city || "").trim() ? null : "Enter the city or town."],
+        ["sec-bank-zip", (d.zip || "").trim() ? null : "Enter the postcode."],
+        ["sec-bank-routing", /^\d{6}$/.test(d.routing || "") ? null : "Enter the 6-digit sort code."],
+        ["sec-bank-account", /^\d{8}$/.test(d.account || "") ? null : "Enter the 8-digit account number."],
+      ] : [
         ["sec-bank-holder", (d.holder || "").trim() ? null : "Enter the name on the bank account."],
         ["sec-bank-address", (d.address || "").trim() ? null : "Enter the address."],
         ["sec-bank-zip", d.country !== "United States" ? ((d.zip || "").trim() ? null : "Enter the postal code.") : /^\d{5}(-\d{4})?$/.test((d.zip || "").trim()) ? null : "Enter a 5-digit ZIP code."],
@@ -1806,7 +1872,7 @@ window.SmartEnrollConnectors = (function () {
         if (c[1] && !first) first = dialog.querySelector("#" + c[0]);
       });
       var needState = !!bankStates(d.country);
-      setSelectError(dialog, "sec-bank-state", d.state || !needState ? null : "Select a state.");
+      if (dialog.querySelector('[data-sec-select="sec-bank-state"]')) setSelectError(dialog, "sec-bank-state", d.state || !needState ? null : "Select a state.");
       if (needState && !d.state && !first) first = dialog.querySelector('[data-sec-select="sec-bank-state"]');
       showTypeError(d.type ? null : "Choose an account type.");
       if (!d.type && !first) first = dialog.querySelector('input[name="sec-bank-type"]');
@@ -1817,7 +1883,7 @@ window.SmartEnrollConnectors = (function () {
     dialog.querySelector("[data-sec-form]").addEventListener("submit", function (e) { e.preventDefault(); submit(); });
     // State lives in a wrapper the Country rebuilds: listen on the wrapper.
     var stateWrap = dialog.querySelector("[data-sec-state-wrap]");
-    stateWrap.addEventListener("change", function () {
+    if (stateWrap) stateWrap.addEventListener("change", function () {
       d.state = selectValue(dialog, "sec-bank-state");
       if (d.state) setSelectError(dialog, "sec-bank-state", null);
     });
@@ -1825,7 +1891,20 @@ window.SmartEnrollConnectors = (function () {
     dialog.querySelector("#sec-bank-country").addEventListener("change", function () {
       var c = selectValue(dialog, "sec-bank-country") || "United States";
       if (c === d.country) return;
+      var wasUk = d.country === "United Kingdom", isUk = c === "United Kingdom";
       d.country = c;
+      if (wasUk !== isUk) {
+        // US / Canada ↔ UK: different fields (Sort Code vs ACH Routing, Business / Personal vs Savings / Checking): rebuild
+        // Step 1 in place; typed address values stay, bank numbers and account type reset.
+        d.routing = ""; d.account = ""; d.companyId = ""; d.type = "";
+        var bi = bizInfo();
+        if (!isUk && d.city && d.address === bi.street) d.address = bi.address;
+        if (!isUk) d.state = "";
+        bankStep(1);
+        var trigger = document.querySelector('[data-sec-select="sec-bank-country"]') || document.querySelector("#sec-bank-country");
+        if (trigger && trigger.focus) trigger.focus();
+        return;
+      }
       var list = bankStates(c);
       if (!list || list.indexOf(d.state) < 0) d.state = "";
       stateWrap.innerHTML = bankStateField(d);
@@ -1905,7 +1984,7 @@ window.SmartEnrollConnectors = (function () {
       var entry = {
         id: d.id || "ba_" + Date.now().toString(36),
         bankId: d.bankId, name: d.name || "", holder: d.holder, address: d.address, country: d.country || "United States",
-        state: d.state, zip: d.zip, type: d.type, routing: d.routing, account: d.account, companyId: d.companyId || "",
+        state: d.state, city: d.city || "", zip: d.zip, type: d.type, routing: d.routing, account: d.account, companyId: d.companyId || "",
         creds: savedCreds(d), file: d.file || null,
         status: d.name ? "connected" : "action",
       };
@@ -1916,15 +1995,14 @@ window.SmartEnrollConnectors = (function () {
     });
   }
 
-  // Flag beside a country value (ownership.js flag(), 20×15 like the field add-ons). Unknown countries show the name only.
-  var FLAGS = "../../../assets/icons/consumer-portal/flags/";
+  // Flag beside a country value = SEFlag (buttons.js, one flag look in Enroll). Unknown countries show the name only.
   var FLAG_FILES = { "United States": "us-20.svg", "Canada": "ca-20.svg", "United Kingdom": "gb-20.svg", "Mexico": "mx-20.svg" };
   function flagImg(name) {
     var file = FLAG_FILES[name];
-    return file ? '<span class="relative inline-flex h-3.75 w-5 shrink-0 overflow-hidden rounded-xs ring-1 ring-black/10 dark:ring-white/10"><img src="' + FLAGS + file + '" alt="" class="size-full object-cover" /></span>' : "";
+    return file ? window.SEFlag(file) : "";
   }
   function countryValue(name) {
-    return flagImg(name) + "<span>" + esc(name) + "</span>";
+    return flagImg(name) + '<span class="min-w-0 truncate" title="' + esc(COUNTRY_LABEL[name] || name) + '">' + esc(COUNTRY_LABEL[name] || name) + "</span>";
   }
 
   // ERP name in the bank account name label (Figma 28623:40896 "Intacct Bank Account Name"); "" without an ERP source.
@@ -1971,7 +2049,7 @@ window.SmartEnrollConnectors = (function () {
       return (
         '<div class="flex flex-col gap-1"><dt class="type-label text-tertiary">' + esc(label) + "</dt>" +
         // Figma: plain 14/20 sans mask (routing 70, account 119 wide), 18px mini eye 8 to the right.
-        '<dd class="flex items-center gap-2 type-body text-default"><span data-sec-mask="' + key + '">' + MASK_STARS[key] + "</span>" +
+        '<dd class="flex items-center gap-2 type-body text-default"><span data-sec-mask="' + key + '">' + '<span class="relative top-0.5">' + MASK_STARS[key] + "</span>" + "</span>" +
         '<button type="button" data-sec-show="' + key + '" aria-pressed="false" class="inline-flex cursor-pointer rounded-sm text-gray-400 hover:text-gray-600 ' + FOCUS + ' dark:text-gray-500 dark:hover:text-gray-300"><span class="sr-only">Show ' + esc(label) + "</span>" + ICON.eye.replace("size-5", "size-4.5") + ICON.eyeSlash.replace("size-5", "size-4.5") + "</button></dd></div>"
       );
     }
@@ -1984,7 +2062,7 @@ window.SmartEnrollConnectors = (function () {
       '<p class="type-body text-tertiary">' + esc(bank.name) + ", ending in " + esc(String(b.account).slice(-4)) + "</p></div></div>" +
       '<div class="flex items-center gap-4 max-sm:ml-12"><button type="button" data-sec-edit class="' + SECONDARY_MD_LIB.replace("gap-1.5", "gap-1") + '">' + ICON.pencilEdit + "Edit</button>" +
       // Figma Button/Link Red md: 32 high, padding 6 / 10, r6, gap 4, 14/20 semibold red-600, 18px Disconnect icon red-500.
-      '<button type="button" data-sec-disconnect class="inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1.5 text-sm/5 font-semibold whitespace-nowrap text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:text-red-400 dark:hover:bg-red-400/10 dark:hover:text-red-300 dark:focus-visible:outline-red-400">' +
+      '<button type="button" data-sec-disconnect class="' + B("linkRed", "md", "whitespace-nowrap") + '">' +
       ICON.disconnect + "Disconnect</button></div></div>" +
       // Field 358 (half of the 752 body less the 36 column gap).
       '<form data-sec-form novalidate class="flex w-full flex-col sm:w-89.5">' + nameSearchField({
@@ -2005,7 +2083,7 @@ window.SmartEnrollConnectors = (function () {
       '<div class="flex flex-col gap-1"><dt class="type-label text-tertiary">Country</dt><dd class="flex items-center gap-2 type-body text-default">' + countryValue(b.country) + "</dd></div>" +
       '<div class="flex flex-col gap-1"><dt class="type-label text-tertiary">State</dt><dd class="type-body text-default">' + esc(b.state) + "</dd></div>" +
       '</dl><dl class="grid gap-6 border-t border-gray-200 pt-6 sm:grid-cols-2 sm:gap-x-9 dark:border-white/10">' +
-      masked("routing", "ACH Routing Number", b.routing) + masked("account", "Account Number", b.account) +
+      masked("routing", b.country === "United Kingdom" ? "Sort Code" : "ACH Routing Number", b.routing) + masked("account", "Account Number", b.account) +
       "</dl></div>";
     var dialog = wideDialog("bank-details", "max-w-200", headerBar({ id: "sec-bank-details-title", title: b.name || b.holder, invite: false }), body,
       footerBar("", '<button type="button" data-sec-save class="' + BTN.primaryXl + ' sm:w-50" disabled>Save</button>'), "sec-bank-details-title");
@@ -2037,7 +2115,7 @@ window.SmartEnrollConnectors = (function () {
       var key = btn.getAttribute("data-sec-show");
       var span = dialog.querySelector('[data-sec-mask="' + key + '"]');
       var show = btn.getAttribute("aria-pressed") !== "true";
-      span.textContent = show ? b[key] : MASK_STARS[key];
+      span.innerHTML = show ? esc(b[key]) : '<span class="relative top-0.5">' + MASK_STARS[key] + "</span>";
       btn.setAttribute("aria-pressed", String(show));
       btn.querySelector('[data-icon="reveal"]').classList.toggle("hidden", show);
       btn.querySelector('[data-icon="hide"]').classList.toggle("hidden", !show);
