@@ -1156,13 +1156,13 @@
     // TODO(confirm): Figma has no summary for "I'll choose it later": no method box.
     methodBox.innerHTML = rows;
     methodBox.hidden = !rows;
-    // UK / Canada check (TCDM-5271): the "cheque will be mailed" banner above the billing address.
+    // UK / Canada check (TCDM-5271): the "check will be mailed" banner above the billing address.
     var R = window.SXRegion;
     var checkNote = document.querySelector("[data-pb-check-note]");
     if (checkNote && m === "check" && st.check && R && R.region !== "us") {
       checkNote.innerHTML =
         '<img src="../../assets/onboarding/icon-info-circle-blue.svg" alt="" width="20" height="20" class="size-5 shrink-0">' +
-        '<p class="min-w-0 flex-1 text-sm leading-5 text-blue-800 dark:text-blue-300">The cheque will be mailed to the address provided below. If address is wrong, please ' +
+        '<p class="min-w-0 flex-1 text-sm leading-5 text-blue-800 dark:text-blue-300">The check will be mailed to the address provided below. If address is wrong, please ' +
         '<button type="button" data-ob-contact class="cursor-pointer font-semibold underline focus-visible:outline-2 focus-visible:outline-blue-600">contact us</button> or ' +
         '<a href="payment-preference.html" class="font-semibold underline focus-visible:outline-2 focus-visible:outline-blue-600">select different payment method</a>.</p>';
       checkNote.hidden = false;

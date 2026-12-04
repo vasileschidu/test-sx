@@ -33,6 +33,7 @@ window.AppPlans = (function () {
       capability: "ap-ar",
       order: 20,
       upgradeHref: "ap-ar-payments.html",
+      byPlan: { "sx-uk": { nav: { trailingChevron: true } } },
       nav: {
         type: "link",
         label: "AP/AR Payments",
@@ -111,6 +112,8 @@ window.AppPlans = (function () {
       byPlan: {
         "supplier-portal": { nav: { type: "link", label: "Payments" } },
         "sx-instance": { dividerBefore: false, nav: { type: "link" } },
+        // UK portal (Figma SX Token – Regions, SH/Side Menu): SMART Exchange is a plain link.
+        "sx-uk": { dividerBefore: false, nav: { type: "link" } },
       },
     },
 
@@ -128,6 +131,8 @@ window.AppPlans = (function () {
         "supplier-portal": { parent: null, nav: { type: "link" } },
         // Prod SX menu: Payment Preferences is a top-level link after SMART Exchange.
         "sx-instance": { parent: null, nav: { type: "link" } },
+        // UK portal: Settings › My Company Profile, Payment Preferences, User Management.
+        "sx-uk": { parent: "settings", order: 53 },
       },
     },
 
@@ -144,6 +149,7 @@ window.AppPlans = (function () {
       },
       byPlan: {
         "sx-instance": { order: 52, dividerBefore: false, nav: { type: "link" } },
+        "sx-uk": { parent: "settings", order: 52, dividerBefore: false },
       },
     },
 
@@ -172,6 +178,20 @@ window.AppPlans = (function () {
       // open and holds only User Management.
       byPlan: {
         "sx-instance": {
+          dividerBefore: false,
+          nav: {
+            expanded: true,
+            children: [
+              {
+                id: "user-management",
+                label: "User Management",
+                href: "user-management.html",
+              },
+            ],
+          },
+        },
+        // UK portal: Settings is open; the module children come first, then User Management.
+        "sx-uk": {
           dividerBefore: false,
           nav: {
             expanded: true,
@@ -301,6 +321,17 @@ window.AppPlans = (function () {
       upgradeGrants: [],
       hideAccountInfo: true,
     },
+    // UK SMART Exchange portal (dashboard/ pages with ?region=uk, TCDM-5296; Figma SX Token – Regions, SH/Side Menu):
+    // Insights, AP/AR Payments (Upgrade), SMART Exchange, Settings › My Company Profile,
+    // Payment Preferences, User Management. No Help block, no Account Information.
+    "sx-uk": {
+      label: "SMART Exchange",
+      home: "supplier-portal.html",
+      capabilities: ["core", "insights", "supplier-portal"],
+      locked: ["ap-ar"],
+      upgradeGrants: ["ap-ar"],
+      hideShellExtras: true,
+    },
     "bills-payables": {
       label: "Bills & Payables",
       home: "bills-and-payables.html",
@@ -378,6 +409,8 @@ window.AppPlans = (function () {
   // loaded before this script) the demo case's supplier is the only business,
   // on its own SX plan. Without ?case= nothing changes.
   var DEMO_BUSINESS_ID = "sx-demo";
+  // UK portal pages (portal pages with ?region=uk, sx-portal-region.js) always wear the UK SMART Exchange menu.
+  var IS_UK_PORTAL = !!(window.SXPortalRegion && window.SXPortalRegion.uk);
   var demoCase =
     window.SXDemoCase && window.SXDemoCase.isPortalInstance()
       ? window.SXDemoCase.get()
@@ -387,7 +420,7 @@ window.AppPlans = (function () {
       id: DEMO_BUSINESS_ID,
       name: (demoCase.supplier && demoCase.supplier.name) || "Demo Supplier",
       view: "Supplier view",
-      plan: "sx-instance",
+      plan: IS_UK_PORTAL ? "sx-uk" : "sx-instance",
     };
     BUSINESSES.length = 0;
     BUSINESSES.push(demoBusiness);
@@ -395,6 +428,16 @@ window.AppPlans = (function () {
       var next = event.detail && event.detail.case;
       if (next && next.supplier && next.supplier.name)
         demoBusiness.name = next.supplier.name;
+    });
+  }
+
+  if (IS_UK_PORTAL && !demoCase) {
+    BUSINESSES.length = 0;
+    BUSINESSES.push({
+      id: "abm-corp-uk",
+      name: "ABM Corp",
+      view: "Supplier view",
+      plan: "sx-uk",
     });
   }
 
