@@ -634,6 +634,12 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     var step = document.body.getAttribute("data-pb-step");
+    // UK / Canada: every link to the portal (welcome "Already have an account?", complete) opens the regional copy.
+    if (window.SXRegion && (window.SXRegion.region === "uk" || window.SXRegion.region === "ca")) {
+      document.querySelectorAll('a[href$="dashboard/supplier-portal.html"]').forEach(function (a) {
+        a.href = "../sx-portal-" + window.SXRegion.region + "/supplier-portal.html";
+      });
+    }
     var ready = loadSample()
       .then(function (s) {
         if (!s) {
