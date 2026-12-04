@@ -1486,15 +1486,17 @@
     paintAmount(amountParts(c.payment.amount, c.payment.currency));
     if (isUkBusiness()) c = ensureUkSupplier(c);
     var digits = String(c.supplier.tin || "").replace(/\D/g, "");
+    // Canada Virtual Card (TCDM-5284): Business Details and Primary Contact show what was entered on Account Information.
+    var vcd = window.SXCaVCard && window.SXCaVCard.isCa() && paymentMethod() === "virtual-card" ? getState().vcard : null;
     document.querySelector("[data-sx-business]").innerHTML =
-      row("Business Legal Name", esc(c.supplier.name)) +
-      row("Business Address", esc(c.supplier.address), "whitespace-pre-line") +
+      row("Business Legal Name", esc(vcd ? vcd.name : c.supplier.name)) +
+      row("Business Address", esc(vcd ? window.SXUkBusiness.addressText(vcd.address) : c.supplier.address), "whitespace-pre-line") +
       (isUkBusiness()
         ? row(idLabel(), esc((c.supplier.uk || {}).regNumber))
         : row(idLabel(), "•••••" + esc(digits.slice(-4)))) +
       row("Primary Contact Name", esc(contactName(c))) +
-      row("Primary Contact Email Address", esc(c.supplier.email)) +
-      row("Primary Contact Phone Number", esc(c.supplier.phone));
+      row("Primary Contact Email Address", esc(vcd ? vcd.email : c.supplier.email)) +
+      row("Primary Contact Phone Number", esc(vcd ? vcd.phone : c.supplier.phone));
     // Bank / check (TCDM-5262): processing-time chip as on the SMART Disburse bank and
     // check summaries (Figma Multi-Party Flow); no card, so no cardholder block.
     var ETA = {

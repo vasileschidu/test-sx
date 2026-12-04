@@ -1092,6 +1092,9 @@
     var st = getState();
     var b = business(s);
     var m = st.method || "later";
+    // Canada Virtual Card (TCDM-5284): Business Details and Primary Contact show what was entered on Account Information.
+    if (m === "virtual-card" && st.vcard && window.SXCaVCard && window.SXCaVCard.isCa())
+      b = Object.assign({}, b, { name: st.vcard.name, address: Object.assign({ country: "CA" }, st.vcard.address), email: st.vcard.email, phone: st.vcard.phone });
     var revealed = false;
     var bizBox = document.querySelector("[data-pb-business]");
     function paintBusiness() {
