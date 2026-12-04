@@ -123,8 +123,8 @@ window.SXCaVCard = (function () {
         .map(function (f) {
           return (
             '<div class="grid grid-cols-2 gap-4 self-stretch">' +
-            '<span class="text-sm font-medium text-gray-600 dark:text-gray-300">' + esc(t(f.name)) + "</span>" +
-            '<span class="min-w-0 text-sm font-normal break-words text-gray-500 dark:text-gray-400">' + esc(f.charge()) + "</span>" +
+            '<span class="text-sm font-medium text-gray-900 dark:text-white">' + esc(t(f.name)) + "</span>" +
+            '<span class="min-w-0 text-sm font-normal break-words text-gray-700 dark:text-gray-300">' + esc(f.charge()) + "</span>" +
             "</div>"
           );
         })
