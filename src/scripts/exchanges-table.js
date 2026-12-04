@@ -1634,13 +1634,13 @@
     var html = "";
     if (col.key === "dateInitiated") {
       html +=
-        '<span class="inline-flex size-5 shrink-0 items-center justify-center" title="The date the payment was initiated by your customer to you.">' +
+        '<span class="inline-flex size-5 shrink-0 items-center justify-center" tabindex="0" data-tooltip="The date the payment was initiated by your customer to you.">' +
         tableIcon("info-14.svg", 14, 14) +
         "</span>";
     }
     if (col.type === "paymentMethod") {
       html +=
-        '<span class="inline-flex size-5 shrink-0 items-center justify-center" title="How this payment is sent.">' +
+        '<span class="inline-flex size-5 shrink-0 items-center justify-center" tabindex="0" data-tooltip="How this payment is sent.">' +
         tableIcon("info-14.svg", 14, 14) +
         "</span>";
     }
@@ -1972,7 +1972,7 @@
     }
     if (entry.methodType === "smart_exchange" && entry.status !== "paid") {
       return (
-        '<span class="text-sm text-gray-400 dark:text-gray-500" title="No payment method selected">' +
+        '<span class="text-sm text-gray-400 dark:text-gray-500" data-tooltip="No payment method selected">' +
         '<span aria-hidden="true">&mdash;</span>' +
         '<span class="sr-only">No payment method selected</span>' +
         "</span>"
