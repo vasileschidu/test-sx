@@ -57,7 +57,7 @@
         "/src/scripts/table-skeleton.js",
         "/src/scripts/date-range-calendar.js?v=20261116m2",
         "/src/scripts/column-filter.js?v=20261120cf11",
-        "/src/scripts/consumer-exchanges-table.js?v=20261204e",
+        "/src/scripts/consumer-exchanges-table.js?v=20261204f",
       ],
       init: "initConsumerExchangesPage",
     },
@@ -65,7 +65,7 @@
       scripts: [
         "/src/scripts/card-network.js?v=20261203cvv",
         "/src/scripts/payment-preferences-components.js?v=20261204d",
-        "/src/scripts/consumer-my-cards.js?v=20261204c",
+        "/src/scripts/consumer-my-cards.js?v=20261204f",
       ],
       init: "initConsumerMyCards",
     },
