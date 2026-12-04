@@ -60,9 +60,8 @@ window.SmartEnrollCrossBorder = (function () {
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:bg-white/10 dark:text-red-400 dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-red-400/10 dark:focus-visible:outline-red-400";
   var LINK = "inline-flex cursor-pointer items-center gap-1.5 rounded-sm type-link text-blue-600 hover:text-blue-700 transition-colors " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
   var LINK_INLINE = "cursor-pointer rounded-sm font-medium text-blue-600 hover:text-blue-700 hover:underline " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
-  // Row options button (connectors.js BTN_ICON).
-  var BTN_ICON =
-    "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-hidden aria-expanded:ring-2 aria-expanded:ring-blue-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-200 dark:focus-visible:ring-blue-400 dark:aria-expanded:ring-blue-400";
+  // Row options button = connectors.js BTN_ICON (library Link Secondary icon-only md, no round buttons).
+  var BTN_ICON = window.SEButton("linkSecondary", "md", "aria-expanded:bg-gray-100 aria-expanded:text-gray-700 dark:aria-expanded:bg-white/10 dark:aria-expanded:text-white", true);
   var MENU =
     "w-56 rounded-md bg-white py-1 shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(2)] dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10 transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none";
   var MENU_ITEM =
@@ -511,6 +510,12 @@ window.SmartEnrollCrossBorder = (function () {
       renderFx();
     });
     SE.on("addon-discard", function (d) { if (d.addon === ADDON) discard(); });
+    // Submit scenario applied in place (shell demo-reload): Transactional from storage again, open form redrawn.
+    SE.on("demo-reload", function () {
+      if (!data || !added()) return;
+      syncProgress();
+      if (tabRoot && tabRoot.isConnected) renderTab(tabRoot);
+    });
     Promise.all([window.DataSource.load(DATA_PATH), SE.ready])
       .then(function (res) {
         data = res[0];
