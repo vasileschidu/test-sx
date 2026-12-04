@@ -118,13 +118,13 @@ window.SXCaVCard = (function () {
       return '<p data-vcard-fees class="text-sm leading-5 text-gray-700 dark:text-gray-300">' + esc(t("noFees")) + "</p>";
     return (
       '<div data-vcard-fees class="flex flex-col gap-2">' +
-      '<h2 class="type-title-card text-gray-900 dark:text-white">' + esc(t("feesTitle")) + "</h2>" +
+      '<h2 class="text-sm leading-5 font-semibold text-gray-900 dark:text-white">' + esc(t("feesTitle")) + "</h2>" +
       list
         .map(function (f) {
           return (
             '<div class="grid grid-cols-2 gap-4 self-stretch">' +
-            '<span class="text-sm font-medium text-gray-900 dark:text-white">' + esc(t(f.name)) + "</span>" +
-            '<span class="min-w-0 text-sm font-normal break-words text-gray-700 dark:text-gray-300">' + esc(f.charge()) + "</span>" +
+            '<span class="text-sm font-medium text-gray-600 dark:text-gray-300">' + esc(t(f.name)) + "</span>" +
+            '<span class="min-w-0 text-sm font-normal break-words text-gray-500 dark:text-gray-400">' + esc(f.charge()) + "</span>" +
             "</div>"
           );
         })
