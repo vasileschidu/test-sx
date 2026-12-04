@@ -16,7 +16,7 @@
         "/src/scripts/card-network.js?v=20261203cvv",
         "/src/scripts/date-range-calendar.js?v=20261116m2",
         "/src/scripts/column-filter.js?v=20261120cf11",
-        "/src/scripts/bills-payables-table.js?v=20261203cvv",
+        "/src/scripts/bills-payables-table.js?v=20261204a",
       ],
       init: "initBillsPayablesTable",
     },
