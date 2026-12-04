@@ -1,5 +1,5 @@
 {
-  "_comment": "British wording for the SMART Exchange portal UK copy (TCDM-5273), applied by src/scripts/sx-region.js (?region=uk is set by the page). Matches the UK token flows: FPS (bank), External Check, Sort Code, Postcode. TODO(confirm) wording of the FPS processing notes.",
+  "_comment": "British wording for the SMART Exchange portal UK copy (TCDM-5273), applied by src/scripts/sx-region.js?v=20261204rg (?region=uk is set by the page). Matches the UK token flows: FPS (bank), External Check, Sort Code, Postcode. TODO(confirm) wording of the FPS processing notes.",
   "lang": "en-GB",
   "text": {
     "ACH": "FPS",

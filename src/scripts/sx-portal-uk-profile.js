@@ -1,12 +1,14 @@
 /**
  * sx-portal-uk-profile.js
- * UK My Company Profile (TCDM-5277), loaded by sx-portal-uk/my-company-profile.html between shared.js and the
+ * UK My Company Profile (TCDM-5277), loaded by dashboard/my-company-profile.html (?region=uk) between shared.js and the
  * page script: the UK profile data, the UK business structure / organization id lists, the +44 phone format
  * (Main Business Phone, Primary Contact Phone), and the UK address (City/Town, Postcode, no State, Country
  * fixed to United Kingdom). The page script and the US page are unchanged.
  */
 (function () {
   "use strict";
+  // TCDM-5296: loaded by dashboard/my-company-profile.html in every region; only the UK portal uses it.
+  if (!(window.SXPortalRegion && window.SXPortalRegion.uk)) return;
 
   // The profile the page loads (shared.js getMyCompanyProfile).
   if (typeof MY_COMPANY_PROFILE_PATHS !== "undefined") {

@@ -36,7 +36,7 @@ window.SXRegion = (function () {
 
   var KEY = "sx-region";
   var REGIONS = { uk: "en-GB", ca: "fr-CA" };
-  var FLOW_FOLDERS = { "sx-preboarding": "sx-preboarding-regions", "sx-onboarding": "sx-onboarding-regions", "sx-portal-uk": "sx-portal-uk" };
+  var FLOW_FOLDERS = { "sx-preboarding": "sx-preboarding-regions", "sx-onboarding": "sx-onboarding-regions", dashboard: "sx-portal-regions" };
   var ATTRS = ["placeholder", "aria-label", "title", "alt", "data-tooltip", "aria-description"];
 
   // ---- Region setting (TCDM-5267) -----------------------------------------------
@@ -124,6 +124,9 @@ window.SXRegion = (function () {
     var prov = CONFIG.ca.address.provinces;
     CONFIG.ca.payerAddress = [pay.line1, pay.line2, pay.city + ", " + prov[pay.state] + " " + pay.zip, "Canada"].join("\n");
   }
+  // SMART Exchange portal (dashboard/, TCDM-5296): US and UK only for now; Canada (TCDM-5287 to 5291) shows the US
+  // portal until its rules are built. The tab keeps its region for the token flows.
+  if (window.location.pathname.indexOf("/dashboard/") !== -1 && region !== "uk") region = "us";
   api.config = CONFIG[region] || CONFIG.us;
   if (!REGIONS[region]) return api;
 
@@ -432,31 +435,6 @@ window.SXRegion = (function () {
     var d = v.replace(/\D/g, "").slice(-10);
     return api.formatPhone("+44" + d.replace(/^0+/, ""));
   };
-
-  // SMART Exchange portal UK (TCDM-5273 / 5275): its pages live in sx-portal-uk/ but the sidebar links
-  // (relative to <base> = dashboard/) point at the US pages. Links to a page that has a UK copy go to the copy.
-  var UK_PORTAL_PAGES = { "supplier-portal.html": true, "payment-preferences.html": true, "my-company-profile.html": true, "user-management.html": true, "user-profile.html": true };
-  if (/\/sx-portal-uk\/[^/]*$/.test(location.pathname)) {
-    document.addEventListener(
-      "click",
-      function (e) {
-        var link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
-        if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-        var url;
-        try {
-          url = new URL(link.href, location.href);
-        } catch (err) {
-          return;
-        }
-        var file = url.pathname.split("/").pop();
-        if (url.origin !== location.origin || !UK_PORTAL_PAGES[file] || url.pathname.indexOf("/dashboard/") === -1) return;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        location.href = url.pathname.replace("/dashboard/", "/sx-portal-uk/") + url.search + url.hash;
-      },
-      true,
-    );
-  }
 
   return api;
 })();
