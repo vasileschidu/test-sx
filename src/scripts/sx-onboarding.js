@@ -310,8 +310,8 @@
     };
     return {
       enrol: abs("index.html"),
-      // UK (TCDM-5273): the portal copy that shows GBP.
-      portal: abs(window.SXRegion && window.SXRegion.region === "uk" ? "../sx-portal-uk/supplier-portal.html" : "../dashboard/supplier-portal.html"),
+      // The portal in the flow's region (TCDM-5296: one portal, ?region=us|uk; UK shows GBP).
+      portal: abs("../dashboard/supplier-portal.html?region=" + ((window.SXRegion && window.SXRegion.region) || "us")),
       launcher: abs("../demo/stp-case.html"),
       // ?sample=1: the signer page reads the shared sample, not the stored demo case.
       sign: abs("sign-agreement.html") + "?sample=1",

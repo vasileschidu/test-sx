@@ -125,6 +125,9 @@
       src="https://cdn.jsdelivr.net/npm/@tailwindplus/elements@1"
       type="module"
     ></script>
+    <!-- Region (TCDM-5296): ?region=us|uk, remembered for the tab. The UK portal is these same pages. -->
+    <script src="../../../src/scripts/sx-region.js?v=20261204rg"></script>
+    <script src="../../../src/scripts/sx-portal-region.js?v=20261204rg"></script>
     <script src="../../../src/scripts/sidebar-boot.js?v=20261112cmp"></script>
     <!-- STP walkthrough: ?case=<id> shows only the demo case's data. -->
     <script src="../../../src/scripts/sx-demo-case.js?v=20261127rn"></script>
@@ -132,13 +135,14 @@
     <script src="../../../src/scripts/nav-component.js?v=20261123mrg"></script>
     <script src="../../../src/scripts/stp-state.js?v=20261203tc"></script>
     <script src="../../../src/scripts/app-switch.js?v=20261123mrg"></script>
-    <script src="../../../src/scripts/topbar-component.js?v=20261203tc"></script>
+    <script src="../../../src/scripts/topbar-component.js?v=20261204m72"></script>
     <script src="../../scripts/checkbox-component.js"></script>
     <script src="../../../src/scripts/sidebar.js?v=20261116m2" defer></script>
     <script src="../../../src/scripts/data-source.js"></script>
     <script src="../../../src/scripts/shared.js?v=20261123mrg" defer></script>
     <script src="../../../src/scripts/shell-navigation.js?v=20261203tc" defer></script>
     <script>
+      if (window.SXPortalRegion && window.SXPortalRegion.paymentPreferences) window.PAYMENT_PREFERENCES_CONFIG = window.SXPortalRegion.paymentPreferences;
       if (window.SXDemoCase) window.SXDemoCase.applyPageConfig();
     </script>
     <script src="../../../src/scripts/card-network.js?v=20261203cvv"></script>
@@ -248,8 +252,8 @@
               <div id="tab-payment-methods" class="tab-panel">
                 <!-- Cards container -->
                 <div class="flex flex-col gap-6 p-4 sm:p-6">
-                  <!-- ===== SECTION 1: PAYERS' CARDS ===== -->
-                  <div
+                  <!-- ===== SECTION 1: PAYERS' CARDS (not in the UK: no card payments) ===== -->
+                  <div data-sx-region-hide="uk"
                     class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,500fr)_minmax(0,676fr)] xl:gap-14"
                   >
                     <!-- Left: title + description -->
@@ -726,8 +730,8 @@
                     </div>
                   </div>
 
-                  <!-- Section separator -->
-                  <div
+                  <!-- Section separator (not in the UK, with the cards) -->
+                  <div data-sx-region-hide="uk"
                     class="h-px self-stretch bg-gray-200 dark:bg-white/10"
                   ></div>
 
