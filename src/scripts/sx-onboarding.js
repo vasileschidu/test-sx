@@ -1568,6 +1568,7 @@
       window.OBConsents.mount(list, data.agreements, {
         stateKey: "consents",
         documentScroll: true,
+        scrollToEnd: true,
         onChange: function (all) {
           submit.disabled = !all;
         },
