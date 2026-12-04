@@ -6419,7 +6419,7 @@
       "dueDate": "2026-03-23",
       "adDate": "2026-03-20",
       "status": "exception",
-      "statusLabel": "Exception",
+      "statusLabel": "Failed",
       "exceptionReason": "Approval required",
       "processingStep": "",
       "details": {
@@ -6534,7 +6534,7 @@
       "dueDate": "2026-03-24",
       "adDate": "2026-03-20",
       "status": "exception",
-      "statusLabel": "Exception",
+      "statusLabel": "Failed",
       "exceptionReason": "Missing remittance details",
       "processingStep": "",
       "details": {
@@ -6650,7 +6650,7 @@
       "dueDate": "2026-03-25",
       "adDate": "2026-03-20",
       "status": "exception",
-      "statusLabel": "Exception",
+      "statusLabel": "Failed",
       "exceptionReason": "Invalid vendor account",
       "processingStep": "",
       "details": {
@@ -6765,7 +6765,7 @@
       "dueDate": "2026-03-26",
       "adDate": "2026-03-20",
       "status": "exception",
-      "statusLabel": "Exception",
+      "statusLabel": "Failed",
       "exceptionReason": "Duplicate bill detected",
       "processingStep": "",
       "details": {
@@ -6881,7 +6881,7 @@
       "dueDate": "2026-03-27",
       "adDate": "2026-03-20",
       "status": "exception",
-      "statusLabel": "Exception",
+      "statusLabel": "Failed",
       "exceptionReason": "Approval required",
       "processingStep": "",
       "details": {
@@ -6996,7 +6996,7 @@
       "dueDate": "2026-03-28",
       "adDate": "2026-03-20",
       "status": "exception",
-      "statusLabel": "Exception",
+      "statusLabel": "Failed",
       "exceptionReason": "Missing remittance details",
       "processingStep": "",
       "details": {
@@ -7112,7 +7112,7 @@
       "dueDate": "2026-03-29",
       "adDate": "2026-03-20",
       "status": "exception",
-      "statusLabel": "Exception",
+      "statusLabel": "Failed",
       "exceptionReason": "Invalid vendor account",
       "processingStep": "",
       "details": {
@@ -7227,7 +7227,7 @@
       "dueDate": "2026-03-30",
       "adDate": "2026-03-20",
       "status": "exception",
-      "statusLabel": "Exception",
+      "statusLabel": "Failed",
       "exceptionReason": "Duplicate bill detected",
       "processingStep": "",
       "details": {
@@ -7343,7 +7343,7 @@
       "dueDate": "2026-03-31",
       "adDate": "2026-03-20",
       "status": "exception",
-      "statusLabel": "Exception",
+      "statusLabel": "Failed",
       "exceptionReason": "Approval required",
       "processingStep": "",
       "details": {
@@ -7458,7 +7458,7 @@
       "dueDate": "2026-04-01",
       "adDate": "2026-03-20",
       "status": "exception",
-      "statusLabel": "Exception",
+      "statusLabel": "Failed",
       "exceptionReason": "Missing remittance details",
       "processingStep": "",
       "details": {

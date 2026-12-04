@@ -35,7 +35,7 @@ flowchart LR
 ## Shared in the code
 
 - Hub, Exchange and Consumer Portal share one app shell and a plan system (`src/scripts/app-plans.js`).
-  A Supplier Portal business can start a trial that unlocks AP/AR (`upgradeGrants`). This is a path
+  A SMART Exchange business can start a trial that unlocks AP/AR (`upgradeGrants`). This is a path
   from Exchange into Hub. TODO(confirm) that this is intended product behavior.
 
 ## Open questions

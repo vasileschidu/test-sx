@@ -1259,7 +1259,7 @@
     setText("[data-pb-username]", account.username || business(s).email);
     // The portal opens in the flow's region (TCDM-5296: one portal, ?region=us|uk; UK shows GBP).
     var portalLink = document.querySelector('a[href$="dashboard/supplier-portal.html"]');
-    if (portalLink && window.SXRegion) portalLink.href = "../dashboard/supplier-portal.html?region=" + window.SXRegion.region;
+    if (portalLink && window.SXRegion) portalLink.href = "../dashboard/supplier-portal.html?business=abm-corp&region=" + window.SXRegion.region; // the supplier sees SMART Exchange only (TCDM-5294)
     var widget = document.querySelector("[data-pb-feedback]");
     if (!widget) return;
     widget.addEventListener("click", function (event) {

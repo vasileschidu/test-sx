@@ -352,7 +352,7 @@
           "source": "Manual",
           "dueDate": "2026-09-30",
           "status": "exception",
-          "statusLabel": "Exception",
+          "statusLabel": "Failed",
           "details": {
             "notes": "Payment returned by the supplier.",
             "attachments": [],

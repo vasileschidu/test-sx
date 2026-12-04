@@ -212,7 +212,7 @@
     'action-required': 'Action Required',
     processing: 'Processing',
     paid: 'Paid',
-    exception: 'Exception',
+    exception: 'Failed', // TCDM-5295
     declined: 'Declined',
   };
 
@@ -1727,9 +1727,6 @@
           '<span class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs/4 font-medium border ' + statusClass + '">' +
             escapeHtml(getStatusLabel(displayStatus)) +
           '</span>' +
-          (declineReason
-            ? '<div class="max-w-2xl rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300"><span class="font-medium">Decline reason:</span> ' + escapeHtml(declineReason) + '</div>'
-            : '') +
         '</div>' +
       '</div>'
     );
@@ -2042,12 +2039,6 @@
           '</div>' +
         '</div>';
       var achRows = achCardHtml;
-      if (status === 'exception' || status === 'declined') {
-        achRows +=
-          '<div class="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-            escapeHtml(getExceptionContextMessage(entry)) +
-          '</div>';
-      }
       return {
         key: (status === 'exception' || status === 'declined') ? 'exception_ach' : 'ach',
         typeLabel: 'ACH',
@@ -2118,12 +2109,6 @@
             '</div>' +
           '</div>' +
         '</div>';
-      if (status === 'exception' || status === 'declined') {
-        cardRows +=
-          '<div class="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-            escapeHtml(getExceptionContextMessage(entry)) +
-          '</div>';
-      }
       return {
         key: (status === 'exception' || status === 'declined') ? 'exception_card' : 'card',
         typeLabel: 'Card',
@@ -2158,10 +2143,7 @@
         typeLabel: METHOD_TYPE_LABELS.smart_exchange,
         titleLabel: 'No Payment Method Selected',
         revealKind: '',
-        rowsHtml:
-          '<div class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-            escapeHtml(getExceptionContextMessage(entry)) +
-          '</div>',
+        rowsHtml: '', // TCDM-5295: the title only, no red box
       };
     }
 
@@ -3753,7 +3735,7 @@
         counts[key] = (counts[key] || 0) + 1;
       });
       var statusOrder = ['pending', 'processing', 'paid', 'exception', 'declined'];
-      var statusLabels = { pending: 'Pending', processing: 'Processing', paid: 'Paid', exception: 'Exception', declined: 'Declined' };
+      var statusLabels = { pending: 'Pending', processing: 'Processing', paid: 'Paid', exception: 'Failed', declined: 'Declined' };
       var rows = statusOrder
         .filter(function (key) { return counts[key] > 0; })
         .map(function (key) {
@@ -6469,7 +6451,7 @@
       return;
     }
     if (entry.status === 'exception') {
-      badge.textContent = 'Exception';
+      badge.textContent = 'Failed';
       badge.className = 'inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs/4 font-medium border border-red-200 bg-red-100 text-red-800 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-400';
       return;
     }

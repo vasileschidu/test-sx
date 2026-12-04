@@ -382,25 +382,25 @@ window.AppPlans = (function () {
     {
       id: "transcard",
       name: "Transcard",
-      view: "Transcard view",
+      view: "All products",
       plan: "full",
     },
     {
       id: "abm-corp",
       name: "ABM Corp",
-      view: "Supplier view",
+      view: "SMART Exchange",
       plan: "supplier-portal",
     },
     {
       id: "big-kahuna-burger",
       name: "Big Kahuna Burger Ltd",
-      view: "Buyer view",
+      view: "SMART Hub",
       plan: "bills-payables",
     },
     {
       id: "johnny-anderson",
       name: "Johnny Anderson",
-      view: "Consumer view",
+      view: "Consumer Portal",
       plan: "consumer-portal",
     },
   ];
@@ -419,7 +419,7 @@ window.AppPlans = (function () {
     var demoBusiness = {
       id: DEMO_BUSINESS_ID,
       name: (demoCase.supplier && demoCase.supplier.name) || "Demo Supplier",
-      view: "Supplier view",
+      view: "SMART Exchange",
       plan: IS_UK_PORTAL ? "sx-uk" : "sx-instance",
     };
     BUSINESSES.length = 0;
@@ -436,7 +436,7 @@ window.AppPlans = (function () {
     BUSINESSES.push({
       id: "abm-corp-uk",
       name: "ABM Corp",
-      view: "Supplier view",
+      view: "SMART Exchange",
       plan: "sx-uk",
     });
   }
@@ -447,6 +447,17 @@ window.AppPlans = (function () {
   var activeBusinessId = (function () {
     // The instance never touches the tab's saved view.
     if (demoCase) return DEMO_BUSINESS_ID;
+    // Deep link (TCDM-5294): ?business=<id> (transcard, abm-corp, big-kahuna-burger, johnny-anderson) opens that
+    // business and keeps it for the tab, like picking it in the switcher. An unknown id changes nothing.
+    try {
+      var asked = new URLSearchParams(window.location.search).get("business");
+      for (var b = 0; asked && b < BUSINESSES.length; b += 1) {
+        if (BUSINESSES[b].id === asked) {
+          sessionStorage.setItem(SESSION_KEY, asked);
+          return asked;
+        }
+      }
+    } catch (error) {}
     try {
       var saved = sessionStorage.getItem(SESSION_KEY);
       for (var i = 0; i < BUSINESSES.length; i += 1)

@@ -36,7 +36,7 @@ Prototype: `src/pages/sx-preboarding/` (launcher row "Preboarding" under SMART E
 | 3 | ↳ | `accept-card.html` / `bank-account.html` / `paper-check.html` | 38223:37370 · 39297:245663 · 39297:276923 |
 | 4 | Create an Account | `create-account.html` (username = email, password rules, "email already exists") | 38223:45848 … 45745 |
 | 5 | Complete | `summary.html` "Almost Done" + consents → "We're processing your request" | 38223:38613 · 39301:278851 · 39301:281113 · 38728:48548 |
-| — | — | `complete.html` "Account Created Successfully!" → Go to SMART Hub (Supplier Portal) | 39702:152173 |
+| — | — | `complete.html` "Account Created Successfully!" → Go to SMART Exchange (portal as ABM Corp, `?business=abm-corp&region=`) | 39702:152173 |
 | — | — | `issue.html` "We have run into an issue." | 38663:300068 |
 
 Methods are the TCDM-5262 set: Accept Payer's Card, Send to Bank Account, Request a Paper Check. The card
@@ -49,7 +49,7 @@ On Submit the flow writes `localStorage`:
 - `pp_default_methods_v1`: the Global Preferences order, slot 1 = `payers-card`, the new bank account id or the
   new check address id.
 
-Payment Preferences (Supplier Portal, `payment-preferences-page.js`) adds the bank account / check address to
+Payment Preferences (SMART Exchange portal, `payment-preferences-page.js`) adds the bank account / check address to
 Payment Methods and restores slot 1 of **Global Preferences → Set Default Payment Methods** from
 `pp_default_methods_v1`. Its Save now writes the same key, so the order survives a reload. Other instances
 (Consumer Portal, STP `?case=`) use their own prefix and are not affected.
@@ -69,7 +69,7 @@ Payment Methods and restores slot 1 of **Global Preferences → Set Default Paym
 - Bank "Set as default for future payments": shown as in Figma; it only sets the bank account's own default
   flag, the chosen method is the default anyway ("This will be set as the default option").
 - Doing Business As (DBA) is not marked Optional in Figma, so it is required (the checkbox fills it).
-- "Sign in" opens the Supplier Portal (no SMART Exchange sign-in page in the prototype); Figma shows it on
+- "Sign in" opens the SMART Exchange portal (no SMART Exchange sign-in page in the prototype); Figma shows it on
   desktop only.
 - Feedback card on the success page: no state after a rating in Figma ("Thank you for your feedback!").
 

@@ -142,7 +142,7 @@
       in_progress: "In Progress",
       scheduled: "Scheduled",
       paid: "Paid",
-      exception: "Exception",
+      exception: "Failed", // TCDM-5295
     };
     var key = String(status || "ready_to_pay");
     var isReady = key === "ready_to_pay";
@@ -186,7 +186,7 @@
       return { key: "paid", label: "Paid" };
     }
     if (status === "exception") {
-      return { key: "exception", label: "Exception" };
+      return { key: "exception", label: "Failed" };
     }
     return { key: "ready_to_pay", label: "Unprocessed" };
   }

@@ -58,7 +58,7 @@ Reference: Consumer Portal expanded row (`consumer-exchanges-table.js`, `IS_CONS
 | D-13 | Empty sections | Notes and Attachments hidden when empty | Always shown, "—" when empty | open |
 | D-14 | Failure message | Only in the Failure Reason column | Also added to Notes | open |
 | D-15 | Payment info | Own payment-method-details layout | Two-column label/value rows with copy and reveal | open |
-| D-16 | Status badge | Own style (100 tint + border, square) and label "Failed" | Shared style in Exchange and Consumer (50 tint + inset ring); label "Exception" | open |
+| D-16 | Status badge | Own style (100 tint + border, square) and label "Failed" | Shared style in Exchange and Consumer (50 tint + inset ring); label "Exception" | fixed 2026-12-04 (TCDM-5295): every portal says **Failed** on the Exceptions tab, Paid / Failed badges with a left icon in SMART Exchange; no red reason boxes in expanded rows |
 
 ## Payment Preferences (Exchange vs Consumer)
 
