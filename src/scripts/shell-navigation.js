@@ -24,7 +24,7 @@
       scripts: ["/src/scripts/card-network.js?v=20261203cvv", "/src/scripts/payment-preferences-components.js?v=20261204d"],
       reloadScripts: [
         "/src/scripts/payment-preferences-tabs.js",
-        "/src/scripts/pages/payment-preferences-page.js?v=20261203cvv",
+        "/src/scripts/pages/payment-preferences-page.js?v=20261204n",
       ],
       init: null,
     },
@@ -73,7 +73,7 @@
       scripts: ["/src/scripts/card-network.js?v=20261203cvv", "/src/scripts/payment-preferences-components.js?v=20261204d"],
       reloadScripts: [
         "/src/scripts/payment-preferences-tabs.js",
-        "/src/scripts/pages/payment-preferences-page.js?v=20261203cvv",
+        "/src/scripts/pages/payment-preferences-page.js?v=20261204n",
       ],
       init: null,
     },

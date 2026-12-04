@@ -5227,6 +5227,8 @@ window.__ppStorageKey = function (name) {
     });
   }
 
+  var SHOW_GP_METHOD_DETAILS = false;
+
   function showCard(n, opt) {
     var cardCard = document.getElementById("gp-details-card-" + n);
     var bankCard = document.getElementById("gp-details-bank-" + n);
@@ -5240,6 +5242,8 @@ window.__ppStorageKey = function (name) {
       collapseSlot(n);
     }
     if (!opt) return;
+    // Global Preferences: picking a method shows no account / card / address details under the select.
+    if (SHOW_GP_METHOD_DETAILS === false) return;
 
     var val = opt.getAttribute("value") || "";
     var isBank = opt.getAttribute("data-gp-bank-option") === "true";
