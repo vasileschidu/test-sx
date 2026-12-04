@@ -482,6 +482,16 @@
     { value: "US", name: "United States", label: "United States of America (the)", flag: "us-20.svg" },
   ];
 
+  // Address rules other forms reuse (Submit Step 3 "Provide additional details", Andrian 2026-12-04: same countries and
+  // labels as here): countries, State / Province list per country (null = no State field), UK City / Zip labels + phone.
+  window.SmartEnrollBIAddress = {
+    countries: COUNTRIES,
+    countryCode: function (v) { return countryCode(v); },
+    statesFor: function (code) { return statesFor({ country: code }); },
+    label: function (key, fallback, code) { return labelFor({ key: key, label: fallback }, { country: code }); },
+    phonePlaceholder: function (code) { return code === "GB" ? UK_PHONE : US_PHONE; },
+  };
+
   function countryCode(v) {
     var t = str(v).toLowerCase();
     var hit = COUNTRIES.filter(function (c) { return c.value.toLowerCase() === t || c.name.toLowerCase() === t || c.label.toLowerCase() === t; })[0];
@@ -832,6 +842,7 @@
       "</div>",
       "se-bi-delete-title",
       {
+        stack: !!(view && view.el.closest("[data-ob-modal]")), // the form lent to Submit Step 2: confirm over Submit, not instead
         footer:
           '<div class="flex flex-col gap-3 px-6 pb-6">' +
           '<button type="button" data-se-bi-delete-confirm class="' + BTN_DANGER_XL + '">Delete</button>' +
@@ -1038,6 +1049,17 @@
 
   window.SmartEnroll.on("business-change", function (detail) {
     businessId = (detail.business || {}).id || businessId;
+    showErrors = false;
+    report();
+    if (view) window.SmartEnroll.rerender(TAB);
+  });
+
+  // Submit scenario applied in place (shell demo-reload): the values come from storage again, errors hidden until Next.
+  window.SmartEnroll.on("demo-reload", function () {
+    if (!data) return;
+    var stored = read(window.SmartEnroll.storageKey(TAB));
+    models = stored && typeof stored === "object" ? stored : {};
+    businessId = read(BUSINESS_KEY) || businessId;
     showErrors = false;
     report();
     if (view) window.SmartEnroll.rerender(TAB);

@@ -57,6 +57,19 @@
     var own = COUNTRIES.filter(function (k) { return k.value === c[0]; })[0];
     return own || { value: c[0], label: c[1], fi: c[0].toLowerCase() };
   });
+  // One Nationality list for SMART Enroll (Andrian 2026-12-04): Submit Step 3 "Provide additional details" uses it too.
+  // code(v) maps a saved value (code, label, or an older free-text demonym such as "American") to a country code, "" if unknown.
+  var DEMONYMS = { american: "US", canadian: "CA", mexican: "MX", british: "GB", english: "GB", spanish: "ES" };
+  window.SmartEnrollNationality = {
+    countries: ALL_COUNTRIES,
+    flag: function (c) { return c.flag ? window.SEFlag(c.flag) : window.SEFlag.fi(c.fi); },
+    code: function (v) {
+      var t = String(v || "").trim().toLowerCase();
+      if (!t) return "";
+      var hit = ALL_COUNTRIES.filter(function (c) { return c.value.toLowerCase() === t || c.label.toLowerCase() === t; })[0];
+      return hit ? hit.value : DEMONYMS[t] || "";
+    },
+  };
   // Address Country = the countries the address rules know, same list and order as Sign up / Business Information
   // (Andrian 2026-12-01 screenshot): Canada, United Kingdom, United States. Nationality / ID country keep COUNTRIES.
   var ADDRESS_COUNTRIES = [COUNTRIES[1], COUNTRIES[3], COUNTRIES[0]];
@@ -1103,6 +1116,7 @@
       "</div></div>",
       "se-own-remove-title",
       {
+        stack: !!view.root.closest("[data-ob-modal]"), // the form lent to Submit Step 2: confirm over Submit, not instead
         footer:
           '<div class="flex flex-col gap-3 px-6 pb-6">' +
           '<button type="button" data-own-remove-confirm class="' + BTN_DANGER_XL + '">Confirm</button>' +
@@ -1164,6 +1178,15 @@
   document.addEventListener("click", function (e) {
     if (e.target.closest && e.target.closest("[data-se-next]") && SE.getActiveTab() === TAB) flagMissing();
   }, true);
+  // Submit scenario applied in place (shell demo-reload): owners / document from storage again, flags reset until Next.
+  SE.on("demo-reload", function () {
+    load();
+    state.tried = {};
+    state.touched = {};
+    state.docTried = false;
+    progress();
+    if (view.root) render();
+  });
   SE.on("submit", flagMissing);
   SE.on("show-missing", function (d) { if (d.tabId === TAB) flagMissing(); });
 

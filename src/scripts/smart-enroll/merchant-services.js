@@ -182,6 +182,9 @@
   /** Completed demo statuses: fill both tabs once with valid answers (the shell's restore later drops these keys). */
   function seedDemo() {
     if (!SE.isDemoSeeded || !SE.isDemoSeeded() || !SE.hasAddon(ADDON)) return;
+    // Submit scenario "Information" other than Complete: the shell seeded these tabs partly / empty on purpose.
+    var info = SE.submitDemoInfo && SE.submitDemoInfo();
+    if (info && info !== "complete") return;
     if (requiredFin().every(Boolean) && hasFiles("bp", "businessPlan")) return;
     S.fin = demoFin();
     S.bp = { files: { businessPlan: [DEMO_FILE] } };
@@ -1092,6 +1095,11 @@
 
   /* ---------- processor switch (D-3) ---------- */
 
+  /** The Financial form sits in the Submit dialog (Step 2 lends the tab body): its own dialogs stack over Submit. */
+  function inSubmit() {
+    return !!(roots.fin && roots.fin.closest("[data-ob-modal]"));
+  }
+
   function confirmSwitch(target, trigger) {
     if (!window.OBModal) { switchProcessor(target); return; }
     if (trigger) trigger.focus();
@@ -1104,6 +1112,7 @@
       "</div></div>",
       "ms-discard-title",
       {
+        stack: inSubmit(), // the form lent to Submit Step 2: confirm over Submit, not instead
         footer:
           '<div class="flex flex-col gap-3 px-6 pb-6">' +
           '<button type="button" data-ms-discard-confirm class="' + BTN_PRIMARY_XL + ' w-full">Change</button>' +
@@ -1192,6 +1201,7 @@
       "</form>",
       "ms-signer-title",
       {
+        stack: inSubmit(), // the form lent to Submit Step 2: over Submit, not instead
         bare: true,
         panelClass: "relative flex w-full max-w-sm flex-col rounded-lg bg-white shadow-xl dark:bg-gray-900 dark:ring-1 dark:ring-white/10",
         header:
@@ -1319,6 +1329,17 @@
       seedDemo();
       pushProgress();
     }
+  });
+
+  // Submit scenario applied in place (shell demo-reload): both tabs from storage again (Information Partial / Started /
+  // Empty seed them partly), progress re-reported, open forms redrawn.
+  SE.on("demo-reload", function () {
+    if (!cfg || !SE.hasAddon(ADDON)) return;
+    restore();
+    seedDemo();
+    pushProgress();
+    renderFin();
+    renderBp();
   });
 
   // Removing the add-on discards both tabs (shell drops the storage + panels); forget the copy here too.
