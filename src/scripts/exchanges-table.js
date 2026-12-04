@@ -7913,6 +7913,12 @@
   }
 
   function getPaidGetPaidMethodValue(entry) {
+    var value = getPaidGetPaidMethodValueRaw(entry);
+    // UK has no payer's-card method (no Accept Payer's Card in Get Paid).
+    return PAGE_CONFIG.region === "uk" && value === "payers-card" ? "bank-account" : value;
+  }
+
+  function getPaidGetPaidMethodValueRaw(entry) {
     var methodType = String((entry && entry.methodType) || "").toLowerCase();
     var paymentMethod = String(
       (entry && entry.paymentMethod) || "",
@@ -8671,6 +8677,7 @@
   }
 
   function updatePaymentMethodDetails(value, entry) {
+    if (PAGE_CONFIG.region === "uk" && value === "payers-card") value = "bank-account";
     var wrapper = document.getElementById("gp-payment-method-details");
     var cardPanel = document.getElementById("gp-pmc-payers-card");
     var bankPanel = document.getElementById("gp-pmc-bank-account");
