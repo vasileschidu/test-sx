@@ -133,7 +133,7 @@
     var network = String(card.network || "mastercard").toLowerCase();
     if (pp && typeof pp.getCardBrandLogoMarkup === "function") {
       // Shared 24x16 flag, clipped to the 4px radius of the card page's Payment Network badge (Mastercard and Visa alike).
-      return '<span class="inline-flex shrink-0 overflow-hidden rounded">' + pp.getCardBrandLogoMarkup(network) + "</span>";
+      return '<span class="inline-flex shrink-0 overflow-hidden rounded-[1.2px]">' + pp.getCardBrandLogoMarkup(network) + "</span>";
     }
     return (
       '<img src="' + assetUrl("card-mastercard-mark.svg") + '" alt="" width="24" height="16" class="h-4 w-auto" />'
