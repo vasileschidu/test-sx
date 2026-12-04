@@ -458,7 +458,7 @@
         "</div>",
         "se-sub-missing-title",
         {
-          footer: '<div class="flex flex-col gap-3 px-6 pb-6"><button type="button" data-sub-go="' + esc(list[0].id) + '" class="' + BTN.primaryXl + ' w-full">I understand</button></div>',
+          footer: '<div class="flex flex-col gap-3 px-6 pb-6"><button type="button" data-sub-go="' + esc(list[0].id) + '" class="' + BTN.primaryXl + ' w-full">I Understand</button></div>',
         }
       );
       backdrop.addEventListener("click", function (e) {

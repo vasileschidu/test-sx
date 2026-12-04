@@ -37,6 +37,11 @@ Tailwind CDN → `tailwind-theme.js` → `design-tokens.js`.
 | `type-caption` | text-xs normal | timestamps, footnotes |
 | `type-amount-hero` / `-large` | text-5xl normal / text-2xl bold | payment amounts |
 
+**Button and action-link labels are Title Case** ("Edit Details", "Try Again", "Mark as Paid", "Go to SMART Hub"):
+capitalise every word except a / an / the / and / or / to / of / in / on / for / at / by / with / as / from
+(unless first or last). Applies in every product, in HTML and in JS-built buttons, and even where Figma draws
+sentence case. When a label changes, update its key in the region / consumer i18n files too.
+
 ## Semantic colours (most used)
 
 | Role | Class | Light → dark |

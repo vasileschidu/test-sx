@@ -905,7 +905,7 @@ window.SmartEnroll = (function () {
       {
         footer:
           '<div class="flex flex-col gap-3 px-6 pb-6">' +
-          '<button type="button" data-se-discard-confirm class="' + BTN_DANGER_XL + '">Remove and discard</button>' +
+          '<button type="button" data-se-discard-confirm class="' + BTN_DANGER_XL + '">Remove and Discard</button>' +
           '<button type="button" data-ob-modal-close class="' + BTN_SECONDARY_XL + '">Cancel</button>' +
           "</div>",
       }

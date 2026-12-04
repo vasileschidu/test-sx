@@ -39,7 +39,7 @@
       <div class="flex gap-2">
         <button type="button" data-info="message" class="flex min-w-px flex-1 cursor-pointer items-center justify-center gap-1 rounded-full bg-gray-50 dark:bg-white/5 px-2.5 py-[9px] text-sm leading-5 font-medium whitespace-nowrap text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10"><img alt="" src="../../assets/sd-uk/icon-mail.svg" class="size-[18px]">Message</button>
         <button type="button" data-info="expiration" class="flex min-w-px flex-1 cursor-pointer items-center justify-center gap-1 rounded-full bg-gray-50 dark:bg-white/5 px-2.5 py-[9px] text-sm leading-5 font-medium whitespace-nowrap text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10"><img alt="" src="../../assets/sd-uk/icon-calendar.svg" class="size-[18px]">Expiration</button>
-        <button type="button" data-info="details" class="flex min-w-px flex-1 cursor-pointer items-center justify-center gap-1 rounded-full bg-gray-50 dark:bg-white/5 px-2.5 py-[9px] text-sm leading-5 font-medium whitespace-nowrap text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10"><img alt="" src="../../assets/sd-uk/icon-menu.svg" class="size-[18px]">Full details</button>
+        <button type="button" data-info="details" class="flex min-w-px flex-1 cursor-pointer items-center justify-center gap-1 rounded-full bg-gray-50 dark:bg-white/5 px-2.5 py-[9px] text-sm leading-5 font-medium whitespace-nowrap text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10"><img alt="" src="../../assets/sd-uk/icon-menu.svg" class="size-[18px]">Full Details</button>
       </div>
       <div class="flex flex-col gap-4">
         <p class="text-base leading-6 font-semibold text-gray-900 dark:text-white">Choose your payment method:</p>
@@ -73,7 +73,7 @@
       var info = {
         message: ['Message from ' + d.payer.name, '<p>' + d.claim.message + '</p>'],
         expiration: ['Expiration', '<p>This payment offer is available until <span class="font-semibold text-gray-900 dark:text-white">' + d.claim.expires + '</span>. After that, contact ' + d.payer.name + ' to receive it.</p>'],
-        details: ['Full details', '<dl class="flex flex-col gap-3">' +
+        details: ['Full Details', '<dl class="flex flex-col gap-3">' +
           [['Amount', m.amount], ['From', d.payer.name], ['To', m.fullName], ['Claim number', SDUK.getState().claimNumber || d.claim.number], ['Document', d.claim.document.title]]
             .map(function (r) { return '<div class="flex justify-between gap-4"><dt class="text-gray-500 dark:text-gray-400">' + r[0] + '</dt><dd class="text-right font-medium text-gray-900 dark:text-white">' + r[1] + '</dd></div>'; }).join('') + '</dl>']
       };

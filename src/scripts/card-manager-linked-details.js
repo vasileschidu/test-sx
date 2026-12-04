@@ -154,7 +154,7 @@
       '<span data-cm-ld-status class="inline-flex shrink-0 items-center rounded border px-2 py-0.5 text-xs/4 font-medium ' + st.badge + '">' + esc(st.label) + "</span>" +
       "</div>" +
       '<div class="flex shrink-0 items-center gap-2">' +
-      '<button type="button" data-cm-ld-remove class="' + BTN_REMOVE + '">Remove from view</button>' +
+      '<button type="button" data-cm-ld-remove class="' + BTN_REMOVE + '">Remove from View</button>' +
       "</div></div>"
     );
   }
@@ -361,7 +361,7 @@
     status.confirm({
       title: "Are you sure you want to remove this card?",
       text: REMOVE_TEXT,
-      confirmLabel: "Yes, remove the card",
+      confirmLabel: "Yes, Remove the Card",
       icon: "icon-warning-red.svg",
       danger: true,
       onConfirm: function () {

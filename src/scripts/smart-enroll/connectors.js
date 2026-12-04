@@ -486,7 +486,7 @@ window.SmartEnrollConnectors = (function () {
       ICON.warnMini("size-5 shrink-0 text-yellow-500 dark:text-yellow-400") +
       '<div class="flex min-w-0 flex-1 flex-col gap-1"><p class="type-label text-yellow-800 dark:text-yellow-300">Bank account name missing</p>' +
       '<p class="type-body text-yellow-700 dark:text-yellow-300/80">Your ERP connector is missing the Bank Account Name. SMART Hub is unable to update your information. Please add one.</p></div>' +
-      '<button type="button" data-sec="bank-details" data-sec-id="' + esc(id) + '" class="' + BTN.secondarySm + ' self-start whitespace-nowrap">Add bank account name</button>' +
+      '<button type="button" data-sec="bank-details" data-sec-id="' + esc(id) + '" class="' + BTN.secondarySm + ' self-start whitespace-nowrap">Add Bank Account Name</button>' +
       "</div>"
     );
   }
@@ -778,7 +778,7 @@ window.SmartEnrollConnectors = (function () {
         panelClass: panel("max-w-170"),
         footer: '<div class="flex flex-wrap gap-3 p-6">' +
           (info
-            ? '<button type="button" data-ob-modal-close class="' + BTN.primaryMd + '">Got it</button>'
+            ? '<button type="button" data-ob-modal-close class="' + BTN.primaryMd + '">Got It</button>'
             : '<button type="button" data-sec-ok class="' + BTN.primaryMd + '">Continue</button><button type="button" data-ob-modal-close class="' + BTN.secondaryMd + '">Cancel</button>') +
           "</div>",
       }
@@ -901,11 +901,11 @@ window.SmartEnrollConnectors = (function () {
   var DEMO_FAIL = "fail";
 
   // SE 120:45848. Second button is the "Button text" placeholder in SE.
-  // TODO(confirm): support number ([TranscardNumber]) and the button label ("Try again").
+  // TODO(confirm): support number ([TranscardNumber]) and the button label ("Try Again").
   function erpFailed() {
     centered({
       id: "sec-erp-failed-title", tone: "danger", title: "Failed Connection",
-      text: "Call our support team at [TranscardNumber] for further assistance.", ok: "Try again",
+      text: "Call our support team at [TranscardNumber] for further assistance.", ok: "Try Again",
       okPrimary: true,
       onOk: function () { erpWizard(2); },
     });

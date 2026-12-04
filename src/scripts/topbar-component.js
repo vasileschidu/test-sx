@@ -1299,7 +1299,7 @@
           trigger +
           '" class="' +
           linkBtn +
-          '">Learn more</button>'
+          '">Learn More</button>'
         );
       };
       host.innerHTML =
@@ -1310,7 +1310,7 @@
           "Your business may be eligible for Automated Card Processing. Select Opt in to get started.",
           '<button type="button" data-stp-opt-in-trigger="topbar" class="' +
             secondaryBtn +
-            '">Opt in</button>' +
+            '">Opt In</button>' +
             learnMore("topbar-blue"),
         ) +
         infoBox(
