@@ -2,7 +2,7 @@
 title: SMART Enroll — Configuration tab
 type: flow
 status: draft
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-04
 product: smart-enroll
 area: configuration
 version: "R1"
@@ -26,7 +26,7 @@ Save is disabled until something changes and disabled again after saving.
 
 | Field | Rule |
 |---|---|
-| Select Default Receiving Account | required; lists **only** the bank accounts added in [Connectors](connectors.md) (any status; an Action Required bank without a name shows the account holder, as in the Connectors table), then "Add New Bank Account" (→ Connectors tab). No bank yet → the list holds just "Add New Bank Account" (Andrian 2026-12-03; Figma 30669:28414) |
+| Select Default Receiving Account | required; lists **only** the bank accounts added in [Connectors](connectors.md) (any status; an Action Required bank without a name shows the account holder, as in the Connectors table), then "Add New Bank Account". No bank yet → the trigger shows the placeholder "Select bank account" and the list holds just "Add New Bank Account" (Andrian 2026-12-03; Figma 30669:28414) |
 | Min. invoice amount | optional, USD |
 | Max. invoice amount | optional, USD, must be ≥ min |
 
@@ -37,4 +37,10 @@ Exchange. If no values are entered, all invoices will be eligible." **Save**.
 - The tab counts as complete when it was saved once (account chosen; min / max optional). Save needs the account ("Select a default receiving account.").
 - The list follows Connectors live: a bank added / removed there shows up / disappears here without a reload. Removing the
   bank that was the saved default clears the selection and the tab is incomplete again.
+- **"Add New Bank Account" is an action, never a value** (Andrian 2026-12-04): choosing it (click or Enter) leaves the
+  trigger on the previous account or the placeholder, changes nothing saved (default account, progress) and opens the
+  Connectors "Connect Your Bank Account" wizard — over the Submit dialog in Submit Step 2 (stacked; Submit comes back
+  after it), as a normal dialog on the tab. Done → the new bank appears in the list, **not** selected (same as adding a
+  bank on the Connectors tab; the user picks and saves); Cancel / Esc → back on the select, nothing changed. Focus
+  returns to the select either way. In a Submit scenario nothing is persisted (`se_app_v1` unchanged).
 - Error text for max < min (not drawn; agent-written copy accepted by the product owner 2026-11-25): "Max. invoice amount must be greater than Min. invoice amount."

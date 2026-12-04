@@ -8,12 +8,17 @@
  * @tailwindplus/elements (el-select). Values live in sessionStorage under SmartEnroll.storageKey("configuration").
  * No toggle (R1 28566:45740 and SE 5136:333009 agree); the tab is complete once saved: setProgress("configuration", { required: 1, filled: 0|1 }).
  * Bank accounts: only the ones added in the Connectors tab (T6, storageKey("connectors").banks); none → just
- * "Add New Bank Account", which goes to the Connectors tab.
+ * "Add New Bank Account": an action (never a value) that opens the Connectors bank wizard (openFlow; stacked over Submit).
  */
 (function () {
   "use strict";
 
   var TAB = "configuration";
+  // "What is SMART Exchange?" (Andrian 2026-12-04): a button styled as the link that opens the dark tooltip-look panel on click,
+  // like the sidebar add-on info bubbles (el-popover + popovertarget: click / Enter / Space toggle, Esc or outside click closes,
+  // aria-expanded via the shell's toggle listener). No longer a link to the support page. Single layer gray-900 + arrow,
+  // the SMART System tooltip look (shell infoTip). Same markup in the tab and in the Submit Step 2 accordion (the body moves).
+  var SX_INFO = "SMART Exchange is an account-to-account (A2A) payment solution that facilitates the digital exchange of payments and related data between buyers and suppliers via connected networks. Businesses sign up for SMART Exchange through the SMART Hub onboarding portal.";
   var LOGO = "../../assets/sx-onboarding/sx-logomark.svg";
   var FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
   // Save = library Primary md (R1 28615:40181 draws the old 36px "Regular" button; the library decides the look, DS-087).
@@ -100,6 +105,7 @@
   }
 
   var mounted = null; // { el, ctx } of the last render, to refresh the account list when Connectors changes
+  var addPending = false; // "Add New Bank Account" opened the Connectors wizard from this select (focus comes back here)
 
   function render(el, ctx) {
     mounted = { el: el, ctx: ctx };
@@ -118,13 +124,16 @@
     opts += '<el-option value="__add" class="' + ADD_OPTION + '"><span class="' + ADD_LINK + '">' + PLUS + "Add New Bank Account</span></el-option>";
 
     el.innerHTML =
+      // Same card (and Save) inside the Submit Step 2 accordion: card-in-card, as on the tab (Andrian 2026-12-04 screenshot).
       '<section aria-labelledby="se-cfg-title" class="rounded-lg border border-gray-200 bg-white p-4 shadow-xs sm:p-6 dark:border-white/10 dark:bg-white/5 dark:shadow-none">' +
       '<div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">' +
       '<div class="flex min-w-0 gap-4">' +
       '<img src="' + LOGO + '" alt="" width="36" height="36" class="size-9 shrink-0" />' +
       '<div class="flex min-w-0 flex-col gap-2">' +
       '<h2 id="se-cfg-title" tabindex="-1" class="text-2xl/8 font-semibold text-default focus:outline-none">SMART Exchange Payment Preferences</h2>' +
-      '<p class="type-description text-tertiary">SMART Exchange is an option you can enable for instant payments. <a href="https://www.transcard.com/support" target="_blank" rel="noopener noreferrer" class="rounded-sm font-medium text-blue-600 hover:text-blue-700 ' + FOCUS + ' dark:text-blue-400 dark:hover:text-blue-300">What is SMART Exchange?<span class="sr-only"> (opens in a new tab)</span></a></p>' +
+      '<p class="type-description text-tertiary">SMART Exchange is an option you can enable for instant payments. <button type="button" popovertarget="se-cfg-sx-info" aria-expanded="false" class="cursor-pointer rounded-sm font-medium text-blue-600 hover:text-blue-700 aria-expanded:text-blue-700 ' + FOCUS + ' dark:text-blue-400 dark:hover:text-blue-300 dark:aria-expanded:text-blue-300">What is SMART Exchange?</button></p>' +
+      // After the <p> (its block content would close the paragraph); top layer, so its place in the DOM doesn't show.
+      '<el-popover id="se-cfg-sx-info" data-se-info-pop popover anchor="bottom start" role="dialog" aria-label="What is SMART Exchange?" class="w-max max-w-[min(--spacing(80),calc(100vw-2rem))] overflow-visible rounded-lg bg-gray-900 p-3 text-left text-sm/5 font-normal text-gray-100 shadow-xs [--anchor-gap:--spacing(3)] transition transition-discrete before:absolute before:-top-1 before:left-4 before:size-3 before:rotate-45 before:rounded-[2px] before:bg-inherit data-closed:opacity-0 data-enter:duration-150 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none dark:bg-gray-950 dark:ring-1 dark:ring-white/10">' + esc(SX_INFO) + "</el-popover>" +
       "</div></div>" +
       '<div class="flex shrink-0 items-center">' +
       '<button type="button" data-cfg-save class="' + BTN_PRIMARY + '">Save</button>' +
@@ -196,10 +205,35 @@
     syncSave();
 
     var prev = select.value;
+    var shown = el.querySelector("el-selectedcontent");
+    var placeholderHtml = shown.innerHTML;
+    // "Add New Bank Account" is an action, never a value (Andrian 2026-12-04 screenshot: the trigger showed the blue "+ Add
+    // New Bank Account"). el-select has already copied the row into el-selectedcontent: put the previous value back, or the
+    // placeholder when there was none (el-select leaves the stale copy when no option matches ""), then run the action.
+    function undoAdd() {
+      select.value = prev;
+      if (!prev) shown.innerHTML = placeholderHtml;
+      var add = select.querySelector('el-option[value="__add"]');
+      if (add) add.setAttribute("aria-selected", "false");
+    }
+    // Opens Connectors' "Connect Your Bank Account" wizard: over the Submit dialog it stacks (openFlow → OBModal stack), on
+    // the tab it is a plain dialog (stack needs an open dialog). Saving is the Connectors tab's own; the new bank shows up
+    // in this list via connectors-change (not selected: the default stays the user's pick). Cancel → nothing changes.
+    function addBank() {
+      var C = window.SmartEnrollConnectors;
+      trigger.focus({ preventScroll: true }); // the opener OBModal returns focus to (Cancel / Esc)
+      // Done re-renders this panel (connectors-change) after the wizard closed, so OBModal's opener is gone: the new trigger
+      // takes focus back (see the connectors-change handler). Cancel focuses this trigger → nothing to do.
+      addPending = true;
+      trigger.addEventListener("focus", function () { addPending = false; }, { once: true });
+      if (C && C.openFlow && C.openFlow("bank-connect")) return;
+      window.SmartEnroll.goToTab("connectors"); // Connectors data not loaded yet / read-only: the tab instead
+    }
     select.addEventListener("change", function () {
       if (select.value === "__add") {
-        select.value = prev;
-        window.SmartEnroll.goToTab("connectors");
+        undoAdd();
+        // Next task: el-select closes its list first; OBModal then keeps the trigger as the control to return focus to.
+        setTimeout(addBank, 0);
         return;
       }
       prev = select.value;
@@ -207,17 +241,35 @@
       syncTitle();
       syncSave();
     });
+    // Live money input (Andrian 2026-12-04, raw "10000000000" while typing): digits and one "." only, 2 decimals, at most
+    // 10 integer digits (TODO(confirm) the real cap), thousands separators as you type; the caret keeps its place.
+    function liveMoney(inp) {
+      var v = inp.value, caret = inp.selectionStart == null ? v.length : inp.selectionStart;
+      var before = v.slice(0, caret).replace(/[^\d.]/g, "").length; // digits / dot left of the caret
+      var s = v.replace(/[^\d.]/g, "");
+      var dot = s.indexOf(".");
+      var int = (dot === -1 ? s : s.slice(0, dot)).replace(/^0+(?=\d)/, "").slice(0, 10);
+      var dec = dot === -1 ? null : s.slice(dot + 1).replace(/\./g, "").slice(0, 2);
+      var out = int.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (dec === null ? "" : "." + dec);
+      if (out === v) return;
+      inp.value = out;
+      var pos = 0, seen = 0;
+      while (pos < out.length && seen < before) { if (out[pos] !== ",") seen++; pos++; }
+      if (document.activeElement === inp) inp.setSelectionRange(pos, pos);
+    }
     [min, max].forEach(function (inp) {
       inp.addEventListener("input", function () {
+        liveMoney(inp);
         if (inp.getAttribute("aria-invalid") === "true") validateAmounts();
         syncSave();
       });
-      inp.addEventListener("blur", function () {
+      function settle() {
         var n = parseAmount(inp.value);
         if (n !== null && !isNaN(n)) inp.value = fmt(n);
         validateAmounts();
         syncSave();
-      });
+      }
+      inp.addEventListener("blur", settle);
       inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); save.click(); } });
     });
 
@@ -256,7 +308,25 @@
     var sel = mounted.el.querySelector("[data-cfg-account]");
     var shown = sel ? [].map.call(sel.querySelectorAll("el-option"), function (o) { return o.getAttribute("value"); }).filter(function (v) { return v !== "__add"; }).join(",") : "";
     var now = bankAccounts().map(function (a) { return a.id; }).join(",");
+    // On the tab OBModal has already put focus back on the trigger this render replaces; over Submit the parked dialog
+    // comes back on the next task and focuses its box (the opener is gone).
+    var a0 = document.activeElement;
+    var refocus = addPending || (a0 && a0.id === "se-cfg-account-btn" && mounted.el.contains(a0));
     if (shown !== now) render(mounted.el, mounted.ctx);
+    addPending = false;
+    if (!refocus) return;
+    var host = mounted.el;
+    setTimeout(function () {
+      var a = document.activeElement;
+      var t = host.querySelector("#se-cfg-account-btn");
+      if (t && host.isConnected && !host.closest("[inert]") && (!a || a === document.body || a.hasAttribute("data-ob-modal-dialog"))) t.focus({ preventScroll: true });
+    }, 0);
+  });
+  // Submit scenario applied in place (shell demo-reload): default account from storage again.
+  window.SmartEnroll.on("demo-reload", function () {
+    var v = load();
+    progress(!!(v && v.account));
+    if (mounted && mounted.el.isConnected) render(mounted.el, mounted.ctx);
   });
   window.SmartEnroll.ready.then(function () {
     // Tab status must show without opening it first.
