@@ -2019,7 +2019,7 @@
     var badgeClasses = STATUS_STYLES[status] || STATUS_STYLES.pending;
     if (status === "processing") {
       return (
-        '<span data-processing-tooltip="true" class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs/4 font-medium border cursor-default ' +
+        '<span tabindex="0" data-tooltip="ACH is processing automatically. Standard ACH processing time is typically 1-2 business days." class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs/4 font-medium border cursor-default ' +
         badgeClasses +
         '">' +
         escapeHtml(getStatusLabel(status)) +
@@ -10860,7 +10860,6 @@
     initCardDetailsDialogGuards();
     initTableRefreshButton();
     initTableSearchInput();
-    initProcessingStatusTooltip();
     var shouldOpenActionGuide = shouldShowActionColumnGuide();
     if (shouldOpenActionGuide) removeGuideUrlParam();
 

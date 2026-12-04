@@ -1498,7 +1498,7 @@
       return '<span class="text-sm font-medium text-gray-900 dark:text-white">' + escapeHtml(METHOD_TYPE_LABELS.smart_exchange) + '</span>';
     }
     if (entry.methodType === 'smart_exchange' && entry.status !== 'paid') {
-      return '<span class="text-sm text-gray-400 dark:text-gray-500" title="No payment method selected">' +
+      return '<span class="text-sm text-gray-400 dark:text-gray-500" data-tooltip="No payment method selected">' +
         '<span aria-hidden="true">&mdash;</span>' +
         '<span class="sr-only">No payment method selected</span>' +
       '</span>';
@@ -1520,10 +1520,12 @@
 
   var CONSUMER_PAID_CHECK_ICON = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-3.5 shrink-0 text-green-500"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd"/></svg>';
 
+  var PROCESSING_TOOLTIP = 'ACH is processing automatically. Standard ACH processing time is typically 1-2 business days.';
+
   function renderStatus(status) {
     if (IS_CONSUMER_TABLE) {
       var consumerClasses = CONSUMER_STATUS_STYLES[status] || CONSUMER_STATUS_STYLES.pending;
-      return '<span' + (status === 'processing' ? ' data-processing-tooltip="true"' : '') +
+      return '<span' + (status === 'processing' ? ' tabindex="0" data-tooltip="' + PROCESSING_TOOLTIP + '"' : '') +
         ' class="inline-flex items-center gap-0.5 rounded-[4px] border py-0.5 ' + (status === 'pending' || status === 'paid' || status === 'exception' || status === 'declined' ? 'pr-2 pl-1' : 'px-2') + ' text-sm/5 font-medium whitespace-nowrap ' + consumerClasses + '">' +
         (status === 'pending' ? CONSUMER_PENDING_CLOCK_ICON : status === 'paid' ? CONSUMER_PAID_CHECK_ICON : (status === 'exception' || status === 'declined') ? CONSUMER_EXCEPTION_ICON : '') +
         escapeHtml(getStatusLabel(status)) +
@@ -1531,7 +1533,7 @@
     }
     var badgeClasses = STATUS_STYLES[status] || STATUS_STYLES.pending;
     if (status === 'processing') {
-      return '<span data-processing-tooltip="true" class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs/4 font-medium border cursor-default ' + badgeClasses + '">' +
+      return '<span tabindex="0" data-tooltip="' + PROCESSING_TOOLTIP + '" class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs/4 font-medium border cursor-default ' + badgeClasses + '">' +
         escapeHtml(getStatusLabel(status)) +
       '</span>';
     }
@@ -3943,7 +3945,7 @@
         return '' +
           '<span class="relative inline-flex max-w-[360px] items-stretch overflow-hidden rounded-md bg-gray-50 text-xs font-medium text-gray-600 dark:bg-white/10 dark:text-gray-300">' +
           '  <span class="inline-flex shrink-0 items-center bg-gray-100 px-2 py-1 font-medium text-gray-900 dark:bg-white/15 dark:text-white">' + escapeHtml(byLabel) + '</span>' +
-          '  <button type="button" data-filter-tag-open="' + escapeHtml(tag.type) + '" title="' + escapeHtml(tag.label + ': ' + tag.value) + '"' +
+          '  <button type="button" data-filter-tag-open="' + escapeHtml(tag.type) + '" data-tooltip="' + escapeHtml(tag.label + ': ' + tag.value) + '"' +
           '    class="inline-flex min-w-0 items-center border-l border-gray-300 bg-white px-2 py-1 text-left hover:bg-gray-100 dark:border-gray-500/40 dark:bg-white/5 dark:hover:bg-white/15 cursor-pointer">' +
           '    <span class="truncate font-medium text-gray-900 dark:text-white">' + escapeHtml(tag.value) + '</span>' +
           '  </button>' +
@@ -8602,7 +8604,6 @@
     initCardDetailsDialogGuards();
     initTableRefreshButton();
     initTableSearchInput();
-    initProcessingStatusTooltip();
     var shouldOpenActionGuide = shouldShowActionColumnGuide();
     if (shouldOpenActionGuide) removeGuideUrlParam();
 
