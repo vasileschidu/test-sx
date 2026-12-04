@@ -41,7 +41,16 @@ window.SmartEnrollConnectors = (function () {
   var DATA_PATH = "../../data/smart-enroll-connectors.json";
   var TAB = "connectors";
   var SE = window.SmartEnroll;
-  var M = function () { return window.OBModal; };
+  // stackNext (openFlow from the Submit dialog): the next dialog opens ON TOP of the open one (OBModal opts.stack); the
+  // flow's later steps replace only that top dialog, closing it brings Submit back.
+  var stackNext = false;
+  var M = function () {
+    var m = window.OBModal;
+    if (!stackNext) return m;
+    return Object.assign({}, m, {
+      open: function (body, id, opts) { stackNext = false; return m.open(body, id, Object.assign({}, opts, { stack: true })); },
+    });
+  };
   var F = function () { return window.OBField; };
 
   var data = null;
@@ -77,14 +86,10 @@ window.SmartEnrollConnectors = (function () {
   // Link inside a strong blue info box (ERP Step 1 "Help from Transcard →", 28513:33711): 14/20 medium blue-800.
   var LINK_INFO = "inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-sm/5 font-medium text-blue-800 hover:text-blue-900 hover:underline transition-colors " + FOCUS + " dark:text-blue-300 dark:hover:text-blue-200";
   var LINK_INLINE = "cursor-pointer rounded-sm font-medium text-blue-600 hover:text-blue-700 hover:underline " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
-  // Row options (Card details options button).
-  var BTN_ICON =
-    "inline-flex size-7.5 shrink-0 cursor-pointer items-center justify-center rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-hidden aria-expanded:ring-2 aria-expanded:ring-blue-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-200 dark:focus-visible:ring-blue-400 dark:aria-expanded:ring-blue-400";
-  // Bank table More options (28555:65417 closed 20x20 r4 / 28619:77297 open: 30 circle gray-200, white offset + blue ring).
-  var BTN_ICON_SM =
-    "inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-hidden " +
-    "aria-expanded:-m-1.25 aria-expanded:size-7.5 aria-expanded:p-1.5 aria-expanded:rounded-full aria-expanded:bg-gray-200 aria-expanded:text-gray-400 aria-expanded:ring-2 aria-expanded:ring-blue-600 aria-expanded:ring-offset-2 aria-expanded:ring-offset-white " +
-    "dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-200 dark:focus-visible:ring-blue-400 dark:aria-expanded:bg-white/15 dark:aria-expanded:ring-blue-400 dark:aria-expanded:ring-offset-gray-900";
+  // Row "More options" (three dots): the SMART System has no round buttons (Andrian 2026-12-04), so every kebab in
+  // Enroll = library Link Secondary icon-only md (32 square, rounded-md), open = hover look.
+  var BTN_ICON = B("linkSecondary", "md", "aria-expanded:bg-gray-100 aria-expanded:text-gray-700 dark:aria-expanded:bg-white/10 dark:aria-expanded:text-white", true);
+  var BTN_ICON_SM = BTN_ICON;
   var MENU =
     "rounded-md bg-white py-1 shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(2)] dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10 transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none";
   var MENU_ITEM =
@@ -313,15 +318,16 @@ window.SmartEnrollConnectors = (function () {
     var v = String(value || "");
     return v ? "******" + v.slice(-4) : "";
   }
-  // Inter's contextual alternates centre every "*" that follows another "*", but the FIRST star of a run keeps the raised
-  // glyph, so "******1234" looked uneven (Andrian 2026-12-04). Figma (28623:54041) shows all stars centred on the digits:
-  // drop only the first star by 3px. A run of stars alone (Bank details, no digits) stays uniform: the whole run moves 2px. Returns HTML.
-  function starRun(stars, nudge) {
-    return stars ? '<span class="relative ' + (nudge || "top-0.75") + '">*</span>' + stars.slice(1) : "";
+  // Inter's contextual alternates ("calt") swap the "*" glyph depending on its neighbours, and browsers apply them
+  // differently across element boundaries (Chrome raised only the first star, Safari dropped it) — Andrian 2026-12-04.
+  // So the star run turns calt off (every star = the same glyph), moves down 2px as a whole to sit centred on the digits
+  // and gets the spacing Figma shows (28623:54041). No per-star tricks. Returns HTML.
+  function starRun(stars) {
+    return stars ? '<span class="relative top-0.5 tracking-widest [font-feature-settings:\'calt\'_0]">' + stars + "</span>" : "";
   }
-  function maskHtml(value, nudge) {
+  function maskHtml(value) {
     var m = mask(value);
-    return m ? starRun(m.slice(0, 6), nudge) + esc(m.slice(6)) : "";
+    return m ? starRun(m.slice(0, 6)) + esc(m.slice(6)) : "";
   }
 
   function initials(name) {
@@ -338,12 +344,13 @@ window.SmartEnrollConnectors = (function () {
     green: "border-green-200 bg-green-100 text-green-800 dark:border-green-500/20 dark:bg-green-400/10 dark:text-green-400",
     blue: "border-blue-200 bg-blue-100 text-blue-800 dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-300",
     yellow: "border-yellow-200 bg-yellow-100 text-yellow-800 dark:border-yellow-400/20 dark:bg-yellow-400/10 dark:text-yellow-500",
+    red: "border-red-200 bg-red-100 text-red-800 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-400",
   };
   function statusBadge(status) {
     var t = status === "connected" ? ["green", "Connected", ICON.check14("size-3.5 shrink-0 text-emerald-400")]
       : status === "action" ? ["yellow", "Action Required", ICON.excl14("size-3.5 shrink-0 text-amber-400")]
-      // SE has no "Pending Verification" badge; nearest = "In progress" (blue). Logged as a DS row.
-      : ["blue", "Pending Verification", ICON.progress("size-3.5 shrink-0 text-blue-400 dark:text-blue-400")];
+      // Pending Verification = red, as Submit draws it (28676:94218) — one colour in Connectors and Submit (Andrian 2026-12-04).
+      : ["red", "Pending Verification", ICON.excl14("size-3.5 shrink-0 text-red-400")];
     return '<span class="' + STATUS_BADGE + STATUS_TONE[t[0]] + '">' + t[2] + esc(t[1]) + "</span>";
   }
 
@@ -825,7 +832,9 @@ window.SmartEnrollConnectors = (function () {
    */
   var wide = null;
   function wideDialog(key, width, header, body, footer, labelledBy) {
-    var current = document.querySelector("[data-ob-modal-dialog]");
+    // Top dialog (a stacked flow over Submit leaves Submit's dialog first in the DOM, parked = inert).
+    var all = document.querySelectorAll("[data-ob-modal]:not([inert]) [data-ob-modal-dialog]");
+    var current = all[all.length - 1] || null;
     if (wide && wide.key === key && current && current === wide.dialog && current.isConnected) {
       current.querySelector("[data-sec-header]").outerHTML = header;
       current.querySelector("[data-ob-modal-body]").innerHTML = body;
@@ -1686,10 +1695,10 @@ window.SmartEnrollConnectors = (function () {
         }).join("") +
         // Upload row = the shared File Upload in attach mode (doc icon + title + description left, 312 zone right; with a
         // file the Done row takes the full width: name, then Re-upload / Delete on the same line), like Business
-        // Information (Andrian 2026-12-04). No divider under it. Editing a saved bank (28619:71150) adds the
-        // "Optional attachment" pill under the zone.
+        // Information (Andrian 2026-12-04). No divider under it. The document is optional: the "Optional attachment" pill
+        // (28619:71150) sits under the zone while nothing is attached, first connect included (Andrian 2026-12-04).
         '<div class="flex flex-col items-end gap-2.5"><div data-sec-upload class="w-full"></div>' +
-        (d.id ? '<span class="flex w-full justify-center sm:w-78"><span class="inline-flex shrink-0 items-center rounded-full border border-gray-200 bg-gray-100 px-2 py-px text-xs/4 font-medium text-gray-800 dark:border-white/10 dark:bg-white/10 dark:text-gray-300">Optional attachment</span></span>' : "") +
+        ('<span data-sec-upload-optional class="flex w-full justify-center sm:w-78' + (d.file ? " hidden" : "") + '"><span class="inline-flex shrink-0 items-center rounded-full border border-gray-200 bg-gray-100 px-2 py-px text-xs/4 font-medium text-gray-800 dark:border-white/10 dark:bg-white/10 dark:text-gray-300">Optional attachment</span></span>') +
         "</div>" +
         "</form>";
     }
@@ -1816,7 +1825,12 @@ window.SmartEnrollConnectors = (function () {
           attach: { title: "Treasury Services Credentials", text: "Upload .PDF or .DOCX file" },
           accept: ".pdf,.doc,.docx", acceptLabel: "PDF, DOC, DOCX up to 10MB", maxSizeMb: 10,
           files: d.file ? [d.file] : [],
-          onChange: function (files) { d.file = files && files[0] ? { name: files[0].name, size: files[0].size, type: files[0].type } : null; },
+          onChange: function (files) {
+            d.file = files && files[0] ? { name: files[0].name, size: files[0].size, type: files[0].type } : null;
+            // "Optional attachment" only while nothing is attached (Andrian 2026-12-04).
+            var pill = dialog.querySelector("[data-sec-upload-optional]");
+            if (pill) pill.classList.toggle("hidden", !!d.file);
+          },
         });
       }
       // TODO(confirm): which treasury fields are required — Figma shows them filled, no error state; none are enforced.
@@ -2037,8 +2051,9 @@ window.SmartEnrollConnectors = (function () {
     );
   }
 
-  // Masked numbers at Figma's fixed lengths (28623:40896: routing 10, account 17), so the mask doesn't give the length away.
-  var MASK_STARS = { routing: "**********", account: "*****************" };
+  // Masked numbers: one star per character of the saved value (Andrian 2026-12-04; Figma 28623:40896 drew fixed 10 / 17),
+  // so the mask and the revealed value have the same length (UK Sort Code 6, Account Number 8).
+  function maskStars(value) { return '<span class="relative top-0.5">' + new Array(String(value || "").length + 1).join("*") + "</span>"; }
   // Bank "View Details" (Figma 28623:40896): ERP bank account name (fixes Action Required), Edit, Disconnect, masked numbers.
   function bankDetails(id) {
     var b = state.banks.filter(function (x) { return x.id === id; })[0];
@@ -2049,7 +2064,7 @@ window.SmartEnrollConnectors = (function () {
       return (
         '<div class="flex flex-col gap-1"><dt class="type-label text-tertiary">' + esc(label) + "</dt>" +
         // Figma: plain 14/20 sans mask (routing 70, account 119 wide), 18px mini eye 8 to the right.
-        '<dd class="flex items-center gap-2 type-body text-default"><span data-sec-mask="' + key + '">' + '<span class="relative top-0.5">' + MASK_STARS[key] + "</span>" + "</span>" +
+        '<dd class="flex items-center gap-2 type-body text-default"><span data-sec-mask="' + key + '">' + maskStars(value) + "</span>" +
         '<button type="button" data-sec-show="' + key + '" aria-pressed="false" class="inline-flex cursor-pointer rounded-sm text-gray-400 hover:text-gray-600 ' + FOCUS + ' dark:text-gray-500 dark:hover:text-gray-300"><span class="sr-only">Show ' + esc(label) + "</span>" + ICON.eye.replace("size-5", "size-4.5") + ICON.eyeSlash.replace("size-5", "size-4.5") + "</button></dd></div>"
       );
     }
@@ -2081,7 +2096,8 @@ window.SmartEnrollConnectors = (function () {
       '<div class="flex flex-col gap-1"><dt class="type-label text-tertiary">Bank Account Name</dt><dd class="type-body text-default">' + esc(b.holder) + "</dd></div>" +
       '<div class="flex flex-col gap-1"><dt class="type-label text-tertiary">Address</dt><dd class="type-body text-default">' + esc(b.address) + (b.zip && b.address.indexOf(b.zip) === -1 ? " " + esc(b.zip) : "") + "</dd></div>" +
       '<div class="flex flex-col gap-1"><dt class="type-label text-tertiary">Country</dt><dd class="flex items-center gap-2 type-body text-default">' + countryValue(b.country) + "</dd></div>" +
-      '<div class="flex flex-col gap-1"><dt class="type-label text-tertiary">State</dt><dd class="type-body text-default">' + esc(b.state) + "</dd></div>" +
+      // UK has no State / Province (Step 1 hides it), so the row is left out.
+      (b.country === "United Kingdom" ? "" : '<div class="flex flex-col gap-1"><dt class="type-label text-tertiary">State</dt><dd class="type-body text-default">' + esc(b.state) + "</dd></div>") +
       '</dl><dl class="grid gap-6 border-t border-gray-200 pt-6 sm:grid-cols-2 sm:gap-x-9 dark:border-white/10">' +
       masked("routing", b.country === "United Kingdom" ? "Sort Code" : "ACH Routing Number", b.routing) + masked("account", "Account Number", b.account) +
       "</dl></div>";
@@ -2115,7 +2131,7 @@ window.SmartEnrollConnectors = (function () {
       var key = btn.getAttribute("data-sec-show");
       var span = dialog.querySelector('[data-sec-mask="' + key + '"]');
       var show = btn.getAttribute("aria-pressed") !== "true";
-      span.innerHTML = show ? esc(b[key]) : '<span class="relative top-0.5">' + MASK_STARS[key] + "</span>";
+      span.innerHTML = show ? esc(b[key]) : maskStars(b[key]);
       btn.setAttribute("aria-pressed", String(show));
       btn.querySelector('[data-icon="reveal"]').classList.toggle("hidden", show);
       btn.querySelector('[data-icon="hide"]').classList.toggle("hidden", !show);
@@ -2259,5 +2275,44 @@ window.SmartEnrollConnectors = (function () {
     demoKey: demoKey,
     demoIcon: duo,
     demoBankCounts: demoBankCounts,
+    /**
+     * From the Submit dialog (submission.js goTo): runs a flow that has a dialog here ON TOP of Submit — bank-connect =
+     * Connect Your Bank Account (Connect / Add bank account), erp-validate = the ERP details dialog with Validate
+     * Connection. false = no dialog for that part (data-source Connect: the source cards live on the tab) → the caller
+     * goes to the tab. Saving is the tab's own (commit), so a Submit scenario stays paused.
+     */
+    openFlow: function (part) {
+      if (!data || readOnly()) return false;
+      var run = part === "bank-connect" ? function () { bankWizard({}); }
+        : part === "erp-validate" && state.erp && state.erp.status !== "connected" ? erpDetails : null;
+      if (!run) return false;
+      stackNext = true;
+      try { run(); } finally { stackNext = false; }
+      return true;
+    },
+    /**
+     * Submit → Connectors hand-over (shell submitToConnectors): bank-connect = the bank Connect wizard, erp-validate = the
+     * ERP details dialog with Validate Connection, software / bank = scroll to that section and focus its heading.
+     */
+    focusPart: function (part) {
+      if (!root || !data || readOnly()) return false;
+      if (part === "bank-connect") { bankWizard({}); return true; }
+      if (part === "erp-validate" && state.erp && state.erp.status !== "connected") { erpDetails(); return true; }
+      var sel = { bank: "#sec-bank-title", software: "#sec-ds-title", "erp-validate": "#sec-ds-title" }[part];
+      var head = sel && root.querySelector(sel);
+      if (!head) return false;
+      // Below the sticky page header (+ 16 px), not under it.
+      var bar = document.querySelector("body > header, header.sticky");
+      var top = head.closest("section").getBoundingClientRect().top + window.scrollY - (bar ? bar.getBoundingClientRect().height : 0) - 16;
+      window.scrollTo({ top: Math.max(0, top) });
+      head.focus({ preventScroll: true });
+      return true;
+    },
+    /** Submit scenario (shell, applied in place): re-read the tab's storage the shell just seeded; redraws if mounted. */
+    reloadFromStorage: function () {
+      state = { source: null, view: "choices", erp: null, api: null, banks: [] };
+      load();
+      commit({ draw: !!root });
+    },
   };
 })();

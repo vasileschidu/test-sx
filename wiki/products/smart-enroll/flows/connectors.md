@@ -110,7 +110,7 @@ All connections are simulated: no real ERP or bank calls; Validate Connection su
 - ERP row menu: Refresh connection, View Details, **Disconnect** → red confirm "Disconnect ERP — Are you sure you want to
   disconnect the ERP?" (SE 2099:425572) → back to the empty ERP state (the ERP card stays the selected source).
 - Status badges follow SE Connector Status (4515:353665): h20, radius 4, 1px border; Connected green-100/200/800;
-  Pending Verification uses the "In progress" blue family; Action Required yellow.
+  Pending Verification is red (as Submit 28676:94218; Andrian 2026-12-04, was blue); Action Required yellow.
 - Field errors: red outline + red (!) icon + "<Field> is required" (SE 5360:343203). Info-box dismiss X is blue.
 - The Connectors tab shows the error icon (shell tab status) while a bank account is Action Required.
 
@@ -184,6 +184,10 @@ a control picked from My data starts from None / 0.
   and the shell keeps the tab's own value in sessionStorage `se_connectors_demo_backup_v1`. **My data** drops the param:
   signed in, the saved copy is reloaded; session only, the backup is put back. A status seed (Pending Approval…) taken
   during a demo stores the user's Connectors, not the demo ones.
+- **From the Submit dialog** (2026-12-04, submission.md "Connectors buttons inside Submit"): bank Connect / Add bank
+  account / Validate Connection run this tab's dialogs over Submit (`openFlow(part)`, OBModal stack); data-source Connect
+  and Step 2 Edit inside a Submit scenario start the matching Connectors scenario (table there) and scroll to the section
+  (`focusPart(part)`). My data restores the user's data as above.
 - Code: `connectors.js` `DEMO_LEGACY` + `demoSpecOf(key)` + `seedDemo()` (API `demoSpec()`, `demoKey(spec)`); shell `connectorsDemoHtml()`, `scnSegmented()`, `scnChange()`, `scnApply()`.
 - Panel: `w-80`, `max-h-[calc(100dvh-9rem)]` (no step), body scrolls only if the viewport is shorter; tallest case
   (ERP + 3 banks) is about 520 px: fits 1440x900 and 375x812 without scroll.
