@@ -149,8 +149,8 @@ event `smart-enroll:connectors-rendered`); the Submit warning (T11) reads `Smart
 Andrian 2026-12-03: switch the tab between its states while demoing, without the wizards. On the Connectors tab the
 floating demo bar (bottom-right, above "Status: …") shows the dark round **"Scenario"** button (sliders icon), the same
 panel as the SMART Disburse "Demo scenario": header "Demo scenario" + "Prototype only. Changes reload the page." +
-**Reset** (= My data) + close X; body = segmented controls (components skill); footer = "Open a dialog" buttons. Each
-change applies at once (reload; the panel stays open after a control change, closes after a dialog pick; Esc closes).
+**Reset** (= My data) + close X; body = segmented controls (components skill); then the Quick scenario select (no dialog launcher: dialogs are opened from their real
+buttons on the page). Each change applies at once (reload; the panel stays open; Esc closes).
 
 | Control | Options | Shown |
 |---|---|---|
@@ -158,22 +158,20 @@ change applies at once (reload; the panel stays open after a control change, clo
 | ERP status | Pending · Connected · Switching | only with ERP |
 | Bank accounts | 0 · 1 · 3 | always |
 | Bank status | Connected · Action required (· Mixed for 3) | only with 1 or 3 banks |
-| Open a dialog | only the valid ones: API View Details / Client Secret Created / Disconnect (API), Batch Learn More (Batch), ERP View Details / Failed Connection (ERP), Bank Action Required details (a bank needs action) | when the scenario has any |
+| Quick scenario | preset select | always in Demo |
 
 Key: `?connectors=<source>.<erp|->.<banks>.<bank|->`, e.g. `erp.pending.3.mixed`, `batch.-.1.connected`,
-`none.-.0.-` (nothing connected); `&open=<dialog>` opens one dialog once after the first draw (not in read-only
-statuses). Seeded states: ERP pending / connected (Sage Intacct, e-mail = the signed-in user's `erpEmail()`),
+`none.-.0.-` (nothing connected). An old `&open=<dialog>` is ignored. Seeded states: ERP pending / connected (Sage Intacct, e-mail = the signed-in user's `erpEmail()`),
 Switching = the cards with ERP as Current connection; 1 bank = Bank of America; 3 banks = BofA, Wells Fargo, Chase
 (Mixed = Connected, Action required, Connected; bank holder = the active business's legal name). Old pill keys
-(`erp-pending`, `banks`, `demo`, `api&open=api-details`…) still resolve (`DEMO_LEGACY`). No ?connectors = My data;
+(`erp-pending`, `banks`, `demo`, `api`…) still resolve (`DEMO_LEGACY`). No ?connectors = My data;
 a control picked from My data starts from None / 0.
 
 - **Never saved over the user's data**: with the param, saving to localStorage `se_app_v1` pauses (`se_app_paused_v1`)
   and the shell keeps the tab's own value in sessionStorage `se_connectors_demo_backup_v1`. **My data** drops the param:
   signed in, the saved copy is reloaded; session only, the backup is put back. A status seed (Pending Approval…) taken
   during a demo stores the user's Connectors, not the demo ones.
-- Code: `connectors.js` `DEMO_LEGACY` + `demoSpecOf(key)` + `seedDemo()` + `DEMO_OPEN` (API `demoSpec()`, `demoKey(spec)`,
-  `demoDialogs(spec)`); shell `connectorsDemoHtml()`, `scnSegmented()`, `scnChange()`, `scnApply()`.
+- Code: `connectors.js` `DEMO_LEGACY` + `demoSpecOf(key)` + `seedDemo()` (API `demoSpec()`, `demoKey(spec)`); shell `connectorsDemoHtml()`, `scnSegmented()`, `scnChange()`, `scnApply()`.
 - Panel: `w-80`, `max-h-[calc(100dvh-9rem)]` (no step), body scrolls only if the viewport is shorter; tallest case
-  (ERP + 3 banks + 3 dialogs) is 576 px: fits 1440x900 and 375x812 without scroll.
+  (ERP + 3 banks) is about 520 px: fits 1440x900 and 375x812 without scroll.
 - Known limit: the fixed bar covers content at scroll 0; the main column's bottom padding lets every row scroll clear of it.

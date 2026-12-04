@@ -1347,7 +1347,7 @@ window.SmartEnroll = (function () {
   }
 
   // Connectors demo = the SD "Demo scenario" panel (onboarding-flow.js, Andrian 2026-12-03): dark round "Scenario" button
-  // (only on the Connectors tab) → panel with segmented controls. Every change reloads with ?connectors=<key> (+ &open=<dialog>),
+  // (only on the Connectors tab) → panel with segmented controls. Every change reloads with ?connectors=<key>,
   // Reset = My data (no param; the real saved data is never touched, connectors.js pauses / restores it).
   var SCN_SECONDARY = "inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-white px-2.5 py-1 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 active:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/5 dark:hover:bg-white/20 dark:active:bg-white/25 dark:focus-visible:outline-blue-400";
   var SCN_TOGGLE = "inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs/4 font-medium text-gray-700 shadow-sm ring-1 ring-gray-900/10 hover:bg-gray-50 hover:text-gray-900 active:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 aria-expanded:bg-gray-50 dark:bg-gray-800 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-gray-700 dark:hover:text-white dark:active:bg-gray-600 dark:aria-expanded:bg-gray-700 dark:focus-visible:outline-blue-400";
@@ -1362,7 +1362,7 @@ window.SmartEnroll = (function () {
 
   function connectorsDemoApi() {
     var c = window.SmartEnrollConnectors;
-    return c && c.demoSpec && c.demoKey && c.demoDialogs ? c : null;
+    return c && c.demoSpec && c.demoKey ? c : null;
   }
 
   var SCN_NO_SYMBOL = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path fill-rule="evenodd" d="M2 10a8 8 0 1 1 16 0 8 8 0 0 1-16 0Zm1.5 0a6.47 6.47 0 0 0 1.45 4.09l9.14-9.14A6.5 6.5 0 0 0 3.5 10Zm11.55-4.09-9.14 9.14A6.5 6.5 0 0 0 15.05 5.91Z" clip-rule="evenodd" /></svg>';
@@ -1400,41 +1400,6 @@ window.SmartEnroll = (function () {
   var SCN_SEL_OPTIONS = "max-h-64 w-(--button-width) overflow-auto rounded-md bg-white py-1 text-sm shadow-lg outline-1 outline-black/5 divide-y divide-gray-100 [--anchor-gap:--spacing(1)] transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none dark:divide-white/5 dark:bg-gray-800 dark:outline-white/10";
   var SCN_SEL_OPTION = "group/option relative block cursor-default px-3 py-2 text-gray-900 select-none hover:bg-gray-50 focus-visible:bg-gray-50 focus:outline-hidden aria-selected:bg-gray-100 dark:text-white dark:hover:bg-white/5 dark:focus-visible:bg-white/5 dark:aria-selected:bg-white/10";
   var SCN_SEL_CHEVRON = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="col-start-1 row-start-1 size-5 self-center justify-self-end text-gray-400 group-hover/select:text-gray-500 dark:text-gray-500 dark:group-hover/select:text-gray-300"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" /></svg>';
-  // "Open a dialog" select: groups, short names, dialog-type icon (Heroicons 20 solid), order = the user flow. Ids = connectors.js DEMO_DIALOGS.
-  var SCN_DLG_ICONS = {
-    info: "M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z",
-    eye: "M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM.664 10.59a1.651 1.651 0 0 1 0-1.186A10.004 10.004 0 0 1 10 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0 1 10 17c-4.257 0-7.893-2.66-9.336-6.41ZM14 10a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
-    warn: "M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z",
-    plus: "M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-11.25a.75.75 0 0 0-1.5 0v2.5h-2.5a.75.75 0 0 0 0 1.5h2.5v2.5a.75.75 0 0 0 1.5 0v-2.5h2.5a.75.75 0 0 0 0-1.5h-2.5v-2.5Z",
-    check: "M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.06l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z",
-    edit: "M2.695 14.763l-1.262 3.154a.5.5 0 0 0 .65.65l3.155-1.262a4 4 0 0 0 1.343-.885L17.5 5.5a2.121 2.121 0 0 0-3-3L3.58 13.42a4 4 0 0 0-.885 1.343Z"
-  };
-  var SCN_USER_PATH = "M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5.5-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM10 12a5.99 5.99 0 0 0-4.793 2.39A6.483 6.483 0 0 0 10 16.5a6.483 6.483 0 0 0 4.793-2.11A5.99 5.99 0 0 0 10 12Z";
-  // Dialog id (before ":") -> icon type; groups come from connectors.js demoDialogs (page order, flow order).
-  var SCN_DLG_TYPE = {
-    "erp-explainer": "info", "batch-explainer": "info", "api-explainer": "info", "batch-learn": "info", "bank-wait": "info", "funding-contact": "info", "funding-other": "info",
-    "erp-step1": "plus", "erp-step2": "plus", "erp-validate": "plus", "bank-connect": "plus", "bank-signin1": "plus", "bank-signin2": "plus", "bank-name": "plus",
-    "erp-details": "eye", "api-details": "eye", "bank-details": "eye", "bank-edit1": "edit", "bank-edit2": "edit",
-    "erp-failed": "warn", "source-lost": "warn", "erp-disconnect": "warn", "api-sure": "warn", "api-disconnect": "warn", "bank-disconnect": "warn",
-    "api-secret": "check", "funding-done": "check"
-  };
-  var SCN_DLG_GLYPH = { "ERP/Accounting Software": "erp", "Batch Data Upload": "batch", API: "api", "Bank Account": "bank", "Funding account": "user" };
-  function scnDialogOptions(dialogs, icon) {
-    var svg = function (path, cls) { return '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="' + path + '" /></svg>'; };
-    var html = "", last = "";
-    dialogs.forEach(function (d) {
-      if (d.group !== last) {
-        last = d.group;
-        var g = SCN_DLG_GLYPH[d.group];
-        html += '<div role="presentation" class="flex items-center gap-1.5 bg-gray-50 px-3 py-1.5 text-xs/4 font-medium text-gray-500 dark:bg-white/5 dark:text-gray-400">' + (g === "user" ? svg(SCN_USER_PATH, "size-3.5 shrink-0") : icon(g, "size-3.5 shrink-0")) + esc(d.group) + "</div>";
-      }
-      var type = SCN_DLG_TYPE[d.id.split(":")[0]] || "info";
-      html += '<el-option value="' + esc(d.id) + '" class="' + SCN_SEL_OPTION + '"><span class="flex items-start gap-2">' + svg(SCN_DLG_ICONS[type], "mt-0.5 size-4 shrink-0 text-gray-400 dark:text-gray-500") +
-        '<span class="flex min-w-0 flex-col"><span class="truncate text-sm/5 font-medium group-aria-selected/option:font-semibold">' + esc(d.label) + '</span><span class="truncate text-xs/4 font-normal text-gray-500 dark:text-gray-400">From: ' + esc(d.from) + "</span></span></span></el-option>";
-    });
-    return html;
-  }
-
   function scnPresetCells(q, icon, c) {
     var s = q.spec, k = c.demoBankCounts(s);
     var pill = function (ico, txt, tone) { return '<span class="inline-flex items-center gap-1 rounded-full px-2 text-xs/4 font-medium ring-1 ring-inset ' + SCN_CHIP[tone] + '">' + icon(ico, "size-3 shrink-0") + txt + "</span>"; };
@@ -1469,7 +1434,6 @@ window.SmartEnroll = (function () {
     var sp = c.demoSpec(); // null = My data
     var cur = sp || { src: "none", erp: null, n: 0, bank: null };
     var ic = function (n) { return c.demoIcon(n, "size-4 shrink-0"); };
-    var open = params.get("open") || "";
     var isOpen = false;
     try { isOpen = window.sessionStorage.getItem(SCN_OPEN_KEY) === "1"; } catch (err) { /* private mode */ }
     var T = function (t) { return '<h3 class="text-sm/5 font-semibold text-gray-900 dark:text-white">' + t + "</h3>"; };
@@ -1481,16 +1445,6 @@ window.SmartEnroll = (function () {
       G("Bank account", scnSegmented("n", "Bank accounts", [["0", "0", ic("bank")], ["1", "1", ic("bank")], ["3", "3", ic("bank")]], sp ? String(cur.n) : "") +
       (cur.n === 1 || cur.n === 3 ? scnSegmented("bank", "Bank status", cur.n === 3 ? [["connected", "Connected"], ["action", "Action required"], ["mixed", "Mixed"]] : [["connected", "Connected"], ["action", "Action required"]], cur.bank) : "")) +
       '<section class="flex flex-col gap-2 py-4"><h3 id="se-scn-quick-label" class="text-sm/5 font-semibold text-gray-900 dark:text-white">Quick scenario</h3>' + scnPresetsHtml(sp, c) + "</section>");
-    var dialogs = sp ? c.demoDialogs(cur) : [];
-    var foot = dialogs.length
-      ? '<div class="flex shrink-0 flex-col gap-1 border-t border-gray-200 bg-gray-50 px-4 py-3 dark:border-white/10 dark:bg-white/5">' +
-        '<span id="se-scn-dialog-label" class="sr-only">Open a dialog</span>' +
-        '<el-select id="se-scn-dialog" data-se-scn-dialog-select name="se-scn-dialog-select" class="block">' +
-        '<button type="button" aria-labelledby="se-scn-dialog-label" class="' + SCN_SEL_TRIGGER + '"><el-selectedcontent class="col-start-1 row-start-1 flex min-w-0 items-center gap-2 pr-6 text-gray-500 dark:text-gray-400"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path d="M5.22 14.78a.75.75 0 0 0 1.06 0l7.22-7.22v5.69a.75.75 0 0 0 1.5 0v-7.5a.75.75 0 0 0-.75-.75h-7.5a.75.75 0 0 0 0 1.5h5.69l-7.22 7.22a.75.75 0 0 0 0 1.06Z" /></svg><span class="truncate">Open a dialog\u2026</span></el-selectedcontent>' + SCN_SEL_CHEVRON + "</button>" +
-        '<el-options anchor="top start" popover class="' + SCN_SEL_OPTIONS.replace("max-h-64", "max-h-[min(24rem,calc(100dvh-8rem))]").replace(" divide-y divide-gray-100", "").replace("dark:divide-white/5 ", "") + '">' +
-        scnDialogOptions(dialogs, c.demoIcon) +
-        "</el-options></el-select></div>"
-      : '<div class="shrink-0 border-t border-gray-200 bg-gray-50 px-4 py-3 text-xs text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400">' + (sp ? "No dialogs for this scenario." : "Switch to Demo to try a state and open its dialogs.") + "</div>";
     return '<div data-se-scn class="flex flex-col items-end gap-2">' +
       '<div data-se-scn-panel role="dialog" aria-labelledby="se-scn-title"' + (isOpen ? "" : " hidden") + ' class="flex max-h-[calc(100dvh-12.5rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
       '<div class="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-white/10">' +
@@ -1500,7 +1454,7 @@ window.SmartEnroll = (function () {
       '<span class="inline-flex shrink-0 items-center rounded-full bg-gray-100 px-2 text-xs/4 font-medium text-gray-600 dark:bg-white/10 dark:text-gray-300">Prototype</span></div>' +
       '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Simulate states \u2014 your data is kept</p></div>' +
       '<button type="button" data-se-scn-close aria-label="Close" class="' + SCN_CLOSE + '">' + SCN_X + "</button></div>" +
-      '<div class="flex min-h-0 flex-col divide-y divide-gray-200 overflow-y-auto px-4 dark:divide-white/10">' + body + "</div>" + foot + "</div>" +
+      '<div class="flex min-h-0 flex-col divide-y divide-gray-200 overflow-y-auto px-4 dark:divide-white/10">' + body + "</div></div>" +
       '<button type="button" id="se-demo-connectors-btn" data-se-scn-toggle aria-expanded="' + isOpen + '" class="' + SCN_TOGGLE + '">' + SCN_SLIDERS.replace("class=\"size-4\"", "class=\"size-4 text-gray-500 dark:text-gray-400\"") + (sp ? "Connectors scenario" : "Connectors: My data") + "</button></div>";
   }
 
@@ -1514,42 +1468,15 @@ window.SmartEnroll = (function () {
     if (!on && !noFocus) toggle.focus();
   }
 
-  // A dialog launched from the panel ("Open a dialog") hides the panel; when the last dialog of the chain has been closed
-  // (Cancel / X / Esc / backdrop, a chained flow included) the panel comes back with the focus on its dialog select.
-  // The flag lives for one page load only, so a dialog opened from the page itself never reopens the panel.
-  var SCN_RETURN_KEY = "se_demo_scenario_return";
-  function scnWatchReturn(bar) {
-    var launched = false;
-    try { launched = window.sessionStorage.getItem(SCN_RETURN_KEY) === "1"; window.sessionStorage.removeItem(SCN_RETURN_KEY); } catch (err) { /* private mode */ }
-    if (!launched) return;
-    var seen = false, quiet = 0, ticks = 0;
-    var timer = window.setInterval(function () {
-      ticks++;
-      var modal = !!document.querySelector("[data-ob-modal-dialog], dialog[open]");
-      if (modal) {
-        if (!seen) { try { var u = new URL(window.location.href); u.searchParams.delete("open"); window.history.replaceState(null, "", u); } catch (err) { /* keep the URL */ } }
-        seen = true; quiet = 0; return;
-      }
-      quiet++;
-      if ((seen && quiet >= 3) || (!seen && ticks >= 20)) {
-        window.clearInterval(timer);
-        scnSetOpen(bar, true, true);
-        var trigger = bar.querySelector("[data-se-scn-dialog-select] button");
-        if (trigger) trigger.focus({ preventScroll: true });
-      }
-    }, 200);
-  }
-
   // Apply: reload with the new key (connectors.js seeds on load and pauses / restores the saved data); null = My data.
-  function scnApply(key, dialog, keepOpen) {
+  function scnApply(key, keepOpen) {
     var url = new URL(window.location.href);
     url.searchParams.delete("open");
     if (!key) url.searchParams.delete("connectors");
     else url.searchParams.set("connectors", key);
     try { if (key) window.sessionStorage.setItem(SCN_LAST_KEY, key); } catch (err) { /* private mode */ }
-    if (dialog) url.searchParams.set("open", dialog);
     url.searchParams.set("tab", "connectors");
-    try { window.sessionStorage.setItem(SCN_OPEN_KEY, keepOpen ? "1" : "0"); if (dialog) window.sessionStorage.setItem(SCN_RETURN_KEY, "1"); } catch (err) { /* private mode */ }
+    try { window.sessionStorage.setItem(SCN_OPEN_KEY, keepOpen ? "1" : "0"); } catch (err) { /* private mode */ }
     window.history.replaceState(null, "", url);
     window.location.reload();
   }
@@ -1563,14 +1490,14 @@ window.SmartEnroll = (function () {
     if (name === "mode") {
       var last = "";
       try { last = window.sessionStorage.getItem(SCN_LAST_KEY) || ""; } catch (err) { /* private mode */ }
-      scnApply(input.value === "demo" ? (last || "erp.pending.1.action") : null, "", true);
+      scnApply(input.value === "demo" ? (last || "erp.pending.1.action") : null, true);
       return;
     }
     if (name === "src") { sp.src = input.value; sp.erp = input.value === "erp" ? "pending" : null; }
     else if (name === "erp") sp.erp = input.value;
     else if (name === "n") { sp.n = +input.value; if (sp.n === 1 && sp.bank === "mixed") sp.bank = "connected"; if (sp.n === 3 && !sp.bank) sp.bank = "mixed"; if (sp.n === 1 && !sp.bank) sp.bank = "connected"; }
     else if (name === "bank") sp.bank = input.value;
-    scnApply(c.demoKey(sp), "", true);
+    scnApply(c.demoKey(sp), true);
   }
 
   function demoHtml() {
@@ -1606,7 +1533,6 @@ window.SmartEnroll = (function () {
       bar.setAttribute("aria-label", "Demo controls");
       bar.className = "fixed right-4 bottom-4 z-20 flex flex-col items-end gap-2";
       document.body.appendChild(bar);
-      scnWatchReturn(bar);
       // Room under the card so the fixed pill never covers the footer — on the main column, not <body>, so the sticky
       // left panel's container reaches the page end and the panel never shifts at the bottom (Andrian 2026-11-30).
       if (refs.main) refs.main.classList.add("pb-16", "lg:pb-8");
@@ -1628,9 +1554,7 @@ window.SmartEnroll = (function () {
       });
       bar.addEventListener("change", function (e) {
         var quick = e.target.closest && e.target.closest("[data-se-scn-quick]");
-        var dsel = e.target.closest && e.target.closest("[data-se-scn-dialog-select]");
-        if (dsel) { if (dsel.value) scnApply(new URLSearchParams(window.location.search).get("connectors"), dsel.value, false); return; }
-        if (quick) { if (quick.value && quick.value !== new URLSearchParams(window.location.search).get("connectors")) scnApply(quick.value, "", true); return; }
+        if (quick) { if (quick.value && quick.value !== new URLSearchParams(window.location.search).get("connectors")) scnApply(quick.value, true); return; }
         if (e.target.name && e.target.name.indexOf("se-scn-") === 0) scnChange(e.target);
       });
       // Light dismiss: a press anywhere outside the panel and its button closes it (pointerdown, so a re-render can't
