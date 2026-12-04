@@ -1889,7 +1889,11 @@ window.__ppStorageKey = function (name) {
   // At least one method is always set, so the primary slot is never empty.
   function ensurePrimaryMethod() {
     if (!getSelectedValue(gpSelects[0])) {
-      setSelectedValue(gpSelects[0], "payers-card");
+      // UK has no payer's-card option: fall back to the first option the list has.
+      var first = gpSelects[0].querySelector(
+        'el-option[value="payers-card"], el-option[value]',
+      );
+      if (first) setSelectedValue(gpSelects[0], first.getAttribute("value"));
     }
   }
 
