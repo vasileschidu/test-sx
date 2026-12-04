@@ -44,11 +44,10 @@ window.FileUpload = (function () {
   var ZONE_HINT = "text-xs/4 text-gray-500 group-has-disabled/fu:text-gray-400 dark:text-gray-400 dark:group-has-disabled/fu:text-gray-500";
 
   // File rows (Type=Uploading / Done, Figma 2557:47350): 48px document icon, gap 10, title 16/24 medium, 3px, meta 14/20
-  // gray-500. Actions = Button/Link Secondary + Button/Link Red (pad 6/10, gap 4, icon 18, 14/20 semibold).
+  // gray-500. Actions = library Button/Link Secondary md + Button/Link Red md via SEButton (buttons.js, DS-087), icon 18.
   // Laid out by the width of its slot (container query): Desktop variant side by side from 32rem (actions hug, gap 10);
   // Mobile variant below: 16px under the file, the two buttons share the width (each FILL, centred).
   var ROW = "flex flex-col gap-4 @lg:flex-row @lg:items-center @lg:gap-6";
-  var ACTION = "inline-flex cursor-pointer items-center justify-center gap-1 rounded-md px-2.5 py-1.5 text-sm/5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
 
   // SMART System "(old)Doc icon" 2557:47352 › 8019:7483 (exported): page blue-600 at 30 % + two lines; gray when disabled.
   function docIcon(gray) {
@@ -163,14 +162,14 @@ window.FileUpload = (function () {
       var actions = state.disabled
         ? ""
         : '<span class="' + (opts.multiple ? "flex" : "grid grid-cols-2") + ' shrink-0 gap-2.5 @lg:flex @lg:items-center">' +
-          (opts.multiple ? "" : '<button type="button" data-fu-replace="' + index + '" class="' + ACTION + ' text-gray-700 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-white">' + ICON_UPLOAD.replace("size-5", "size-4.5") +
+          (opts.multiple ? "" : '<button type="button" data-fu-replace="' + index + '" class="' + window.SEButton("linkSecondary", "md") + '">' + ICON_UPLOAD.replace("size-5", "size-4.5") +
             '<span class="hidden @lg:inline">Upload another</span><span class="@lg:hidden">Re-upload</span><span class="sr-only"> for ' + esc(title) + "</span></button>") +
-          '<button type="button" data-fu-remove="' + index + '" class="' + ACTION + ' text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-400/10 dark:hover:text-red-300">' + ICON_TRASH.replace("size-5", "size-4.5") +
+          '<button type="button" data-fu-remove="' + index + '" class="' + window.SEButton("linkRed", "md") + '">' + ICON_TRASH.replace("size-5", "size-4.5") +
           'Delete<span class="sr-only"> ' + esc(file.name) + "</span></button></span>";
       return (
         '<li class="' + ROW + '"><span class="flex min-w-0 flex-1 items-center gap-2.5">' + docIcon(state.disabled) +
         '<span class="flex min-w-0 flex-1 flex-col gap-0.75">' +
-        '<span class="text-base/6 font-medium break-words text-gray-900 dark:text-white">' + esc(title) + "</span>" +
+        '<span class="truncate text-base/6 font-medium text-gray-900 dark:text-white" title="' + esc(title) + '">' + esc(title) + "</span>" +
         '<span class="text-sm/5 break-words text-gray-500 dark:text-gray-400">' + meta + "</span>" +
         "</span></span>" + actions + "</li>"
       );

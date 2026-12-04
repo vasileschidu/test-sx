@@ -51,12 +51,9 @@ window.SmartEnrollCrossBorder = (function () {
 
   var FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
   // Primary / secondary md (32px, Figma dialog footer and Begin Setup).
-  var BTN_PRIMARY_MD =
-    "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md bg-blue-600 px-2.5 py-1.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:bg-blue-300 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:disabled:bg-blue-500/40 dark:disabled:text-white/60";
-  var BTN_SECONDARY_MD =
-    "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 aria-expanded:bg-gray-50 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20 dark:aria-expanded:bg-white/20";
+  // Buttons = SMART System library via SEButton (buttons.js, DS-087).
+  var BTN_PRIMARY_MD = window.SEButton("primary", "md");
+  var BTN_SECONDARY_MD = window.SEButton("secondary", "md", "aria-expanded:bg-gray-50 dark:aria-expanded:bg-white/20");
   // Secondary md with red label (Figma "Cancel request").
   var BTN_SECONDARY_DANGER_MD =
     "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 text-sm font-semibold text-red-600 shadow-xs inset-ring inset-ring-gray-300 hover:bg-red-50 " +

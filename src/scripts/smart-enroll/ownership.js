@@ -31,7 +31,6 @@
   if (!SE) return;
 
   var TAB = "ownership";
-  var FLAGS = "../../../assets/icons/consumer-portal/flags/";
 
   var MSG = {
     select: "Please select an option.",
@@ -155,19 +154,18 @@
   var ADD_OWNER = "group/add inline-flex cursor-pointer items-center gap-2 rounded-full border border-gray-200 bg-white py-1 pr-4 pl-1 type-button text-blue-600 transition-colors hover:text-blue-700 active:bg-gray-50 " + FOCUS +
     " dark:border-white/10 dark:bg-white/5 dark:text-blue-400 dark:hover:text-blue-300 dark:active:bg-white/10";
   var ADD_OWNER_ICON = "inline-flex size-8 shrink-0 items-center justify-center rounded-full text-gray-400 ring-2 ring-gray-300 transition-colors group-hover/add:ring-blue-400 dark:text-gray-500 dark:ring-white/15 dark:group-hover/add:ring-blue-400/60";
-  var ADD_OWNER_LINK = "-ml-2.5 inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1.5 text-sm/5 font-semibold whitespace-nowrap text-blue-600 transition-colors hover:text-blue-700 " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300"; // Link Primary md (same as Connectors "Invite someone to help")
-  // Link secondary (Remove) — text button, hover tint like the shell's footer nav.
-  var BTN_REMOVE = "inline-flex shrink-0 cursor-pointer items-center rounded-md px-2 py-1 type-button text-gray-700 hover:bg-gray-100 hover:text-gray-900 " + FOCUS + " dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white";
-  // Button/Gray 28px icon button (expand / collapse).
-  var BTN_TOGGLE = "group/tg inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-700 active:bg-gray-300 " + FOCUS + " dark:bg-white/10 dark:text-gray-400 dark:hover:bg-white/20 dark:hover:text-white dark:active:bg-white/25";
-  // Primary md (Save / Save changes) and a text Cancel of the same height.
-  var BTN_PRIMARY = "inline-flex cursor-pointer items-center justify-center rounded-md bg-blue-600 px-2.5 py-1.5 type-button text-white shadow-xs hover:bg-blue-500 active:bg-blue-700 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:bg-blue-300 disabled:hover:bg-blue-300 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:active:bg-blue-600 dark:disabled:bg-blue-500/40 dark:disabled:text-white/60 dark:disabled:hover:bg-blue-500/40";
-  var BTN_CANCEL = "inline-flex cursor-pointer items-center justify-center rounded-md px-2.5 py-1.5 type-button text-gray-900 hover:bg-gray-100 active:bg-gray-200 " + FOCUS + " dark:text-white dark:hover:bg-white/10 dark:active:bg-white/15";
+  var ADD_OWNER_LINK = window.SEButton("link", "md", "-ml-2.5 whitespace-nowrap"); // Link Primary md (same as Connectors "Invite someone to help")
+  // Buttons = SMART System library via SEButton (buttons.js, DS-087).
+  // Link Secondary sm (Remove) — text button, hover tint like the shell's footer nav.
+  var BTN_REMOVE = window.SEButton("linkSecondary", "sm", "shrink-0");
+  // Button/Gray sm icon-only 28px (expand / collapse), 18px icon.
+  var BTN_TOGGLE = window.SEButton("gray", "sm", "group/tg shrink-0 active:bg-gray-300 dark:active:bg-white/25", true);
+  // Primary md (Save / Save changes) and a Link Secondary md Cancel of the same height.
+  var BTN_PRIMARY = window.SEButton("primary", "md");
+  var BTN_CANCEL = window.SEButton("linkSecondary", "md", "active:bg-gray-200 dark:active:bg-white/15");
   // Dialog buttons (shell.js remove add-on confirm).
-  var BTN_SECONDARY_XL = "inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-white px-3.5 py-2.5 text-base font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
-    " dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
-  var BTN_DANGER_XL = "inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-red-600 px-3.5 py-2.5 text-base font-semibold text-white shadow-xs hover:bg-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:bg-red-500 dark:shadow-none dark:hover:bg-red-400 dark:focus-visible:outline-red-400";
+  var BTN_SECONDARY_XL = window.SEButton("secondary", "xl", "w-full");
+  var BTN_DANGER_XL = window.SEButton("danger", "xl", "w-full");
   var BADGE = "inline-flex shrink-0 items-center rounded-full border border-gray-200 bg-gray-100 px-2 py-0.5 text-xs/4 font-medium text-gray-800 dark:border-white/15 dark:bg-white/10 dark:text-gray-300";
   // Radio (sx-onboarding-acp.js) + hover and error.
   var RADIO = "relative size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-gray-300 bg-white before:absolute before:inset-1 before:rounded-full before:bg-white not-checked:before:hidden " +
@@ -378,11 +376,11 @@
   }
 
   function fiFlag(code) {
-    return '<span class="relative inline-flex h-5 w-7 shrink-0 overflow-hidden rounded-xs ring-1 ring-black/10 dark:ring-white/10"><span class="fi fi-' + code + ' block! size-full! bg-cover! bg-center!"></span></span>';
+    return window.SEFlag.fi(code);
   }
 
   function flag(file) {
-    return '<span class="relative inline-flex h-5 w-7 shrink-0 overflow-hidden rounded-xs ring-1 ring-black/10 dark:ring-white/10"><img src="' + FLAGS + file + '" alt="" class="size-full object-cover"></span>';
+    return window.SEFlag(file);
   }
 
   function selectField(ownerId, f, value, scope) {
@@ -479,7 +477,7 @@
       (saved && !view.readOnly ? '<button type="button" data-own-remove="' + o.id + '" class="' + BTN_REMOVE + '">Remove<span class="sr-only"> ' + esc(name) + "</span></button>" : "") +
       (view.readOnly ? "" :
         '<button type="button" data-own-toggle="' + o.id + '" aria-expanded="' + open + '"' + (open ? ' aria-controls="' + panelId + '"' : "") + ' data-tooltip="' + (open ? "Collapse" : "Expand") + '" class="' + BTN_TOGGLE + '">' +
-        '<span class="sr-only">' + (open ? "Collapse " : "Expand ") + esc(name) + "</span>" + ICON.chevron + "</button>") +
+        '<span class="sr-only">' + (open ? "Collapse " : "Expand ") + esc(name) + "</span>" + ICON.chevron.replace("size-5", "size-4.5") + "</button>") +
       "</div>"
     );
   }

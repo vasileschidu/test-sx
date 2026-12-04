@@ -75,20 +75,15 @@ window.SmartEnroll = (function () {
 
   var FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
   // Secondary lg (40px, Figma Button/Secondary Size=lg).
-  var BTN_SECONDARY_LG =
-    "inline-flex cursor-pointer items-center gap-2 rounded-md bg-white px-3 py-2 text-base font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 aria-expanded:bg-gray-50 " + FOCUS +
-    " dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20 dark:aria-expanded:bg-white/20";
+  // Buttons = SMART System library via SEButton (buttons.js, DS-087).
+  var BTN_SECONDARY_LG = window.SEButton("secondary", "lg", "aria-expanded:bg-gray-50 dark:aria-expanded:bg-white/20").replace("justify-center ", "");
   // Secondary / primary / danger xl (44px) for dialogs.
-  var BTN_SECONDARY_XL =
-    "inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-white px-3.5 py-2.5 text-base font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
-    " dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
-  var BTN_DANGER_XL =
-    "inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-red-600 px-3.5 py-2.5 text-base font-semibold text-white shadow-xs hover:bg-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:bg-red-500 dark:shadow-none dark:hover:bg-red-400 dark:focus-visible:outline-red-400";
+  var BTN_SECONDARY_XL = window.SEButton("secondary", "xl", "w-full");
+  var BTN_DANGER_XL = window.SEButton("danger", "xl", "w-full");
   // Link primary (Add / Invite actions).
   var LINK = "inline-flex cursor-pointer items-center gap-1.5 rounded-sm font-semibold text-blue-600 hover:text-blue-700 transition-colors " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
   // Previous / next tab in the card footer: Figma Footer "Move between tabs" = Button/Link Secondary (no fill at rest).
-  var BTN_NAV =
-    "-mx-2.5 inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1.5 type-button text-gray-700 hover:bg-gray-100 hover:text-gray-900 " + FOCUS + " dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white";
+  var BTN_NAV = window.SEButton("linkSecondary", "md", "-mx-2.5");
   // Underline tabs (Card details page, card-manager-details.js).
   var TAB_BASE =
     "inline-flex h-10.5 shrink-0 cursor-pointer items-center gap-2 border-b-2 px-1 py-2.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
@@ -365,10 +360,10 @@ window.SmartEnroll = (function () {
     var people = state.data.people || [];
     document.querySelectorAll("[data-se-people]").forEach(function (mount) {
       var where = mount.getAttribute("data-se-people");
-      var size = "text-sm/5"; // Link Primary md everywhere (same as the Connectors "Invite someone to help")
+      // Link Primary md everywhere (same as the Connectors "Invite someone to help")
       mount.innerHTML =
         '<span class="flex items-center gap-2.5">' +
-        '<button type="button" data-se-invite="' + where + '" class="' + LINK.replace("rounded-sm", "rounded-md px-2.5 py-1.5").replace("gap-1.5", "gap-1") + " " + size + '">Invite people' + ICON.userPlus.replace("size-5", "size-4.5") + "</button>" +
+        '<button type="button" data-se-invite="' + where + '" class="' + window.SEButton("link", "md") + '">Invite people' + ICON.userPlus.replace("size-5", "size-4.5") + "</button>" +
         infoTip("se-invite-tip-" + where, "About inviting people", (state.data.invite || {}).info, "end") +
         "</span>" +
         '<span aria-hidden="true" class="' + (where === "top" ? "h-11" : "h-8") + ' w-px bg-gray-300 dark:bg-white/15"></span>' +
@@ -428,7 +423,7 @@ window.SmartEnroll = (function () {
           '<ul role="list" data-se-business-list class="min-h-0 flex-1 divide-y divide-gray-200 overflow-y-auto dark:divide-white/10">' + rows + "</ul>" +
           '<p data-se-business-empty role="status" class="hidden px-6 py-6 text-center type-body text-tertiary">No business matches your search.</p>'
         : "") +
-      '<div class="flex shrink-0 justify-center border-t border-gray-200 p-4 dark:border-white/10"><a href="' + SIGN_UP_URL + '" class="' + LINK + ' px-2 py-1.5 text-base">' + PLUS_ICON + "Set Up a New Business</a></div>" +
+      '<div class="flex shrink-0 justify-center border-t border-gray-200 p-4 dark:border-white/10"><a href="' + SIGN_UP_URL + '" class="' + window.SEButton("link", "lg") + '">' + PLUS_ICON + "Set Up a New Business</a></div>" +
       '<div class="shrink-0 border-t border-gray-200 p-4 dark:border-white/10"><button type="button" data-se-sign-out class="' + BTN_SECONDARY_LG + ' w-full justify-center">Sign out</button></div>' +
       "</el-popover>"
     );
@@ -1082,9 +1077,7 @@ window.SmartEnroll = (function () {
 
   var tabAlerts = {};
   // Secondary sm (28px) on the Info Box (Figma "Add bank account name").
-  var BTN_SECONDARY_SM =
-    "inline-flex cursor-pointer items-center justify-center rounded-sm bg-white px-2 py-1 text-sm font-semibold whitespace-nowrap text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
-    " dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
+  var BTN_SECONDARY_SM = window.SEButton("secondary", "sm", "whitespace-nowrap");
 
   function tabAlertSlot() {
     var card = refs.tabs && refs.tabs.parentElement && refs.tabs.parentElement.parentElement;

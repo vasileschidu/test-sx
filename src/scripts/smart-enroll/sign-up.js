@@ -43,16 +43,11 @@ window.SmartEnrollSignUp = (function () {
   /* ---------- classes (components skill; SMART System button sizes, DS-001) ---------- */
 
   var FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
-  var BTN_PRIMARY_XL =
-    "inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-blue-600 px-3.5 py-2.5 text-base font-semibold text-white shadow-xs hover:bg-blue-500 " + FOCUS +
-    // Disabled = SMART System Button State=Disabled: blue-600 at 40 % opacity (Figma 28400:43229), not blue-300.
-    " disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:disabled:hover:bg-blue-500 sm:w-50";
-  var BTN_SECONDARY_XL =
-    "inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-white px-3.5 py-2.5 text-base font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
-    " dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20 sm:w-50";
-  var BTN_SECONDARY_MD =
-    "inline-flex shrink-0 cursor-pointer items-center rounded-md bg-white px-2.5 py-1.5 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
-    " dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
+  // Buttons = SMART System library via SEButton (buttons.js, DS-087). Footer: Back Secondary xl / Next Step Primary xl, 200 wide
+  // from 640; disabled = 40 % opacity (Figma 28400:43229).
+  var BTN_PRIMARY_XL = window.SEButton("primary", "xl", "w-full sm:w-50");
+  var BTN_SECONDARY_XL = window.SEButton("secondary", "xl", "w-full sm:w-50");
+  var BTN_SECONDARY_MD = window.SEButton("secondary", "md", "shrink-0");
   // Radio Group/Card (Figma 28416:7503): px-6 py-4, rounded-lg, shadow-xs; checked = 2px blue-600 border.
   var RADIO_CARD =
     "relative flex cursor-pointer items-center rounded-lg border border-gray-200 bg-white px-4 py-4 text-gray-900 shadow-xs sm:px-6 hover:bg-gray-50 " +
@@ -214,7 +209,6 @@ window.SmartEnrollSignUp = (function () {
 
   // Country: el-select with flags (same pattern as ownership.js; Andrian 2026-11-30 screenshot). Values stay the
   // short names the application prefill uses; labels are the ISO names shown in the list.
-  var FLAGS = "../../../assets/icons/consumer-portal/flags/";
   var COUNTRIES = [
     { value: "Canada", label: "Canada", flag: "ca-20.svg" },
     { value: "United Kingdom", label: "United Kingdom of Great Britain and Northern Ireland (the)", flag: "gb-20.svg" },
@@ -241,7 +235,7 @@ window.SmartEnrollSignUp = (function () {
       return (
         '<el-option value="' + esc(o.value) + '" class="' + SELECT_OPTION + '">' +
         '<span class="flex min-w-0 items-center gap-2">' +
-        (o.flag ? '<span class="relative inline-flex h-5 w-7 shrink-0 overflow-hidden rounded-xs ring-1 ring-black/10 dark:ring-white/10"><img src="' + FLAGS + o.flag + '" alt="" class="size-full object-cover"></span>' : "") +
+        (o.flag ? window.SEFlag(o.flag) : "") +
         '<span class="block truncate font-medium group-aria-selected/option:font-semibold in-[el-selectedcontent]:font-medium!">' + esc(o.label) + "</span></span>" +
         '<span class="absolute inset-y-0 right-0 flex items-center pr-4 text-green-500 group-not-aria-selected/option:hidden in-[el-selectedcontent]:hidden dark:text-green-400">' + CHECK + "</span>" +
         "</el-option>"
@@ -291,8 +285,7 @@ window.SmartEnrollSignUp = (function () {
         }).join("") +
         "</select>" +
         (f.flag
-          ? '<span aria-hidden="true" class="pointer-events-none absolute top-1/2 left-3 block h-3.75 w-5 -translate-y-1/2 overflow-hidden rounded-xs shadow-xs">' +
-            '<img src="' + ASSETS + 'flag-us.svg" alt="" width="20" height="15" class="block size-full"></span>'
+          ? '<span class="pointer-events-none absolute top-1/2 left-3 flex -translate-y-1/2">' + window.SEFlag("us") + "</span>"
           : "") +
         ICON.chevronDown +
         F.errorIcon("right-10!");

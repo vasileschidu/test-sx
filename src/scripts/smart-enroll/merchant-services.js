@@ -36,21 +36,13 @@
   /* ---------- classes (components skill + SMART System button sizes, as in shell.js) ---------- */
 
   var FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
-  var PRIMARY =
-    "inline-flex cursor-pointer items-center justify-center gap-1.5 bg-blue-600 font-semibold text-white shadow-xs hover:bg-blue-500 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:bg-blue-300 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:disabled:bg-blue-500/40 dark:disabled:text-white/60";
-  var BTN_PRIMARY_MD = "rounded-md px-2.5 py-1.5 text-sm " + PRIMARY;
-  var BTN_PRIMARY_LG = "rounded-md px-3 py-2 text-base " + PRIMARY;
-  var BTN_PRIMARY_XL = "rounded-md px-3.5 py-2.5 text-base " + PRIMARY;
-  var SECONDARY =
-    "inline-flex cursor-pointer items-center justify-center gap-1.5 bg-white font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
-  var BTN_SECONDARY_LG = "rounded-md px-3 py-2 text-base " + SECONDARY;
-  var BTN_SECONDARY_XL = "w-full rounded-md px-3.5 py-2.5 text-base " + SECONDARY;
-  // Button/Gray (components skill), md.
-  var BTN_GRAY_MD =
-    "inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-gray-100 px-2.5 py-1.5 text-sm font-semibold text-gray-600 hover:bg-gray-200 hover:text-gray-700 active:bg-gray-300 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20 dark:hover:text-white";
+  // Buttons = SMART System library via SEButton (buttons.js, DS-087).
+  var BTN_PRIMARY_MD = window.SEButton("primary", "md");
+  var BTN_PRIMARY_LG = window.SEButton("primary", "lg");
+  var BTN_PRIMARY_XL = window.SEButton("primary", "xl");
+  var BTN_SECONDARY_LG = window.SEButton("secondary", "lg");
+  var BTN_SECONDARY_XL = window.SEButton("secondary", "xl", "w-full");
+  var BTN_GRAY_MD = window.SEButton("gray", "md", "shrink-0 active:bg-gray-300 dark:active:bg-white/25");
   // Link primary (shell.js LINK).
   var LINK =
     "inline-flex cursor-pointer items-center gap-1.5 rounded-sm font-semibold text-blue-600 hover:text-blue-700 transition-colors " + FOCUS +
@@ -324,7 +316,7 @@
     if (opts.prefix) {
       pad += " pl-10";
       var inner = opts.prefix === "percent" ? ICON.percent : opts.prefix === "phone" ? ICON.phone : opts.prefix === "envelope" ? ICON.envelope
-        : '<img src="' + ASSETS + esc(opts.prefix) + '" alt="" width="20" height="15" class="h-3.75 w-5 rounded-xs ring-1 ring-black/10" />';
+        : window.SEFlag(opts.prefix);
       prefix = '<span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400 dark:text-gray-500">' + inner + "</span>";
     }
     if (opts.suffix) {
@@ -390,7 +382,7 @@
       "</el-selectedcontent>" + ICON.selector + "</button>" +
       '<el-options anchor="bottom start" popover class="' + OPTIONS + '">' +
       options.map(function (o) {
-        var flag = o.flag ? '<img src="' + ASSETS + esc(o.flag) + '" alt="" width="20" height="14" class="h-3.5 w-5 shrink-0 rounded-xs ring-1 ring-black/10 dark:ring-white/10" />' : "";
+        var flag = o.flag ? window.SEFlag(o.flag) : "";
         return '<el-option value="' + esc(o.value) + '" class="' + OPTION + '">' +
           '<span class="flex items-center gap-2">' + flag + '<span class="block truncate font-medium group-aria-selected/option:font-semibold">' + esc(o.label) + "</span></span>" + ICON.checkSelected + "</el-option>";
       }).join("") +
@@ -491,7 +483,7 @@
       '<span class="truncate type-label-large text-default" title="' + esc(processorName()) + '">' + esc(processorName()) + "</span>" +
       "</div>" +
       '<div class="flex items-center gap-4">' +
-      (isOwn() ? '<button type="button" data-ms-try-recommended class="' + LINK + ' text-sm">Try ' + esc(recommended().name) + "</button>" : "") +
+      (isOwn() ? '<button type="button" data-ms-try-recommended class="' + window.SEButton("link", "md") + '">Try ' + esc(recommended().name) + "</button>" : "") +
       '<button type="button" data-ms-change class="' + BTN_GRAY_MD + '">Change</button>' +
       "</div></div>"
     );
@@ -879,7 +871,7 @@
       '<div class="flex min-w-0 flex-col gap-1"><h2 class="type-title-card text-default">Need help with your business plan?</h2>' +
       '<p class="type-description text-tertiary">Answer some simple questions to create a lean business plan</p></div>' +
       // TODO(confirm): what Get Started Now opens is not drawn (wiki); prototype shows a "Coming soon" toast.
-      '<button type="button" data-ms-bp-start class="' + BTN_PRIMARY_XL.replace("hover:bg-blue-500", "hover:bg-blue-700") + ' shrink-0 sm:w-78 sm:justify-between">Get Started Now ' + ICON.chevronRight + "</button>" +
+      '<button type="button" data-ms-bp-start class="' + BTN_PRIMARY_XL + ' shrink-0 sm:w-78 sm:justify-between">Get Started Now ' + ICON.chevronRight + "</button>" +
       "</div></div>"
     );
   }

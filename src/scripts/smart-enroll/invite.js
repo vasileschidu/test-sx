@@ -38,16 +38,13 @@
   /* ---------- classes (components skill; SMART System sizes) ---------- */
 
   var FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
-  var PRIMARY_MD =
-    "inline-flex cursor-pointer items-center justify-center rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:disabled:hover:bg-blue-500";
-  var PRIMARY_LG = PRIMARY_MD.replace("px-3 py-2 text-sm", "px-4 py-2.5 text-base");
-  var SECONDARY_MD =
-    "inline-flex cursor-pointer items-center justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
-    " dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
-  var SECONDARY_LG = SECONDARY_MD.replace("px-3 py-2 text-sm", "px-4 py-2.5 text-base");
-  var DANGER_LG =
-    "inline-flex cursor-pointer items-center justify-center rounded-md bg-red-600 px-4 py-2.5 text-base font-semibold text-white shadow-xs hover:bg-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:bg-red-500 dark:shadow-none dark:hover:bg-red-400 dark:focus-visible:outline-red-400";
+  // Buttons = SMART System library via SEButton (buttons.js, DS-087): md (32) for the small dialogs, xl (44) for Send / Done /
+  // Remove (the old "LG" here was 44 high = library xl).
+  var PRIMARY_MD = window.SEButton("primary", "md");
+  var PRIMARY_LG = window.SEButton("primary", "xl");
+  var SECONDARY_MD = window.SEButton("secondary", "md");
+  var SECONDARY_LG = window.SEButton("secondary", "xl");
+  var DANGER_LG = window.SEButton("danger", "xl");
   var TAB = "inline-flex cursor-pointer items-center gap-2 border-b-2 px-1 py-2.5 text-sm/5 font-medium whitespace-nowrap " + FOCUS;
   var TAB_ON = "border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400";
   var TAB_OFF = "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 dark:hover:border-white/20 dark:hover:text-gray-200";

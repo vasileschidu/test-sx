@@ -16,9 +16,8 @@
   var TAB = "configuration";
   var LOGO = "../../assets/sx-onboarding/sx-logomark.svg";
   var FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
-  // Save = Figma Button/Primary 28615:40181: 36 high, padding 8 / 12. Weight + disabled style stay the shared Primary (DS-087).
-  var BTN_PRIMARY =
-    "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md bg-blue-600 px-3 py-2 type-button text-white shadow-xs hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-blue-300 disabled:hover:bg-blue-300 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:disabled:bg-blue-500/40 dark:disabled:text-white/60 dark:disabled:hover:bg-blue-500/40 " + FOCUS;
+  // Save = library Primary md (R1 28615:40181 draws the old 36px "Regular" button; the library decides the look, DS-087).
+  var BTN_PRIMARY = window.SEButton("primary", "md", "shrink-0");
   var TRIGGER =
     "group/select grid h-10 w-full cursor-default grid-cols-[minmax(0,1fr)] items-center rounded-md bg-white py-1.5 pr-3 pl-3 text-left text-base/6 font-medium text-gray-900 shadow-xs outline-1 -outline-offset-1 outline-gray-300 hover:outline-gray-400 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 aria-invalid:outline-red-300 aria-invalid:hover:outline-red-400 aria-invalid:focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:hover:outline-white/20 dark:focus-visible:outline-blue-400 dark:aria-invalid:outline-red-400/60 dark:disabled:bg-white/10 dark:disabled:text-gray-400";
   var OPTION =

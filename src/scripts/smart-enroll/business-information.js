@@ -162,11 +162,9 @@
     "dark:has-[input:disabled]:bg-white/10 dark:has-[input:disabled]:hover:outline-white/10";
   var ADDON_INPUT =
     "block h-full min-w-0 grow bg-transparent pr-3 pl-1 text-base/6 font-medium text-gray-900 placeholder:font-normal placeholder:text-gray-400 focus:outline-none aria-invalid:pr-10 aria-invalid:text-red-900 disabled:cursor-not-allowed disabled:text-gray-500 dark:text-white dark:placeholder:text-gray-500 dark:aria-invalid:text-red-300 dark:disabled:text-gray-400";
-  var BTN_SECONDARY_XL =
-    "inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-white px-3.5 py-2.5 text-base font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
-    " dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
-  var BTN_DANGER_XL =
-    "inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-red-600 px-3.5 py-2.5 text-base font-semibold text-white shadow-xs hover:bg-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:bg-red-500 dark:shadow-none dark:hover:bg-red-400 dark:focus-visible:outline-red-400";
+  // Buttons = SMART System library via SEButton (buttons.js, DS-087). Upload / Change below stay "Button (old)" xs (Andrian).
+  var BTN_SECONDARY_XL = window.SEButton("secondary", "xl", "w-full");
+  var BTN_DANGER_XL = window.SEButton("danger", "xl", "w-full");
   var CLOSE_X =
     "rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
   var GRAY_BOX = "rounded-lg bg-gray-50 p-4 dark:bg-white/5";
@@ -483,7 +481,6 @@
     { value: "GB", name: "United Kingdom", label: "United Kingdom of Great Britain and Northern Ireland (the)", flag: "gb-20.svg" },
     { value: "US", name: "United States", label: "United States of America (the)", flag: "us-20.svg" },
   ];
-  var FLAGS = "../../../assets/icons/consumer-portal/flags/";
 
   function countryCode(v) {
     var t = str(v).toLowerCase();
@@ -497,7 +494,7 @@
     var ro = view.ctx && view.ctx.readOnly;
     var opts = COUNTRIES.map(function (c) {
       return '<el-option value="' + c.value + '" class="' + OPTION + '"><span class="flex min-w-0 items-center gap-2">' +
-        '<img src="' + FLAGS + c.flag + '" alt="" width="28" height="20" class="h-5 w-7 shrink-0" />' +
+        window.SEFlag(c.flag) +
         '<span class="truncate font-medium group-aria-selected/option:font-semibold">' + esc(c.label) + "</span></span>" + ICON.check + "</el-option>";
     }).join("");
     return (

@@ -33,18 +33,12 @@
   /* ---------- classes (components skill; SMART System button sizes) ---------- */
 
   var FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
-  // Primary xl (44px), full width (um-accept.js PRIMARY).
-  var PRIMARY =
-    "inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-blue-600 px-3.5 py-2.5 text-base/6 font-semibold text-white shadow-xs hover:bg-blue-500 active:bg-blue-700 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:bg-blue-300 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:disabled:bg-blue-500/40 dark:disabled:text-white/60";
+  // Buttons = SMART System library via SEButton (buttons.js, DS-087): Primary / Soft (Primary Transparent) xl full width, Secondary md.
+  var PRIMARY = window.SEButton("primary", "xl", "w-full");
   // Soft primary xl (Figma "Resend Code"): blue-50 fill.
-  var SOFT =
-    "inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-blue-50 px-3.5 py-2.5 text-base/6 font-semibold text-blue-600 hover:bg-blue-100 active:bg-blue-200 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-500/10 dark:text-blue-400 dark:hover:bg-blue-500/20 dark:active:bg-blue-500/25";
+  var SOFT = window.SEButton("soft", "xl", "w-full active:bg-blue-200 dark:active:bg-blue-400/25");
   // Secondary md (32px), full width (Figma "Sign Out").
-  var SECONDARY =
-    "inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-white px-2.5 py-1.5 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 active:bg-gray-100 " + FOCUS +
-    " dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
+  var SECONDARY = window.SEButton("secondary", "md", "w-full");
   var LINK = "cursor-pointer rounded-sm font-semibold text-blue-600 hover:text-blue-700 " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
   // Dismiss X (CLAUDE.md rule 8, Decline Payment dialog).
   var CLOSE =
@@ -578,7 +572,7 @@
       '<input id="si-business-search" type="search" placeholder="Search business" aria-label="Search business" aria-controls="si-business-list" class="' + F.INPUT + ' pl-10 appearance-none [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none" /></div></div>' +
       '<ul id="si-business-list" role="list" class="max-h-83 divide-y divide-gray-200 overflow-y-auto dark:divide-white/10">' + rows + "</ul>" +
       '<p id="si-business-empty" role="status" class="hidden px-6 py-6 text-center type-body text-tertiary">No business matches your search.</p>' +
-      '<div class="flex justify-center border-t border-gray-200 px-4 py-4 dark:border-white/10"><a href="' + SIGN_UP_URL + '?new=1" class="inline-flex items-center gap-1 px-2 py-1.5 type-body-large ' + LINK + '">' + ICON.plus + "Set Up a New Business</a></div>" +
+      '<div class="flex justify-center border-t border-gray-200 px-4 py-4 dark:border-white/10"><a href="' + SIGN_UP_URL + '?new=1" class="' + window.SEButton("link", "lg") + '">' + ICON.plus + "Set Up a New Business</a></div>" +
       '<div class="border-t border-gray-200 p-4 dark:border-white/10"><button type="button" id="si-sign-out" class="' + SECONDARY + '">Sign Out</button></div>' +
       "</section>",
     );

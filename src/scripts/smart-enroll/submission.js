@@ -46,29 +46,18 @@
   /* ---------- classes (components skill; SMART System button sizes, as in connectors.js / merchant-services.js) ---------- */
 
   var FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
-  var PRIMARY =
-    "inline-flex cursor-pointer items-center justify-center gap-1.5 bg-blue-600 font-semibold text-white shadow-xs hover:bg-blue-500 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:bg-blue-300 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:disabled:bg-blue-500/40 dark:disabled:text-white/60";
-  var SECONDARY =
-    "inline-flex cursor-pointer items-center justify-center gap-1.5 bg-white font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
-  var DANGER =
-    "inline-flex cursor-pointer items-center justify-center gap-1.5 bg-red-600 font-semibold text-white shadow-xs hover:bg-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:bg-red-500 dark:shadow-none dark:hover:bg-red-400 dark:focus-visible:outline-red-400";
-  var MD = " rounded-md px-2.5 py-1.5 text-sm";
-  var LG = " rounded-md px-3 py-2 text-base";
-  var XL = " rounded-md px-3.5 py-2.5 text-base";
-  var XS = " rounded-sm px-2 py-1 text-xs";
+  // Buttons = SMART System library via SEButton (buttons.js, DS-087).
+  var B = window.SEButton;
   var BTN = {
-    secondaryXs: SECONDARY + XS,
-    primaryLg: PRIMARY + LG, primaryXl: PRIMARY + XL,
-    secondaryMd: SECONDARY + MD, secondaryLg: SECONDARY + LG, secondaryXl: SECONDARY + XL,
-    dangerMd: DANGER + MD,
+    secondaryXs: B("secondary", "xs"),
+    primaryLg: B("primary", "lg"), primaryXl: B("primary", "xl"),
+    secondaryMd: B("secondary", "md"), secondaryLg: B("secondary", "lg"), secondaryXl: B("secondary", "xl"),
+    dangerMd: B("danger", "md"),
   };
   var LINK = "inline-flex cursor-pointer items-center gap-1.5 rounded-sm type-link text-blue-600 hover:text-blue-700 transition-colors " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
   var LINK_INLINE = "rounded-sm font-medium text-blue-600 hover:text-blue-700 hover:underline " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
   // Previous / next text button (shell.js BTN_NAV) — "Go back to onboarding".
-  var BTN_NAV =
-    "inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 type-button text-gray-700 hover:bg-gray-100 hover:text-gray-900 " + FOCUS + " dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white";
+  var BTN_NAV = B("linkSecondary", "sm");
   // Tailwind Plus small badge (connectors.js), + gray.
   var BADGE = "inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs/4 font-medium inset-ring ";
   var BADGE_TONE = {
@@ -267,7 +256,7 @@
         '<legend class="sr-only">Your name</legend>' +
         textField({ id: "se-sign-first", label: "First Name", value: form.first, autocomplete: "given-name", placeholder: "Enter first name" }) +
         textField({ id: "se-sign-last", label: "Last Name", value: form.last, autocomplete: "family-name", placeholder: "Enter last name" }) +
-        '<div><button type="button" data-sign-accept class="' + PRIMARY + MD + '">Confirm Acceptance</button></div>' +
+        '<div><button type="button" data-sign-accept class="' + B("primary", "md") + '">Confirm Acceptance</button></div>' +
         "</fieldset>" + (busy ? LOADER : "") + "</div>"
       );
     }
@@ -909,7 +898,7 @@
 
     function flag(code) {
       var c = COUNTRIES.filter(function (x) { return x[0] === code; })[0];
-      return c ? '<img src="../../assets/smart-enroll/' + c[2] + '.svg" alt="" class="h-3.75 w-5 shrink-0 rounded-xs ring-1 ring-black/10" />' : "";
+      return c ? window.SEFlag(c[2] + ".svg") : "";
     }
 
     function selectField(id, label, value, options, placeholder) {
