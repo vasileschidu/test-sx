@@ -7,7 +7,7 @@
         "/src/scripts/table-skeleton.js",
         "/src/scripts/date-range-calendar.js?v=20261116m2",
         "/src/scripts/column-filter.js?v=20261120cf11",
-        "/src/scripts/exchanges-table.js?v=20261204k",
+        "/src/scripts/exchanges-table.js?v=20261204l",
       ],
       init: "initSmartExchangePage",
     },

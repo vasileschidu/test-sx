@@ -7902,6 +7902,14 @@
           escapeHtml(label) +
           "</span>" +
           "</span>";
+      } else if (value === "paper-check") {
+        // Same check icon as the option in the list.
+        selectedContent.innerHTML =
+          '<span class="flex min-w-0 items-center gap-2"><span class="shrink-0 text-gray-400 dark:text-gray-500">' +
+          '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M3 4C3 2.89543 3.89543 2 5 2H15C16.1046 2 17 2.89543 17 4V18L13.5 16L10 18L6.5 16L3 18V4ZM6 6C6 5.44772 6.44772 5 7 5H13C13.5523 5 14 5.44772 14 6C14 6.55228 13.5523 7 13 7H7C6.44772 7 6 6.55228 6 6ZM6 10C6 9.44772 6.44772 9 7 9H13C13.5523 9 14 9.44772 14 10C14 10.5523 13.5523 11 13 11H7C6.44772 11 6 10.5523 6 10Z"/></svg>' +
+          '</span><span class="truncate font-medium text-gray-900 dark:text-white">' +
+          escapeHtml(label) +
+          "</span></span>";
       } else {
         selectedContent.innerHTML =
           '<span class="truncate font-medium text-gray-900 dark:text-white">' +
