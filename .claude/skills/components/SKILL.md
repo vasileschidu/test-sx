@@ -174,6 +174,7 @@ Not tooltips: guided-tour cards (Tooltip/NextStep), the white search-tip popover
   bg-gray-900 p-3 text-sm/5 font-normal text-gray-100 text-left shadow-xs`, arrow `before:` 12px rotated square at
   `left-2/5`; shown by `group-hover/info` and `group-has-focus-visible/info` (invisible + opacity-0 otherwise);
   dark `bg-gray-950 ring-1 ring-white/10`. The 2/5 offset keeps it inside a dialog's left column.
+  SMART Enroll Connectors dialog fields (`connectors.js` `infoTip(..., "start")`): `left-0 -ml-1`, `max-w-[min(343px,calc(100vw-5rem))]`, `translate-x-(--tip-shift)`; `fitTip` (hover/focus) sets `--tip-shift` so the bubble stays inside the dialog/viewport and the arrow (`before:left-[calc(--spacing(1.5)-var(--tip-shift,0px))]`) stays on the icon. Section headers keep end-aligned.
 
 ### Buttons
 - Secondary: `bg-white text-gray-900 font-semibold shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50`;

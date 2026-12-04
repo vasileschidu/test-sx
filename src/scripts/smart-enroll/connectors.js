@@ -375,15 +375,31 @@ window.SmartEnrollConnectors = (function () {
   }
 
   // Information circle + tooltip (components skill; same markup as shell.js infoTip, end-aligned).
-  function infoTip(id, label, text) {
+  function infoTip(id, label, text, align) {
+    var start = align === "start";
     return (
-      '<span class="group/info relative inline-flex size-5 shrink-0 items-center justify-center">' +
+      '<span ' + (start ? "data-se-tip-fit " : "") + 'class="group/info relative inline-flex size-5 shrink-0 items-center justify-center">' +
       '<span tabindex="0" role="button" aria-describedby="' + esc(id) + '" class="inline-flex cursor-help rounded-full text-gray-400 hover:text-gray-900 focus-visible:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:text-white dark:focus-visible:text-white dark:focus-visible:outline-blue-400">' +
       '<span class="sr-only">' + esc(label) + "</span>" + ICON.infoMini("size-4.5") + "</span>" +
-      '<span id="' + esc(id) + '" role="tooltip" class="pointer-events-none invisible absolute top-full right-0 z-30 -mr-1 mt-3 w-max max-w-64 sm:max-w-[343px] rounded-lg bg-gray-900 p-3 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-xs transition-opacity duration-150 group-hover/info:visible group-hover/info:opacity-100 group-has-focus-visible/info:visible group-has-focus-visible/info:opacity-100 before:absolute before:-top-1 before:right-1.5 before:size-3 before:rotate-45 before:rounded-[2px] before:bg-inherit dark:bg-gray-950 dark:ring-1 dark:ring-white/10">' +
+      '<span id="' + esc(id) + '" role="tooltip" class="pointer-events-none invisible absolute top-full z-30 mt-3 w-max ' + (start ? "left-0 -ml-1 translate-x-(--tip-shift) max-w-[min(343px,calc(100vw-5rem))]" : "right-0 -mr-1 max-w-64 sm:max-w-[343px]") + ' rounded-lg bg-gray-900 p-3 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-xs transition-opacity duration-150 group-hover/info:visible group-hover/info:opacity-100 group-has-focus-visible/info:visible group-has-focus-visible/info:opacity-100 before:absolute before:-top-1 ' + (start ? "before:left-[calc(--spacing(1.5)-var(--tip-shift,0px))]" : "before:right-1.5") + ' before:size-3 before:rotate-45 before:rounded-[2px] before:bg-inherit dark:bg-gray-950 dark:ring-1 dark:ring-white/10">' +
       esc(text) + "</span></span>"
     );
   }
+
+  // Start-aligned tips (dialog fields): before they show, slide the bubble left just enough to stay inside the dialog /
+  // viewport and move the arrow back onto the icon (--tip-shift). Hover and keyboard focus.
+  function fitTip(e) {
+    var wrap = e.target.closest && e.target.closest("[data-se-tip-fit]");
+    var tip = wrap && wrap.querySelector('[role="tooltip"]');
+    if (!tip) return;
+    tip.style.setProperty("--tip-shift", "0px");
+    var box = wrap.closest('[role="dialog"], el-dialog-panel');
+    var limit = Math.min(box ? box.getBoundingClientRect().right - 12 : window.innerWidth, window.innerWidth - 8);
+    var over = tip.getBoundingClientRect().right - limit;
+    tip.style.setProperty("--tip-shift", (over > 0 ? -over : 0) + "px");
+  }
+  document.addEventListener("pointerover", fitTip);
+  document.addEventListener("focusin", fitTip);
 
   function guideLink(label, href) {
     return '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" class="' + LINK_INLINE + '">' + esc(label) + '<span class="sr-only"> (opens in a new tab)</span></a>';
@@ -1309,7 +1325,7 @@ window.SmartEnrollConnectors = (function () {
         textField({ id: id, label: label, value: value, readonly: true, reveal: o.reveal, after: "" }).replace(
           '<label for="' + id + '"',
           '<span class="flex items-center gap-1"><label for="' + id + '"'
-        ).replace(esc(label) + "</label>", esc(label) + "</label>" + infoTip(id + "-tip", "About " + label, tips[key]) + "</span>") +
+        ).replace(esc(label) + "</label>", esc(label) + "</label>" + infoTip(id + "-tip", "About " + label, tips[key], "start") + "</span>") +
         "</div>" +
         '<div class="mb-2.5 flex size-5 shrink-0 items-center justify-center">' + (o.noCopy ? copyDisabled(label) : M().copyButton(label, value)) + "</div></div>"
       );
@@ -1390,8 +1406,8 @@ window.SmartEnrollConnectors = (function () {
       (where === "header" ? '<span class="sr-only">' + esc(bank.name) + "</span>" : "");
   }
 
-  // Figma "Icon24/Duotone/arrows-2" (48: 40 blue-600 circle, 24 plus cut out; 28623:54680), as exported.
-  var PLUS_ICON = '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true" class="size-12 shrink-0 self-center text-blue-600 dark:text-blue-500"><path transform="translate(4 4)" d="M40 20C40 31 31 40 20 40C9 40 0 31 0 20C0 9 9 0 20 0C31 0 40 9 40 20Z" /><path transform="translate(4 4)" class="fill-blue-600/30 dark:fill-blue-500/30" d="M30 18H22V10C22 8.8 21.2 8 20 8C18.8 8 18 8.8 18 10V18H10C8.8 18 8 18.8 8 20C8 21.2 8.8 22 10 22H18V30C18 31.2 18.8 32 20 32C21.2 32 22 31.2 22 30V22H30C31.2 22 32 21.2 32 20C32 18.8 31.2 18 30 18Z" /></svg>';
+  // Figma "Icon24/Duotone/arrows-2" (28555:49449): circle with the plus cut out + 30% bars behind it, exact Figma paths.
+  var PLUS_ICON = '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true" class="size-12 shrink-0 self-center text-blue-600 dark:text-blue-500"><path class="opacity-30" d="M22 26H14C12.8 26 12 25.2 12 24C12 22.8 12.8 22 14 22H22V26ZM34 22H26V26H34C35.2 26 36 25.2 36 24C36 22.8 35.2 22 34 22Z" /><path fill-rule="evenodd" d="M44 24C44 35 35 44 24 44C13 44 4 35 4 24C4 13 13 4 24 4C35 4 44 13 44 24ZM34 22H26V14C26 12.8 25.2 12 24 12C22.8 12 22 12.8 22 14V22H14C12.8 22 12 22.8 12 24C12 25.2 12.8 26 14 26H22V34C22 35.2 22.8 36 24 36C25.2 36 26 35.2 26 34V26H34C35.2 26 36 25.2 36 24C36 22.8 35.2 22 34 22Z" /></svg>';
   var DESC_600 = "type-description text-gray-600 dark:text-gray-400";
   // 512 dialog footer (Modal/Footer): two equal buttons 24 apart.
   // Figma Modal/Footer: padding 20 / 24.
@@ -1484,7 +1500,7 @@ window.SmartEnrollConnectors = (function () {
       body =
         // min-w-0: a fieldset defaults to min-width min-content, which pushed the card past the dialog (QA 2026-12-02).
         '<fieldset class="flex min-w-0 flex-col"><legend class="mb-1 ' + F().LABEL + '">' + esc(c.question) + "</legend>" +
-        '<label class="relative flex min-w-0 cursor-pointer flex-col gap-1 rounded-lg border border-gray-300 bg-white px-4 py-4 text-left sm:px-6 hover:border-gray-400 has-checked:border-blue-600 has-checked:ring-1 has-checked:ring-blue-600 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 dark:border-white/15 dark:bg-white/5 dark:hover:border-white/25 dark:has-checked:border-blue-400 dark:has-checked:ring-blue-400 dark:has-focus-visible:outline-blue-400">' +
+        '<label class="relative flex min-w-0 cursor-pointer flex-col gap-1 rounded-lg border border-gray-300 bg-white px-4 py-4 text-left shadow-xs sm:px-6 hover:border-gray-400 has-checked:border-blue-600 has-checked:ring-1 has-checked:ring-blue-600 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 dark:border-white/15 dark:bg-white/5 dark:hover:border-white/25 dark:has-checked:border-blue-400 dark:has-checked:ring-blue-400 dark:has-focus-visible:outline-blue-400">' +
         '<input type="radio" name="sec-funding-contact" value="primary"' + (f.picked ? " checked" : "") + ' class="absolute inset-0 size-full cursor-pointer appearance-none focus:outline-none" />' +
         '<span class="text-base/6 font-medium text-gray-900 dark:text-white">' + esc(who.name || who.email) + "</span>" +
         // Email and phone on one row (Figma 28564:51779); a long email truncates.
@@ -1492,7 +1508,7 @@ window.SmartEnrollConnectors = (function () {
         (who.email ? '<span class="inline-flex min-w-0 items-center gap-1.5">' + ENVELOPE + '<span class="truncate" title="' + esc(who.email) + '">' + esc(who.email) + "</span></span>" : "") +
         (who.phone ? '<span class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap tabular-nums">' + PHONE + esc(who.phone) + "</span>" : "") +
         "</span></label>" +
-        '<div class="flex justify-center pt-4"><button type="button" data-sec-funding-other class="' + SECONDARY_MD_LIB + '">' + esc(c.other) + "</button></div></fieldset>";
+        '<div class="flex justify-center pt-3"><button type="button" data-sec-funding-other class="' + SECONDARY_MD_LIB + '">' + esc(c.other) + "</button></div></fieldset>";
     } else {
       body =
         '<form data-sec-form novalidate class="flex flex-col gap-6">' +
@@ -1574,7 +1590,7 @@ window.SmartEnrollConnectors = (function () {
       // Figma 28564:52210: 44px check, icon / title / text 24 apart, text gray-600.
       '<div class="flex flex-col items-center gap-6 px-6 pb-8 text-center">' +
       ICON.checkCircle("size-11 text-blue-600 dark:text-blue-400") +
-      '<h2 id="sec-funding-done-title" class="type-title-modal text-default">' + esc(c.doneTitle) + "</h2>" +
+      '<h2 id="sec-funding-done-title" class="text-2xl/8 font-bold text-gray-800 dark:text-white">' + esc(c.doneTitle) + "</h2>" +
       '<p class="' + DESC_600 + '">' + esc(c.doneText) + "</p></div>",
       "sec-funding-done-title",
       {
@@ -1684,8 +1700,8 @@ window.SmartEnrollConnectors = (function () {
         // Upload row: new bank = Figma 28555:55555 (48px doc icon, gap 10, border-b gray-200 + pb 16, no badge);
         // editing a saved bank = 28619:71150 (no icon, no border, "Optional attachment" pill badge 10 under the area).
         (d.id
-          ? '<div class="flex flex-col gap-4 pb-4 sm:flex-row sm:items-center sm:gap-6">'
-          : '<div class="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:gap-6 dark:border-white/10">') +
+          ? '<div class="flex flex-col gap-4 pb-4 sm:flex-row sm:items-center sm:gap-6 sm:has-[[data-fu-list]:not(:empty)]:items-start">'
+          : '<div class="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:gap-6 sm:has-[[data-fu-list]:not(:empty)]:items-start dark:border-white/10">') +
         '<div class="flex min-w-0 flex-1 items-center gap-2.5">' + (d.id ? "" : ICON.doc) +
         '<div class="flex min-w-0 flex-col gap-0.75"><span id="sec-bank-upload-label" class="text-base/6 font-medium text-gray-900 dark:text-white">Treasury Services Credentials</span><span class="type-description text-tertiary">Upload .PDF or .DOCX file</span></div></div>' +
         '<div class="flex w-full flex-col items-center gap-2.5 sm:w-78 sm:shrink-0"><div data-sec-upload class="w-full"></div>' +
