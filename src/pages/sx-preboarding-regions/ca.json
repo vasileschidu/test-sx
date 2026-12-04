@@ -16,9 +16,7 @@
  ],
  "dateFormat": "{d} {m} {y}",
  "text": {
-  "Instant with Virtual Card": "Instantané avec carte virtuelle",
-  "Instant with Virtual Card · SMART Exchange": "Instantané avec carte virtuelle · SMART Exchange",
-  "Funds available immediately on a Virtual Card": "Fonds disponibles immédiatement sur une carte virtuelle",
+  "Instant Virtual Card · SMART Exchange": "Carte virtuelle instantanée · SMART Exchange",
   "Legal Business Name": "Dénomination sociale de l’entreprise",
   "Primary Business Address": "Adresse principale de l’entreprise",
   "Virtual Card": "Carte virtuelle",

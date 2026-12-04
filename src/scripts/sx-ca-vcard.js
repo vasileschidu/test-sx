@@ -1,6 +1,6 @@
 /**
  * sx-ca-vcard.js
- * Canada "Instant with Virtual Card" rail of the SMART Exchange token flows, Preboarding and Onboarding with
+ * Canada "Instant Virtual Card" rail of the SMART Exchange token flows, Preboarding and Onboarding with
  * payment (TCDM-5283 modal + Trademark Disclaimer, TCDM-5284 page + fees on Almost Done, TCDM-5285 card art /
  * labels / receipt, TCDM-5286 successful submission). Canada region only (`?region=ca`, sx-region.js).
  * The texts are written in English and French here (EN/FR copy from the tickets), picked from
@@ -41,10 +41,11 @@ window.SXCaVCard = (function () {
   }
 
   var TEXT = {
-    method: ["Instant with Virtual Card", "Instantané avec carte virtuelle"],
-    methodHint: ["Funds available immediately on a Virtual Card", "Fonds disponibles immédiatement sur une carte virtuelle"],
+    method: ["Instant Virtual Card", "Carte virtuelle instantanée"],
+    methodHint: ["Funds expected instantly", "Fonds attendus immédiatement"],
     howLink: ["How you can use your Virtual Card", "Comment utiliser votre carte virtuelle"],
-    sampleTitle: ["Here's a Virtual Card Sample", "Voici un exemple de carte virtuelle"],
+    sampleSubtitle: ["Here\u2019s a Sample", "Voici un exemple"],
+    sampleTitle: ["Virtual Card", "Carte virtuelle"],
     tmTitle: ["Trademark Disclaimer", "Avis de non-responsabilité relative aux marques déposées"],
     tmText: [
       "Mastercard is a registered trademark, and the circles design is a trademark of Mastercard International Incorporated. Cards issued by Peoples Trust Company under licence by Mastercard International Incorporated.",
@@ -304,7 +305,9 @@ window.SXCaVCard = (function () {
       .join("");
     var backdrop = M.open(
       '<div class="flex flex-col items-center gap-4 px-6 pt-6 pb-4">' +
-        '<h2 id="vcard-how-title" class="text-center text-3xl leading-9 text-gray-900 dark:text-white">' + esc(t("sampleTitle")) + "</h2>" +
+        '<div class="flex flex-col items-center">' +
+        '<p class="text-sm leading-5 text-gray-500 dark:text-gray-400">' + esc(t("sampleSubtitle")) + "</p>" +
+        '<h2 id="vcard-how-title" class="text-center text-3xl leading-9 text-gray-900 dark:text-white">' + esc(t("sampleTitle")) + "</h2></div>" +
         cardArt() +
         disclaimerHtml() +
         '<div class="flex w-full flex-col gap-2.5 text-left">' +

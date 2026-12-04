@@ -1147,13 +1147,13 @@
       "bank-account": hasBankStep() ? "bank-account.html" : "create-account.html",
       // UK / Canada: Request a Cheque (billing address) first (TCDM-5271).
       check: hasBankStep() ? "request-check.html" : "create-account.html",
-      // Canada (TCDM-5283 / 5284): Instant with Virtual Card, the Account Information page.
+      // Canada (TCDM-5283 / 5284): Instant Virtual Card, the Account Information page.
       "virtual-card": "virtual-card.html",
     };
     var group = document.querySelector("[data-sx-methods]");
     // Payment methods per region (TCDM-5267): US = Card; UK = FPS (bank) + External Check; Canada = EFT (bank) +
     // External Check + Virtual Card (no payer-card option).
-    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["bank-account", "check", "virtual-card"] }[(window.SXRegion && window.SXRegion.region) || "us"];
+    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["virtual-card", "bank-account", "check"] }[(window.SXRegion && window.SXRegion.region) || "us"];
     ["card", "bank-account", "check", "virtual-card"].forEach(function (v) {
       var r = group.querySelector('input[value="' + v + '"]');
       if (r && r.closest("label") && offered.indexOf(v) === -1) r.closest("label").hidden = true;
@@ -1289,7 +1289,7 @@
     });
   });
 
-  // ---- Instant with Virtual Card (Canada; TCDM-5283 / 5284) ----------------------------
+  // ---- Instant Virtual Card (Canada; TCDM-5283 / 5284) ----------------------------
 
   page("virtual-card", function (c) {
     var V = window.SXCaVCard;

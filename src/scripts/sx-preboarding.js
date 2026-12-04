@@ -825,7 +825,7 @@
   page("payment-preference", function () {
     // Payment methods per region (TCDM-5267): US = Card; UK = FPS (bank) + External Check; Canada = EFT (bank) +
     // External Check + Virtual Card (no payer-card option).
-    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["bank-account", "check", "virtual-card"] }[(window.SXRegion && window.SXRegion.region) || "us"];
+    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["virtual-card", "bank-account", "check"] }[(window.SXRegion && window.SXRegion.region) || "us"];
     ["card", "bank-account", "check", "virtual-card"].forEach(function (v) {
       var r = document.querySelector('input[name="pb-method"][value="' + v + '"]');
       if (r && r.closest("label") && offered.indexOf(v) === -1) r.closest("label").hidden = true;
