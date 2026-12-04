@@ -1983,10 +1983,15 @@ window.__ppStorageKey = function (name) {
 (function () {
   var PP_CONFIG = window.__ppConfig;
   var IS_UK = PP_CONFIG.region === "uk";
+  // Canada (TCDM-5289): EFT = Transit Number (5) + Institution Number (3) + Account Number (7-12); saved as
+  // institution + transit (8 digits), as in Get paid (TCDM-5290). TODO(confirm): digit rules (no Figma).
+  var IS_CA = PP_CONFIG.region === "ca";
+  var caAddInstitution = null;
+  var caEditInstitution = null;
   // Consumer Portal only: validate a new account before it is added.
   var BANK_VALIDATION = !!PP_CONFIG.dataset && PP_CONFIG.validation !== false;
   // Routing number (US, 9 digits) = Sort Code in the UK (6); account number 12 digits in the US, 8 in the UK.
-  var ROUTING_LEN = IS_UK ? 6 : 9;
+  var ROUTING_LEN = IS_UK ? 6 : IS_CA ? 8 : 9;
   var ACCOUNT_LEN = IS_UK ? 8 : 12;
   var BANK_ACCOUNTS_STORAGE_KEY = window.__ppStorageKey("my_bank_accounts_v1");
   var CHECK_ADDRESSES_STORAGE_KEY = window.__ppStorageKey(
@@ -2254,13 +2259,14 @@ window.__ppStorageKey = function (name) {
   // Sort Code (UK) types as 00-00-00; the US routing number is plain digits.
   function formatRouting(value) {
     var digits = sanitizeDigits(value, ROUTING_LEN);
+    if (IS_CA) return digits.slice(-5); // the field holds the transit number only
     if (!IS_UK) return digits;
     return digits.replace(/(\d{2})(?=\d)/g, "$1-");
   }
 
   function formatAccountNumber(value) {
     var digits = sanitizeDigits(value, ACCOUNT_LEN);
-    if (IS_UK) return digits;
+    if (IS_UK || IS_CA) return digits;
     var groups = [];
     for (var i = 0; i < digits.length; i += 4) {
       groups.push(digits.slice(i, i + 4));
@@ -2335,8 +2341,8 @@ window.__ppStorageKey = function (name) {
       ? String(40000000 + index).slice(-8)
       : String(400000000000 + index).slice(-12);
     return {
-      accountName: IS_UK ? "Pinnacle Group" : "Nexus Financial Group",
-      routing: IS_UK ? "20-42-35" : "021000021",
+      accountName: IS_UK || IS_CA ? "Pinnacle Group" : "Nexus Financial Group",
+      routing: IS_UK ? "20-42-35" : IS_CA ? "12345" : "021000021",
       accountNumber: formatAccountNumber(accountDigits),
       nickname: "My Bank Account " + index,
     };
@@ -2346,6 +2352,7 @@ window.__ppStorageKey = function (name) {
     var defaults = buildDefaultBankFormValues();
     nameInput.value = defaults.accountName;
     routingInput.value = defaults.routing;
+    if (caAddInstitution) caAddInstitution.value = "003";
     accountInput.value = defaults.accountNumber;
     confirmAccountInput.value = defaults.accountNumber;
     nicknameInput.value = defaults.nickname;
@@ -3076,6 +3083,44 @@ window.__ppStorageKey = function (name) {
     });
   }
 
+  // Canada (TCDM-5289): Transit Number + Institution Number + Account Number in both bank dialogs.
+  if (IS_CA) {
+    [
+      [routingInput, accountInput, confirmAccountInput, "add"],
+      [editBankRoutingInput, editBankAccountInput, editBankConfirmInput, "edit"],
+    ].forEach(function (set) {
+      var transit = set[0];
+      var label = transit.parentElement.querySelector("label");
+      if (label) label.textContent = "Transit Number";
+      var wrap = transit.parentElement.cloneNode(true);
+      var inst = wrap.querySelector("input");
+      inst.id = "pp-" + set[3] + "-bank-institution";
+      inst.value = "";
+      var instLabel = wrap.querySelector("label");
+      instLabel.setAttribute("for", inst.id);
+      instLabel.textContent = "Institution Number";
+      transit.parentElement.after(wrap);
+      transit.maxLength = 5;
+      transit.placeholder = "00000";
+      inst.maxLength = 3;
+      inst.placeholder = "000";
+      inst.addEventListener("input", function () { inst.value = sanitizeDigits(inst.value, 3); });
+      [set[1], set[2]].forEach(function (input) {
+        input.maxLength = 12;
+        input.placeholder = "000000000000";
+      });
+      if (set[3] === "add") caAddInstitution = inst; else caEditInstitution = inst;
+    });
+    nameInput.placeholder = "Company Name";
+  }
+
+  // Saved routing for Canada = institution + transit.
+  function caRouting(transitInput, institutionInput) {
+    var t = sanitizeDigits(transitInput.value, 5);
+    var i = institutionInput ? sanitizeDigits(institutionInput.value, 3) : "";
+    return t.length === 5 && i.length === 3 ? i + t : "";
+  }
+
   // UK bank address: "line1\n[line2\n[line3\n]]City W2 5RH\nUnited Kingdom" <-> fields.
   function buildUkBankAddress(l1, l2, l3, city, zip) {
     var cityLine = [city.value.trim(), zip.value.trim()].filter(Boolean).join(" ");
@@ -3296,6 +3341,7 @@ window.__ppStorageKey = function (name) {
       editingBankAccountId = editId;
       editBankNameInput.value = account.name || "";
       editBankRoutingInput.value = formatRouting(account.routing || "");
+      if (caEditInstitution) caEditInstitution.value = sanitizeDigits(account.routing || "", 8).slice(0, 3);
       editBankAccountInput.value = account.accountNumber || "";
       editBankConfirmInput.value = account.accountNumber || "";
       editBankNicknameInput.value = account.nickname || "";
@@ -3562,7 +3608,7 @@ window.__ppStorageKey = function (name) {
 
   saveBtn.addEventListener("click", function () {
     var accountName = (nameInput.value || "").trim();
-    var routingDigits = sanitizeDigits(routingInput.value, ROUTING_LEN);
+    var routingDigits = IS_CA ? caRouting(routingInput, caAddInstitution) : sanitizeDigits(routingInput.value, ROUTING_LEN);
     var accountDigits = sanitizeDigits(accountInput.value, ACCOUNT_LEN);
     var confirmDigits = sanitizeDigits(confirmAccountInput.value, ACCOUNT_LEN);
     var nickname = (nicknameInput.value || "").trim();
@@ -3570,7 +3616,7 @@ window.__ppStorageKey = function (name) {
 
     if (!accountName) return;
     if (routingDigits.length !== ROUTING_LEN) return;
-    if (accountDigits.length < (IS_UK ? ACCOUNT_LEN : 4)) return;
+    if (accountDigits.length < (IS_UK ? ACCOUNT_LEN : IS_CA ? 7 : 4)) return;
     if (accountDigits !== confirmDigits) return;
     if (IS_UK && addBankCountrySelect) {
       if (!addBankLine1Input.value.trim() || !addBankCityInput.value.trim()) return;
@@ -3600,6 +3646,7 @@ window.__ppStorageKey = function (name) {
 
       nameInput.value = "";
       routingInput.value = "";
+      if (caAddInstitution) caAddInstitution.value = "";
       accountInput.value = "";
       confirmAccountInput.value = "";
       nicknameInput.value = "";
@@ -3662,13 +3709,13 @@ window.__ppStorageKey = function (name) {
 
     var accountName = (editBankNameInput.value || "").trim();
     var nickname = (editBankNicknameInput.value || "").trim();
-    var routingDigits = sanitizeDigits(editBankRoutingInput.value, ROUTING_LEN);
+    var routingDigits = IS_CA ? caRouting(editBankRoutingInput, caEditInstitution) : sanitizeDigits(editBankRoutingInput.value, ROUTING_LEN);
     var accountDigits = sanitizeDigits(editBankAccountInput.value, ACCOUNT_LEN);
     var confirmDigits = sanitizeDigits(editBankConfirmInput.value, ACCOUNT_LEN);
 
     if (!accountName) return;
-    if (routingDigits && routingDigits.length !== ROUTING_LEN) return;
-    if (accountDigits && accountDigits.length < (IS_UK ? ACCOUNT_LEN : 4)) return;
+    if (routingDigits.length !== ROUTING_LEN && (IS_CA || routingDigits)) return;
+    if (accountDigits && accountDigits.length < (IS_UK ? ACCOUNT_LEN : IS_CA ? 7 : 4)) return;
     if (accountDigits !== confirmDigits) return;
     if (IS_UK && editBankCountrySelect) {
       if (!editBankLine1Input.value.trim() || !editBankCityInput.value.trim()) return;
