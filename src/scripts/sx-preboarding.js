@@ -1257,9 +1257,9 @@
   page("complete", function (s) {
     var account = getState().account || {};
     setText("[data-pb-username]", account.username || business(s).email);
-    // UK (TCDM-5273): the link goes to the portal copy that shows GBP.
+    // The portal opens in the flow's region (TCDM-5296: one portal, ?region=us|uk; UK shows GBP).
     var portalLink = document.querySelector('a[href$="dashboard/supplier-portal.html"]');
-    if (portalLink && window.SXRegion && window.SXRegion.region === "uk") portalLink.href = "../sx-portal-uk/supplier-portal.html";
+    if (portalLink && window.SXRegion) portalLink.href = "../dashboard/supplier-portal.html?region=" + window.SXRegion.region;
     var widget = document.querySelector("[data-pb-feedback]");
     if (!widget) return;
     widget.addEventListener("click", function (event) {

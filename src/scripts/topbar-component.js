@@ -1229,7 +1229,7 @@
       if (!host || host.dataset.rendered) return;
       host.dataset.rendered = "true";
       // UK SMART Exchange portal: no card payments, so no Automated Card Processing banner.
-      if (/\/sx-portal-uk\//.test(window.location.pathname)) {
+      if (window.SXPortalRegion && window.SXPortalRegion.uk) {
         host.hidden = true;
         return;
       }
