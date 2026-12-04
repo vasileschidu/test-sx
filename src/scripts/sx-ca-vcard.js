@@ -231,7 +231,7 @@ window.SXCaVCard = (function () {
       U.phoneField("vcf-phone", d.phone || "") + "</div>";
     var lab = box.querySelector('label[for="vcf-phone"]');
     if (lab) lab.textContent = "Primary Contact Phone Number";
-    // "Optional" in the SMART Disburse gray (virtual-card.js).
+    // "Optional": gray-500, medium (same on every Optional in the flows, see sx-uk-business.js).
     box.querySelectorAll("span.ml-auto").forEach(function (o) {
       o.className = "ml-auto text-sm leading-5 font-medium text-gray-400 dark:text-gray-500";
     });

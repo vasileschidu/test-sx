@@ -331,7 +331,7 @@
         : '<label for="' + id + '" class="' + F.LABEL + '">' + esc(label) + "</label>") +
       (opts.tip ? infoTip(id + "-tip", "About " + label, opts.tip) : "") +
       "</span>" +
-      (opts.optional ? '<span class="shrink-0 ' + F.HELPER + '">Optional</span>' : "") +
+      (opts.optional ? '<span class="shrink-0 text-sm leading-5 font-medium text-gray-400 dark:text-gray-500">Optional</span>' : "") +
       (opts.corner || "") +
       "</div>"
     );
