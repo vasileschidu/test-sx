@@ -118,7 +118,7 @@ window.SXCaVCard = (function () {
       return '<p data-vcard-fees class="text-sm leading-5 text-gray-700 dark:text-gray-300">' + esc(t("noFees")) + "</p>";
     return (
       '<div data-vcard-fees class="flex flex-col gap-2">' +
-      '<h2 class="text-sm leading-5 font-normal text-gray-700 dark:text-gray-300">' + esc(t("feesTitle")) + "</h2>" +
+      '<h2 class="text-base leading-6 font-normal text-gray-700 dark:text-gray-300">' + esc(t("feesTitle")) + "</h2>" +
       list
         .map(function (f) {
           return (
