@@ -7879,7 +7879,7 @@
     });
     var selectedContent = sel.querySelector("el-selectedcontent");
     var labelMap = {
-      "payers-card": "Quick Pay",
+      "payers-card": payersCardLabel(),
       "bank-account": "Bank Account",
       "paper-check": "Request a Paper Check",
     };
@@ -7935,6 +7935,11 @@
     return "payers-card";
   }
 
+  // Canada calls the payer's-card method "Instant Virtual Card"; the US keeps "Accept Payer's Card".
+  function payersCardLabel() {
+    return PAGE_CONFIG.region === "ca" ? "Instant Virtual Card" : "Accept Payer's Card";
+  }
+
   function getPaidGetPaidMethodLabel(entry, paymentValue) {
     var methodType = String((entry && entry.methodType) || "").toLowerCase();
     var paymentMethod = String((entry && entry.paymentMethod) || "");
@@ -7942,11 +7947,11 @@
       methodType === "smart_exchange" ||
       paymentMethod.toLowerCase().indexOf("smart exchange") !== -1
     ) {
-      return "Quick Pay";
+      return payersCardLabel();
     }
     if (paymentValue === "bank-account") return "Bank Account";
     if (paymentValue === "paper-check") return "Request a Paper Check";
-    return "Quick Pay";
+    return payersCardLabel();
   }
 
   function getManualPendingGetPaidMethodLabel(paymentValue) {
