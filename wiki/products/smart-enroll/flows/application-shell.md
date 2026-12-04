@@ -133,13 +133,25 @@ them to localStorage `se_app_v1` `{ "<email>": { "<businessId>": { "<sessionKey>
   what the tab already had. Business Change saves, loads the other business's record and reloads (without `?status=`).
 - **Sign out** keeps the record; signing in again with the same email shows it. Another email never sees it.
 - **Demo stays in the tab**: a demo-seeded status (Pending Approval / Approved / Declined / Suspended) saves the user's
-  own values (`se_demo_backup_v1`) and the last real status; `?connectors=` / `?fx=` pause saving (`se_app_paused_v1`) and
-  the next load without them restores the saved data.
+  own values (`se_demo_backup_v1`) and the last real status; `?connectors=` / `?fx=` / a Submit scenario (`?submit=`, see
+  [submission.md](submission.md) Demo) pause saving (`se_app_paused_v1`) and the next load without them restores the saved data.
+- **New tab / link** (Andrian 2026-12-04): localStorage `se_last_v1` `{ account: { email, enrolledOnly }, business }` = the
+  last signed-in account + business, written on every signed-in load (after Sign in / Sign up) and on Business Change,
+  removed on Sign out. A tab with neither an account nor a business in sessionStorage (a new tab) restores it, then the
+  saved record loads as above. `?business=<id>` opens that business of the account (unknown ids are ignored).
 - **No email** (demo without sign-in): session only, as before; a tab left by a signed-out owner is emptied.
-- Limits: one browser only (no server); a real submit still goes through the demo seed, so Pending Approval is not saved
-  as the status (Sign in opens each business with its own `?status=` anyway); localStorage quota ~5 MB (large uploads
+- **Real submit** (Submit → Confirm, 2026-12-04): `SmartEnroll.setStatus("pending-approval", { submitted: true })` switches
+  in place (no reload, Step 4 stays until Done) and sets `se_submitted_v1`, so the status seed never replaces the user's
+  own complete data with demo data, also after a reload; the status is saved.
+- Limits: one browser only (no server); localStorage quota ~5 MB (large uploads
   kept as data URLs can fail to save — a console warning).
 
 ## Responsive
 Figma is desktop only (1728). We build 375 / 768 / 1280 ourselves: below 1024 the left panel collapses into a
 drawer opened from the top bar, tabs scroll horizontally.
+
+## After submission (Andrian 2026-12-04)
+- Pending Approval / Approved: every tab shows the green check (not the clock); the top bar shows "Everything up to Date"
+  (blue-50, check, blue-600; "Up to date" below sm) instead of Next Step. TODO(confirm): no Figma frame for this pill.
+- Added add-on rows show no clock icon (Andrian). Add-ons not yet added stay active. Adding one goes back to Pending Enrollment Data with the submitted data kept; only the
+  new add-on's tabs are empty, and the user submits again.

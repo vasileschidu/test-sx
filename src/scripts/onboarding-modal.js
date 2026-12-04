@@ -22,6 +22,13 @@
  *   blur  (default on /pages/onboarding/, the SMART Disburse flow, per its Figma)
  *         – bg-black/75 + 5px blur, no motion, removed instantly.
  *
+ * Stack (opt-in, opts.stack, SMART Enroll 2026-12-04: Connect your Bank Account over Submit): open(…, { stack: true })
+ *   parks the open dialog (inert, its Esc / Tab handler off, still visible under the new backdrop) and opens the new one
+ *   above it with its own fading backdrop. While parked dialogs exist, open() without stack replaces only the top one
+ *   (a multi-step flow stays on top), and close() of the top brings the parked one back on the next task — unless
+ *   open() is called first (close-then-open steps). Focus returns to the control that opened the stack. Without
+ *   opts.stack nothing changes.
+ *
  * Client contact details live in src/data/sd-client-contact.json.
  */
 window.OBModal = (function () {
@@ -32,6 +39,9 @@ window.OBModal = (function () {
   var cache = {};
   var current = null;
   var leaving = null; // backdrop node of a flat dialog that is playing its 200ms leave
+  var parked = []; // dialogs under a stacked one (opts.stack), last = right below the top
+  var popTimer = null; // close() of a stacked top: the parked one comes back on the next task
+  var popFocus = null; // the control that opened the stack (focus goes back there)
 
   // Flat backdrop + panel motion = Tailwind Plus el-dialog (Decline Payment, Opt in). The data-closed /
   // data-enter / data-leave attributes are toggled by open() / close() below.
@@ -237,9 +247,25 @@ window.OBModal = (function () {
     var blur = opts.backdrop ? opts.backdrop === 'blur' : location.pathname.indexOf('/pages/onboarding/') !== -1;
     // A dialog replacing one that is still open or leaving: no second backdrop fade.
     var replacing = !!(current || leaving);
-    if (current) close();
+    var lastFocus = null; // set below: a stack keeps its opener, else what has focus after the old dialog closed
+    var stacked = false;
+    if (popTimer) { clearTimeout(popTimer); popTimer = null; stacked = true; lastFocus = popFocus; } // close-then-open inside a stack
+    if (opts.stack && current) {
+      // Park the open dialog under the new one: visible, inert, no key handler; the new backdrop fades in above it.
+      lastFocus = document.activeElement;
+      if (leaving) removeLeaving();
+      current.backdrop.setAttribute('inert', '');
+      document.removeEventListener('keydown', current.onKeydown);
+      parked.push(current);
+      current = null;
+      replacing = false;
+      stacked = true;
+    } else if (current) {
+      if (current.stacked) { stacked = true; lastFocus = current.lastFocus; }
+      close(true);
+    }
+    if (!stacked) lastFocus = document.activeElement; // as before: after close() put focus back
     if (leaving) removeLeaving();
-    var lastFocus = document.activeElement;
     var panelClass = opts.panelClass || 'relative flex w-full max-w-[512px] flex-col rounded-lg bg-white dark:bg-gray-900 shadow-xl';
     var wrap = document.createElement('div');
     wrap.innerHTML =
@@ -263,6 +289,10 @@ window.OBModal = (function () {
     var scrim = backdrop.querySelector('[data-ob-modal-scrim]');
 
     function onKeydown(event) {
+      // A native modal <dialog> opened over this one (e.g. SMART Enroll Invite People over Submit) owns its keys: Esc closes
+      // only it and Tab stays in it.
+      var t = event.target;
+      if (t && t.closest && !backdrop.contains(t) && t.closest('dialog[open]')) return;
       // A dialog marked busy (e.g. "processing") can't be dismissed.
       if (event.key === 'Escape') { if (!backdrop.hasAttribute('data-busy')) close(); return; }
       if (event.key !== 'Tab') return;
@@ -297,7 +327,9 @@ window.OBModal = (function () {
         event.target.closest('[data-ob-modal-close]')) close();
     });
 
-    current = { backdrop: backdrop, scrim: scrim, dialog: dialog, onKeydown: onKeydown, lastFocus: lastFocus, flat: !blur };
+    // Stacked (dark): a 1px white/10 edge so the panel separates from the dimmed dark dialog behind (Tailwind Plus dark panel).
+    if (stacked) dialog.classList.add('dark:outline', 'dark:-outline-offset-1', 'dark:outline-white/10');
+    current = { backdrop: backdrop, scrim: scrim, dialog: dialog, onKeydown: onKeydown, lastFocus: lastFocus, flat: !blur, stacked: stacked };
     if (!blur) {
       // Start closed; open on the next frames so the transition runs.
       dialog.setAttribute('data-closed', '');
@@ -329,7 +361,22 @@ window.OBModal = (function () {
     if (leaving) { leaving.remove(); leaving = null; }
   }
 
-  function close() {
+  /** Brings the parked dialog back after its stacked top closed (no open() came in between). */
+  function popParked() {
+    popTimer = null;
+    var back = parked.pop();
+    if (!back) return;
+    current = back;
+    back.backdrop.removeAttribute('inert');
+    document.addEventListener('keydown', back.onKeydown);
+    document.documentElement.style.overflow = 'hidden';
+    var to = popFocus && popFocus.isConnected && back.dialog.contains(popFocus) && popFocus.offsetParent !== null ? popFocus : back.dialog;
+    popFocus = null;
+    to.focus({ preventScroll: true });
+  }
+
+  // replacing = called by open() for a dialog that takes this one's place (no focus restore, no pop).
+  function close(replacing) {
     if (!current) return;
     var closing = current;
     current = null;
@@ -348,8 +395,13 @@ window.OBModal = (function () {
     } else {
       closing.backdrop.remove();
     }
-    document.documentElement.style.overflow = '';
     document.removeEventListener('keydown', closing.onKeydown);
+    if (closing.stacked) {
+      // Top of a stack: the parked dialog comes back on the next task (an open() before that replaces the top instead).
+      if (replacing !== true && !popTimer) { popFocus = closing.lastFocus; popTimer = setTimeout(popParked, 0); }
+      return;
+    }
+    document.documentElement.style.overflow = '';
     if (closing.lastFocus && closing.lastFocus.focus) closing.lastFocus.focus();
   }
 

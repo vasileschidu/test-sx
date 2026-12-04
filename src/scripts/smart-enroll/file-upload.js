@@ -19,6 +19,7 @@
  *     disabled: false,
  *     files: [{ name, size, type, date }], // already uploaded (optional)
  *     title: 'Business License',     // optional: title on the uploaded row (else label, else the file name)
+ *     compact: false,                // true: the uploaded file as one bordered card (paperclip, title, TYPE · size, Re-upload)
  *     onChange: function (files) {}  // after an upload finishes or a file is removed
  *   });
  *   up.getFiles() / setFiles(list) / setError(msg|null) / setDisabled(bool) / clear() / destroy()
@@ -59,6 +60,8 @@ window.FileUpload = (function () {
   }
   var ICON_ADD_IMAGE = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-12 shrink-0"><path d="M28 10H10a3 3 0 0 0-3 3v22a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3V24" /><path d="m7 32 9-9 8 8 4-4 11 11" /><circle cx="27" cy="20" r="1.5" fill="currentColor" stroke="none" /><path d="M37 6v10M32 11h10" /></svg>';
   var ICON_UPLOAD = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0"><path d="M9.25 13.25a.75.75 0 0 0 1.5 0V4.636l2.955 3.129a.75.75 0 0 0 1.09-1.03l-4.25-4.5a.75.75 0 0 0-1.09 0l-4.25 4.5a.75.75 0 1 0 1.09 1.03L9.25 4.636v8.614Z" /><path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z" /></svg>';
+  // Heroicons v2 mini paper-clip (Submit details Government ID card 29991:56308), gray-400.
+  var ICON_CLIP = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" d="M15.621 4.379a3 3 0 0 0-4.242 0l-7 7a3 3 0 0 0 4.241 4.243h.001l.497-.5a.75.75 0 0 1 1.064 1.057l-.498.501-.002.002a4.5 4.5 0 0 1-6.364-6.364l7-7a4.5 4.5 0 0 1 6.368 6.36l-3.455 3.553A2.625 2.625 0 1 1 9.52 9.52l3.45-3.451a.75.75 0 1 1 1.061 1.06l-3.45 3.451a1.125 1.125 0 0 0 1.587 1.595l3.454-3.553a3 3 0 0 0 0-4.243Z" clip-rule="evenodd" /></svg>';
   var ICON_TRASH =
     '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0"><path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clip-rule="evenodd" /></svg>';
 
@@ -154,7 +157,24 @@ window.FileUpload = (function () {
       setTimeout(function () { live.textContent = msg; }, 30);
     }
 
+    // opts.compact (Submit "Provide additional details" 29991:56308): the uploaded file as one bordered card —
+    // 20 paperclip gray-400, title 14/20 medium + "PDF · 1.3 MB" 12/16 gray-500, Re-upload (Button/Link Secondary sm) on the
+    // right; no Delete (Re-upload replaces the file). Empty / uploading / error = the usual zone and rows.
+    function compactRowHtml(file, index) {
+      var title = opts.title || file.name;
+      var meta = [String(file.type || ext(file.name)).toUpperCase(), formatSize(file.size).toUpperCase()].filter(Boolean).map(esc).join(" · ");
+      return (
+        '<li class="flex items-center gap-3 rounded-lg border border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-white/5">' + ICON_CLIP +
+        '<span class="flex min-w-0 flex-1 flex-col"><span class="truncate text-sm/5 font-medium text-gray-900 dark:text-white" title="' + esc(title) + '">' + esc(title) + "</span>" +
+        '<span class="truncate text-xs/4 text-gray-500 dark:text-gray-400" title="' + esc(file.name) + '">' + meta + "</span></span>" +
+        (state.disabled ? "" : '<button type="button" data-fu-replace="' + index + '" class="' + window.SEButton("linkSecondary", "sm") + ' shrink-0">' + ICON_UPLOAD.replace("size-5", "size-4") +
+          'Re-upload<span class="sr-only"> ' + esc(title) + "</span></button>") +
+        "</li>"
+      );
+    }
+
     function rowHtml(file, index) {
+      if (opts.compact) return compactRowHtml(file, index);
       // With opts.title the row reads "Title / file • size • date"; without it (the caller shows its own label) the file
       // name is the title, so nothing repeats.
       var title = opts.title || file.name;
