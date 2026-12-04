@@ -265,9 +265,9 @@
               <div id="tab-payment-methods" class="tab-panel">
                 <!-- Cards container -->
                 <div class="flex flex-col gap-6 p-4 sm:p-6">
-                  <!-- ===== SECTION 1: PAYERS' CARDS (hidden for now: TODO(confirm) Virtual Card section for Canada) ===== -->
+                  <!-- ===== SECTION 1: PAYERS' CARDS (Canada: the US list, without Automatic Card Processing) ===== -->
                   <div
-                    class="hidden grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,500fr)_minmax(0,676fr)] xl:gap-14"
+                    class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,500fr)_minmax(0,676fr)] xl:gap-14"
                   >
                     <!-- Left: title + description -->
                     <div
@@ -290,8 +290,8 @@
 
                     <!-- Right: card details -->
                     <div class="flex w-full flex-col items-start gap-6 min-w-0">
-                      <!-- STP block (R3 compact variant) -->
-                      <div class="w-full flex flex-col gap-2">
+                      <!-- STP block (R3 compact variant): hidden in Canada, no Automatic Card Processing -->
+                      <div class="hidden w-full flex-col gap-2">
                         <div
                           id="pp-stp-card-container"
                           class="flex w-full flex-col gap-3 rounded-lg bg-gray-50 p-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6 dark:bg-white/5"
@@ -490,9 +490,9 @@
                         </div>
                       </div>
 
-                      <!-- Separator -->
+                      <!-- Separator (after the STP block, hidden with it) -->
                       <div
-                        class="h-px self-stretch bg-gray-200 dark:bg-white/10"
+                        class="hidden h-px self-stretch bg-gray-200 dark:bg-white/10"
                       ></div>
 
                       <!-- Cards list -->
@@ -743,9 +743,9 @@
                     </div>
                   </div>
 
-                  <!-- Section separator (hidden with the cards) -->
+                  <!-- Section separator -->
                   <div
-                    class="hidden h-px self-stretch bg-gray-200 dark:bg-white/10"
+                    class="h-px self-stretch bg-gray-200 dark:bg-white/10"
                   ></div>
 
                   <!-- ===== SECTION 2: PAYMENT ACCOUNT DETAILS ===== -->
