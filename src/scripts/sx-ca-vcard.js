@@ -191,7 +191,7 @@ window.SXCaVCard = (function () {
     var slot = document.querySelector("[data-vcard-how-slot]");
     if (slot) slot.innerHTML = howButtonHtml();
     var bankText = document.querySelector("[data-vcard-bank-text]");
-    if (bankText) bankText.innerHTML = weight(TEXT.bankLink[fr() ? 1 : 0]);
+    if (bankText) bankText.textContent = TEXT.bankLink[fr() ? 1 : 0].replace(/<\/?b>/g, "");
     var bank = document.querySelector("[data-vcard-bank]");
     if (bank && opts.onBank) bank.addEventListener("click", opts.onBank);
     bind(document);
