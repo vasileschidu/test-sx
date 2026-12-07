@@ -172,3 +172,4 @@ hidden. Both hints disappear when there is nothing more to scroll to on that sid
 The blue dot on a late-added tab beats like a heart: two quick beats (scale 1 → 1.3 → 1 → 1.3 → 1) and then a rest, every 1.4 s, with a soft halo after the beat. It stays still under prefers-reduced-motion.
 Update (later 2026-12-07): the dot is now a **sonar ripple** (steady dot, two rings spreading out, 1.8 s, staggered) instead of the heartbeat.
 A new add-on tab that the user leaves with required fields still empty loses the dot and shows the amber "!" like any other tab (Attention).
+Refined (2026-12-07): only visiting a new add-on tab keeps the dot; it turns "!" only when the user changed something in that tab and then left it incomplete.

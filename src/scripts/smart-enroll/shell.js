@@ -1075,13 +1075,17 @@ window.SmartEnroll = (function () {
     var previous = state.activeTab;
     if (previous && previous !== id) {
       var pp = state.progress[previous] || { required: 0, filled: 0 };
-      if (pp.required > 0 && pp.filled < pp.required) {
+      // A new add-on tab (sonar dot) turns "!" only when the user changed something there before leaving; just
+      // looking at it keeps the dot (Andrian 2026-12-07).
+      var untouchedNew = newTab(previous) && state.enterData && state.enterData.tab === previous && state.enterData.raw === window.sessionStorage.getItem("se_tab_" + previous);
+      if (pp.required > 0 && pp.filled < pp.required && !untouchedNew) {
         var left = leftTabs();
         left[previous] = true;
         store("sessionStorage", KEY.left, left);
       }
     }
     state.activeTab = id;
+    state.enterData = { tab: id, raw: window.sessionStorage.getItem("se_tab_" + id) }; // what the tab held on entry
     var url = new URL(window.location.href);
     url.searchParams.set("tab", id);
     window.history.replaceState(null, "", url);
@@ -3131,6 +3135,7 @@ window.SmartEnroll = (function () {
 
     var tabParam = params.get("tab");
     state.activeTab = visibleTabs().some(function (t) { return t.id === tabParam; }) ? tabParam : visibleTabs()[0].id;
+    state.enterData = { tab: state.activeTab, raw: window.sessionStorage.getItem("se_tab_" + state.activeTab) };
 
     applyBusinessPeople();
     renderPeople();
