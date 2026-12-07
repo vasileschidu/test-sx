@@ -192,7 +192,7 @@
     });
     // Canada Virtual Card (TCDM-5285 / 5286): same top container as the other card payments (mini card +
     // Reveal Card Details, Figma "12. Main Content - MC Send Final"); the reveal dialog is the one below.
-    // The Trademark Disclaimer sits under the container; the Visa marks become Mastercard (the CA card art).
+    // The Trademark Disclaimer is in the reveal dialog; the Visa marks become Mastercard (the CA card art).
     var vcard = isVCard();
     $("[data-sx-card-section]").hidden = !isCard && !vcard;
     if (vcard) {
@@ -203,11 +203,11 @@
       // Figma chip: logo on top, number under it.
       var chip = $("[data-sx-card-section] .flex-col-reverse");
       if (chip) { chip.classList.remove("flex-col-reverse"); chip.classList.add("flex-col", "justify-between"); }
+      // The Trademark Disclaimer lives in the reveal dialog, under the card.
       var tm = document.createElement("div");
       tm.className = "flex justify-center";
       tm.innerHTML = window.SXCaVCard.disclaimerHtml();
-      var topBox = $("[data-sx-card-section]").closest(".overflow-hidden");
-      topBox.insertAdjacentElement("afterend", tm);
+      $("#sx-card-details-dialog .h-\\[200px\\]").insertAdjacentElement("afterend", tm);
       window.SXCaVCard.bind(tm);
       var demo = $("[data-sx-process]");
       if (demo) demo.hidden = true;
