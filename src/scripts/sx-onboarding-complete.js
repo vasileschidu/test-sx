@@ -216,8 +216,8 @@
       var details = dlg.querySelector("#sx-card-copy-details-section");
       details.className = "flex flex-col gap-2 self-stretch " + BOX;
       details.querySelectorAll("span.text-sm.font-normal").forEach(function (v) {
-        v.classList.remove("text-gray-700", "dark:text-gray-300");
-        v.classList.add("text-gray-500", "dark:text-gray-400");
+        // Figma: values are Gray/700 (the markup already has text-gray-700 / dark:text-gray-300).
+        v.classList.add("text-gray-700", "dark:text-gray-300");
       });
       dlg.querySelectorAll(".w-full.rounded-md.bg-gray-100").forEach(function (b) {
         b.className = "w-full " + BOX;
