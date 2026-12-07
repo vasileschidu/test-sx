@@ -1187,6 +1187,23 @@
     progress();
     if (view.root) render();
   });
+  // Header Save Changes in edit mode ("Update My Details"): an open owner form with changes is saved like its own Save
+  // (errors → edit mode stays); an open form without changes just closes.
+  SE.on("edit-save", function (d, ev) {
+    if (d.tabId !== TAB || !view.root || !state.openId) return;
+    var id = state.openId;
+    var form = view.root.querySelector('[data-own-form="' + id + '"]');
+    if (!form) return;
+    var btn = form.querySelector("[data-own-save]");
+    if (isDraft(id) || (btn && !btn.disabled)) {
+      save(form);
+      if (state.openId) ev.preventDefault();
+      return;
+    }
+    state.openId = null;
+    state.edit = null;
+    persist();
+  });
   SE.on("submit", flagMissing);
   SE.on("show-missing", function (d) { if (d.tabId === TAB) flagMissing(); });
 

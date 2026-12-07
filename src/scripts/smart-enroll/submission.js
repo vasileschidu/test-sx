@@ -454,7 +454,12 @@
 
     function editable() {
       var s = (data.statuses || []).filter(function (x) { return x.id === SE.getStatus(); })[0];
-      return !!(s && s.editable);
+      return !!(s && s.editable) || unsubmitted();
+    }
+
+    // Saved edits after submission (shell "changes not submitted", Andrian 2026-12-07): the application is submitted again.
+    function unsubmitted() {
+      return !!(SE.hasUnsubmittedChanges && SE.hasUnsubmittedChanges());
     }
 
     function waiting() {
@@ -767,7 +772,7 @@
 
     // Step 1 always has the Connectors + Configuration cards (Andrian 2026-12-04); only read-only skips it.
     function step1Needed() {
-      return !SE.isReadOnly();
+      return !SE.isReadOnly() || unsubmitted();
     }
 
     // Add-on info bubble = the sidebar's (shell infoBubble: el-popover, gray-900 panel, a gray-800 card per infoCards item;
@@ -1002,7 +1007,8 @@
     // Business Information, Ownership and Transactional (SmartEnrollCrossBorder.validate). Configuration / Connectors never block
     // here (a Submit scenario without a bank leaves Configuration open on purpose); Financial and Business Plan have no
     // tab-level validation API (TODO(confirm)).
-    var STEP2_CHECKED = { "business-information": true, ownership: true, transactional: true };
+    // Financial + Business Plan block too (Andrian 2026-12-07).
+    var STEP2_CHECKED = { "business-information": true, ownership: true, transactional: true, financial: true, "business-plan": true };
 
     // Yellow row + "Missing required information" only for a partly filled tab; 0 % and 100 % keep the gray-50 bar with a red /
     // green "N% complete" badge (Andrian 2026-12-04 screenshots).
@@ -1058,7 +1064,7 @@
       var slot = dialog.querySelector('[data-sub-form="' + id + '"]');
       var body = slot && SE.tabBody(id);
       if (!body) return;
-      slot.disabled = SE.isReadOnly();
+      slot.disabled = SE.isReadOnly(id); // per tab: an add-on added after submission stays editable here
       var headSlot = dialog.querySelector('[data-sub-head="' + id + '"]');
       if (headSlot && !headSlot.firstChild && SE.tabHeader) {
         var head = SE.tabHeader(id, 5);
@@ -1770,7 +1776,7 @@
     /* ---------- entry ---------- */
 
     function open() {
-      if (SE.isReadOnly() || SE.getRole() === "contributor") return;
+      if ((SE.isReadOnly() && !unsubmitted()) || SE.getRole() === "contributor") return;
       if (waiting()) {
         var r = request();
         toast("Waiting for " + fullName(r.signer) + " to sign the application.", "info");

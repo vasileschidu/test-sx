@@ -134,6 +134,7 @@ TODO(confirm): link expiry and resend; prototype: Resend from the status box, no
 - Fixed 2026-12-04: Confirm → `SE.setStatus("pending-approval", { submitted: true })` switches in place (no reload); Step 4
   stays until Done / close, then the app is Pending Approval (read-only). `se_submitted_v1` keeps the status seed from
   replacing the user's own data after a reload.
+- Resubmit after saved changes (Andrian 2026-12-07): with the shell's "changes not submitted" mark (`SE.hasUnsubmittedChanges()`) Submit opens while the status is read-only (Pending Approval / Approved / Declined / Suspended), Step 1 shows as usual; Confirm → Pending Approval and the mark is cleared. Step 2 forms stay read-only (edit the tab with Update My Details first).
 
 ## Demo: Submit scenario (prototype only, Andrian 2026-12-04)
 
@@ -244,3 +245,4 @@ box keeps the pill, with **Cancel request** (voids the pending request). My data
   Connectors panel, which puts the user's application back exactly (`se_app_v1` byte-identical). Code: shell.js
   `SUB_TO_CONN`, `submitToConnectors()`, `connFocusAfterHandover()`, `CONN_VALUE` / `submitConnFollow()`; connectors.js
   `openFlow(part)`, `focusPart(part)`; submission.js `goTo(tabId, part)`.
+- Step 2 Next also blocks on incomplete Financial and Business Plan (Merchant Services), like Business Information, Ownership and Transactional (Andrian 2026-12-07). Step 3 counter stays "Step 3 of 4" (Andrian 2026-12-07).

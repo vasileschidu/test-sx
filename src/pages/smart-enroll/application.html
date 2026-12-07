@@ -23,6 +23,13 @@
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <style type="text/tailwindcss">
       @custom-variant dark (&:where(.dark, .dark *));
+      /* New add-on tab dot (Andrian 2026-12-07 "mai multă animație, smooth"): soft halo that grows and fades, dot that breathes. */
+      @theme {
+        --animate-se-halo: se-halo 1.4s ease-out infinite;
+        --animate-se-ripple: se-ripple 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; /* new-tab dot: sonar ripple (Andrian 2026-12-07) */
+        @keyframes se-halo { 0%, 14% { transform: scale(0.6); opacity: 0; } 16% { opacity: 0.7; } 60%, 100% { transform: scale(2); opacity: 0; } }
+        @keyframes se-ripple { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(1.9); opacity: 0; } }
+      }
     </style>
     <script src="../../scripts/tailwind-theme.js"></script>
     <script src="../../scripts/design-tokens.js"></script>
@@ -37,19 +44,19 @@
     <script src="../../scripts/onboarding-modal.js?v=20261204stack3" defer></script>
     <script src="../../scripts/shared.js?v=20261123mrg" defer></script>
     <script src="../../scripts/smart-enroll/buttons.js?v=20261204lib3" defer></script>
-    <script src="../../scripts/smart-enroll/file-upload.js?v=20261204step3a" defer></script>
-    <script src="../../scripts/smart-enroll/shell.js?v=20261204addon3" defer></script>
+    <script src="../../scripts/smart-enroll/file-upload.js?v=20261207fin2" defer></script>
+    <script src="../../scripts/smart-enroll/shell.js?v=20261207ripple1" defer></script>
     <!-- Tab scripts: each registers its tab with SmartEnroll.registerTab -->
     <script src="../../scripts/smart-enroll/invite.js?v=20261204lib3" defer></script>
     <script src="../../scripts/smart-enroll/business-information.js?v=20261204step3c" defer></script>
-    <script src="../../scripts/smart-enroll/date-picker.js?v=20261201hard4" defer></script>
-    <script src="../../scripts/smart-enroll/ownership.js?v=20261204nat1" defer></script>
-    <script src="../../scripts/smart-enroll/connectors.js?v=20261204stack1" defer></script>
-    <script src="../../scripts/smart-enroll/configuration.js?v=20261204cfgadd" defer></script>
-    <script src="../../scripts/smart-enroll/merchant-services.js?v=20261204tabs1" defer></script>
+    <script src="../../scripts/smart-enroll/date-picker.js?v=20261207start1" defer></script>
+    <script src="../../scripts/smart-enroll/ownership.js?v=20261207edit1" defer></script>
+    <script src="../../scripts/smart-enroll/connectors.js?v=20261207alert1" defer></script>
+    <script src="../../scripts/smart-enroll/configuration.js?v=20261207edit2" defer></script>
+    <script src="../../scripts/smart-enroll/merchant-services.js?v=20261207fig7" defer></script>
     <script src="../../scripts/smart-enroll/cross-border.js?v=20261204info1" defer></script>
     <!-- Submission (T11): blockers, Submit modal, authorized signer -->
-    <script src="../../scripts/smart-enroll/submission.js?v=20261204cancel1" defer></script>
+    <script src="../../scripts/smart-enroll/submission.js?v=20261207add1" defer></script>
   </head>
   <body class="min-h-full font-['Inter'] antialiased">
 
@@ -135,14 +142,24 @@
       <main id="se-main" tabindex="-1" class="min-w-0 flex-1 focus:outline-none lg:max-w-256">
         <div class="overflow-hidden rounded-lg bg-white shadow-sm dark:bg-gray-900 dark:shadow-none dark:ring-1 dark:ring-white/10">
           <div class="border-b border-gray-200 px-4 sm:px-6 dark:border-white/10">
-            <div data-se-tabs role="tablist" aria-label="Application sections" class="relative -mb-px flex gap-6 overflow-x-auto pt-2 sm:pt-4"></div>
+            <!-- Tab bar scrolls sideways when the tabs don't fit (Andrian 2026-12-07 "arată că se poate face scroll"): fade + arrow on the
+                 side(s) with more tabs; arrows are mouse helpers (keyboard: arrow keys in the tablist). -->
+            <div class="relative">
+              <div data-se-tabs role="tablist" aria-label="Application sections" class="relative -mb-px flex gap-6 overflow-x-auto pt-2 [scrollbar-width:none] sm:pt-4 [&::-webkit-scrollbar]:hidden"></div>
+              <div data-se-tabs-edge="left" aria-hidden="true" class="pointer-events-none absolute top-0 bottom-px z-10 flex w-16 items-center opacity-0 transition-opacity duration-200 data-on:opacity-100 left-0 justify-start bg-linear-to-r from-white from-40% to-transparent dark:from-gray-900">
+                <button type="button" tabindex="-1" data-se-tabs-scroll="-1" class="pointer-events-auto flex size-7 cursor-pointer items-center justify-center rounded-full bg-white text-gray-500 shadow-sm ring-1 ring-gray-900/10 hover:bg-gray-50 hover:text-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-gray-700 dark:hover:text-gray-200"><svg viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" /></svg></button>
+              </div>
+              <div data-se-tabs-edge="right" aria-hidden="true" class="pointer-events-none absolute top-0 bottom-px z-10 flex w-16 items-center opacity-0 transition-opacity duration-200 data-on:opacity-100 right-0 justify-end bg-linear-to-l from-white from-40% to-transparent dark:from-gray-900">
+                <button type="button" tabindex="-1" data-se-tabs-scroll="1" class="pointer-events-auto flex size-7 cursor-pointer items-center justify-center rounded-full bg-white text-gray-500 shadow-sm ring-1 ring-gray-900/10 hover:bg-gray-50 hover:text-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-gray-700 dark:hover:text-gray-200"><svg viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg></button>
+              </div>
+            </div>
           </div>
           <div class="flex flex-col gap-4 border-b border-gray-200 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:border-white/10">
             <div class="flex min-w-0 flex-col gap-2">
               <h1 data-se-title class="text-2xl/8 font-semibold text-default">&nbsp;</h1>
               <p data-se-description class="type-description text-tertiary"></p>
             </div>
-            <div data-se-people="card" class="flex shrink-0 items-center gap-4"></div>
+            <div data-se-people="card" class="flex shrink-0 flex-wrap items-center gap-4"></div>
           </div>
           <div data-se-panels></div>
           <div class="flex items-center justify-between gap-4 border-t border-gray-200 px-4 py-3 sm:px-6 dark:border-white/10">

@@ -153,5 +153,22 @@ drawer opened from the top bar, tabs scroll horizontally.
 ## After submission (Andrian 2026-12-04)
 - Pending Approval / Approved: every tab shows the green check (not the clock); the top bar shows "Everything up to Date"
   (blue-50, check, blue-600; "Up to date" below sm) instead of Next Step. TODO(confirm): no Figma frame for this pill.
-- Added add-on rows show no clock icon (Andrian). Add-ons not yet added stay active. Adding one goes back to Pending Enrollment Data with the submitted data kept; only the
-  new add-on's tabs are empty, and the user submits again.
+- Added add-on rows show no clock icon (Andrian). Add-ons not yet added stay active. Adding one after submission (Andrian 2026-12-07, same pattern as
+  Update My Details) **keeps the status** and the status box and marks "changes not submitted": its row turns Added=On with the blue In-progress spinner
+  and the remove X (the submitted products keep their read-only look); its tabs appear with a blue pulsing blue dot (was a "New" badge), the app opens the first one (1 s blue
+  highlight on the tab) and only those tabs are editable (the submitted tabs stay read-only with Update My Details); toast "<Add-on> added. Complete
+  <Tab A> and <Tab B>, then submit." The top bar shows Next Step: it walks to the new tabs still incomplete, then opens Submit (blocker if something
+  is missing). Confirm → Pending Approval, badges / spinner / mark cleared → "Everything up to Date". Removing the add-on (X) before submitting drops
+  its tabs and its mark; a pending Update My Details change keeps Next Step.
+- "Update My Details" (secondary md, pencil) in the tab header for every read-only status (Pending Approval, Approved, Declined, Suspended), not in Pending Enrollment Data; hidden for contributors. It opens an **edit mode of the active tab, status unchanged** (Andrian 2026-12-07 reference): the header shows Invite Someone to Help, Cancel and Save Changes (no avatars); the tab's fields become editable. Save Changes stays disabled until something changes (and again when the values are back to the original). Save Changes checks the tab's required fields (errors shown, stays in edit mode), then keeps the edits, saves them and shows "Your changes have been saved."; Cancel puts the values back. Leaving the tab, picking another business or reloading while editing discards the unsaved edits (no confirm; toast "Your unsaved changes were discarded.", TODO(confirm)). Not built: the reference's per-field "Externally added" badges with inline Update buttons.
+- Saved changes after submission (Andrian 2026-12-07): Save Changes with a real change marks the business "changes not submitted" (sessionStorage `se_changes_v1` { businessId: true }, saved with the application). While it is set the status and status box stay as they are, the top bar shows **Next Step** instead of "Everything up to Date", and Next Step opens Submit (normal flow, blocker if something is missing). Confirm → Pending Approval and the mark is cleared ("Everything up to Date" again); any other status change clears it too. Cancel or a save with no net change sets nothing.
+
+### Tab bar overflow hint (Andrian 2026-12-07)
+When the tabs don't fit (e.g. 6 tabs with Merchant Services, or at 375), the side that has more tabs shows a white fade
+(dark: gray-900) and a small round arrow button; clicking it scrolls the tab bar by ~60 % of its width. The scrollbar is
+hidden. Both hints disappear when there is nothing more to scroll to on that side. Keyboard users still move with the arrow keys in the tablist.
+
+### New-tab dot = heartbeat (Andrian 2026-12-07)
+The blue dot on a late-added tab beats like a heart: two quick beats (scale 1 → 1.3 → 1 → 1.3 → 1) and then a rest, every 1.4 s, with a soft halo after the beat. It stays still under prefers-reduced-motion.
+Update (later 2026-12-07): the dot is now a **sonar ripple** (steady dot, two rings spreading out, 1.8 s, staggered) instead of the heartbeat.
+A new add-on tab that the user leaves with required fields still empty loses the dot and shows the amber "!" like any other tab (Attention).

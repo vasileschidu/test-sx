@@ -31,11 +31,13 @@
  *                              raise it from the `smart-enroll:connectors-change` event.
  *   getProgress()              { percent, required, filled, tabs: { id: { required, filled, state } } }
  *   getStatus() / setStatus(id, { submitted }) / isReadOnly()   (submitted: Submit → Confirm, in place, own data kept)
+ *   isReadOnly(tabId?) / getEditing()   "Update My Details" edit mode of one read-only tab: isReadOnly() and that tab's
+ *                              ctx.readOnly are false while it lasts (status unchanged); getEditing() = its tab id or null.
  *   getAddons() / hasAddon(id) / addAddon(id) / removeAddon(id, { confirm: false })
  *   getTabs() (visible) / getActiveTab() / goToTab(id) / next() / prev()
  *   on(name, fn) → off()       events on document as `smart-enroll:<name>` CustomEvents:
  *     tab-change {tabId, previous} · progress {percent,…} · status-change {status, previous, readOnly} ·
- *     readonly-change {readOnly} · addon-change {addon, added, tabs} · addon-discard {addon, tabs} ·
+ *     readonly-change {readOnly, editing?} · edit-save {tabId} (cancelable: preventDefault = the tab's own form is invalid) · addon-change {addon, added, tabs} · addon-discard {addon, tabs} ·
  *     business-change {business} · invite {source = the data-se-invite value} (cancelable; invite.js handles it) · submit {} (cancelable: preventDefault = handled)
  *   getPeople() / addPerson({ id, name, role, initials, color, photo }) / removePerson(id) / updatePerson(id, patch)   people shown as top-bar avatars (+ card header);
  *                              addPerson re-renders them (no duplicate ids). Invite people itself is invite.js (T10).
@@ -53,7 +55,7 @@ window.SmartEnroll = (function () {
 
   var DATA_PATH = "../../data/smart-enroll.json";
   var ROOT = "../../";
-  var KEY = { status: "se_status_v1", addons: "se_addons_v1", business: "se_business_v1", role: "se_role_v1", left: "se_left_tabs_v1", submitted: "se_submitted_v1" };
+  var KEY = { status: "se_status_v1", addons: "se_addons_v1", business: "se_business_v1", role: "se_role_v1", left: "se_left_tabs_v1", submitted: "se_submitted_v1", changes: "se_changes_v1" };
   var CONTRIBUTOR_REASON = "Only the applicant can submit this application";
   var LG = window.matchMedia("(min-width: 1024px)");
 
@@ -65,6 +67,7 @@ window.SmartEnroll = (function () {
     businessId: null,
     activeTab: null,
     progress: {},
+    editing: null, // edit mode of a read-only tab ("Update My Details"): { tab, snap, paused }
   };
   var renderers = {};
   var mounted = {};
@@ -295,7 +298,7 @@ window.SmartEnroll = (function () {
     var p = state.progress[id] || { required: 0, filled: 0 };
     if (p.error) return "error";
     if (p.required > 0 && p.filled >= p.required) return "complete";
-    if (p.required > 0 && leftTabs()[id] && !isReadOnly()) return "attention";
+    if (p.required > 0 && leftTabs()[id] && (!isReadOnly() || newTab(id))) return "attention"; // new add-on tab left incomplete → "!" (Andrian 2026-12-07)
     if (p.filled > 0) return "progress";
     return "empty";
   }
@@ -399,6 +402,17 @@ window.SmartEnroll = (function () {
 
   function peopleHtml(where) {
     var people = state.data.people || [];
+    // Edit mode of the card header (Andrian 2026-12-07 reference): Invite Someone to Help + Cancel + Save Changes; no info,
+    // divider or avatars.
+    if (where === "card" && state.editing) {
+      return (
+        '<button type="button" data-se-invite="card" class="' + window.SEButton("link", "md", "whitespace-nowrap") + '">Invite Someone to Help' + ICON.userPlus.replace("size-5", "size-4.5") + "</button>" +
+        '<span class="flex items-center gap-3">' +
+        '<button type="button" data-se-edit-cancel class="' + window.SEButton("secondary", "md", "whitespace-nowrap") + '">Cancel</button>' +
+        '<button type="button" data-se-edit-save disabled class="' + window.SEButton("primary", "md", "whitespace-nowrap") + '">Save Changes</button>' +
+        "</span>"
+      );
+    }
     // Link Primary md everywhere (same as the Connectors "Invite someone to help")
     return (
       '<span class="flex items-center gap-2.5">' +
@@ -406,8 +420,231 @@ window.SmartEnroll = (function () {
       infoTip("se-invite-tip-" + where, "About inviting people", (state.data.invite || {}).info, "end") +
       "</span>" +
       '<span aria-hidden="true" class="' + (where === "top" ? "h-11" : "h-8") + ' w-px bg-gray-300 dark:bg-white/15"></span>' +
-      '<span class="flex -space-x-2">' + people.map(avatarHtml).join("") + "</span>"
+      '<span class="flex -space-x-2">' + people.map(avatarHtml).join("") + "</span>" +
+      // Submitted (every read-only status): "Update My Details" (Andrian 2026-12-07 screenshot) = edit mode of this tab.
+      (where === "card" && isReadOnly() && !newTab(state.activeTab) && state.role !== "contributor"
+        ? '<button type="button" data-se-update-details class="' + window.SEButton("secondary", "md", "whitespace-nowrap") + '">' + ICON_PENCIL + "Update My Details</button>"
+        : "")
     );
+  }
+  // Heroicons 20 solid pencil.
+  var ICON_PENCIL = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4.5 shrink-0 text-gray-500 dark:text-gray-400"><path d="m2.695 14.762-1.262 3.155a.5.5 0 0 0 .65.65l3.155-1.262a4 4 0 0 0 1.343-.886L17.5 5.501a2.121 2.121 0 0 0-3-3L3.58 13.419a4 4 0 0 0-.885 1.343Z" /></svg>';
+
+  /* ---------- edit mode ("Update My Details", Andrian 2026-12-07) ----------
+   * Read-only status, status unchanged: the active tab becomes editable in place (public isReadOnly() / ctx.readOnly false,
+   * its fieldset enabled), the card header swaps to Invite Someone to Help + Cancel + Save Changes.
+   * - Snapshot of every se_tab_* key on entry (also in sessionStorage EDIT_BACKUP, so a reload mid-edit discards it).
+   * - Signed in: saving to se_app_v1 is paused while editing (closing the tab mid-edit keeps the saved copy).
+   * - Cancel / leaving the tab / picking another business: the snapshot goes back, tabs re-read storage (demo-reload).
+   * - Save Changes: `edit-save` (cancelable; tabs with an inner form commit it, preventDefault = invalid), then the tab's
+   *   required fields (show-missing); complete → edits kept, saving resumes, toast.
+   */
+  var EDIT_BACKUP = "se_edit_backup_v1";
+  // Tabs that show their own required-field errors on show-missing (same set as Submit Step 2 + Configuration's edit-save).
+  var OWN_ERRORS = { "business-information": true, ownership: true, transactional: true, configuration: true };
+
+  function tabReadOnly(id) {
+    return isReadOnly() && !(state.editing && state.editing.tab === id) && !newTab(id);
+  }
+
+  /** What tab scripts see (SmartEnroll.isReadOnly()): false while a tab is in edit mode; isReadOnly(tabId) per tab. */
+  function publicReadOnly(id) {
+    return id ? tabReadOnly(id) : isReadOnly() && !state.editing && !newTab(state.activeTab);
+  }
+
+  function restoreSnap(snap) {
+    tabStorageKeys().forEach(function (k) { if (!Object.prototype.hasOwnProperty.call(snap, k)) window.sessionStorage.removeItem(k); });
+    Object.keys(snap).forEach(function (k) {
+      if (snap[k] == null) window.sessionStorage.removeItem(k);
+      else if (window.sessionStorage.getItem(k) !== snap[k]) window.sessionStorage.setItem(k, snap[k]);
+    });
+  }
+
+  // Stored value without key-order / null-key noise (a tab may rewrite the same model with its keys in another order, or add
+  // empty keys: Ownership writes draft / edit / openId = null when a form opens).
+  function canon(raw) {
+    if (raw == null) return null;
+    var sort = function (v) {
+      if (Array.isArray(v)) return v.map(sort);
+      if (v && typeof v === "object") { var o = {}; Object.keys(v).sort().forEach(function (k) { if (v[k] !== null) o[k] = sort(v[k]); }); return o; }
+      return v;
+    };
+    try { return JSON.stringify(sort(JSON.parse(raw))); } catch (e) { return raw; }
+  }
+
+  /** Something changed since Update My Details: any se_tab_* value (tabs store as you type / pick / upload), or a value a
+   *  tab keeps unsaved in its form (`edit-dirty` {tabId, dirty}: Configuration sets dirty). Back to the original = clean. */
+  function editDirty(ed) {
+    var keys = tabStorageKeys();
+    Object.keys(ed.snap).forEach(function (k) { if (keys.indexOf(k) === -1) keys.push(k); });
+    if (keys.some(function (k) { return canon(window.sessionStorage.getItem(k)) !== canon(ed.snap[k]); })) return true;
+    return !!emit("edit-dirty", { tabId: ed.tab, dirty: false }).detail.dirty;
+  }
+
+  // Save Changes is disabled until something changed (Andrian 2026-12-07), and again when the values are back to the original.
+  var editSyncQueued = false;
+  function syncEditSave() {
+    editSyncQueued = false;
+    var btn = document.querySelector('[data-se-people="card"] [data-se-edit-save]');
+    if (btn && state.editing) btn.disabled = !editDirty(state.editing);
+  }
+  function queueEditSync() {
+    if (!state.editing || editSyncQueued) return;
+    editSyncQueued = true;
+    setTimeout(syncEditSave, 0); // after the tab's own input / change / click handlers have stored the value
+  }
+
+  /** A reload / new load while a tab was in edit mode: its unsaved edits are dropped (init, before any tab reads storage). */
+  function restoreEditBackup() {
+    var eb = store("sessionStorage", EDIT_BACKUP);
+    if (!eb) return;
+    if (eb.snap) restoreSnap(eb.snap);
+    window.sessionStorage.removeItem(EDIT_BACKUP);
+  }
+
+  function focusEditStart(id) {
+    var panel = document.getElementById("se-panel-" + id);
+    if (!panel) return;
+    var shown = function (el) { return !el.disabled && !el.closest("[hidden], .hidden") && el.getClientRects().length > 0; };
+    var field = [].filter.call(panel.querySelectorAll('input:not([type="hidden"]):not([type="file"]), textarea, select, el-select > button'), shown)[0];
+    if (field) { field.focus(); return; }
+    panel.focus({ preventScroll: true }); // no field shown (e.g. Ownership, owners collapsed): the panel, Tab goes in
+  }
+
+  function enterEdit() {
+    if (state.editing || !isReadOnly() || state.role === "contributor") return;
+    var id = state.activeTab;
+    var snap = {};
+    tabStorageKeys().forEach(function (k) { snap[k] = window.sessionStorage.getItem(k); });
+    var paused = false;
+    try {
+      if (accountEmail() && !window.sessionStorage.getItem(APP_PAUSED)) {
+        if (saveQueued) saveApp();
+        window.sessionStorage.setItem(APP_PAUSED, "1");
+        paused = true;
+      }
+    } catch (e) { /* storage off */ }
+    state.editing = { tab: id, snap: snap, paused: paused };
+    store("sessionStorage", EDIT_BACKUP, { tab: id, snap: snap });
+    renderPeople();
+    applyReadOnly();
+    emit("readonly-change", { readOnly: false, editing: id });
+    mountTab(id, true); // tabs that read ctx.readOnly only at render (Configuration's Save) follow too
+    applyReadOnly();
+    syncEditSave(); // disabled until something changes
+    setTimeout(function () { if (state.editing && state.editing.tab === id) focusEditStart(id); }, 0);
+  }
+
+  /** Leaves edit mode. keep = Save Changes (edits stay), else the snapshot goes back. Returns true when edits were dropped. */
+  function finishEdit(keep, opts) {
+    var ed = state.editing;
+    if (!ed) return false;
+    var dropped = !keep && editDirty(ed);
+    state.editing = null;
+    window.sessionStorage.removeItem(EDIT_BACKUP);
+    if (!keep) restoreSnap(ed.snap);
+    if (ed.paused) window.sessionStorage.removeItem(APP_PAUSED);
+    if (keep) saveApp(); // the edits go to se_app_v1 now (no-op when nothing changed or not signed in)
+    if (opts && opts.silent) return dropped; // setStatus re-renders and emits itself
+    renderPeople();
+    applyReadOnly();
+    if (!keep) {
+      // Same in-place re-read as a Submit scenario (Business Information, Ownership, Configuration, Merchant Services,
+      // Transactional; Connectors through its API).
+      emit("demo-reload", { scenario: null, reason: "edit-cancel" });
+      var c = window.SmartEnrollConnectors;
+      if (c && c.reloadFromStorage) c.reloadFromStorage();
+    }
+    emit("readonly-change", { readOnly: isReadOnly() });
+    if (mounted[ed.tab]) mountTab(ed.tab, true);
+    applyReadOnly();
+    renderTabs();
+    renderProgress();
+    renderFooterNav();
+    if (opts && opts.focus === false) return dropped;
+    var upd = document.querySelector('[data-se-people="card"] [data-se-update-details]');
+    if (upd) upd.focus({ preventScroll: true });
+    return dropped;
+  }
+
+  function cancelEdit() {
+    finishEdit(false);
+  }
+
+  /** Before the user leaves the tab / business: unsaved edits are discarded like Cancel (no confirm in the app to reuse). */
+  function discardEdit() {
+    if (!state.editing) return;
+    // TODO(confirm) text: no Figma for leaving edit mode.
+    if (finishEdit(false, { focus: false })) toast("Your unsaved changes were discarded.", "info");
+  }
+
+  // Changes after submission not submitted yet (Andrian 2026-12-07), per business: { businessId: { edits, addons: { id: true } } }
+  // (an app key, saved with the application). edits = Update My Details saved a real change; addons = add-ons added after
+  // submission (their tabs are editable and show "New", the row keeps the In-progress spinner + remove X). While any is set:
+  // status unchanged, Next Step (not "Everything up to Date") walks the new tabs then opens Submit. Cleared by any status change
+  // (Confirm → Pending Approval, bank reopen).
+  function changesRec() {
+    var m = store("sessionStorage", KEY.changes) || {};
+    var r = state.businessId ? m[state.businessId] : null;
+    if (r === true) return { edits: true, addons: {} }; // first version of the mark
+    return { edits: !!(r && r.edits), addons: (r && r.addons) || {} };
+  }
+
+  function writeChanges(r) {
+    var m = store("sessionStorage", KEY.changes) || {};
+    var addons = {};
+    Object.keys(r.addons || {}).forEach(function (k) { if (r.addons[k]) addons[k] = true; });
+    if (r.edits || Object.keys(addons).length) m[state.businessId] = { edits: !!r.edits, addons: addons };
+    else delete m[state.businessId];
+    if (Object.keys(m).length) store("sessionStorage", KEY.changes, m);
+    else window.sessionStorage.removeItem(KEY.changes);
+  }
+
+  function unsubmitted() {
+    var r = changesRec();
+    return r.edits || Object.keys(r.addons).length > 0;
+  }
+
+  /** on = mark the saved edits; false = clear every pending change (edits and new add-ons). */
+  function setUnsubmitted(on) {
+    if (!on) { if (unsubmitted()) writeChanges({ edits: false, addons: {} }); return; }
+    var r = changesRec();
+    if (r.edits) return;
+    r.edits = true;
+    writeChanges(r);
+  }
+
+  function pendingAddon(id) {
+    return !!changesRec().addons[id];
+  }
+
+  function markAddon(id, on) {
+    var r = changesRec();
+    if (!!r.addons[id] === on) return;
+    r.addons[id] = on;
+    writeChanges(r);
+  }
+
+  /** A tab of an add-on added after submission and not submitted yet: editable, "New" badge. */
+  function newTab(tid) {
+    var a = changesRec().addons;
+    return Object.keys(a).some(function (id) { var p = productById(id); return !!(p && state.addons[id] && (p.tabs || []).indexOf(tid) !== -1); });
+  }
+
+  function saveEdit() {
+    var ed = state.editing;
+    if (!ed) return;
+    if (emit("edit-save", { tabId: ed.tab }, true).defaultPrevented) return; // the tab's own form is invalid: errors shown
+    var p = state.progress[ed.tab] || { required: 0, filled: 0 };
+    if (ed.tab !== "connectors" && p.required > 0 && p.filled < p.required) {
+      emit("show-missing", { tabId: ed.tab });
+      // TODO(confirm) text: tabs without their own field errors (Merchant Services) get a toast.
+      if (!OWN_ERRORS[ed.tab]) toast("Fill in the required fields to save your changes.", "error");
+      return;
+    }
+    if (editDirty(ed)) setUnsubmitted(true); // no net change → nothing to submit again
+    finishEdit(true);
+    toast("Your changes have been saved.");
   }
 
   /* ---------- business switcher (Figma Business Change/Action) ---------- */
@@ -462,7 +699,8 @@ window.SmartEnroll = (function () {
           '<ul role="list" data-se-business-list class="min-h-0 flex-1 divide-y divide-gray-200 overflow-y-auto dark:divide-white/10">' + rows + "</ul>" +
           '<p data-se-business-empty role="status" class="hidden px-6 py-6 text-center type-body text-tertiary">No business matches your search.</p>'
         : "") +
-      '<div class="flex shrink-0 justify-center border-t border-gray-200 p-4 dark:border-white/10"><a href="' + SIGN_UP_URL + '" class="' + window.SEButton("link", "lg") + '">' + PLUS_ICON + "Set Up a New Business</a></div>" +
+      // Only one business: the current card's border-b already separates it, so no border-t here (no 2px double line; Andrian 2026-12-07).
+      '<div class="flex shrink-0 justify-center ' + (others.length ? "border-t border-gray-200 dark:border-white/10 " : "") + 'p-4"><a href="' + SIGN_UP_URL + '" class="' + window.SEButton("link", "lg") + '">' + PLUS_ICON + "Set Up a New Business</a></div>" +
       '<div class="shrink-0 border-t border-gray-200 p-4 dark:border-white/10"><button type="button" data-se-sign-out class="' + BTN_SECONDARY_LG + ' w-full justify-center">Sign out</button></div>' +
       "</el-popover>"
     );
@@ -513,6 +751,7 @@ window.SmartEnroll = (function () {
 
   function pickBusiness(id) {
     if (id === state.businessId) return;
+    discardEdit(); // edit mode of the old business's tab = Cancel
     if (swapBusiness(id)) return; // signed in: each business keeps its own saved application (reloads)
     state.businessId = id;
     store("sessionStorage", KEY.business, id);
@@ -593,7 +832,7 @@ window.SmartEnroll = (function () {
    */
   function productRow(p) {
     var tip = infoBubble(p);
-    var readOnly = isReadOnly();
+    var readOnly = isReadOnly() && !pendingAddon(p.id); // added after submission: draft look until submitted
     var on = p.kind === "base" || (p.kind === "addon" && state.addons[p.id]);
     if (on) {
       var label = '<span class="min-w-0 truncate type-label text-gray-800 dark:text-gray-100">' + esc(p.name) + "</span>";
@@ -669,8 +908,9 @@ window.SmartEnroll = (function () {
 
   // A tab not started yet shows the same In progress mark as a started one (Andrian 2026-11-30: no gray dot).
   function shownTabState(id) {
-    // Pending Approval: every tab was filled in → green check, not the clock (Andrian 2026-12-04).
-    var s = state.status === "pending-approval" ? "complete" : state.status === "approved" ? "approved" : tabState(id);
+    // Pending Approval: a filled tab → green check, not the clock (Andrian 2026-12-04); a tab that still needs action (e.g. a
+    // bank in Action Required, Figma 28619:77297) keeps its real state (Andrian 2026-12-07).
+    var s = state.status === "approved" && !newTab(id) ? "approved" : tabState(id);
     return s === "empty" ? "progress" : s;
   }
 
@@ -691,13 +931,47 @@ window.SmartEnroll = (function () {
     return '<span data-se-tabtip="' + esc(id) + '" class="inline-flex shrink-0">' + icon + '</span><span class="sr-only">(' + esc(tip) + ")</span>";
   }
 
+  // Tab of an add-on added after submission, until it is submitted: pulsing blue dot in place of the status icon (Andrian
+  // 2026-12-07 screenshot, was a "New" badge). 18px like the status icons: blue-500 dot + blue-200 halo that pings.
+  // New add-on tab dot = sonar ripple: steady dot, two rings spreading out one after the other (Andrian 2026-12-07,
+  // after pulse and heartbeat).
+  var NEW_DOT = '<span class="relative inline-flex size-4.5 shrink-0 items-center justify-center" aria-hidden="true">' +
+    '<span class="absolute inline-flex size-2.5 rounded-full ring-2 ring-blue-500 animate-se-ripple motion-reduce:hidden dark:ring-blue-400"></span>' +
+    '<span class="absolute inline-flex size-2.5 rounded-full ring-2 ring-blue-500 animate-se-ripple [animation-delay:0.9s] motion-reduce:hidden dark:ring-blue-400"></span>' +
+    '<span class="relative inline-flex size-2.5 rounded-full bg-blue-500 dark:bg-blue-400"></span></span>' +
+    '<span class="sr-only">(New, not submitted yet)</span>';
+
+  // Tab bar overflow hint: show the fade + arrow on each side that has more tabs (Andrian 2026-12-07).
+  function syncTabEdges() {
+    var t = refs.tabs;
+    if (!t) return;
+    var max = t.scrollWidth - t.clientWidth;
+    var l = document.querySelector('[data-se-tabs-edge="left"]');
+    var r = document.querySelector('[data-se-tabs-edge="right"]');
+    if (l) l.toggleAttribute("data-on", max > 1 && t.scrollLeft > 1);
+    if (r) r.toggleAttribute("data-on", max > 1 && t.scrollLeft < max - 1);
+  }
+  function wireTabScroll() {
+    var t = refs.tabs;
+    if (!t) return;
+    t.addEventListener("scroll", syncTabEdges, { passive: true });
+    window.addEventListener("resize", syncTabEdges);
+    if (window.ResizeObserver) new ResizeObserver(syncTabEdges).observe(t);
+    document.querySelectorAll("[data-se-tabs-scroll]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        t.scrollBy({ left: Number(b.getAttribute("data-se-tabs-scroll")) * Math.max(160, t.clientWidth * 0.6), behavior: "smooth" });
+      });
+    });
+  }
+
   function renderTabs() {
     var tabs = visibleTabs();
     refs.tabs.innerHTML = tabs.map(function (t) {
       var on = t.id === state.activeTab;
       return '<button type="button" role="tab" id="se-tab-' + esc(t.id) + '" data-se-tab="' + esc(t.id) + '" aria-controls="se-panel-' + esc(t.id) + '" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '" class="' + TAB_BASE + " " + (on ? TAB_ON : TAB_OFF) + '">' +
-        esc(t.title) + tabIcon(t.id) + "</button>";
+        esc(t.title) + (newTab(t.id) && !leftTabs()[t.id] ? NEW_DOT : tabIcon(t.id)) + "</button>";
     }).join("");
+    syncTabEdges();
   }
 
   function placeholderRenderer(el, ctx) {
@@ -710,7 +984,7 @@ window.SmartEnroll = (function () {
   }
 
   function ctxFor(id) {
-    return { tabId: id, readOnly: isReadOnly(), status: state.status, data: state.data, addons: getAddons() };
+    return { tabId: id, readOnly: tabReadOnly(id), status: state.status, data: state.data, addons: getAddons() };
   }
 
   function ensurePanel(id) {
@@ -773,26 +1047,31 @@ window.SmartEnroll = (function () {
       : "";
     var last = !next;
     var noSubmit = last && state.role === "contributor";
-    refs.next.disabled = last && isReadOnly();
+    refs.next.disabled = false; // read-only: shown only while a tab needs action, and then it leads there (2026-12-07)
     // aria-disabled (not disabled) so the button stays focusable and the reason tooltip shows on hover and focus.
     refs.next.setAttribute("aria-disabled", String(noSubmit));
     if (noSubmit) refs.next.setAttribute("data-tooltip", CONTRIBUTOR_REASON);
     else refs.next.removeAttribute("data-tooltip");
     refs.next.setAttribute("aria-label", last ? "Next Step: submit the application" : "Next Step: " + next.title);
-    // Submitted (Pending Approval / Approved): "Everything up to Date" takes Next Step's place (Andrian 2026-12-04).
-    var done = state.status === "pending-approval" || state.status === "approved";
+    // Submitted (Pending Approval / Approved) with every tab complete: "Everything up to Date" takes Next Step's place
+    // (Andrian 2026-12-04). A tab still needing action (e.g. bank Action Required) keeps Next Step (Andrian 2026-12-07).
+    var done = (state.status === "pending-approval" || state.status === "approved") && !unsubmitted() &&
+      visibleTabs().every(function (t) { return tabState(t.id) === "complete"; });
     refs.next.hidden = done;
     var upToDate = document.querySelector("[data-se-uptodate]");
     if (upToDate) upToDate.hidden = !done;
   }
 
   function applyReadOnly() {
-    var ro = isReadOnly();
-    refs.panels.querySelectorAll("[data-se-fieldset]").forEach(function (fs) { fs.disabled = ro; });
+    refs.panels.querySelectorAll("[data-se-fieldset]").forEach(function (fs) {
+      fs.disabled = tabReadOnly(fs.closest("[role=tabpanel]").id.replace("se-panel-", ""));
+    });
   }
 
   function goToTab(id, opts) {
     if (!visibleTabs().some(function (t) { return t.id === id; })) return false;
+    if (state.editing && state.editing.tab !== id) discardEdit(); // leaving a tab in edit mode = Cancel
+    var wasPublicRO = publicReadOnly();
     var previous = state.activeTab;
     if (previous && previous !== id) {
       var pp = state.progress[previous] || { required: 0, filled: 0 };
@@ -809,6 +1088,9 @@ window.SmartEnroll = (function () {
     renderTabs();
     renderTabAlert();
     renderActive();
+    renderPeople(); // Update My Details: not on a new add-on tab (editable)
+    // Between a submitted (read-only) tab and a new add-on tab: tab scripts that ask isReadOnly() follow.
+    if (wasPublicRO !== publicReadOnly()) emit("readonly-change", { readOnly: publicReadOnly() });
     if (opts && opts.focusTab) {
       var btn = document.getElementById("se-tab-" + id);
       if (btn) btn.focus();
@@ -846,6 +1128,27 @@ window.SmartEnroll = (function () {
     // Top-bar Next Step: once everything is filled it opens Submit from any tab instead of walking to the next tab
     // (Andrian 2026-12-04). Otherwise it steps to the next tab; on the last tab it asks for Submit (blocker if missing).
     // A contributor cannot submit, so for them it keeps walking the tabs.
+    // Submitted (read-only) with a tab still needing action (Andrian 2026-12-07, e.g. bank Action Required): Next Step goes
+    // to that tab, and on it runs the tab's alert action ("Add bank account name").
+    // Saved changes not submitted yet (Andrian 2026-12-07): Next Step opens Submit (blocker if something is missing).
+    if (isReadOnly() && unsubmitted() && state.role !== "contributor") {
+      // New add-on tabs still incomplete come first (the next one after this tab, else the first other one).
+      var tabs = visibleTabs();
+      var at = tabs.findIndex(function (t) { return t.id === state.activeTab; });
+      var open = tabs.filter(function (t, i) { return t.id !== state.activeTab && newTab(t.id) && tabState(t.id) !== "complete"; });
+      var go = open.filter(function (t) { return tabs.indexOf(t) > at; })[0] || open[0];
+      if (go) { goToTab(go.id); if (refs.main.getBoundingClientRect().top < 0) refs.main.scrollIntoView({ block: "start" }); return; }
+      var ev = emit("submit", { status: state.status, progress: getProgress() }, true);
+      if (!ev.defaultPrevented) toast("Submission opens here in a later release.", "info");
+      return;
+    }
+    if (isReadOnly()) {
+      var todo = visibleTabs().filter(function (t) { return tabState(t.id) !== "complete"; })[0];
+      if (!todo) { step(1); return; } // Declined / Suspended: walks the tabs as before
+      if (todo.id !== state.activeTab) { goToTab(todo.id); return; }
+      if (tabAlerts[todo.id] && tabAlerts[todo.id].action) emit("tab-alert-action", { tabId: todo.id });
+      return;
+    }
     if ((state.role === "contributor" || !readyToSubmit()) && step(1)) return;
     if (state.role === "contributor") return;
     // Last tab: Submission is T11. Stub event; listeners call preventDefault() when they handle it.
@@ -989,7 +1292,7 @@ window.SmartEnroll = (function () {
   var APP_STORE = "se_app_v1";
   var APP_OWNER = "se_app_owner_v1";
   var APP_PAUSED = "se_app_paused_v1";
-  var APP_EXTRA_KEYS = [KEY.status, KEY.addons, KEY.role, KEY.left, KEY.submitted, "se_submission_v1"];
+  var APP_EXTRA_KEYS = [KEY.status, KEY.addons, KEY.role, KEY.left, KEY.submitted, KEY.changes, "se_submission_v1"];
   var saveQueued = false;
 
   function isAppKey(k) {
@@ -1470,6 +1773,7 @@ window.SmartEnroll = (function () {
         proto[m] = function (k) {
           var out = orig.apply(this, arguments);
           if (this === window.sessionStorage && isAppKey(String(k))) queueSave();
+          if (this === window.sessionStorage && state.editing && String(k).indexOf("se_tab_") === 0) queueEditSync();
           return out;
         };
       });
@@ -1530,8 +1834,14 @@ window.SmartEnroll = (function () {
   function syncConnectorsAlert() {
     var c = window.SmartEnrollConnectors;
     var action = c && c.getState().banks.some(function (b) { return b.status === "action"; });
+    // A bank needing action after submission sends the application back to Pending Enrollment Data, data kept (Figma
+    // 28619:77297; Andrian 2026-12-07 "A"): Next Step → Submit again, which sets Pending Approval on Confirm.
+    if (action && (state.status === "pending-approval" || state.status === "approved")) {
+      window.sessionStorage.removeItem(SEED_BACKUP);
+      setStatus("pending-enrollment-data");
+    }
     setTabAlert("connectors", action ? {
-      tone: "amber", icon: "warning", title: "Bank account name missing", action: isReadOnly() ? "" : "Add bank account name",
+      tone: "amber", icon: "warning", title: "Bank account name missing", action: "Add bank account name", // also after submission: compliance needs it (Figma 28619:77297; Andrian 2026-12-07)
       text: "Your ERP connector is missing the Bank Account Name. SMART Hub is unable to update your information. Please select one from the list.",
     } : null);
   }
@@ -1544,9 +1854,28 @@ window.SmartEnroll = (function () {
    * demo bar switch in place.
    */
   function setStatus(id, opts) {
-    if (!statusById(id) || id === state.status) return;
+    if (!statusById(id)) return;
+    if (unsubmitted() && (id !== state.status || id === "pending-approval" || (opts && opts.submitted))) {
+      setUnsubmitted(false); // submitted again (or the status moved on): the saved changes are no longer pending
+      if (opts && opts.submitted) store("sessionStorage", KEY.submitted, true);
+      if (id === state.status) {
+        // Submitted again in the same status: "New" badges, the add-on spinner and Next Step go; new tabs turn read-only.
+        renderProducts();
+        renderTabs();
+        renderProgress();
+        renderPeople();
+        applyReadOnly();
+        renderFooterNav();
+        syncDemo();
+        emit("status-change", { status: id, previous: id, readOnly: isReadOnly() });
+        emit("readonly-change", { readOnly: publicReadOnly() });
+        return;
+      }
+    }
+    if (id === state.status) return;
     var previous = state.status;
-    var wasRO = isReadOnly();
+    var wasRO = publicReadOnly();
+    finishEdit(true, { silent: true }); // e.g. the bank Action Required reopen while editing: the edits stay
     state.status = id;
     store("sessionStorage", KEY.status, id);
     var url = new URL(window.location.href);
@@ -1559,6 +1888,7 @@ window.SmartEnroll = (function () {
     renderProducts();
     renderTabs();
     renderProgress();
+    renderPeople(); // "Update My Details" shows only while read-only
     applyReadOnly();
     renderFooterNav();
     syncDemo();
@@ -1581,19 +1911,21 @@ window.SmartEnroll = (function () {
   function addAddon(id) {
     var p = productById(id);
     if (!p || p.kind !== "addon" || state.addons[id]) return;
-    var reopen = isReadOnly();
+    var late = isReadOnly();
+    discardEdit(); // a tab in Update My Details edit mode: Cancel first
     state.addons[id] = true;
     store("sessionStorage", KEY.addons, state.addons);
-    // Submitted (Pending Approval / Approved): add-ons stay addable (Andrian 2026-12-04 "trebuie să fie active de a mai
-    // adăuga"). Adding one needs its data → the application goes back to Pending Enrollment Data (editable, Next Step).
-    // The submitted data stays (no restore of the pre-status backup): only the new add-on's tabs are empty.
-    if (reopen) { window.sessionStorage.removeItem(SEED_BACKUP); setStatus("pending-enrollment-data"); }
+    // Submitted (any read-only status): add-ons stay addable (Andrian 2026-12-04). Adding one keeps the status (Andrian
+    // 2026-12-07, same pattern as Update My Details): "changes not submitted" mark, its tabs editable with "New", Next Step →
+    // the new tabs → Submit; Confirm clears it.
+    if (late) markAddon(id, true);
     (p.tabs || []).forEach(function (tid) { if (!state.progress[tid]) state.progress[tid] = defaultProgress(tabById(tid)); });
     renderProducts();
     renderTabs();
     renderFooterNav();
     renderProgress();
-    toast(p.name + " added.");
+    var names = (p.tabs || []).map(function (t) { return (tabById(t) || {}).title; }).filter(Boolean);
+    toast(late && names.length ? p.name + " added. Complete " + names.join(" and ") + ", then submit." : p.name + " added.");
     emit("addon-change", { addon: id, added: true, tabs: p.tabs || [] });
     // SE prototype (page 215:99777, frame 10130:351897): no modal; the add-on turns Added=On and its tab opens.
     // Select + scroll to the first new tab, close the drawer (<1024) and move focus to the card heading.
@@ -1606,11 +1938,22 @@ window.SmartEnroll = (function () {
       refs.title.setAttribute("tabindex", "-1");
       refs.title.classList.add("focus:outline-hidden"); // programmatic focus target only, not a control
       refs.title.focus({ preventScroll: true });
+      if (late) flashTab(first);
     }
+  }
+
+  // Short highlight on a just-added tab (1 s blue-50 that fades; motion-reduce: no fade).
+  function flashTab(tid) {
+    var btn = document.getElementById("se-tab-" + tid);
+    if (!btn) return;
+    var on = ["rounded-t-md", "bg-blue-50", "dark:bg-blue-400/10"];
+    btn.classList.add.apply(btn.classList, on.concat("duration-700", "motion-reduce:transition-none"));
+    setTimeout(function () { btn.classList.remove("bg-blue-50", "dark:bg-blue-400/10"); }, 1000);
   }
 
   function discardAddon(id) {
     var p = productById(id);
+    markAddon(id, false); // the mark stays when Update My Details edits are pending too
     state.addons[id] = false;
     store("sessionStorage", KEY.addons, state.addons);
     (p.tabs || []).forEach(function (tid) {
@@ -1638,7 +1981,7 @@ window.SmartEnroll = (function () {
 
   function removeAddon(id, opts) {
     var p = productById(id);
-    if (!p || !state.addons[id] || isReadOnly()) return;
+    if (!p || !state.addons[id] || (isReadOnly() && !pendingAddon(id))) return;
     if (opts && opts.confirm === false) { discardAddon(id); return; }
     if (!window.OBModal) { discardAddon(id); return; }
     // An add-on without tabs (Supply Chain Financing) holds no data: remove it without the discard warning.
@@ -2094,6 +2437,7 @@ window.SmartEnroll = (function () {
     renderProducts();
     renderTabs();
     renderProgress();
+    renderPeople(); // "Update My Details" shows only while read-only
     applyReadOnly();
     renderFooterNav();
     if (prev !== state.status) emit("status-change", { status: state.status, previous: prev, readOnly: isReadOnly() });
@@ -2106,6 +2450,7 @@ window.SmartEnroll = (function () {
    * and the progress follow; sp = null = My data (snapshot back, saving resumes).
    */
   function subApplyInPlace(sp) {
+    discardEdit(); // a Submit scenario over a tab in edit mode: Cancel first
     var api = window.SmartEnrollSubmission;
     var url = new URL(window.location.href);
     ["open", "connectors", "fx", "status"].forEach(function (p) { url.searchParams.delete(p); });
@@ -2414,6 +2759,8 @@ window.SmartEnroll = (function () {
   /* ---------- events ---------- */
 
   function bind() {
+    // Edit mode: Save Changes follows every change in the tab (typing, selects, radios, uploads, add / remove owner).
+    ["input", "change", "click"].forEach(function (n) { document.addEventListener(n, queueEditSync, true); });
     document.addEventListener("input", function (e) {
       if (e.target.matches && e.target.matches("[data-se-business-search]")) filterBusinesses(e.target);
     });
@@ -2430,6 +2777,9 @@ window.SmartEnroll = (function () {
       if (t.closest("[data-se-next]")) { next(); return; }
       if ((el = t.closest("[data-se-addon-add]"))) { addAddon(el.getAttribute("data-se-addon-add")); return; }
       if ((el = t.closest("[data-se-addon-remove]"))) { removeAddon(el.getAttribute("data-se-addon-remove")); return; }
+      if (t.closest("[data-se-update-details]")) { enterEdit(); return; }
+      if (t.closest("[data-se-edit-cancel]")) { cancelEdit(); return; }
+      if (t.closest("[data-se-edit-save]")) { saveEdit(); return; }
       if (t.closest("[data-se-sign-out]")) { signOut(); return; }
       if ((el = t.closest("[data-se-business-pick]"))) {
         var menu = el.closest("el-menu, el-popover");
@@ -2555,6 +2905,7 @@ window.SmartEnroll = (function () {
     if (!state.data) return;
     renderTabs();
     renderProgress();
+    renderFooterNav(); // Next Step ↔ "Everything up to Date" follows the tabs' completeness
   }
 
   /* ---------- tab status tooltip ---------- */
@@ -2752,6 +3103,7 @@ window.SmartEnroll = (function () {
     syncSubmitDemo(params); // Submit scenario: snapshot + seed, or put the snapshot back (My data)
     subLoadSig = subSig(params);
     syncConnectorsDemo(params);
+    restoreEditBackup(); // a reload in edit mode drops the unsaved edits
     var fromUrl = params.get("status");
     // No ?status= and nothing chosen yet: open on the first Demo status, Pending Enrollment Data (Andrian 2026-11-30).
     // Sign up → application and Sign in still pass their own ?status= (a new sign-up stays before submission).
@@ -2768,6 +3120,7 @@ window.SmartEnroll = (function () {
     refs.backdrop = document.querySelector("[data-se-drawer-backdrop]");
     refs.drawerBtn = document.querySelector("[data-se-drawer-open]");
     refs.tabs = document.querySelector("[data-se-tabs]");
+    wireTabScroll();
     refs.panels = document.querySelector("[data-se-panels]");
     refs.title = document.querySelector("[data-se-title]");
     refs.description = document.querySelector("[data-se-description]");
@@ -2835,7 +3188,14 @@ window.SmartEnroll = (function () {
     getProgress: getProgress,
     getStatus: function () { return state.status; },
     setStatus: setStatus,
-    isReadOnly: isReadOnly,
+    /** isReadOnly() = status read-only and no tab in edit mode; isReadOnly(tabId) = that tab (edit mode = editable). */
+    isReadOnly: publicReadOnly,
+    /** Tab id in edit mode ("Update My Details"), or null. */
+    getEditing: function () { return state.editing ? state.editing.tab : null; },
+    /** Saved edits after submission not submitted again yet (this business): Submit is allowed while read-only. */
+    hasUnsubmittedChanges: unsubmitted,
+    /** Add-on added after submission, not submitted yet (its tabs editable, "New"). */
+    isNewAddon: pendingAddon,
     getPeople: function () { return ((state.data || {}).people || []).slice(); },
     getBusiness: function () { return state.data ? currentBusiness() : null; },
     addPerson: addPerson,
