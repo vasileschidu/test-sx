@@ -209,6 +209,21 @@
       tm.innerHTML = window.SXCaVCard.disclaimerHtml();
       $("#sx-card-details-dialog .h-\\[200px\\]").insertAdjacentElement("afterend", tm);
       window.SXCaVCard.bind(tm);
+      // Dialog containers in the style of the top container (gray-50, 1px border, rounded-md, p-4).
+      var BOX = "overflow-hidden rounded-md border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/5";
+      var dlg = document.getElementById("sx-card-details-dialog");
+      var details = dlg.querySelector("#sx-card-copy-details-section");
+      details.className = "flex flex-col gap-2 self-stretch " + BOX;
+      details.querySelectorAll("span.text-sm.font-medium").forEach(function (l) {
+        l.className = "text-xs font-normal text-gray-500 dark:text-gray-400";
+      });
+      details.querySelectorAll("span.text-sm.font-normal").forEach(function (v) {
+        v.classList.remove("text-sm", "font-normal", "text-gray-700", "dark:text-gray-300");
+        v.classList.add("text-xs", "font-medium", "text-gray-900", "dark:text-white");
+      });
+      dlg.querySelectorAll(".w-full.rounded-md.bg-gray-100").forEach(function (b) {
+        b.className = "w-full " + BOX;
+      });
       var demo = $("[data-sx-process]");
       if (demo) demo.hidden = true;
     }
