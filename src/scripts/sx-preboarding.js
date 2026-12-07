@@ -1134,7 +1134,7 @@
         row("Type", MASTERCARD);
     else if (m === "bank-account" && st.bank && st.bank.transit && window.SXCaBank)
       // Canada (EFT): the labels of the bank step (TCDM-5270).
-      rows = window.SXCaBank.fields(st.bank)
+      rows = window.SXCaBank.fields(st.bank, { holder: b.name })
         .map(function (f) {
           return row(f[0], esc(f[1]));
         })

@@ -1517,7 +1517,7 @@
     var bankMod = window.SXUkBank && window.SXUkBank.isUk() ? window.SXUkBank : window.SXCaBank && window.SXCaBank.isCa() ? window.SXCaBank : null;
     var ukBank = bankMod && paymentMethod() === "bank-account" && getState().bank;
     if (bankBox && ukBank) {
-      bankBox.innerHTML = bankMod.fields(ukBank)
+      bankBox.innerHTML = bankMod.fields(ukBank, { holder: c.supplier.name })
         .map(function (f) {
           return row(f[0], esc(f[1]));
         })
