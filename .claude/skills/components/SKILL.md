@@ -629,7 +629,7 @@ SmartEnroll.setStatus("pending-approval", { submitted: true })                  
   description (title `truncate`, description wraps, `text-pretty`), checked = blue ring), Step 1 (2026-12-04) = **Add-ons** `scnSegmented("sub-addons", …, "grid-cols-3")` (AP/AR Only · One left · All added) above **Connectors** radio rows (`name=se-scn-sub-conn`, 7 states) — `subStep1Html()`, combos from `SUB_S1_CONN` × `SUB_S1_ADDONS`; Step 2 (2026-12-04) = **Add-ons** `scnSegmented("sub-addons", …, "grid-cols-[repeat(4,minmax(max-content,1fr))]")` (AP/AR Only · 1 add-on · 2 add-ons · All 3; max-content columns so "AP/AR Only" stays one line at 375) → **Information** `scnSegmented("sub-info", …, "grid-cols-4")` (Empty · Started · Partial · Complete, journey order; default Complete; seeding `seedSubmitInfo` / `SUB_INFO_SEED`, per-tab % table in submission.md "Demo"; Merchant Services and Cross-Border re-read their storage on `demo-reload` too) → the same Connectors rows, each segmented with a `text-xs/4` gray note naming the pick — `subMatrixHtml(v, at)`, `subMatrixVariant(sp)`; last combo per step in `SUB_LASTN`; other steps keep the variant rows. A scenario applied in place emits shell `demo-reload`: Business Information, Ownership and Configuration re-read their storage and report progress (lent accordion bodies show the seeded values). Waiting adds **Cancel request** (SEButton secondary md). Shown only with the
   Submit dialog / blocker open (bar `z-60`, other pills hidden) or while waiting. A pick swaps the content of the same
   dialog node (`liveDialog()`): no reload, no re-mount. Figma ids live in `data-figma`, not in visible text.
-- **Quick scenario rows** (shell.js `scnQuickRows(kind, items, curKey)` + `qsRowsKey`, 2026-12-07, Andrian "Îmbunătățește" /
+- **Quick scenario rows** (shell.js `scnQuickRows(kind, items, curKey, curItem)` + `qsRowsKey` + `qsSetGroup` / `qsReveal`, 2026-12-07, Andrian "Îmbunătățește" /
   "organizat mai bine" / "Da"): shared by the **Connectors** and **Financial** scenario panels (no dropdown). `role=radiogroup`
   of row buttons (`role=radio aria-checked`, `data-se-qs-preset` + `data-se-qs-kind`), grouped under sticky headers
   `text-xs/5 font-semibold uppercase tracking-wide` gray-500 "GROUP · n" (`px-3 pt-3 pb-1.5`, `bg-white dark:bg-gray-800`,
@@ -638,15 +638,24 @@ SmartEnroll.setStatus("pending-approval", { submitted: true })                  
   source / bank chips; Financial: the tab icon the preset produces — spinner, green check, sonar dot, amber "!"), full-width
   hint `text-xs/4 text-gray-500`; picked = `aria-checked:bg-blue-50 ring-1 ring-inset ring-blue-600` (dark `blue-500/10`,
   `ring-blue-400`) + a check-circle overlaid bottom-right (hint gets `pr-7` only then); hover gray-50 / white/5;
-  focus-visible outline. Roving tabindex: arrows / Home / End move focus, click / Enter / Space applies (reload). List in
-  `-mx-1 max-h-[60dvh] overflow-y-auto px-1 pb-1` (no step for a viewport fraction). Figma node only in `data-figma` /
-  `title`. Connectors: list first, then its Data source / Bank account segmented controls; Financial: Data segmented on top.
+  focus-visible outline. Roving tabindex: arrows / Home / End move focus (skipping collapsed groups), click / Enter / Space
+  applies (reload). List in `data-se-qs-scroll` `-mx-1 max-h-[60dvh] overflow-y-auto overscroll-contain px-1 pb-1` (no step
+  for a viewport fraction); on open the picked row scrolls into view (`qsReveal`, the list only, never the page).
+  **More than 3 groups → collapsible**: the header is a `data-se-qs-group` button (`aria-expanded` / `aria-controls`, chevron
+  `rotate-90` when open, `motion-safe` transition); only the picked preset's group (or a deep-link-only preset's group) is
+  open. Connectors (≤ 3 groups) stays flat. Figma node only in `data-figma` — **no `title`** (developer info never shows).
+  Focus ring keyboard only: `focus-visible:` plus `focus-visible:data-qs-pointer:outline-hidden` — a pointer press sets
+  `data-qs-pointer` on the header / row, a Tab / arrow / Home / End / Enter / Space clears it. Chips and a ‹ n / N › stepper
+  were tried and removed (Andrian 2026-12-07). Connectors: list first, then its Data source / Bank account segmented
+  controls; Financial: Data segmented on top. Items with `hidden: true` are filtered out by the caller (deep link only).
 - **Financial scenario widget** (shell.js `financialDemoHtml`): the Connectors button + panel (`w-96 max-w-[calc(100vw-2rem)]`,
   `max-h-[calc(100dvh-12.5rem)]`, same `data-se-scn-*` hooks, light dismiss, Esc), Financial tab only. Presets =
-  `window.SmartEnrollFinancial.scenarios` (`{ key, group, label, hint, node, tab, status }`, merchant-services.js
-  `SCENARIOS`, flow order, "Added after submit" last); `?financial=<key>`; shell `syncFinancialDemo` (`FIN_BACKUP` =
-  Financial, Business Plan, add-ons, left marks, status, changes; `late` / `late-left` write the real late add-on marks,
-  `fb.late` puts them back for any other preset).
+  `window.SmartEnrollFinancial.scenarios` (`{ key, group, label, hint, node, tab, status, hidden }`, merchant-services.js
+  `SCENARIOS`, "Added after submit" first, 15 listed + deep-link-only `hidden`); `?financial=<key>`; shell
+  `syncFinancialDemo` (`FIN_BACKUP` = session snapshot; `late` / `late-left` / `late-ready` write the real late add-on
+  marks, `fb.late` puts them back for any other preset). `finDemoStatus` wins over `?status=`; while a preset runs init skips
+  `seedForStatus` and non-late presets drop `SEED_BACKUP`, so the other tabs never change. Dialog presets (`discard`,
+  `signer-filled`) open their dialog after render (`runScenarioFx`).
 - **Connectors buttons in Submit** (2026-12-04): buttons carry `data-sub-go="connectors"` + `data-sub-focus`. `bank-connect`
   (bank Connect, Add bank account) and `erp-validate` (Validate Connection) open the Connectors dialog over Submit via
   `SmartEnrollConnectors.openFlow(part)` (OBModal stack, reuses `bankWizard` / `erpDetails`); on `connectors-change` Step 1
