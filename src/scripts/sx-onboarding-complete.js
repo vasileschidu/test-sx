@@ -227,6 +227,11 @@
         if (el.matches("[data-sx-how-toggle] span") || el.classList.contains("font-medium")) el.className = "text-sm leading-5 font-semibold text-gray-900 dark:text-white";
         else { el.classList.remove("text-sm", "leading-6", "text-gray-700", "dark:text-gray-300"); el.classList.add("text-xs", "leading-4", "text-gray-500", "dark:text-gray-400"); }
       });
+      // Figma: Payment Preference / SMART Exchange are Medium (500) gray-900; 8px between heading and text.
+      dlg.querySelectorAll("[data-sx-info] span.font-semibold").forEach(function (b) {
+        if (!b.closest("[data-sx-how-toggle]")) { b.classList.remove("font-semibold"); b.classList.add("font-medium"); }
+      });
+      dlg.querySelectorAll("[data-sx-info] > p.mt-1").forEach(function (q) { q.classList.remove("mt-1"); q.classList.add("mt-2"); });
       dlg.querySelectorAll("[data-sx-info] ul").forEach(function (u) { u.className = "list-disc pl-5 text-xs leading-4 text-gray-500 dark:text-gray-400"; });
       dlg.querySelectorAll("#sx-card-how-content").forEach(function (u) { u.classList.remove("text-sm", "leading-6", "text-gray-700", "dark:text-gray-300"); });
       dlg.querySelectorAll("p").forEach(function (pp) {
