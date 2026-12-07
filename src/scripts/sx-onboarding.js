@@ -1496,7 +1496,7 @@
         : row(idLabel(), "•••••" + esc(digits.slice(-4)))) +
       row("Primary Contact Name", esc(contactName(c))) +
       row("Primary Contact Email Address", esc(vcd ? vcd.email : c.supplier.email)) +
-      row("Primary Contact Phone Number", esc(vcd ? vcd.phone : c.supplier.phone));
+      row("Primary Contact Phone Number", esc(vcd ? window.SXUkBusiness.phone.display(vcd.phone) : c.supplier.phone));
     // Bank / check (TCDM-5262): processing-time chip as on the SMART Disburse bank and
     // check summaries (Figma Multi-Party Flow); no card, so no cardholder block.
     var ETA = {
