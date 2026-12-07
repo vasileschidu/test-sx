@@ -8,6 +8,7 @@
  *
  *   SXCaVCard.isCa()
  *   SXCaVCard.t(key)                       text in the current language
+ *   SXCaVCard.withTerms(agreements, method) Canada + Virtual Card: puts "Virtual Card Terms & Conditions" (placeholder text) first
  *   SXCaVCard.openHow()                    "Here's a Virtual Card Sample" modal (TCDM-5283)
  *   SXCaVCard.howLinkHtml()                the "How you can use your Virtual Card" link (data-vcard-how)
  *   SXCaVCard.feesHtml(province)           "Virtual Card usage fees:" block / "no fees" line (TCDM-5284)
@@ -340,9 +341,19 @@ window.SXCaVCard = (function () {
     return [t("tmTitle") + ": " + t("tmText")];
   }
 
+  // Almost Done consent for the Virtual Card (Canada). Placeholder text until the real document is supplied.
+  var PLACEHOLDER = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.";
+  function withTerms(agreements, method) {
+    if (!isCa() || method !== "virtual-card") return agreements;
+    var title = "Virtual Card Terms & Conditions";
+    var body = [PLACEHOLDER, "## 1. Placeholder section", PLACEHOLDER, PLACEHOLDER, "## 2. Placeholder section", PLACEHOLDER, PLACEHOLDER, PLACEHOLDER];
+    return [{ id: "vcard-terms", name: title, title: title, body: body }].concat(agreements);
+  }
+
   return {
     isCa: isCa,
     t: t,
+    withTerms: withTerms,
     openHow: openHow,
     howLinkHtml: howLinkHtml,
     mountPage: mountPage,

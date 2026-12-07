@@ -1190,7 +1190,7 @@
           esc(addressText(st.check.sameAsBusiness ? b.address : st.check.address)),
           "whitespace-pre-line",
         );
-      window.OBConsents.mount(list, data.agreements, {
+      window.OBConsents.mount(list, window.SXCaVCard ? window.SXCaVCard.withTerms(data.agreements, m) : data.agreements, {
         stateKey: "consents",
         documentScroll: true,
         scrollToEnd: true,

@@ -1566,7 +1566,7 @@
     var list = document.querySelector("[data-sx-consents]");
     var loaded = window.OBModal.loadJson("../../data/sd-virtual-card.json", ["agreements"]).then(function (data) {
       if (!data) return;
-      window.OBConsents.mount(list, data.agreements, {
+      window.OBConsents.mount(list, window.SXCaVCard ? window.SXCaVCard.withTerms(data.agreements, paymentMethod()) : data.agreements, {
         stateKey: "consents",
         documentScroll: true,
         scrollToEnd: true,
