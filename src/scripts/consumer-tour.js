@@ -18,6 +18,9 @@
 
   var DONE_KEY = "consumer-tour-done";
   var GAP = 16;
+  // Same breakpoint as the shell sidebar (nav-component.js: desktop sidebar `hidden lg:flex`,
+  // mobile drawer `lg:hidden`). Below lg the side menu is a drawer, so there is no tour.
+  var DESKTOP = window.matchMedia("(min-width: 64rem)");
 
   var STEPS = [
     {
@@ -91,6 +94,7 @@
 
   function layout() {
     if (!state.active) return;
+    if (!DESKTOP.matches) return end({ keepUnseen: true });
     var target = findTarget(STEPS[state.step].target);
     var card = state.card;
     var arrow = card.querySelector("[data-tour-arrow]");
@@ -134,10 +138,11 @@
     if (next) next.focus({ preventScroll: true });
   }
 
-  function end() {
+  function end(opts) {
     if (!state.active) return;
     state.active = false;
-    try { localStorage.setItem(DONE_KEY, "1"); } catch (e) {}
+    // Closed because the window went below lg: not "seen", so it shows again on desktop.
+    if (!(opts && opts.keepUnseen)) { try { localStorage.setItem(DONE_KEY, "1"); } catch (e) {} }
     window.removeEventListener("resize", layout);
     window.removeEventListener("scroll", layout, true);
     document.removeEventListener("keydown", onKey, true);
@@ -206,7 +211,7 @@
   }
 
   function start() {
-    if (state.active || !isConsumerPage()) return;
+    if (state.active || !isConsumerPage() || !DESKTOP.matches) return;
     state.active = true;
     state.step = 0;
     state.lastFocus = document.activeElement;
@@ -270,7 +275,7 @@
     var done = false;
     try { done = localStorage.getItem(DONE_KEY) === "1"; } catch (e) {}
     if (!forced && (done || navigator.webdriver)) return;
-    if (!forced && !window.matchMedia("(min-width: 64rem)").matches) return;
+    if (!DESKTOP.matches) return;
     // Wait for the shell (app-nav) to draw the sidebar links.
     var tries = 0;
     (function wait() {

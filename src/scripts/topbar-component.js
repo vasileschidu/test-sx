@@ -834,7 +834,7 @@
       itemCls +
       '"><span>Profile</span></a>' +
       (withTour
-        ? '<button type="button" data-consumer-tour-start class="' + itemCls + ' cursor-pointer text-left"><span>Show me around</span></button>'
+        ? '<button type="button" data-consumer-tour-start class="' + itemCls.replace("group flex ", "group hidden lg:flex ") + ' cursor-pointer text-left"><span>Show me around</span></button>'
         : "") +
       themeToggleRowHtml() +
       '<a href="#" class="' +
