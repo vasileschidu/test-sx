@@ -82,26 +82,43 @@ scenario** button + panel, built like the Connectors scenario. **My data** shows
 Services add-on on if needed). Saving is paused during a scenario, and "My data" brings back the user's own Financial
 answers, add-ons and "left incomplete" marks exactly (shell `FIN_BACKUP`; when signed in, the saved copy).
 
-| Key | Label | Figma |
-|---|---|---|
-| `picker` | Processor picker | 28597:82011 |
-| `search` | Searching own processor ("EMV", list open) | 28597:84519 |
-| `own-picked` | Own processor picked (Barclaycard HISO, › button) | 28597:85894 |
-| `own` | Own processor form, empty | 28597:86859 |
-| `prysym-no` | Prysym USA, every answer No (PCI self certify) | 28582:53700 |
-| `prysym-yes` | Prysym USA, every answer Yes, nothing uploaded | 28595:16433 |
-| `prysym-filled` | Prysym USA, filled + uploads (PCI Level 3, "How often?" empty) | 28596:58389, 28596:77785 |
-| `terms-accepted` | Terms accepted | 30312:159020 |
-| `terms-sent` | Sent to an authorized signer | 30251:91306 |
-| `late` | Added after submit: status Pending Approval, Merchant Services in the `se_changes_v1` add-on mark → blue sonar dot on Financial and Business Plan, Financial = picker, Business Plan empty | 28597:82011 |
-| `late-left` | Same, Financial edited (Parent Company) and left → amber "!" (`se_left_tabs_v1`), Business Plan keeps the dot | 28597:82011 |
-| `complete` | Complete (tab green check) | — |
+Listed (Andrian 2026-12-07 "prea multe": 15, in this order; the list shows one group open at a time):
+
+| Group | Key | Label | Figma |
+|---|---|---|---|
+| Added after submit | `late` | New tabs (blue dot): status Pending Approval, Merchant Services in the `se_changes_v1` add-on mark → sonar dot on Financial + Business Plan, both empty | 28597:82011 |
+| | `late-left` | Financial left incomplete: Parent Company edited and left → amber "!" (`se_left_tabs_v1`), Business Plan keeps the dot | 28597:82011 |
+| | `late-ready` | New tabs filled: both complete and visited (green checks), Next Step → Submit to resubmit | — |
+| Processor | `picker` | Processor picker | 28597:82011 |
+| | `own` | Own processor form, empty | 28597:86859 |
+| | `discard` | Change processor warning: "Information will be discarded" open over Prysym USA (MCC 7631) as drawn — not over the own form | 28582:56004 |
+| Prysym USA | `prysym-no` | Every answer No (PCI self certify) | 28582:53700 |
+| | `prysym-yes` | Every answer Yes, nothing uploaded | 28595:16433 |
+| | `prysym-filled` | Filled + uploads (PCI Level 3, "How often?" empty) | 28596:58389, 28596:77785 |
+| | `missing` | Missing fields shown: Every answer Yes, left incomplete → "!" + required errors (flagMissing) | 28595:16433 |
+| Terms | `terms-agreed` | Yes: both reviewed, both checked, Accept enabled | 30251:69007 |
+| | `terms-accepted` | Yes: terms accepted (tab stays in progress: the frame's data is partial) | 30312:159020 |
+| | `signer-filled` | Send to signer: dialog open, filled (Johhny Anderson, example@email.com); Cancel puts the previous choice back | 30251:87021 |
+| | `terms-sent` | Sent to an authorized signer | 30251:91306 |
+| Done | `complete` | Complete (tab green check) | — |
+
+Not listed, deep link only (old links keep working; `hidden: true` in `SCENARIOS`): `search` (28597:84519), `own-picked`
+(28597:85894), `own-filled`, `industry` (list open, 28598:174394), `pay-new` / `pay-bank` (Payment Details 28598:173416;
+`pay-bank` picks the first Connectors bank, none → the disabled card of 28598:34803), `att-none` (nothing chosen,
+30251:71008), `terms-review` (30243:53173), `terms-reviewed` (reviewed, unchecked, 30251:67003), `signer-empty`
+(30251:72365). "Upload in progress" has no preset: FileUpload's simulated progress is random and timed, it can't be held.
+
+**What a preset may change** (Andrian 2026-12-07): only the Financial tab, the Business Plan tab (late presets), the status and
+the add-on / changes / left marks. Every non-late preset runs in **Pending Enrollment Data** (editable), the late ones in
+Pending Approval; the preset's status wins over a `?status=` in the URL (Sign in puts one there). The other tabs keep exactly
+what they show — no demo-status seed or restore while a preset runs. "My data" puts everything back byte for byte (session
+snapshot in `FIN_BACKUP`; signed in, the saved copy).
 
 The "Added after submit" presets set the real storage marks (status, add-on mark, left-tab mark), so Next Step walks the new
 tabs then opens Submit as for a real late add-on; another preset or "My data" puts the user's own status and marks back.
 
 Merged: "PCI No / self certify" is part of 28582:53700 (`prysym-no`); 28596:77785 is the filled frame with its PCI level
-and subscription lists open (`prysym-filled`). Seeds: merchant-services.js `SCENARIOS` / `scenarioFin()`.
+and subscription lists open (`prysym-filled`). Seeds: merchant-services.js `SCENARIOS` / `scenarioFin()` / `ownFilled()`.
 
 ## Business Plan tab
 Figma (current): SE (In Progress) [4991:343061](https://www.figma.com/design/JXlBv04yGfuOpi0BnNtq7H/?node-id=4991-343061)

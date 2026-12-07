@@ -1300,7 +1300,7 @@
       textField("ownMcc", "MCC Code", { inputmode: "numeric", kind: "int", placeholder: "4215", tip: "The Merchant Category Code your payments processor assigned to this account." }) +
       '<div class="flex min-w-0 flex-col gap-1">' + labelRow("ms-settlementPlatform", "Settlement Platform") +
       '<div class="flex">' +
-      '<input id="ms-settlementPlatform" name="settlementPlatform" data-ms-field="settlementPlatform" type="text" autocomplete="off" value="' + esc(has("settlementPlatform") ? val("settlementPlatform") : cfg.processors.settlementPlatform) + '"' +
+      '<input id="ms-settlementPlatform" name="settlementPlatform" data-ms-field="settlementPlatform" type="text" autocomplete="off" value="' + esc(processorName()) + '"' +
       (settlementEditable ? "" : " disabled") + ' class="' + F().INPUT + ' rounded-r-none">' +
       '<button type="button" data-ms-settlement-edit' + (settlementEditable ? " hidden" : "") + ' class="-ml-px inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-r-md bg-white px-3 type-button text-gray-900 inset-ring inset-ring-gray-300 hover:bg-gray-50 ' + FOCUS + ' disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:text-white dark:inset-ring-white/10 dark:hover:bg-white/20">' +
       ICON.pencilFigma + 'Edit<span class="sr-only"> Settlement Platform</span></button>' +
