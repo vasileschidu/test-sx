@@ -44,3 +44,4 @@ Exchange. If no values are entered, all invoices will be eligible." **Save**.
   bank on the Connectors tab; the user picks and saves); Cancel / Esc → back on the select, nothing changed. Focus
   returns to the select either way. In a Submit scenario nothing is persisted (`se_app_v1` unchanged).
 - Error text for max < min (not drawn; agent-written copy accepted by the product owner 2026-11-25): "Max. invoice amount must be greater than Min. invoice amount."
+- A bank added from "Add New Bank Account" is selected in the list automatically; Save stores it (Andrian 2026-12-07).

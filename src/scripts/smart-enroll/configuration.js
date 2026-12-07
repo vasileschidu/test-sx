@@ -218,7 +218,7 @@
     }
     // Opens Connectors' "Connect Your Bank Account" wizard: over the Submit dialog it stacks (openFlow → OBModal stack), on
     // the tab it is a plain dialog (stack needs an open dialog). Saving is the Connectors tab's own; the new bank shows up
-    // in this list via connectors-change (not selected: the default stays the user's pick). Cancel → nothing changes.
+    // in this list via connectors-change and is selected (Andrian 2026-12-07); Save stores it. Cancel → nothing changes.
     function addBank() {
       var C = window.SmartEnrollConnectors;
       trigger.focus({ preventScroll: true }); // the opener OBModal returns focus to (Cancel / Esc)
@@ -273,7 +273,8 @@
       inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); save.click(); } });
     });
 
-    save.addEventListener("click", function () {
+    // quiet = the shell's Save Changes (edit mode): no own toast / focus. Returns false when a field is invalid.
+    function commit(quiet) {
       var v = snapshot();
       {
         var ok = true;
@@ -282,7 +283,7 @@
         if (!ok) {
           var bad = !v.account ? trigger : el.querySelector('input[aria-invalid="true"]');
           if (bad) bad.focus();
-          return;
+          return false;
         }
         var a = parseAmount(min.value);
         var b = parseAmount(max.value);
@@ -295,9 +296,15 @@
       persist(v);
       progress(true);
       syncSave();
+      if (quiet) return true;
       if (typeof window.showGlobalTopToast === "function") window.showGlobalTopToast("Configuration saved.", { tone: "success" });
       el.querySelector("#se-cfg-title").focus();
-    });
+      return true;
+    }
+    save.addEventListener("click", function () { commit(false); });
+    mounted.commit = commit;
+    mounted.pending = function () { return !saved || !saved.account || !same(snapshot(), saved); };
+    mounted.dirty = function () { return !same(snapshot(), saved || { account: "", min: "", max: "" }); };
   }
 
   window.SmartEnroll.registerTab(TAB, { render: render });
@@ -312,7 +319,13 @@
     // comes back on the next task and focuses its box (the opener is gone).
     var a0 = document.activeElement;
     var refocus = addPending || (a0 && a0.id === "se-cfg-account-btn" && mounted.el.contains(a0));
+    var added = addPending ? now.split(",").filter(function (id) { return id && shown.split(",").indexOf(id) === -1; }) : [];
     if (shown !== now) render(mounted.el, mounted.ctx);
+    // A bank added from "Add New Bank Account" is picked in the list (Andrian 2026-12-07); Save still stores it.
+    if (added.length) {
+      var ns = mounted.el.querySelector("[data-cfg-account]");
+      if (ns) { ns.value = added[added.length - 1]; ns.dispatchEvent(new Event("change", { bubbles: true })); }
+    }
     addPending = false;
     if (!refocus) return;
     var host = mounted.el;
@@ -321,6 +334,16 @@
       var t = host.querySelector("#se-cfg-account-btn");
       if (t && host.isConnected && !host.closest("[inert]") && (!a || a === document.body || a.hasAttribute("data-ob-modal-dialog"))) t.focus({ preventScroll: true });
     }, 0);
+  });
+  // Header Save Changes in edit mode ("Update My Details"): unsaved values here are stored like Save (no second toast);
+  // an invalid field keeps edit mode open.
+  // Shell edit mode asks whether the form holds values not stored yet (Save Changes enabled then).
+  window.SmartEnroll.on("edit-dirty", function (d) {
+    if (d.tabId === TAB && mounted && mounted.el.isConnected && mounted.dirty && mounted.dirty()) d.dirty = true;
+  });
+  window.SmartEnroll.on("edit-save", function (d, ev) {
+    if (d.tabId !== TAB || !mounted || !mounted.el.isConnected || !mounted.commit) return;
+    if (mounted.pending() && !mounted.commit(true)) ev.preventDefault();
   });
   // Submit scenario applied in place (shell demo-reload): default account from storage again.
   window.SmartEnroll.on("demo-reload", function () {

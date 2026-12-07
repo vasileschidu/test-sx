@@ -192,3 +192,4 @@ a control picked from My data starts from None / 0.
 - Panel: `w-80`, `max-h-[calc(100dvh-9rem)]` (no step), body scrolls only if the viewport is shorter; tallest case
   (ERP + 3 banks) is about 520 px: fits 1440x900 and 375x812 without scroll.
 - Known limit: the fixed bar covers content at scroll 0; the main column's bottom padding lets every row scroll clear of it.
+- A bank in Action Required after submission (Pending Approval / Approved) sends the application back to Pending Enrollment Data, data kept (Figma 28619:77297 shows this screen in Pending Enrollment Data; Andrian 2026-12-07 "A"). The alert keeps "Add bank account name"; Next Step opens Submit; Confirm sets Pending Approval again.

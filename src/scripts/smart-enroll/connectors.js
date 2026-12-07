@@ -2249,7 +2249,8 @@ window.SmartEnrollConnectors = (function () {
     SE.on("readonly-change", function () { draw(); });
     // Shell tab alert "Add bank account name" (R1 28619:77297) → View Details of the first Action Required bank.
     SE.on("tab-alert-action", function (detail) {
-      if (!detail || detail.tabId !== TAB || readOnly()) return;
+      // Works after submission too: the missing account name is asked for by compliance (Andrian 2026-12-07).
+      if (!detail || detail.tabId !== TAB) return;
       var missing = state.banks.filter(function (b) { return b.status === "action"; })[0];
       if (missing) bankDetails(missing.id);
     });
