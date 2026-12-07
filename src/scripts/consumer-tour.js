@@ -52,7 +52,7 @@
   var BTN_NEXT =
     "cursor-pointer rounded-sm bg-blue-600 px-2 py-1 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-400";
 
-  var state = { active: false, step: 0, catcher: null, spot: null, card: null, lastFocus: null };
+  var state = { switching: false, active: false, step: 0, catcher: null, spot: null, card: null, lastFocus: null };
 
   function t(s) { return s; } // strings are translated in place by consumer-i18n.js
 
@@ -149,10 +149,43 @@
     if (state.lastFocus && state.lastFocus.focus) state.lastFocus.focus({ preventScroll: true });
   }
 
+  // Step change: the card fades out sliding right (150 ms ease-in), jumps to the next item while
+  // hidden, then fades back in from the left (300 ms ease-out), so it's clear the step changed.
+  // The spotlight glides to the next item meanwhile. Reduced motion: instant swap.
   function go(i) {
     if (i >= STEPS.length) return end();
+    if (state.switching) return;
+    var card = state.card;
+    if (reduced()) { state.step = i; render(); return; }
+    state.switching = true;
+    card.style.transitionDuration = "150ms";
+    card.style.transitionTimingFunction = "ease-in";
+    card.style.opacity = "0";
+    card.style.transform = "translateX(12px)";
     state.step = i;
-    render();
+    layoutSpot();
+    setTimeout(function () {
+      if (!state.active) { state.switching = false; return; }
+      card.style.transitionDuration = "0ms";
+      card.style.transform = "translateX(-12px)";
+      render();
+      void card.offsetWidth; // commit the start position before animating in
+      card.style.transitionDuration = "300ms";
+      card.style.transitionTimingFunction = "ease-out";
+      card.style.opacity = "1";
+      card.style.transform = "translateX(0)";
+      state.switching = false;
+    }, 160);
+  }
+
+  function layoutSpot() {
+    var target = findTarget(STEPS[state.step].target);
+    if (!target) return;
+    var r = target.getBoundingClientRect();
+    state.spot.style.left = r.left - 4 + "px";
+    state.spot.style.top = r.top - 4 + "px";
+    state.spot.style.width = r.width + 8 + "px";
+    state.spot.style.height = r.height + 8 + "px";
   }
 
   function onKey(e) {
@@ -196,8 +229,9 @@
     card.setAttribute("role", "dialog");
     card.setAttribute("aria-modal", "true");
     card.className =
-      "fixed z-[230] w-80 max-w-[calc(100vw-2rem)] transition-[opacity,top,left] duration-300 ease-out motion-reduce:transition-none";
+      "fixed z-[230] w-80 max-w-[calc(100vw-2rem)] transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none";
     card.style.opacity = "0";
+    if (!reduced()) card.style.transform = "translateX(-12px)";
     card.addEventListener("click", function (e) {
       if (e.target.closest("[data-tour-skip]")) end();
       else if (e.target.closest("[data-tour-next]")) go(state.step + 1);
@@ -215,6 +249,7 @@
     requestAnimationFrame(function () {
       catcher.style.opacity = "1";
       card.style.opacity = "1";
+      card.style.transform = "translateX(0)";
       layout();
     });
   }
