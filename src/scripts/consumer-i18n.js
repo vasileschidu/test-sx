@@ -245,6 +245,22 @@
       "No transactions match": "Aucune transaction ne correspond",
       "Try a different search or clear the filter.": "Essayez une autre recherche ou effacez le filtre.",
       "For dispute request you can contact:": "Pour une demande de contestation, vous pouvez communiquer avec" + NBSP + ":",
+      /* ---- Get Paid security question (TCDM-5302) ---- */
+      "Security Question": "Question de sécurité",
+      "Answer": "Réponse",
+      "Verified": "Vérifiée",
+      "Enter your answer.": "Entrez votre réponse.",
+      /* ---- Card statement + T&C (TCDM-5302) ---- */
+      "View Terms and Conditions": "Voir les conditions générales",
+      "(PDF, opens in a new tab)": "(PDF, s'ouvre dans un nouvel onglet)",
+      "Card Statement": "Relevé de carte",
+      "Download CSV": "Télécharger en CSV",
+      "Print / Save as PDF": "Imprimer / Enregistrer en PDF",
+      "Cardholder": "Titulaire de la carte",
+      "Transactions": "Transactions",
+      "No transactions": "Aucune transaction",
+      "Questions about this statement? Call": "Des questions sur ce relevé? Appelez le",
+      "This statement isn't available. Open it again from My Cards.": "Ce relevé n'est pas disponible. Ouvrez-le de nouveau depuis Mes cartes.",
       /* ---- Show me around (TCDM-5301) ---- */
       "Show me around": "Faites-moi visiter",
       "See every payment sent to you, with its status and details. Search, filter and download them here.": "Consultez tous les paiements qui vous sont envoyés, avec leur statut et leurs détails. Recherchez, filtrez et téléchargez-les ici.",
@@ -644,6 +660,10 @@
   /* Pattern rules for strings that mix fixed words and data. Each: [regex, replacement]. */
   var RULES = {
     "fr-CA": [
+      [/^Answer the security question set by (.+) to continue\.$/, "Répondez à la question de sécurité définie par $1 pour continuer."],
+      [/^What is your account number with (.+)\?$/, "Quel est votre numéro de compte chez $1?"],
+      [/^That answer doesn't match\. You have (\d+) attempts? left\.$/, function (m, n) { return "Cette réponse ne correspond pas. Il vous reste " + n + (+n > 1 ? " tentatives." : " tentative."); }],
+      [/^Too many failed attempts\. Contact (.+) to get paid\.$/, "Trop de tentatives infructueuses. Communiquez avec $1 pour être payé."],
       [/^Exported (\d+) rows? as (.+)\.$/, function (m, n, f) { return n + (+n > 1 ? " lignes exportées" : " ligne exportée") + " en " + f + "."; }],
       [/^Couldn['’]t export as (.+)\. Check your connection and try again\.$/, "Impossible d'exporter en $1. Vérifiez votre connexion et réessayez."],
       [/^(\d+) Payments$/, function (m, n) { return n + (+n > 1 ? " paiements" : " paiement"); }],

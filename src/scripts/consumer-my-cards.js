@@ -408,9 +408,16 @@
         '<button type="button" data-mc-reveal class="inline-flex w-fit cursor-pointer items-center gap-1 rounded text-xs/4 font-semibold text-blue-600 hover:text-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400" aria-pressed="' + detail.revealed + '">' +
           eye + (detail.revealed ? 'Hide Details' : 'Reveal Details') +
         '</button>' +
+        // TCDM-5302: issuing bank's cardholder T&C. TODO(confirm): real PDF per issuing bank; placeholder for now.
+        '<a href="' + TERMS_PDF + '" target="_blank" rel="noopener" class="inline-flex w-fit items-center gap-1 rounded text-xs/4 font-semibold text-blue-600 hover:text-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-400">' +
+          '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 text-blue-500 dark:text-blue-400"><path fill-rule="evenodd" d="M4 2a1.5 1.5 0 0 0-1.5 1.5v9A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5V6.621a1.5 1.5 0 0 0-.44-1.06L9.94 2.439A1.5 1.5 0 0 0 8.878 2H4Zm1 5.75A.75.75 0 0 1 5.75 7h4.5a.75.75 0 0 1 0 1.5h-4.5A.75.75 0 0 1 5 7.75Zm0 3a.75.75 0 0 1 .75-.75h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1-.75-.75Z" clip-rule="evenodd"/></svg>' +
+          'View Terms and Conditions<span class="sr-only"> (PDF, opens in a new tab)</span>' +
+        '</a>' +
       '</div>' +
     '</div>';
   }
+
+  var TERMS_PDF = '../../../assets/docs/cardholder-terms-placeholder.pdf';
 
   // Balance explanations from Anna (Consumer Portal review, 4 Dec 2026), TCDM-5300.
   var BALANCE_TIPS = {
@@ -745,22 +752,11 @@
 
   // ── Actions ──
 
-  function downloadStatement(c) {
-    var cell = function (v) { var t = String(v == null ? '' : v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
-    var all = c.transactions.slice().sort(function (a, b) { return new Date(b.dateTime) - new Date(a.dateTime); });
-    var lines = [['Transaction ID', 'Date', 'Merchant', 'Amount (USD)', 'Status', 'Type', 'Fee (USD)'].join(',')]
-      .concat(all.map(function (t) {
-        return [t.id, formatDate(t.dateTime), t.merchant, t.amount.toFixed(2), t.status, t.type, t.fee.toFixed(2)].map(cell).join(',');
-      }));
-    var blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + c.last4 + '-statement.csv';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
-    showToast('Statement downloaded');
+  // Card statement opens in the browser (TCDM-5302): a document view with Download CSV + Print / Save as PDF.
+  function openStatement(c) {
+    window.open('consumer-card-statement.html?card=' + encodeURIComponent(c.id), '_blank', 'noopener');
   }
+
 
   // ── Events ──
 
@@ -807,7 +803,7 @@
       if (t.closest('[data-mc-reveal]')) { detail.revealed = !detail.revealed; $('mc-detail-view').innerHTML = detailHtml(c); return; }
       var copy = t.closest('[data-mc-copy]');
       if (copy) { copyText(copy.getAttribute('data-mc-copy'), copy); return; }
-      if (t.closest('[data-mc-statement]')) { downloadStatement(c); return; }
+      if (t.closest('[data-mc-statement]')) { openStatement(c); return; }
       if (t.closest('[data-mc-request]')) { openRequestDialog(c); return; }
       if (t.closest('[data-mc-dispute]')) {
         openDisputeDialog(c);

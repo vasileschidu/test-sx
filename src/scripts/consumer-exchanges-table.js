@@ -5923,8 +5923,10 @@
     updateGetPaidConfirmSummary();
 
     var submitBtn = document.getElementById('gp-submit-btn');
+    var step0Done = !isGetPaidSecurityPending(_activeGetPaidEntry);
+    setGetPaidStepBadge(0, step0Done);
     if (submitBtn) {
-      var canSubmit = step1Done && step2Done && step3Done && step4Done;
+      var canSubmit = step0Done && step1Done && step2Done && step3Done && step4Done;
       submitBtn.disabled = !canSubmit;
       submitBtn.setAttribute('aria-disabled', canSubmit ? 'false' : 'true');
     }
@@ -6054,9 +6056,12 @@
       signatureStep.classList.toggle('hidden', !signatureRequired);
       signatureStep.classList.toggle(stepDisplayClass, signatureRequired);
     }
-    var step3DisplayNum = 1 + (docRequired ? 1 : 0) + (signatureRequired ? 1 : 0);
-    setGetPaidStepDisplayNumber(1, 1);
-    setGetPaidStepDisplayNumber(2, docRequired ? 2 : 1);
+    // The Security Question (step 0) comes first when it is asked, so the rest count on from 2.
+    var first = requiresSecurityQuestion(entry) ? 2 : 1;
+    var step3DisplayNum = first + (docRequired ? 1 : 0) + (signatureRequired ? 1 : 0);
+    setGetPaidStepDisplayNumber(0, 1);
+    setGetPaidStepDisplayNumber(1, first);
+    setGetPaidStepDisplayNumber(2, docRequired ? first + 1 : first);
     setGetPaidStepDisplayNumber(3, step3DisplayNum);
     setGetPaidStepDisplayNumber(4, step3DisplayNum + 1);
     var confirmStep = document.getElementById('gp-confirm-step');
@@ -6064,6 +6069,168 @@
       confirmStep.classList.toggle('hidden', !SPEEDBUMP_ENABLED);
       confirmStep.classList.toggle(stepDisplayClass, SPEEDBUMP_ENABLED);
     }
+  }
+
+  // ── Get Paid: Security Question (TCDM-5302 item 1) ──
+  // TODO(confirm): placeholder until the client answers, no Figma yet. Title, copy, the fallback
+  // question, 3 attempts, the lock text and the demo rule (any non-empty answer except "wrong",
+  // case-insensitive) are all ours. Asked on every open until verified; verified + failed
+  // attempts are kept per invoice for this tab only (sessionStorage).
+  var GP_SECURITY_STORE_KEY = 'consumer-gp-security-v1';
+  var GP_SECURITY_MAX_ATTEMPTS = 3;
+  var GP_SECURITY_BUTTON_CLASS =
+    'cursor-pointer rounded-md bg-blue-600 px-2.5 py-1.5 text-sm leading-5 font-semibold whitespace-nowrap text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-500 dark:disabled:hover:bg-blue-500';
+
+  function readGetPaidSecurityStore() {
+    try {
+      return JSON.parse(window.sessionStorage.getItem(GP_SECURITY_STORE_KEY) || '{}') || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function getGetPaidSecurityState(invoice) {
+    var saved = readGetPaidSecurityStore()[String(invoice || '')] || {};
+    return { verified: saved.verified === true, failed: Math.max(0, Number(saved.failed) || 0) };
+  }
+
+  function saveGetPaidSecurityState(invoice, state) {
+    var store = readGetPaidSecurityStore();
+    store[String(invoice || '')] = { verified: !!state.verified, failed: state.failed || 0 };
+    try {
+      window.sessionStorage.setItem(GP_SECURITY_STORE_KEY, JSON.stringify(store));
+    } catch (e) { /* storage off: the step is asked again next time */ }
+  }
+
+  // Same rows that get the "Get Paid" button: the payee still has something to do.
+  function requiresSecurityQuestion(entry) {
+    if (!IS_CONSUMER_TABLE || !entry || entry.status === 'paid' || entry.status === 'declined') return false;
+    return requiresGetPaidAction(entry) || (entry.status === 'pending' && entry.methodType === 'smart_exchange');
+  }
+
+  function isGetPaidSecurityPending(entry) {
+    return requiresSecurityQuestion(entry) && !getGetPaidSecurityState(entry.invoice).verified;
+  }
+
+  function getPaidSecurityAttemptsText(left) {
+    return "That answer doesn't match. You have " + left + (left === 1 ? ' attempt' : ' attempts') + ' left.';
+  }
+
+  // Later steps stay visible but can't be used until the question is answered.
+  function syncGetPaidSecurityLock(entry) {
+    var step = document.getElementById('gp-security-step');
+    if (!step || !step.parentElement) return;
+    var locked = isGetPaidSecurityPending(entry);
+    Array.prototype.forEach.call(step.parentElement.children, function (row) {
+      if (row === step) return;
+      row.classList.toggle('opacity-40', locked);
+      row.toggleAttribute('inert', locked);
+    });
+  }
+
+  function buildGetPaidSecurityForm(entry, state) {
+    var F = window.OBField;
+    var payer = entry.vendorEntry || '';
+    var question = (entry.details && entry.details.securityQuestion) || ('What is your account number with ' + payer + '?');
+    var locked = state.failed >= GP_SECURITY_MAX_ATTEMPTS;
+    return (
+      '<form id="gp-security-form" novalidate class="flex w-full max-w-lg flex-col">' +
+        '<p class="type-body text-secondary">Answer the security question set by ' + escapeHtml(payer) + ' to continue.</p>' +
+        (locked
+          ? '<div role="alert" class="mt-4 flex gap-3 rounded-md bg-red-50 p-4 dark:bg-red-500/10 dark:outline dark:outline-red-500/20">' +
+              '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-red-400">' +
+                '<path fill-rule="evenodd" clip-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM8.28 7.22a.75.75 0 0 0-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 1 0 1.06 1.06L10 11.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L11.06 10l1.72-1.72a.75.75 0 0 0-1.06-1.06L10 8.94 8.28 7.22Z" />' +
+              '</svg>' +
+              '<p class="type-body text-red-800 dark:text-red-200">Too many failed attempts. Contact ' + escapeHtml(payer) + ' to get paid.</p>' +
+            '</div>'
+          : '') +
+        '<p id="gp-security-question" class="mt-4 type-title-small text-default">' + escapeHtml(question) + '</p>' +
+        '<div class="mt-2 flex w-full flex-col gap-1">' +
+          '<label for="gp-security-answer" class="' + F.LABEL + '">Answer</label>' +
+          '<div class="relative">' +
+            '<input id="gp-security-answer" type="text" autocomplete="off" aria-invalid="false"' +
+              ' aria-describedby="gp-security-question gp-security-answer-error"' + (locked ? ' disabled' : '') +
+              ' class="' + F.INPUT + '">' +
+            F.errorIcon() +
+          '</div>' +
+          '<p id="gp-security-answer-error" class="hidden ' + F.ERROR_TEXT + '"></p>' +
+        '</div>' +
+        '<div class="mt-4">' +
+          '<button type="submit" id="gp-security-verify"' + (locked ? ' disabled' : '') + ' class="' + GP_SECURITY_BUTTON_CLASS + '">Verify</button>' +
+        '</div>' +
+      '</form>'
+    );
+  }
+
+  // One-line summary once verified: the panel's "Signed" pill with "Verified".
+  var GP_SECURITY_VERIFIED_HTML =
+    '<span role="status" class="inline-flex items-center justify-center gap-1 rounded-md bg-emerald-50 px-2.5 py-1.5 text-sm font-semibold text-emerald-900 dark:bg-emerald-400/10 dark:text-emerald-300">' +
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4.5 text-emerald-500">' +
+        '<path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />' +
+      '</svg>' +
+      'Verified' +
+    '</span>';
+
+  function renderGetPaidSecurityStep(entry) {
+    var step = document.getElementById('gp-security-step');
+    var content = document.getElementById('gp-security-content');
+    if (!step || !content) return;
+    var asked = requiresSecurityQuestion(entry) && !!window.OBField;
+    step.classList.toggle('hidden', !asked);
+    step.classList.toggle('sm:flex', asked);
+    if (!asked) {
+      content.innerHTML = '';
+      syncGetPaidSecurityLock(null);
+      return;
+    }
+    var state = getGetPaidSecurityState(entry.invoice);
+    content.innerHTML = state.verified ? GP_SECURITY_VERIFIED_HTML : buildGetPaidSecurityForm(entry, state);
+    syncGetPaidSecurityLock(entry);
+  }
+
+  function verifyGetPaidSecurityAnswer() {
+    var entry = _activeGetPaidEntry;
+    var input = document.getElementById('gp-security-answer');
+    var helper = document.getElementById('gp-security-answer-error');
+    if (!entry || !input || input.disabled) return;
+    var answer = String(input.value || '').trim();
+    if (!answer) {
+      // TODO(confirm): empty answer does not use up an attempt.
+      window.OBField.setError(input, true, helper, 'Enter your answer.');
+      input.focus();
+      return;
+    }
+    var state = getGetPaidSecurityState(entry.invoice);
+    if (answer.toLowerCase() === 'wrong') {
+      state.failed += 1;
+      saveGetPaidSecurityState(entry.invoice, state);
+      if (state.failed >= GP_SECURITY_MAX_ATTEMPTS) {
+        renderGetPaidSecurityStep(entry); // locked: red alert, input + Verify disabled
+        return;
+      }
+      window.OBField.setError(input, true, helper, getPaidSecurityAttemptsText(GP_SECURITY_MAX_ATTEMPTS - state.failed));
+      input.select();
+      return;
+    }
+    state.verified = true;
+    saveGetPaidSecurityState(entry.invoice, state);
+    renderGetPaidSecurityStep(entry);
+    updateGetPaidStepStates();
+  }
+
+  function initGetPaidSecurityStep() {
+    var content = document.getElementById('gp-security-content');
+    if (!content) return;
+    content.addEventListener('submit', function (e) {
+      if (!e.target.closest('#gp-security-form')) return;
+      e.preventDefault();
+      verifyGetPaidSecurityAnswer();
+    });
+    // Typing clears the error, like the other OBField forms.
+    content.addEventListener('input', function (e) {
+      if (e.target.id !== 'gp-security-answer') return;
+      window.OBField.setError(e.target, false, document.getElementById('gp-security-answer-error'), '');
+    });
   }
 
   function setGetPaidMethodSelection(value, entry, displayLabel) {
@@ -6538,6 +6705,7 @@
     syncGetPaidHeaderStatus(entry);
 
     syncGetPaidRequirementSections(entry);
+    renderGetPaidSecurityStep(entry);
     if (attachEl) attachEl.innerHTML = buildGetPaidAttachments(getEntryAttachments(entry));
     if (activityEl) activityEl.innerHTML = buildGetPaidActivityLog(entry);
     var receivableEl = document.getElementById('gp-receivable-content');
@@ -7641,6 +7809,8 @@
   }
 
   function initGetPaidPanel() {
+    initGetPaidSecurityStep();
+
     // Edit modals
     initEditBankModal();
     initAddBankModal();
