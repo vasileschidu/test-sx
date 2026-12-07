@@ -346,7 +346,10 @@ window.SXCaVCard = (function () {
   function withTerms(agreements, method) {
     if (!isCa() || method !== "virtual-card") return agreements;
     var title = "Virtual Card Terms & Conditions";
-    var body = [PLACEHOLDER, "## 1. Placeholder section", PLACEHOLDER, PLACEHOLDER, "## 2. Placeholder section", PLACEHOLDER, PLACEHOLDER, PLACEHOLDER];
+    var body = [];
+    for (var i = 1; i <= 12; i += 1) {
+      body.push("## " + i + ". Placeholder section", PLACEHOLDER, PLACEHOLDER, PLACEHOLDER);
+    }
     return [{ id: "vcard-terms", name: title, title: title, body: body }].concat(agreements);
   }
 
