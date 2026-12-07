@@ -190,14 +190,27 @@
       dd.textContent = r[1];
       methodRow.parentElement.appendChild(el);
     });
-    $("[data-sx-card-section]").hidden = !isCard;
-    // Canada Virtual Card (TCDM-5285 / 5286): the card art (CVC, EXP: MM/YY) and the Trademark Disclaimer.
-    if (isVCard()) {
-      var art = document.createElement("div");
-      art.className = "mt-5 flex flex-col items-center gap-3";
-      art.innerHTML = window.SXCaVCard.cardArt() + window.SXCaVCard.disclaimerHtml();
-      $("[data-sx-card-section]").insertAdjacentElement("beforebegin", art);
-      window.SXCaVCard.bind(art);
+    // Canada Virtual Card (TCDM-5285 / 5286): same top container as the other card payments (mini card +
+    // Reveal Card Details, Figma "12. Main Content - MC Send Final"); the reveal dialog is the one below.
+    // The Trademark Disclaimer sits under the container; the Visa marks become Mastercard (the CA card art).
+    var vcard = isVCard();
+    $("[data-sx-card-section]").hidden = !isCard && !vcard;
+    if (vcard) {
+      var mc = '<img src="../../assets/onboarding/vc-mastercard.svg" alt="Mastercard" width="24" height="15" class="block h-[15px] w-6 shrink-0">';
+      document.querySelectorAll('[data-sx-card-section] [aria-label="Visa"], #sx-card-details-dialog [aria-label="Visa"]').forEach(function (v) {
+        v.outerHTML = mc;
+      });
+      // Figma chip: logo on top, number under it.
+      var chip = $("[data-sx-card-section] .flex-col-reverse");
+      if (chip) { chip.classList.remove("flex-col-reverse"); chip.classList.add("flex-col", "justify-between"); }
+      var tm = document.createElement("div");
+      tm.className = "flex justify-center";
+      tm.innerHTML = window.SXCaVCard.disclaimerHtml();
+      var topBox = $("[data-sx-card-section]").closest(".overflow-hidden");
+      topBox.insertAdjacentElement("afterend", tm);
+      window.SXCaVCard.bind(tm);
+      var demo = $("[data-sx-process]");
+      if (demo) demo.hidden = true;
     }
     var username = (c.enrol.account && c.enrol.account.username) || c.supplier.email;
     var userEl = $("[data-sx-username]");
@@ -221,7 +234,7 @@
     vc("full-expiry").textContent = c.payment.expires;
     vc("cvc2").textContent = c.payment.cvc;
     // Security-code label follows the payer card's network (Visa → CVV, Mastercard → CVC).
-    var network = window.CardNetwork.of(c.payment.cardBrand || digits);
+    var network = vcard ? "mastercard" : window.CardNetwork.of(c.payment.cardBrand || digits);
     vc("code-label").textContent = window.CardNetwork.codeLabel(network, "2");
     vc("cvv-pill").textContent = window.CardNetwork.codeLabel(network) + " : •••";
     document.querySelectorAll("[data-sx-code-label]").forEach(function (slot) {
