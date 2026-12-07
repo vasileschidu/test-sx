@@ -594,6 +594,22 @@
       // Figma VAR Sheet (28597:86859) draws the attach row with the doc icon: File Upload attach mode.
       return '<div data-ms-upload="' + esc(key) + '" data-ms-upload-tab="' + which + '" data-ms-upload-label="' + esc(name) + '" data-ms-upload-text="' + esc(description || "") + '" data-ms-attach></div>';
     }
+    if (which === "fin" && opts.multiple) {
+      // Several files (License, Transactional data file — Figma 28596:58389): title left + drop zone right on one line, the
+      // uploaded rows on the full width under both (FileUpload's own box is flattened with `contents`, so its list / zone /
+      // error become cells of this grid; the row is the @container for the Done rows). Phones: title, zone, error, files.
+      return (
+        '<div class="@container grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_19.5rem] md:items-center md:gap-x-9 md:gap-y-4 ' +
+        "[&_[data-file-upload]>div]:contents [&_[data-file-upload]>div]:[container-type:normal] [&_[data-fu-zone]]:order-2 [&_[data-fu-error]]:order-3 [&_[data-fu-list]]:order-4 " +
+        'md:[&_[data-fu-zone]]:col-start-2 md:[&_[data-fu-zone]]:row-start-1 md:[&_[data-fu-error]]:col-start-2 md:[&_[data-fu-error]]:row-start-2 md:[&_[data-fu-list]]:col-span-2">' +
+        '<div class="order-1 flex min-w-0 flex-col gap-1 md:col-start-1 md:row-start-1">' +
+        '<p id="ms-up-' + esc(key) + '-title" class="type-label-large text-default">Attach the ' + esc(name) + "</p>" +
+        (description ? '<p class="type-description text-tertiary">' + esc(description) + "</p>" : "") +
+        "</div>" +
+        '<div class="contents" data-ms-upload="' + esc(key) + '" data-ms-upload-tab="' + which + '" data-ms-upload-label="' + esc(name) + '" data-ms-multiple></div>' +
+        "</div>"
+      );
+    }
     return (
       // SMART System File Upload attach row (Andrian 2026-11-30 screenshot): text left, a 312px drop zone right; an optional
       // document carries a gray "Optional attachment" pill centred under the zone.
