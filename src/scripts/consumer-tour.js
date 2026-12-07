@@ -81,7 +81,7 @@
       '<p id="consumer-tour-title" class="text-sm/5 font-semibold text-gray-900 dark:text-gray-100">' + t(s.title) + "</p>" +
       '<p id="consumer-tour-text" class="mt-1 text-sm/5 font-normal text-gray-600 dark:text-gray-300">' + t(s.text) + "</p>" +
       '<div class="mt-4 flex items-center justify-between gap-2">' +
-      '<span class="text-sm/5 text-gray-500 dark:text-gray-400"><span>' + (i + 1) + "</span> / <span>" + STEPS.length + "</span></span>" +
+      '<span class="text-sm/5 text-gray-500 dark:text-gray-400"><span class="font-semibold text-gray-900 dark:text-white">' + (i + 1) + "</span> / <span>" + STEPS.length + "</span></span>" +
       '<div class="flex items-center gap-2">' +
       (last ? "" : '<button type="button" data-tour-skip class="' + BTN_SKIP + '">Skip for Now</button>') +
       '<button type="button" data-tour-next class="' + BTN_NEXT + '">' + (last ? "Done" : "Next") + "</button>" +
