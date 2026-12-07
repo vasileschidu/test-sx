@@ -1,21 +1,18 @@
 {
   "version": 1,
   "_comment": "SMART Enroll Merchant Services add-on (TCDM-5248, T8): Financial and Business Plan tabs. Copy from Figma jLooCmHwqJcYV5p5d8BHnO (Financial 28582:53698, BlueSnap 30397:62328, change processor 28582:56003, Business Plan 28141:35114). Script: src/scripts/smart-enroll/merchant-services.js. Spec: wiki/products/smart-enroll/flows/merchant-services.md (D-3, D-4). Every name and number is invented.",
-  "upload": {
-    "accept": ".png,.pdf,.jpg,.jpeg,.doc,.docx",
-    "acceptLabel": "PNG, PDF, JPG, DOC up to 8MB",
-    "maxSizeMb": 8,
-    "_comment": "Same file rules as the T1 File Upload demo. Figma draws the library default 'PNG, JPG, GIF up to 10MB' (no PDF): TODO(confirm)."
-  },
+  "upload": { "accept": ".png,.jpg,.jpeg,.gif,.pdf", "acceptLabel": "PNG, JPG, GIF, PDF up to 10MB", "maxSizeMb": 10, "_comment": "Figma File Upload label PNG, JPG, GIF up to 10MB (28596:57724) + PDF, as in Ownership (Andrian 2026-12-01: PDF added)." },
   "processors": {
     "recommended": {
       "id": "bluesnap",
-      "name": "BlueSnap",
+      "name": "Prysym USA",
+      "termsName": "BlueSnap",
+      "_nameComment": "Shown as Prysym USA (Andrian 2026-12-07, Figma 28597:82011 / 86859). termsName: the attestation terms rows in Figma 30243 / 30251 still say BlueSnap. learnMoreHref TODO(confirm): still the BlueSnap site.",
       "learnMoreHref": "https://www.bluesnap.com/",
       "benefits": ["High volumes of transactions", "Tokenization and digital wallets", "24/7 customer support"],
       "terms": [
         { "id": "terms", "label": "Terms and Conditions", "href": "https://www.bluesnap.com/terms-and-conditions/" },
-        { "id": "privacy", "label": "Privacy Policy", "href": "https://www.bluesnap.com/privacy-policy/" }
+        { "id": "privacy", "label": "Privacy Policy", "href": "https://www.bluesnap.com/legal/privacy-policy/" }
       ]
     },
     "own": [

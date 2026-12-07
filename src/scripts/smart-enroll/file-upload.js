@@ -19,6 +19,7 @@
  *     disabled: false,
  *     files: [{ name, size, type, date }], // already uploaded (optional)
  *     title: 'Business License',     // optional: title on the uploaded row (else label, else the file name)
+ *     finishOnDestroy: false,        // true: destroy() completes uploads still running (their onChange fires) instead of dropping them
  *     compact: false,                // true: the uploaded file as one bordered card (paperclip, title, TYPE · size, Re-upload)
  *     onChange: function (files) {}  // after an upload finishes or a file is removed
  *   });
@@ -179,6 +180,7 @@ window.FileUpload = (function () {
       // name is the title, so nothing repeats.
       var title = opts.title || file.name;
       var meta = [opts.title ? file.name : "", formatSize(file.size), file.date ? "Uploaded Date " + file.date : ""].filter(Boolean).map(esc).join("  •  ");
+
       var actions = state.disabled
         ? ""
         : '<span class="' + (opts.multiple ? "flex" : "grid grid-cols-2") + ' shrink-0 gap-2.5 @lg:flex @lg:items-center">' +
@@ -220,6 +222,8 @@ window.FileUpload = (function () {
         state.files.map(rowHtml).join("") +
         state.uploading.map(uploadingHtml).join("");
       var full = !opts.multiple && (state.files.length > 0 || state.uploading.length > 0);
+      // A file on its way is a file given (Andrian 2026-12-07): no red zone / "… is required." while one is uploading.
+      var showError = !!state.error && !state.uploading.length;
       var attachRow = root.querySelector("[data-fu-attach]");
       if (attachRow) {
         // Attach row: hidden with a file (the Done row takes the full width); read-only + empty = "No document attached".
@@ -229,16 +233,16 @@ window.FileUpload = (function () {
         zone.classList.toggle("hidden", state.disabled);
         var desc = root.querySelector("[data-fu-attach-text]");
         if (desc) {
-          desc.classList.toggle("text-red-600", !!state.error);
-          desc.classList.toggle("dark:text-red-400", !!state.error);
-          desc.classList.toggle("text-gray-500", !state.error);
-          desc.classList.toggle("dark:text-gray-400", !state.error);
+          desc.classList.toggle("text-red-600", showError);
+          desc.classList.toggle("dark:text-red-400", showError);
+          desc.classList.toggle("text-gray-500", !showError);
+          desc.classList.toggle("dark:text-gray-400", !showError);
         }
       } else {
         zone.classList.toggle("hidden", full);
       }
       input.disabled = state.disabled;
-      if (state.error) {
+      if (showError) {
         zone.setAttribute("data-invalid", "");
         input.setAttribute("aria-invalid", "true");
         input.setAttribute("aria-describedby", id + "-hint " + id + "-error");
@@ -272,14 +276,19 @@ window.FileUpload = (function () {
       function finish() {
         state.uploading = state.uploading.filter(function (u) { return u.key !== up.key; });
         state.files.push({ name: up.name, size: up.size, type: up.type, date: today() });
+        state.error = null; // a file is there now: a "required" error set by the caller no longer applies
         render();
         announce(up.name + " uploaded");
         changed();
       }
-      if (reducedMotion()) { up.pct = 100; finish(); return; }
-      var t = setInterval(function () {
+      var t = null;
+      var f = null;
+      up.finish = function () { if (up.done) return; up.done = true; clearInterval(t); clearTimeout(f); finish(); };
+      if (reducedMotion()) { up.pct = 100; up.finish(); return; }
+      t = setInterval(function () {
         up.pct = Math.min(100, up.pct + 12 + Math.round(Math.random() * 14));
-        if (up.pct >= 100) { clearInterval(t); setTimeout(finish, 150); }
+        // 100 % -> the Done row right after (the bar is never left on "Preparing your file 100%").
+        if (up.pct >= 100) { clearInterval(t); f = setTimeout(up.finish, 150); }
         render();
       }, 120);
       timers.push(t);
@@ -382,6 +391,9 @@ window.FileUpload = (function () {
     }
 
     function destroy() {
+      // opts.finishOnDestroy (Merchant Services): a form re-rendered mid-upload keeps the file - the simulated upload is
+      // completed (onChange) before the old markup goes, so the new mount shows the Done row instead of an empty zone.
+      if (opts.finishOnDestroy) state.uploading.slice().forEach(function (u) { if (u.finish) u.finish(); });
       timers.forEach(clearInterval);
       root.innerHTML = "";
       root.removeAttribute("data-file-upload");

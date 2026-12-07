@@ -3,7 +3,9 @@
  * Andrian 2026-12-01: after comparing five variants (date-of-birth-variants.html) he chose no. 3 "Selects + days",
  * "dar sub stilul nostru".
  *
- *   SEDatePicker.attach(input, { max: Date, button: HTMLElement })
+ *   SEDatePicker.attach(input, { max: Date, button: HTMLElement, start: Date })
+ *   (max defaults to today; `start` = the month shown with no date yet, default 30 years back — Financial PCI date
+ *   passes a future max + this month.)
  *
  *   ┌──────────────────────────────────┐
  *   │ [ April          ⌄ ] [ 1985  ⌄ ] │   Month + Year = the SMART Enroll select (el-select, Text Field [New] trigger,
@@ -108,7 +110,7 @@
     function reset() {
       picked = parse(input.value);
       // No date yet: a date of birth is usually decades back, start 30 years ago.
-      var base = picked || new Date(max.getFullYear() - 30, max.getMonth(), 1);
+      var base = picked || opts.start || new Date(max.getFullYear() - 30, max.getMonth(), 1);
       year = base.getFullYear();
       month = base.getMonth();
       focusK = 0;

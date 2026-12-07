@@ -25,22 +25,23 @@
   var BP = "business-plan";
   var DATA_PATH = "../../data/smart-enroll-merchant.json";
   var ASSETS = "../../assets/smart-enroll/";
+  // Payments processor card icon (Figma 28597:83896, exported SVG, blue-600 art; reads on gray-900 too).
+  var PROCESSOR_ICON = '<img src="../../../assets/icons/payments-processor-card.svg?v=20261207" alt="" width="36" height="36" class="size-9 shrink-0" />';
 
   var cfg = null;
+  var banksData = null; // smart-enroll-connectors.json (bank names for the settlement account list)
   var base = null;
   var S = { fin: blankFin(), bp: blankBp() };
   var roots = {};
   var uploads = { fin: {}, bp: {} };
+  var discarding = false;
   var openYears = { 1: true, 2: false, 3: false };
 
   /* ---------- classes (components skill + SMART System button sizes, as in shell.js) ---------- */
 
   var FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
   // Buttons = SMART System library via SEButton (buttons.js, DS-087).
-  var BTN_PRIMARY_MD = window.SEButton("primary", "md");
-  var BTN_PRIMARY_LG = window.SEButton("primary", "lg");
   var BTN_PRIMARY_XL = window.SEButton("primary", "xl");
-  var BTN_SECONDARY_LG = window.SEButton("secondary", "lg");
   var BTN_SECONDARY_XL = window.SEButton("secondary", "xl", "w-full");
   var BTN_GRAY_MD = window.SEButton("gray", "md", "shrink-0 active:bg-gray-300 dark:active:bg-white/25");
   // Link primary (shell.js LINK).
@@ -67,7 +68,9 @@
     "group/option relative block cursor-default py-3 pr-11 pl-4 text-sm/5 font-medium text-gray-900 select-none focus:bg-gray-50 focus:outline-hidden aria-selected:bg-gray-100 dark:text-white dark:focus:bg-white/5 dark:aria-selected:bg-white/10";
   // Radio (sx-onboarding-acp.js RADIO) and radio card label row.
   var RADIO =
-    "relative size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-gray-300 dark:border-white/10 bg-white dark:bg-white/5 before:absolute before:inset-1 before:rounded-full before:bg-white not-checked:before:hidden checked:border-blue-600 dark:checked:border-blue-500 checked:bg-blue-600 dark:checked:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 disabled:cursor-not-allowed disabled:border-gray-300 dark:disabled:border-white/10 disabled:bg-gray-100 dark:disabled:bg-white/10 disabled:before:bg-gray-400 dark:disabled:before:bg-white/30";
+    "relative size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-gray-300 dark:border-white/10 bg-white dark:bg-white/5 before:absolute before:inset-1 before:rounded-full before:bg-white not-checked:before:hidden checked:border-blue-600 dark:checked:border-blue-500 checked:bg-blue-600 dark:checked:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 disabled:cursor-not-allowed disabled:border-gray-300 dark:disabled:border-white/10 disabled:bg-gray-100 dark:disabled:bg-white/10 disabled:before:bg-gray-400 dark:disabled:before:bg-white/30 " +
+    // Checked + disabled (accepted terms, Figma 30312:159020): light blue dot, not gray.
+    "disabled:checked:border-blue-300 disabled:checked:bg-blue-300 disabled:checked:before:bg-white dark:disabled:checked:border-blue-400/40 dark:disabled:checked:bg-blue-400/40 dark:disabled:checked:before:bg-gray-900";
   var RADIO_ROW =
     "flex cursor-pointer items-center gap-3 px-4 py-3 text-gray-900 hover:bg-gray-50 dark:text-white dark:hover:bg-white/5 has-checked:bg-gray-50 dark:has-checked:bg-white/5 has-disabled:cursor-not-allowed has-disabled:hover:bg-white dark:has-disabled:hover:bg-gray-900";
   // Toggle switch (components skill) + Tailwind Plus dark pair.
@@ -78,17 +81,20 @@
   var GROUP = "flex flex-col gap-4 rounded-lg bg-gray-50 p-4 dark:bg-white/5";
   var GROUP_INNER = "flex flex-col gap-4 rounded-lg bg-white p-4 dark:bg-gray-900";
   var GRID2 = "grid grid-cols-1 gap-x-9 gap-y-5 md:grid-cols-2";
+  // Section / picker titles: Figma Financial (30243:53173, 28597:82011) draws 18px medium — no type-* role has that weight
+  // (type-title-modal is semibold), so Tailwind primitives with their dark pair.
+  var SECTION_TITLE = "text-lg/7 font-medium text-gray-900 dark:text-white";
 
   /* ---------- icons ---------- */
 
   var ICON = {
-    card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="size-7"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z" /></svg>',
     check: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-green-500 dark:text-green-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" /></svg>',
     checkSelected: '<span class="absolute inset-y-0 right-0 flex items-center pr-4 text-green-500 group-not-aria-selected/option:hidden in-[el-selectedcontent]:hidden dark:text-green-400"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg></span>',
     chevronRight: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>',
     arrowRight: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4"><path fill-rule="evenodd" d="M2 8a.75.75 0 0 1 .75-.75h8.69L8.22 4.03a.75.75 0 0 1 1.06-1.06l4.5 4.5a.75.75 0 0 1 0 1.06l-4.5 4.5a.75.75 0 0 1-1.06-1.06l3.22-3.22H2.75A.75.75 0 0 1 2 8Z" clip-rule="evenodd" /></svg>',
     selector: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="col-start-1 row-start-1 size-5 self-center justify-self-end text-gray-400 group-hover/select:text-gray-500 dark:text-gray-500 dark:group-hover/select:text-gray-300"><path d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" fill-rule="evenodd" /></svg>',
     calendar: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" clip-rule="evenodd" d="M6 2a1 1 0 0 0-1 1v1H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1V3a1 1 0 1 0-2 0v1H7V3a1 1 0 0 0-1-1Zm0 5a1 1 0 0 0 0 2h8a1 1 0 1 0 0-2H6Z" /></svg>',
+    upDown: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.53 3.47a.75.75 0 0 0-1.06 0L6.22 6.72a.75.75 0 0 0 1.06 1.06L10 5.06l2.72 2.72a.75.75 0 1 0 1.06-1.06l-3.25-3.25Zm-4.31 9.81 3.25 3.25a.75.75 0 0 0 1.06 0l3.25-3.25a.75.75 0 1 0-1.06-1.06L10 14.94l-2.72-2.72a.75.75 0 0 0-1.06 1.06Z" /></svg>',
     search: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clip-rule="evenodd" /></svg>',
     // Figma Icon20/Solid "percent" (path from the Financial frame), currentColor.
     percent: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" clip-rule="evenodd" d="M6 7C6.55228 7 7 6.55228 7 6C7 5.44772 6.55228 5 6 5C5.44772 5 5 5.44772 5 6C5 6.55228 5.44772 7 6 7ZM6 9C7.65685 9 9 7.65685 9 6C9 4.34315 7.65685 3 6 3C4.34315 3 3 4.34315 3 6C3 7.65685 4.34315 9 6 9ZM14 15C14.5523 15 15 14.5523 15 14C15 13.4477 14.5523 13 14 13C13.4477 13 13 13.4477 13 14C13 14.5523 13.4477 15 14 15ZM14 17C15.6569 17 17 15.6569 17 14C17 12.3431 15.6569 11 14 11C12.3431 11 11 12.3431 11 14C11 15.6569 12.3431 17 14 17ZM16.2071 5.20711C16.5976 4.81658 16.5976 4.18342 16.2071 3.79289C15.8166 3.40237 15.1834 3.40237 14.7929 3.79289L3.79289 14.7929C3.40237 15.1834 3.40237 15.8166 3.79289 16.2071C4.18342 16.5976 4.81658 16.5976 5.20711 16.2071L16.2071 5.20711Z" /></svg>',
@@ -101,6 +107,7 @@
     info: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" d="M15 8A7 7 0 1 1 1 8a7 7 0 0 1 14 0ZM9 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM6.75 8a.75.75 0 0 0 0 1.5h.75v1.75a.75.75 0 0 0 1.5 0v-2.5A.75.75 0 0 0 8.25 8h-1.5Z" clip-rule="evenodd" /></svg>',
     warningMini: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-amber-400 dark:text-amber-500"><path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd" /></svg>',
     warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="size-6 text-amber-600 dark:text-amber-400"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>',
+    checkCircleOutline: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="size-5 shrink-0 text-green-600 dark:text-green-400"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>',
     checkCircle: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="mt-0.5 size-5 shrink-0 text-green-500 dark:text-green-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" /></svg>',
     spinner: '<svg class="size-4 animate-spin motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4Z"></path></svg>',
   };
@@ -119,8 +126,9 @@
     return window.OBField;
   }
 
+  // Starts on the processor picker (Andrian 2026-12-07: initial state = Figma 28597:82011); "Get started" = BlueSnap form.
   function blankFin() {
-    return { processor: "bluesnap", selecting: false, v: { currency: "USD" }, files: {}, att: {} };
+    return { processor: "bluesnap", selecting: true, v: { currency: "USD" }, files: {}, att: {} };
   }
 
   function blankBp() {
@@ -155,11 +163,11 @@
       parentCompany: "Brightline Holdings", currency: "USD", mcc: cfg.mccCodes[0].value, incorporationDate: "03-15-2012",
       productDescription: "Wholesale supply of packaging and office products to retail chains.",
       revenueSources: "Product sales to retail and wholesale customers.", industry: "Wholesale trade", employees: "48",
-      salesVolume: "4,200,000.00", operatingStatus: "active", taxId: "93-1234567",
+      salesVolume: "4,200,000.00",
       regulated: "no", cardPayments: "no", pci: "yes", pciLevel: (cfg.pciLevels[2] || cfg.pciLevels[0]).value,
       volume12: "1,200,000.00", growth: "8.00", advanceOrders: "no",
       purchaseProcess: "Customers order online or through their account manager, pay by card or ACH, and receive goods within 3 to 5 business days.",
-      subscription: "no", termsPublic: "yes", fraudProgram: "no", terminated: "no", ftcComplaint: "no",
+      subscription: "no", termsPublic: "yes",
     };
     v["geo_" + cfg.regions[0].id] = "100";
     [1, 2, 3].forEach(function (y) {
@@ -232,7 +240,7 @@
     var out = [];
     var v = S.fin.v;
     function req(ok) { out.push(!!ok); }
-    ["parentCompany", "currency", "incorporationDate", "productDescription", "revenueSources", "industry", "employees", "salesVolume", "operatingStatus", "taxId"]
+    ["parentCompany", "currency", "incorporationDate", "productDescription", "revenueSources", "industry", "employees", "salesVolume"]
       .forEach(function (n) { req(has(n)); });
     if (S.fin.selecting) { req(false); return out; }
     if (isOwn()) {
@@ -261,7 +269,7 @@
     }
     req(has("pci"));
     if (v.pci === "yes") req(has("pciLevel"));
-    if (v.pci === "no" && v.pciSelfCertify === true) req(has("pciDate"));
+    if (v.pci === "no") req(has("pciDate")); // TODO(confirm): Figma marks it neither required nor optional
     req(has("volume12"));
     req(has("growth"));
     [1, 2, 3].forEach(function (y) {
@@ -274,7 +282,6 @@
     if (v.subscription === "yes") req(has("subscriptionPeriod"));
     req(has("termsPublic"));
     if (v.termsPublic === "yes") req(hasFiles("fin", "termsFile"));
-    ["fraudProgram", "terminated", "ftcComplaint"].forEach(function (n) { req(has(n)); });
     cfg.proofingDocuments.forEach(function (d) { if (!d.optional) req(hasFiles("fin", "doc-" + d.id)); });
     var att = S.fin.att || {};
     req((att.choice === "yes" && att.accepted) || (att.choice === "no" && att.request));
@@ -329,17 +336,19 @@
     }
     var isDate = opts.type === "date";
     if (isDate) {
-      // R1 Financial: text field "mm-dd-yyyy" + calendar icon (masked like Ownership Date of Birth), not the native picker.
+      // R1 Financial: text field "mm-dd-yyyy" (masked like Ownership Date of Birth) + the calendar button that opens
+      // SEDatePicker (Andrian 2026-12-07: every Enroll date field has the picker); the (!) of an error sits left of it.
       opts.kind = "date"; opts.inputmode = "numeric"; opts.placeholder = "mm-dd-yyyy"; opts.maxlength = 10; opts.type = "text";
-      pad += " pr-10";
-      suffix = '<span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-400 dark:text-gray-500">' + ICON.calendar + "</span>";
+      pad += " pr-10 aria-invalid:pr-16";
+      suffix = '<button type="button" data-ms-cal aria-label="Open calendar" aria-controls="' + id + '" class="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:focus-visible:outline-blue-400">' +
+        ICON.calendar + "</button>" + F().errorIcon("right-10!");
     }
     var describedBy = (opts.helper ? id + "-help " : "") + id + "-error";
     return (
       '<div class="flex min-w-0 flex-col gap-1">' +
       labelRow(id, label, opts) +
       '<div class="relative">' + prefix +
-      '<input id="' + id + '" name="' + esc(name) + '" data-ms-field="' + esc(name) + '"' + (opts.kind ? ' data-ms-kind="' + opts.kind + '"' : "") +
+      '<input id="' + id + '" name="' + esc(name) + '" data-ms-field="' + esc(name) + '"' + (opts.kind ? ' data-ms-kind="' + opts.kind + '"' : "") + (opts.future ? " data-ms-future" : "") +
       ' type="' + (opts.type || "text") + '"' + (opts.inputmode ? ' inputmode="' + opts.inputmode + '"' : "") +
       ' value="' + esc(val(name)) + '" autocomplete="' + (opts.autocomplete || "off") + '"' +
       (opts.placeholder ? ' placeholder="' + esc(opts.placeholder) + '"' : "") +
@@ -381,7 +390,7 @@
       '<el-select id="' + id + '-select" name="' + esc(name) + '" data-ms-field="' + esc(name) + '"' + (picked ? ' value="' + esc(current) + '"' : "") + ' class="block">' +
       '<button type="button" id="' + id + '" class="' + SELECT_TRIGGER + '">' +
       '<el-selectedcontent class="col-start-1 row-start-1 flex min-w-0 items-center gap-2 pr-6 text-gray-900 dark:text-white">' +
-      (picked ? "" : '<span class="truncate text-gray-400 dark:text-gray-500">' + esc(opts.placeholder || "Select") + "</span>") +
+      (picked ? "" : '<span class="truncate text-gray-400 dark:text-gray-500">' + esc(opts.placeholder != null ? opts.placeholder : "Select") + "</span>") +
       "</el-selectedcontent>" + ICON.selector + "</button>" +
       '<el-options anchor="bottom start" popover class="' + OPTIONS + '">' +
       options.map(function (o) {
@@ -393,6 +402,152 @@
       errorLine(id) +
       "</div>"
     );
+  }
+
+  /* Searchable select (Figma Currency / MCC, Andrian 2026-12-07): el-autocomplete input showing the chosen label, gray
+     magnifier inside at right-3, list at field width; rows regular, hover / keyboard row gray-100 (dark white/5), the
+     current value semibold + green check. Typing filters; leaving with text that matches nothing puts the last value back. */
+  var COMBO_OPTION =
+    "group/opt relative flex cursor-default items-center py-2.5 pr-11 pl-3 text-sm/5 font-normal text-gray-900 select-none " +
+    "hover:bg-gray-100 aria-selected:bg-gray-100 data-current:font-semibold dark:text-white dark:hover:bg-white/5 dark:aria-selected:bg-white/5";
+
+  var currencyCache = null;
+  // Country flags for currencies (Andrian 2026-12-07 "Poate adaugi și țări"): SEFlag like the old select. Country = the
+  // first 2 letters of the code; EUR = EU; X.. (XAF, XOF, XCD, XPF, metals…) = the generic WW flag; no art = WW.
+  var FI_CODES = "ad ae af ag ai al am ao ar as at au aw az ba bb bd be bf bg bh bi bj bm bn bo br bs bt bw by bz ca cd cf cg ch ci ck cl cm cn co cr cu cv cw cy cz de dj dk dm do dz ec ee eg er es et fi fj fk fm fo fr ga gb gd ge gh gi gl gm gn gq gr gt gu gw gy hk hn hr ht hu id ie il in iq ir is it jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mg mh mk ml mm mn mo mr mt mu mv mw mx my mz na ne ng ni nl no np nr nz om pa pe pg ph pk pl pr pt pw py qa ro rs ru rw sa sb sc sd se sg sh si sk sl sm sn so sr ss st sv sy sz th tj tm tn to tr tt tv tw tz ua ug us uy uz va ve vn vu ws ye za zm zw";
+  var SE_FLAG_FILES = { jp: 1, kr: 1 }; // src/assets/smart-enroll/flag-xx.svg beyond SEFlag's -20 set
+  function currencyFlag(code) {
+    var cc = String(code).slice(0, 2).toLowerCase();
+    if (code === "EUR") return window.SEFlag("flag-eu.svg");
+    if (code.charAt(0) === "X" || !/^[a-z]{2}$/.test(cc)) return window.SEFlag("flag-ww.svg");
+    return window.SEFlag(cc) || (SE_FLAG_FILES[cc] ? window.SEFlag("flag-" + cc + ".svg") : "") ||
+      ((" " + FI_CODES + " ").indexOf(" " + cc + " ") !== -1 ? window.SEFlag.fi(cc) : window.SEFlag("flag-ww.svg"));
+  }
+  var REGION_ALIAS = { TR: "Turkey", CZ: "Czech Republic", CI: "Ivory Coast", CV: "Cape Verde", MM: "Burma", SZ: "Swaziland", MK: "Macedonia" };
+  /** Country name(s) of a currency, for the search only (not shown): "Turkey" finds Turkish Lira. */
+  function currencyRegion(code, regions) {
+    var cc = code.slice(0, 2);
+    if (code === "EUR") return "European Union Eurozone";
+    if (code.charAt(0) === "X" || !regions) return "";
+    var n = "";
+    try { n = regions.of(cc) || ""; } catch (e) { n = ""; }
+    if (n === cc) n = "";
+    var ascii = n.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return [n, ascii !== n ? ascii : "", REGION_ALIAS[cc] || ""].filter(Boolean).join(" ");
+  }
+  /** Full ISO list from Intl ("Name (CODE)", by name); cfg.currencies when Intl can't list them. */
+  function currencyOptions() {
+    if (currencyCache) return currencyCache;
+    try {
+      var names = new Intl.DisplayNames(["en"], { type: "currency" });
+      var regions = null;
+      try { regions = new Intl.DisplayNames(["en"], { type: "region" }); } catch (e) { regions = null; }
+      currencyCache = Intl.supportedValuesOf("currency").map(function (code) {
+        return { value: code, label: (names.of(code) || code) + " (" + code + ")", flag: currencyFlag(code), search: currencyRegion(code, regions) };
+      }).sort(function (a, b) { return a.label.localeCompare(b.label, "en"); });
+    } catch (e) {
+      currencyCache = cfg.currencies.map(function (c) { return { value: c.value, label: c.label, flag: currencyFlag(c.value) }; });
+    }
+    return currencyCache;
+  }
+
+  function searchField(name, label, options, opts) {
+    opts = opts || {};
+    var id = "ms-" + name;
+    var current = String(val(name));
+    var picked = options.filter(function (o) { return o.value === current; })[0];
+    var flags = options.some(function (o) { return o.flag; });
+    return (
+      '<div class="flex min-w-0 flex-col gap-1">' +
+      labelRow(id, label, opts) +
+      // Flags (Currency): the chosen one sits at left-3 while the field shows that value; typing hides it (data-flag off).
+      '<el-autocomplete class="group/combo relative block"' + (flags && picked ? " data-flag" : "") + ">" +
+      (flags ? '<span data-ms-combo-flag class="pointer-events-none absolute inset-y-0 left-3 z-10 hidden items-center group-data-flag/combo:flex">' + (picked ? picked.flag || "" : "") + "</span>" : "") +
+      '<input id="' + id + '" type="text" autocomplete="off" data-ms-combo="' + esc(name) + '" value="' + esc(picked ? picked.label : "") + '"' +
+      ' placeholder="' + esc(opts.placeholder || "Search") + '" aria-invalid="false" aria-describedby="' + id + '-error" class="' + F().INPUT + ' pr-10 aria-invalid:pr-10' + (flags ? " group-data-flag/combo:pl-10" : "") + '" />' +
+      '<span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-400 dark:text-gray-500">' + ICON.search + "</span>" +
+      '<el-options anchor="bottom start" popover class="max-h-72 w-(--input-width) overflow-auto rounded-md bg-white py-1 text-base shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(1)] transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none sm:text-sm dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10">' +
+      options.map(function (o) {
+        return '<el-option value="' + esc(o.label) + '" data-code="' + esc(o.value) + '"' + (picked && picked.value === o.value ? " data-current" : "") + ' class="' + COMBO_OPTION + '">' +
+          (o.flag ? '<span data-flag-html class="mr-3 flex shrink-0 items-center" aria-hidden="true">' + o.flag + "</span>" : "") +
+          '<span class="block truncate">' + esc(o.label) + "</span>" +
+          (o.search ? '<span class="hidden">' + esc(o.search) + "</span>" : "") + // country names: matched by el-autocomplete, never shown
+          '<span class="absolute inset-y-0 right-0 hidden items-center pr-4 text-green-500 group-data-current/opt:flex dark:text-green-400"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg></span>' +
+          "</el-option>";
+      }).join("") +
+      "</el-options></el-autocomplete>" +
+      errorLine(id) +
+      "</div>"
+    );
+  }
+
+  function bindCombos(root) {
+    root.querySelectorAll("input[data-ms-combo]").forEach(function (input) {
+      var name = input.getAttribute("data-ms-combo");
+      var list = input.parentNode.querySelector("el-options");
+      function byLabel(text) {
+        return [].filter.call(list.querySelectorAll("el-option"), function (o) { return o.getAttribute("value") === text; })[0];
+      }
+      function currentLabel() {
+        var o = list.querySelector('el-option[data-code="' + String(val(name)).replace(/"/g, "") + '"]');
+        return o ? o.getAttribute("value") : "";
+      }
+      var auto = input.parentNode;
+      var flagBox = auto.querySelector("[data-ms-combo-flag]");
+      // Flag shown while the field shows the chosen value (or is empty with it as placeholder); hidden while typing.
+      function syncFlag() {
+        if (!flagBox) return;
+        var label = currentLabel();
+        var cur = list.querySelector("el-option[data-current] [data-flag-html]");
+        var on = !!label && !!cur && (input.value === label || (input.value === "" && input.getAttribute("placeholder") === label));
+        if (on && flagBox.getAttribute("data-code") !== String(val(name))) { flagBox.innerHTML = cur.innerHTML; flagBox.setAttribute("data-code", String(val(name))); }
+        auto.toggleAttribute("data-flag", on);
+      }
+      function commit() {
+        var o = byLabel(input.value);
+        if (!o) { syncFlag(); return false; }
+        var code = o.getAttribute("data-code");
+        if (code !== val(name)) {
+          list.querySelectorAll("el-option[data-current]").forEach(function (x) { x.removeAttribute("data-current"); });
+          o.setAttribute("data-current", "");
+          setField(name, code, root);
+        }
+        F().setError(input, false, document.getElementById(input.id + "-error"), "");
+        syncFlag();
+        return true;
+      }
+      input.addEventListener("change", commit);
+      input.addEventListener("input", function () { syncFlag(); if (byLabel(input.value)) setTimeout(commit, 0); });
+      // Opening shows the whole list (el-autocomplete filters by the text): on focus the chosen label moves to the
+      // placeholder and the field empties; blur without a pick puts the label back (below).
+      var placeholder = input.getAttribute("placeholder");
+      input.addEventListener("focus", function () {
+        var label = currentLabel();
+        if (!label || input.value !== label) return;
+        input.setAttribute("placeholder", label);
+        input.value = "";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      // A click opens the full list (el-autocomplete opens an empty query only on ArrowDown) at the current value.
+      input.addEventListener("click", function () {
+        if (list.matches(":popover-open")) return;
+        input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+        setTimeout(function () {
+          var cur = list.querySelector("el-option[data-current]");
+          if (cur && list.matches(":popover-open")) cur.scrollIntoView({ block: "nearest" });
+        }, 50);
+      });
+      // Text that matches nothing when leaving the field: the last valid value comes back (empty when there was none).
+      input.addEventListener("blur", function () {
+        setTimeout(function () {
+          if (document.activeElement === input) return;
+          input.setAttribute("placeholder", placeholder);
+          if (commit()) return;
+          input.value = currentLabel();
+          syncFlag();
+        }, 150);
+      });
+    });
   }
 
   /** YES / NO question (Figma "Master Info Logic Group"): text left, two choice pills right. */
@@ -413,12 +568,13 @@
       ' class="' + (extra || "flex flex-col gap-4") + '">' + html + "</div>";
   }
 
-  function toggleRow(name, title, text) {
+  function toggleRow(name, title, text, left) {
     var id = "ms-" + name;
+    var copy = '<div class="flex min-w-0 flex-col gap-1"><span id="' + id + '-label" class="type-label text-default">' + esc(title) + "</span>" +
+      '<span id="' + id + '-desc" class="' + (left ? "type-description-small" : "type-description") + ' text-tertiary">' + esc(text) + "</span></div>";
     return (
-      '<div class="flex items-start justify-between gap-6 rounded-lg bg-gray-50 p-4 dark:bg-white/5">' +
-      '<div class="flex min-w-0 flex-col gap-1"><span id="' + id + '-label" class="type-label text-default">' + esc(title) + "</span>" +
-      '<span id="' + id + '-desc" class="type-description text-tertiary">' + esc(text) + "</span></div>" +
+      // Figma 28597:86859: Duplicate Checking rows = gray box, toggle centred right; Capture more = toggle left, no box.
+      '<div class="flex ' + (left ? "flex-row-reverse items-start justify-end gap-3" : "items-center justify-between gap-6 rounded-lg bg-gray-50 p-4 dark:bg-white/5") + '">' + copy +
       '<div class="' + TOGGLE + '">' +
       '<span class="size-5 rounded-full bg-white shadow-xs ring-1 ring-gray-900/5 transition-transform duration-200 ease-in-out group-has-checked:translate-x-5 motion-reduce:transition-none"></span>' +
       '<input type="checkbox" role="switch" id="' + id + '" name="' + esc(name) + '" data-ms-field="' + esc(name) + '"' + (S.fin.v[name] === true ? " checked" : "") +
@@ -430,17 +586,27 @@
   /** "Attach the X" row: text left, T1 File Upload right (mounted after render). */
   function uploadRow(which, key, name, description, opts) {
     opts = opts || {};
+    // Financial (Figma 28596:58389): once a single-file upload holds a file, the row is the File Upload Done row on the full
+    // width ("Shareholder Register / description", Upload another, Delete): the text column and the pill hide (data-filled).
+    var fullDone = which === "fin" && !opts.multiple;
+    var filled = fullDone && hasFiles(which, key);
+    if (opts.attach) {
+      // Figma VAR Sheet (28597:86859) draws the attach row with the doc icon: File Upload attach mode.
+      return '<div data-ms-upload="' + esc(key) + '" data-ms-upload-tab="' + which + '" data-ms-upload-label="' + esc(name) + '" data-ms-upload-text="' + esc(description || "") + '" data-ms-attach></div>';
+    }
     return (
       // SMART System File Upload attach row (Andrian 2026-11-30 screenshot): text left, a 312px drop zone right; an optional
       // document carries a gray "Optional attachment" pill centred under the zone.
-      '<div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-9">' +
-      '<div class="flex min-w-0 flex-1 flex-col gap-1">' +
+      '<div' + (fullDone ? " data-ms-up-row" : "") + (filled ? " data-filled" : "") + ' class="group/up flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-9">' +
+      '<div class="flex min-w-0 flex-1 flex-col gap-1 group-data-filled/up:hidden">' +
+      // 16px medium: measured on Figma 28582:53700 ("Attach the Account voided check…" = 514px wide at 1x). TODO(confirm) vs 14/20 reported for 28596:57724.
       '<p id="ms-up-' + esc(key) + '-title" class="type-label-large text-default">Attach the ' + esc(name) + "</p>" +
       (description ? '<p class="type-description text-tertiary">' + esc(description) + "</p>" : "") +
       "</div>" +
-      '<div class="flex w-full min-w-0 shrink-0 flex-col items-center gap-2 md:w-78">' +
-      '<div class="w-full" data-ms-upload="' + esc(key) + '" data-ms-upload-tab="' + which + '" data-ms-upload-label="' + esc(name) + '"' + (opts.multiple ? " data-ms-multiple" : "") + "></div>" +
-      (opts.optional ? '<span class="inline-flex items-center rounded-full border border-gray-200 bg-gray-100 px-2 py-px text-xs/4 font-medium text-gray-800 dark:border-white/15 dark:bg-white/10 dark:text-gray-300">Optional attachment</span>' : "") +
+      '<div class="flex w-full min-w-0 shrink-0 flex-col items-center gap-2 md:w-78 md:group-data-filled/up:w-full">' +
+      '<div class="w-full" data-ms-upload="' + esc(key) + '" data-ms-upload-tab="' + which + '" data-ms-upload-label="' + esc(name) + '"' +
+      (fullDone ? ' data-ms-upload-text="' + esc(description || "") + '"' : "") + (opts.multiple ? " data-ms-multiple" : "") + "></div>" +
+      (opts.optional ? '<span class="group-data-filled/up:hidden inline-flex items-center rounded-full border border-gray-200 bg-gray-100 px-2 py-px text-xs/4 font-medium text-gray-800 dark:border-white/15 dark:bg-white/10 dark:text-gray-300">Optional attachment</span>' : "") +
       "</div></div>"
     );
   }
@@ -448,7 +614,7 @@
   function sectionHeader(id, title, text, border) {
     return (
       '<div class="flex flex-col gap-1' + (border ? " border-b border-gray-200 pb-4 dark:border-white/10" : "") + '">' +
-      '<h2 id="' + id + '" class="type-title-card text-default">' + esc(title) + "</h2>" +
+      '<h2 id="' + id + '" class="' + SECTION_TITLE + '">' + esc(title) + "</h2>" +
       (text ? '<p class="type-description text-tertiary">' + esc(text) + "</p>" : "") +
       "</div>"
     );
@@ -460,17 +626,15 @@
     return (
       '<section aria-label="Business and Financial Information" class="' + GRID2 + '">' +
       textField("parentCompany", "Parent Company", { autocomplete: "organization" }) +
-      selectField("currency", "Currency", cfg.currencies, { placeholder: "Select currency" }) +
+      searchField("currency", "Currency", currencyOptions(), { placeholder: "Search currency" }) +
       textField("incorporationDate", "Date of Incorporation", { type: "date" }) +
-      selectField("mcc", "Merchant Category Code (MCC Code)", cfg.mccCodes, { optional: true, placeholder: "Select category code" }) +
+      searchField("mcc", "Merchant Category Code (MCC Code)", cfg.mccCodes, { optional: true, placeholder: "Select category code" }) +
       textArea("productDescription", "Give us a short business and/or product line description:", { helper: "Provide a short description of your product line, preferably 1 or 2 sentences." }) +
       textArea("revenueSources", "Describe your revenue of funding sources:", { helper: "Provide a short description of your source of funds, preferably 1 or 2 sentences." }) +
       textField("industry", "Industry") +
       textField("employees", "Number of Employees", { inputmode: "numeric", kind: "int" }) +
       textField("salesVolume", "Business Sales Volume/Turnover", { inputmode: "decimal", kind: "money", placeholder: "0.00", suffix: "USD" }) +
-      selectField("operatingStatus", "Operating Status", cfg.operatingStatuses, { placeholder: "Select Status" }) +
-      // "Merchant Tax ID #" comes from a Figma comment (wiki); its place in the grid is TODO(confirm).
-      textField("taxId", "Merchant Tax ID #") +
+      // Operating Status / Merchant Tax ID # removed (Andrian 2026-12-07: no Figma frame has them, 28597:82011 is the form).
       "</section>"
     );
   }
@@ -479,8 +643,8 @@
 
   function processorBoxHtml() {
     return (
-      '<div class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg bg-gray-50 p-4 dark:bg-white/5">' +
-      '<span class="inline-flex shrink-0 text-blue-600 dark:text-blue-400">' + ICON.card + "</span>" +
+      '<div class="-mt-2 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg bg-gray-50 p-4 dark:bg-white/5">' +
+      PROCESSOR_ICON +
       '<div class="flex min-w-0 flex-1 flex-col">' +
       '<span class="type-description text-tertiary">Current option</span>' +
       '<span class="truncate type-label-large text-default" title="' + esc(processorName()) + '">' + esc(processorName()) + "</span>" +
@@ -494,37 +658,44 @@
 
   function selectorHtml() {
     var r = recommended();
+    var pending = S.fin.pending && cfg.processors.own.indexOf(S.fin.pending) !== -1 ? S.fin.pending : "";
     return (
       '<section aria-labelledby="ms-select-title" class="flex flex-col gap-6">' +
       '<div class="flex flex-col gap-2">' +
-      '<h2 id="ms-select-title" class="flex items-center gap-3 type-title-card text-default"><span class="inline-flex text-blue-600 dark:text-blue-400">' + ICON.card + "</span>Select a payments processor</h2>" +
+      '<h2 id="ms-select-title" class="flex items-center gap-2 ' + SECTION_TITLE + '">' + PROCESSOR_ICON + "Select a payments processor</h2>" +
       '<p class="type-description text-tertiary">In order to use merchant services you need to have a payments processor.</p>' +
       "</div>" +
-      '<div class="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-9">' +
-      '<div class="flex flex-col gap-4 rounded-lg bg-gray-50 p-5 dark:bg-white/5">' +
-      '<span class="' + BADGE_BLUE + '">Recommended</span>' +
-      '<div class="flex flex-col gap-1">' +
-      '<h3 class="type-title-card text-default">Onboard with our payments processor</h3>' +
-      '<p class="type-description text-tertiary">Onboard with our preferred provider, <span class="font-semibold text-default">' + esc(r.name) + "</span>.</p>" +
-      '<a href="' + esc(r.learnMoreHref) + '" target="_blank" rel="noopener noreferrer" class="' + LINK + ' w-fit text-sm">Learn more ' + ICON.arrowRight + '<span class="sr-only"> about ' + esc(r.name) + " (opens in a new tab)</span></a>" +
+      '<div class="grid grid-cols-1 gap-x-12 gap-y-8 pt-3 md:grid-cols-2">' +
+      // Recommended card: the badge sits on the card's top edge (Figma 28597:82011).
+      '<div class="relative flex flex-col gap-4 rounded-lg bg-gray-50 p-6 dark:bg-white/5">' +
+      '<span class="absolute -top-3 left-6 ' + BADGE_BLUE.replace("text-xs/4", "text-sm/5").replace("py-0.5", "py-px") + '">Recommended</span>' +
+      '<div class="flex flex-col gap-2">' +
+      '<h3 class="' + SECTION_TITLE + '">Onboard with our payments processor</h3>' +
+      '<div class="flex flex-col"><p class="type-description text-tertiary">Onboard with our preferred provider, <span class="font-semibold text-default">' + esc(r.name) + "</span>.</p>" +
+      '<a href="' + esc(r.learnMoreHref) + '" target="_blank" rel="noopener noreferrer" class="' + LINK + ' w-fit text-sm">Learn more ' + ICON.arrowRight + '<span class="sr-only"> about ' + esc(r.name) + " (opens in a new tab)</span></a></div>" +
       "</div>" +
       '<ul role="list" class="flex flex-col gap-2">' +
-      r.benefits.map(function (b) { return '<li class="flex items-center gap-2 type-description text-secondary">' + ICON.check + esc(b) + "</li>"; }).join("") +
+      r.benefits.map(function (b) { return '<li class="flex items-center gap-2 type-description text-tertiary">' + ICON.check + esc(b) + "</li>"; }).join("") +
       "</ul>" +
-      '<button type="button" data-ms-pick-recommended class="' + BTN_PRIMARY_LG + ' w-full">Get started ' + ICON.chevronRight + "</button>" +
+      '<button type="button" data-ms-pick-recommended class="' + BTN_PRIMARY_XL + ' mt-4 w-full">Get started ' + ICON.chevronRight + "</button>" +
       "</div>" +
-      '<div class="flex flex-col gap-4 md:p-5">' +
-      '<h3 class="type-title-card text-default">Or use your own payments processor</h3>' +
+      '<div class="flex flex-col gap-2 md:pt-6">' +
+      '<h3 class="' + SECTION_TITLE + '">Or use your own payments processor</h3>' +
       '<p class="type-description text-tertiary">Please search for your payments processor to ensure compatibility with our platform. If your payment processor is not in the list have any issues or questions, please contact our support team for assistance.</p>' +
       '<label for="ms-processor-search" class="sr-only">Search payments processor</label>' +
-      '<el-autocomplete class="relative block">' +
-      '<input id="ms-processor-search" type="text" autocomplete="off" placeholder="Search payments processor..." class="' + F().INPUT + ' pr-10" />' +
-      '<span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-400 dark:text-gray-500">' + ICON.search + "</span>" +
-      '<el-options anchor="bottom start" popover class="max-h-60 w-(--input-width) overflow-auto rounded-md bg-white py-1 divide-y divide-gray-100 dark:divide-white/5 text-base shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(1)] transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none sm:text-sm dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10">' +
+      // Figma 28597:85894: a picked processor shows in the field with the up-down selector icon and a soft "›" button
+      // next to it; the button (not the pick) switches the tab to that processor.
+      '<div class="mt-4 flex items-center gap-2.5">' +
+      '<el-autocomplete class="relative block min-w-0 flex-1">' +
+      '<input id="ms-processor-search" type="text" autocomplete="off" value="' + esc(pending) + '" placeholder="Search payments processor..." class="' + F().INPUT + ' pr-10" />' +
+      '<span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-400 dark:text-gray-500">' + (pending ? ICON.upDown : ICON.search) + "</span>" +
+      '<el-options anchor="bottom start" popover class="max-h-60 w-(--input-width) overflow-auto rounded-md bg-white py-1 text-base shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(1)] transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none sm:text-sm dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10">' +
       cfg.processors.own.map(function (p) {
-        return '<el-option value="' + esc(p) + '" class="block cursor-default truncate px-3 py-2 text-gray-900 select-none aria-selected:bg-blue-600 aria-selected:text-white dark:text-white dark:aria-selected:bg-blue-500">' + esc(p) + "</el-option>";
+        return '<el-option value="' + esc(p) + '" class="block cursor-default truncate px-4 py-3 text-sm/5 font-medium text-gray-900 select-none aria-selected:bg-blue-600 aria-selected:text-white dark:text-white dark:aria-selected:bg-blue-500">' + esc(p) + "</el-option>";
       }).join("") +
       "</el-options></el-autocomplete>" +
+      (pending ? '<button type="button" data-ms-pick-own class="' + window.SEButton("soft", "lg", "shrink-0", true) + '">' + ICON.chevronRight + '<span class="sr-only">Continue with ' + esc(pending) + "</span></button>" : "") +
+      "</div>" +
       "</div></div></section>"
     );
   }
@@ -573,7 +744,7 @@
       when("violation", "yes", textArea("violationDescription", "Provide a short description of the incident:", { rows: 3 })) + "</div>" +
       '<div class="' + GROUP_INNER + '">' + yesNo("providers", "Do you have any current payment processing service providers?") +
       when("providers", "yes", textArea("providersList", "Please identify Acquiring Banks, Acquiring Processors and/or others", { rows: 3 })) + "</div>" +
-      uploadRow("fin", "transactionalFile", "Transactional data file for last 6 months", "Merchant processing statements") +
+      uploadRow("fin", "transactionalFile", "Transactional data file for last 6 months", "Merchant processing statements", { multiple: true }) + // Figma 28595:16433 / 28596:58389: several files
       '<div class="' + GROUP_INNER + '">' +
       '<p class="type-label text-default">Transactional data for the past 6 months:</p>' +
       '<div class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">' +
@@ -585,12 +756,14 @@
       "</div></div>";
     var pci =
       when("pci", "yes", selectField("pciLevel", "PCI compliance level", cfg.pciLevels, { placeholder: "Select level", srLabel: true })) +
+      // Figma 28582:53700: "Self certify for PCI Compliance ›" link left, expected date right. What the link opens is not
+      // drawn: TODO(confirm) — prototype toast, like Get Started Now.
       when("pci", "no",
-        '<label class="flex w-fit cursor-pointer items-center gap-3 type-label text-default has-disabled:cursor-not-allowed"><input type="checkbox" name="pciSelfCertify" data-ms-field="pciSelfCertify"' + (S.fin.v.pciSelfCertify === true ? " checked" : "") + " />Self certify for PCI Compliance</label>" +
-        when("pciSelfCertify", "true", textField("pciDate", "Expected date for certification:", { type: "date" }), "flex max-w-sm flex-col gap-4"));
+        '<div class="flex items-end md:pb-1"><button type="button" data-ms-pci-certify class="' + window.SEButton("link", "md") + '">Self certify for PCI Compliance ' + ICON.chevronRight.replace("size-5", "size-4.5") + "</button></div>" +
+        textField("pciDate", "Expected date for certification:", { type: "date", future: true }), GRID2);
     return (
       '<section aria-labelledby="ms-processing-title" class="flex flex-col gap-6">' +
-      sectionHeader("ms-processing-title", "Processing Information", "In order to process payments we need to make sure we understand your business activity.") +
+      sectionHeader("ms-processing-title", "Processing Information", "In order to process payments we need to make sure we understand your business activity.", true) +
       '<div class="' + GROUP + '">' + yesNo("regulated", "Is the service you provide a regulated activity?") +
       when("regulated", "yes", uploadRow("fin", "license", "Business or Service License", "Upload as many documents as you need", { multiple: true })) + "</div>" +
       '<div class="flex flex-col gap-3"><p class="type-label text-secondary">How is your business activity or sales geographically distributed? Please indicate % estimates across these regions.</p>' +
@@ -600,6 +773,12 @@
       '<div class="' + GROUP + '">' + yesNo("pci", "Are you PCI Compliant?") + pci + "</div>" +
       "</section>"
     );
+  }
+
+  // "Next 3 years" group open / closed (Figma 28582:53700 draws a minus; read-only statuses keep it open).
+  var yearsClosed = false;
+  function yearsOpen() {
+    return !yearsClosed || SE.isReadOnly();
   }
 
   function yearHtml(y) {
@@ -642,14 +821,18 @@
       return textField("delay_" + d.id, d.label, { inputmode: "decimal", kind: "percent", placeholder: "0", prefix: "percent" });
     }).join("");
     return (
-      '<section aria-labelledby="ms-transactional-title" class="flex flex-col gap-6">' +
+      '<section aria-labelledby="ms-transactional-title" class="mt-8 flex flex-col gap-6">' +
       sectionHeader("ms-transactional-title", "Merchant Transactional Data & Reserve Calculation", "Please provide historic data and forecast estimates for your company.", true) +
-      textField("volume12", "What is your 12 month volume request?", { inputmode: "decimal", kind: "money", placeholder: "0.00", suffix: "USD" }) +
+      textField("volume12", "What is your 12 month volume request?", { inputmode: "decimal", kind: "money", suffix: "USD" }) +
       '<div class="' + GROUP + '">' +
-      '<p class="type-label text-default">Next 3 years estimated transaction requirements</p>' +
+      '<div class="relative flex items-center justify-between gap-4">' +
+      '<p id="ms-years-title" class="type-label text-default">Next 3 years estimated transaction requirements</p>' +
+      '<button type="button" data-ms-years aria-expanded="' + yearsOpen() + '" aria-controls="ms-years" aria-labelledby="ms-years-title" class="-my-1.5 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-500 hover:text-gray-700 after:absolute after:inset-0 after:rounded-md ' + FOCUS + ' dark:text-gray-400 dark:hover:text-white">' +
+      (yearsOpen() ? ICON.minus : ICON.plus) + "</button></div>" +
+      '<div id="ms-years" class="flex flex-col gap-4"' + (yearsOpen() ? "" : " hidden") + ">" +
       textField("growth", "Percentage growth year-on-year", { inputmode: "decimal", kind: "percent", placeholder: "0.00", prefix: "percent" }) +
       [1, 2, 3].map(yearHtml).join("") +
-      "</div>" +
+      "</div></div>" +
       '<div class="' + GROUP + '">' + yesNo("advanceOrders", "Do you accept orders in advance?") +
       when("advanceOrders", "yes", '<p class="type-description text-tertiary">Indicate in % how much of your sales are delayed payments by these periods (estimated):</p>' +
         '<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">' + delays + "</div>") +
@@ -659,16 +842,14 @@
       when("subscription", "yes", selectField("subscriptionPeriod", "How often?", cfg.subscriptionPeriods, { placeholder: "Select period" })) + "</div>" +
       '<div class="' + GROUP + '">' + yesNo("termsPublic", "Are customer Terms & Conditions and any other policies (Shipping, Return, Cancellation policies) publicly available on your website?") +
       when("termsPublic", "yes", uploadRow("fin", "termsFile", "T&Cs and policies", "Regarding Shipping, Returns and Cancellations in a single or separate files.")) + "</div>" +
-      '<div class="' + GROUP + '">' + yesNo("fraudProgram", "Has your company been placed in any Fraud/Risk Monitoring Program?") + "</div>" +
-      '<div class="' + GROUP + '">' + yesNo("terminated", "Previously terminated by a processor/institution due to fraud, laundering, or high chargebacks?") + "</div>" +
-      '<div class="' + GROUP + '">' + yesNo("ftcComplaint", "Subject of an FTC/consumer-protection complaint or Assurance of Voluntary Compliance?") + "</div>" +
+      // Fraud/Risk Monitoring, Previously terminated, FTC complaint: removed (Andrian 2026-12-07: no Figma frame has them).
       "</section>"
     );
   }
 
   function proofingHtml() {
     return (
-      '<section aria-labelledby="ms-proofing-title" class="flex flex-col gap-6">' +
+      '<section aria-labelledby="ms-proofing-title" class="mt-8 flex flex-col gap-6">' +
       sectionHeader("ms-proofing-title", "Proofing Documents", "Upload all mandatory documents to complete this section.", true) +
       '<div class="flex flex-col divide-y divide-gray-200 dark:divide-white/10">' +
       cfg.proofingDocuments.map(function (d) {
@@ -685,9 +866,10 @@
     var checked = att.choice === value;
     return (
       '<div class="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900">' +
-      '<label class="' + RADIO_ROW + '">' +
+      '<label class="group/sig ' + RADIO_ROW + '">' +
       '<input type="radio" name="ms-signer" value="' + value + '" data-ms-signer' + (checked ? " checked" : "") + (disabled ? " disabled" : "") + ' class="' + RADIO + '">' +
-      '<span class="type-label text-default">' + esc(label) + "</span></label>" +
+      // Figma 30251:91306: the other (locked) choice reads gray; an accepted, locked "Yes" stays dark.
+      '<span class="type-label text-default group-has-[input:disabled:not(:checked)]/sig:text-gray-500 dark:group-has-[input:disabled:not(:checked)]/sig:text-gray-400">' + esc(label) + "</span></label>" +
       (checked && bodyHtml ? '<div class="flex flex-col gap-4 border-t border-gray-200 p-4 dark:border-white/10">' + bodyHtml + "</div>" : "") +
       "</div>"
     );
@@ -702,21 +884,23 @@
     var rows = terms.map(function (t) {
       var cid = "ms-agree-" + t.id;
       var link = '<a href="' + esc(t.href) + '" target="_blank" rel="noopener noreferrer" data-ms-review="' + t.id + '" class="rounded-sm font-medium text-blue-600 hover:text-blue-700 ' + FOCUS + ' dark:text-blue-400 dark:hover:text-blue-300">' + esc(t.label) + '<span class="sr-only"> (opens in a new tab)</span></a>';
-      var text = "Agree and consent to the " + link + " for " + esc(recommended().name) + ".";
+      var text = "Agree and consent to the " + link + " for " + esc(recommended().termsName || recommended().name) + "."; // Figma 30243 / 30251 still say BlueSnap
       var right = reviewed[t.id]
         ? '<input type="checkbox" id="' + cid + '" data-ms-agree="' + t.id + '"' + (agreed[t.id] ? " checked" : "") + (accepted ? " disabled" : "") + " />"
         : '<a href="' + esc(t.href) + '" target="_blank" rel="noopener noreferrer" data-ms-review="' + t.id + '" class="' + LINK + ' shrink-0 text-xs">Review<span class="sr-only"> the ' + esc(t.label) + " (opens in a new tab)</span></a>";
       return '<li class="flex items-center justify-between gap-3 px-3 py-2.5">' +
-        (reviewed[t.id] ? '<label for="' + cid + '" class="type-description text-secondary">' + text + "</label>" : '<p class="type-description text-secondary">' + text + "</p>") +
+        // Figma 30251:62424: rows at 12px.
+        (reviewed[t.id] ? '<label for="' + cid + '" class="type-caption text-secondary">' + text + "</label>" : '<p class="type-caption text-secondary">' + text + "</p>") +
         right + "</li>";
     }).join("");
     var allAgreed = terms.every(function (t) { return agreed[t.id]; });
     return (
-      '<p class="type-description text-tertiary">Please confirm that you consent to the terms and conditions by checking the boxes and signing below.</p>' +
+      // Figma 30312:159020: once accepted only the two checked (disabled) rows stay.
+      (accepted ? "" : '<p class="type-description text-tertiary">Please confirm that you consent to the terms and conditions by checking the boxes and signing below.</p>') +
       '<ul role="list" class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-white/5">' + rows + "</ul>" +
       (accepted ? "" :
         '<p class="flex gap-1.5 type-caption text-tertiary">' + ICON.info + "Must review Terms and Conditions and Privacy Policy before proceeding to the next step.</p>" +
-        '<div class="flex justify-end border-t border-gray-200 pt-4 dark:border-white/10"><button type="button" data-ms-accept class="' + BTN_PRIMARY_MD + '"' + (allAgreed ? "" : " disabled") + ">Accept Terms</button></div>")
+        '<div class="flex justify-end border-t border-gray-200 pt-4 dark:border-white/10"><button type="button" data-ms-accept class="' + window.SEButton("primary", "sm") + '"' + (allAgreed ? "" : " disabled") + ">Accept Terms</button></div>")
     );
   }
 
@@ -725,16 +909,17 @@
     var lockedYes = att.choice === "yes" && att.accepted;
     var lockedNo = att.choice === "no" && att.request;
     return (
-      '<section aria-labelledby="ms-att-title" data-ms-attestation class="flex flex-col gap-6">' +
+      '<section aria-labelledby="ms-att-title" data-ms-attestation class="mt-8 flex flex-col gap-6">' +
       sectionHeader("ms-att-title", "Authorized Signatory Attestation", "By signing and consenting to this application, I authorize Transcard and its agents to investigate and access the business and credit information, as well as records of the company, for purposes related to payment initiation and integrated banking services.", true) +
-      '<fieldset class="flex max-w-xl flex-col gap-2"><legend class="mb-2 type-label text-default">Are you authorized to sign?</legend>' +
-      radioCard("yes", "Yes, I am authorized to sign", termsBodyHtml(), lockedNo) +
+      '<fieldset class="flex md:max-w-1/2 flex-col gap-2"><legend class="mb-2 type-label text-default">Are you authorized to sign?</legend>' +
+      radioCard("yes", "Yes, I am authorized to sign", termsBodyHtml(), lockedNo || lockedYes) +
       radioCard("no", "No, send to an authorized signer", "", lockedYes) +
       "</fieldset>" +
       (lockedNo
-        ? '<div role="status" class="flex max-w-xl gap-2 rounded-md bg-green-50 p-3 dark:bg-green-400/10">' + ICON.checkCircle +
-          '<div class="flex min-w-0 flex-col gap-1 text-green-700 dark:text-green-300"><p class="type-label">Request sent to an authorized signer</p>' +
-          "<p class=\"type-body\">We'll let you know when they accept the terms. You can continue with your application in the meantime.</p></div></div>"
+        // Figma 30251:91306: green-50 box with a green-300 border, outline check, dark title + gray text (2026-12-07 Andrian: copy = Figma).
+        ? '<div role="status" class="-mt-4 flex md:max-w-1/2 gap-3 rounded-md border border-green-300 bg-green-50 p-4 dark:border-green-400/30 dark:bg-green-400/10">' + ICON.checkCircleOutline +
+          '<div class="flex min-w-0 flex-col gap-1"><p class="type-label text-default">Request sent to an authorized signer</p>' +
+          "<p class=\"type-body text-tertiary dark:text-gray-400\">The authorized signer will receive an email with a secure link to review and consent to this application. Once terms are reviewed and accepted, you'll be able to continue with the application for a line of credit with OatFi and complete your application.</p></div></div>"
         : "") +
       "</section>"
     );
@@ -744,7 +929,7 @@
 
   function ownHtml() {
     var v = S.fin.v;
-    var accounts = cfg.bankAccounts || [];
+    var accounts = bankAccounts();
     var bankOptions = accounts.map(function (a) {
       return '<el-option value="' + esc(a.id) + '" class="group/option block cursor-default border-b border-gray-200 px-4 py-3 select-none last:border-b-0 hover:bg-gray-50 focus:bg-gray-50 focus:outline-hidden aria-selected:bg-gray-50 dark:border-white/10 dark:hover:bg-white/5 dark:focus:bg-white/5 dark:aria-selected:bg-white/5">' +
         '<div class="flex items-start gap-3 in-[el-selectedcontent]:hidden">' + ICON.bank +
@@ -759,7 +944,10 @@
         '<button type="button" id="ms-bankAccount" class="' + SELECT_TRIGGER + '"><el-selectedcontent class="col-start-1 row-start-1 flex min-w-0 items-center gap-2 pr-6 text-gray-900 dark:text-white">' +
         (v.bankAccount ? "" : '<span class="truncate text-gray-400 dark:text-gray-500">Select bank account</span>') + "</el-selectedcontent>" + ICON.selector + "</button>" +
         '<el-options anchor="bottom start" popover class="' + OPTIONS.replace("py-1 ", "") + '">' + bankOptions + "</el-options></el-select></div>"
-      : '<p class="type-description text-tertiary">You don\'t have any bank account connectors set up. Start adding one by clicking <button type="button" data-ms-connect class="' + LINK + ' text-sm">Connect ' + ICON.arrowRight + "</button></p>";
+      : "";
+    // Figma 28598:34803: no Connectors bank → the "existing" card is disabled and this line sits under it.
+    var noBanks = accounts.length ? "" :
+      '<p class="type-description text-tertiary">You don\'t have any bank account connectors set up.<br>Start adding one by clicking <button type="button" data-ms-connect class="' + LINK + ' text-sm">Connect ' + ICON.arrowRight + "</button></p>";
     var settlementEditable = v.settlementEdit === true;
     return (
       '<section aria-labelledby="ms-own-processing-title" class="flex flex-col gap-6">' +
@@ -781,52 +969,64 @@
       textField("ownDescription", "Processor Description", { placeholder: "Vantiv Processor" }) +
       toggleRow("duplicateChecking", "Duplicate Checking", "Valid values: true or false. Duplicate checking prevents the merchant from running the same transaction twice within a period of time. The amount of time is controlled by the duplicate_checking_seconds field.") +
       textField("duplicateSeconds", "Duplicate Check Time (in seconds)", { inputmode: "numeric", kind: "int", placeholder: "900" }) +
-      selectField("ownIndustry", "Default Industry Classification", cfg.industryClassifications, { placeholder: "Select classification" }) +
+      selectField("ownIndustry", "Default Industry Classification", cfg.industryClassifications, { placeholder: "" }) +
       toggleRow("duplicateOverride", "Duplicate Checking Override", "Valid values: true or false. If set to true, the merchant can choose to ignore the duplicate check on a per-transaction basis using a checkbox in the Virtual Terminal or an API parameter.") +
       "</div></section>" +
-      '<section aria-labelledby="ms-msd-title" class="flex flex-col gap-6">' +
+      '<section aria-labelledby="ms-msd-title" class="mt-8 flex flex-col gap-6">' +
       sectionHeader("ms-msd-title", "Merchant Service Details", "This will be used to contact you and notify of onboarding progress, approval or request for additional requirements, if necessary.", true) +
       '<div class="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-9">' +
-      '<div class="flex flex-col gap-1"><h3 class="type-title-card text-default">Contact Information</h3><p class="type-description text-tertiary">Primary contact person for your merchant service account.</p></div>' +
+      '<div class="flex flex-col gap-1"><h3 class="' + SECTION_TITLE + '">Contact Information</h3><p class="type-description text-tertiary">Primary contact person for your merchant service account.</p></div>' +
       '<div class="flex flex-col gap-5"><div class="grid grid-cols-1 gap-4 sm:grid-cols-2">' +
       textField("contactFirst", "First name", { autocomplete: "given-name" }) + textField("contactLast", "Last Name", { autocomplete: "family-name" }) + "</div>" +
       textField("contactPhone", "Merchant Services Point of Contact Phone Number", { type: "tel", autocomplete: "tel", placeholder: "000-00-00000", prefix: "phone" }) +
       textField("contactEmail", "Merchant Services Point of Contact Email Address", { type: "email", autocomplete: "email", placeholder: "example@mail.com", prefix: "envelope" }) +
       "</div></div></section>" +
       '<section aria-labelledby="ms-payment-title" class="grid grid-cols-1 gap-6 border-t border-gray-200 pt-6 md:grid-cols-2 md:gap-9 dark:border-white/10">' +
-      '<div class="flex flex-col gap-1"><h2 id="ms-payment-title" class="type-title-card text-default">Payment Details</h2><p class="type-description text-tertiary">Payment details related to your account, including fee details and features such as capturing more than was pre-authorized and allowing payment facilitator fields</p></div>' +
+      '<div class="flex flex-col gap-1"><h2 id="ms-payment-title" class="' + SECTION_TITLE + '">Payment Details</h2><p class="type-description text-tertiary">Payment details related to your account, including fee details and features such as capturing more than was pre-authorized and allowing payment facilitator fields</p></div>' +
       '<div class="flex flex-col gap-4">' +
       '<fieldset class="flex flex-col gap-2"><legend class="mb-2 type-label text-default">Account type</legend>' +
-      accountTypeCard("existing", "Use one of existing bank accounts as a settlement account for merchant services.", bank) +
+      accountTypeCard("existing", "Use one of existing bank accounts as a settlement account for merchant services.", bank, !accounts.length) + noBanks +
       accountTypeCard("new", "Set up new settlement account for merchant services.", textField("abaNumber", "ABA Number / Routing Number", { inputmode: "numeric", kind: "int", maxlength: 9 })) +
       "</fieldset>" +
-      toggleRow("captureMore", "Capture more than was Pre-Authorized", "Allows capturing an amount greater than the initial pre-authorized payment.") +
+      toggleRow("captureMore", "Capture more than was Pre-Authorized", "Allows capturing an amount greater than the initial pre-authorized payment.", true) +
       "</div></section>" +
       '<div class="border-t border-gray-200 pt-6 dark:border-white/10">' +
       // Figma reuses the T&Cs description here ("Regarding Shipping, Returns…"): kept as drawn, TODO(confirm).
-      uploadRow("fin", "varSheet", "VAR Sheet", "Regarding Shipping, Returns and Cancellations in a single or separate files.") +
+      uploadRow("fin", "varSheet", "VAR Sheet", "Regarding Shipping, Returns and Cancellations in a single or separate files.", { attach: true }) +
       "</div>"
     );
   }
 
-  function accountTypeCard(value, label, bodyHtml) {
-    var checked = S.fin.v.accountType === value;
+  // Figma 28598:173416: gray-50 cards without a border; the chosen card opens its field inside (no rule).
+  function accountTypeCard(value, label, bodyHtml, disabled) {
+    var checked = !disabled && S.fin.v.accountType === value;
     return (
-      '<div class="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900">' +
-      '<label class="' + RADIO_ROW + '">' +
-      '<input type="radio" name="ms-accountType" value="' + value + '" data-ms-field="accountType"' + (checked ? " checked" : "") + ' class="' + RADIO + '">' +
-      '<span class="type-label text-default">' + esc(label) + "</span></label>" +
-      '<div data-ms-when="accountType:' + value + '"' + (checked ? "" : " hidden") + ' class="flex flex-col gap-4 border-t border-gray-200 p-4 dark:border-white/10">' + bodyHtml + "</div>" +
+      '<div class="rounded-lg bg-gray-50 dark:bg-white/5">' +
+      '<label class="group/acct flex cursor-pointer items-center gap-3 px-4 py-3 has-disabled:cursor-not-allowed">' +
+      '<input type="radio" name="ms-accountType" value="' + value + '" data-ms-field="accountType"' + (checked ? " checked" : "") + (disabled ? " disabled" : "") + ' class="' + RADIO + '">' +
+      '<span class="type-label text-default group-has-disabled/acct:text-gray-500 dark:group-has-disabled/acct:text-gray-400">' + esc(label) + "</span></label>" +
+      (bodyHtml ? '<div data-ms-when="accountType:' + value + '"' + (checked ? "" : " hidden") + ' class="flex flex-col gap-4 px-4 pb-4">' + bodyHtml + "</div>" : "") +
       "</div>"
     );
+  }
+
+  // Settlement accounts = the banks added in Connectors (like Configuration, Andrian 2026-12-03: no demo fallback).
+  function bankAccounts() {
+    var c = read(SE.storageKey("connectors"));
+    var names = {};
+    ((banksData && banksData.banks) || []).forEach(function (b) { names[b.id === "jackhenry" ? "keybank" : b.id] = b.name; });
+    return ((c && c.banks) || []).map(function (b) {
+      var digits = String(b.account || "").replace(/\D/g, "");
+      return { id: b.id, name: b.name || b.holder || "Bank account", bank: names[b.bankId === "jackhenry" ? "keybank" : b.bankId] || "Bank", last4: digits.slice(-4) };
+    });
   }
 
   /* ---------- Financial: render ---------- */
 
   function finHtml() {
-    var parts = [businessInfoHtml(), '<div class="border-t border-gray-200 dark:border-white/10"></div>'];
+    var parts = [businessInfoHtml()];
     if (S.fin.selecting) {
-      parts.push(selectorHtml());
+      parts.push('<div class="border-t border-gray-200 dark:border-white/10"></div>', selectorHtml());
     } else {
       parts.push(processorBoxHtml());
       if (isOwn()) parts.push(ownHtml());
@@ -907,13 +1107,21 @@
         accept: isBp ? cfg.businessPlan.accept : up.accept,
         acceptLabel: isBp ? cfg.businessPlan.acceptLabel : up.acceptLabel,
         maxSizeMb: up.maxSizeMb,
-        // Only the Business or Service License takes several files in R1.
+        // Several files: Business or Service License and the Transactional data file (Andrian 2026-12-07, Figma 28596:58389).
         multiple: el.hasAttribute("data-ms-multiple"),
         disabled: SE.isReadOnly(),
+        finishOnDestroy: true, // a re-render mid-upload (years toggle, processor switch...) keeps the file
         files: (S[which].files || {})[key] || [],
+        // Financial Done row = document title + "file • size • Uploaded Date" (Andrian 2026-12-07 keeps the shared row; Figma
+        // 28596:58389 repeats the description instead); attach mode = VAR Sheet.
+        title: el.hasAttribute("data-ms-upload-text") ? el.getAttribute("data-ms-upload-label") : undefined,
+        attach: el.hasAttribute("data-ms-attach") ? { title: "Attach the " + el.getAttribute("data-ms-upload-label"), text: el.getAttribute("data-ms-upload-text") } : undefined,
         onChange: function (files) {
+          if (discarding) return; // add-on removed mid-upload: nothing to keep
           S[which].files[key] = files;
           save(which);
+          var row = el.closest("[data-ms-up-row]");
+          if (row) row.toggleAttribute("data-filled", files.length > 0);
           if (isBp) {
             var warn = root.querySelector("[data-ms-bp-warning]");
             if (warn) warn.hidden = files.length > 0;
@@ -966,7 +1174,33 @@
     pushProgress();
   }
 
+  /** Date fields: SEDatePicker like the Ownership Date of Birth. Field + button + calendar are one unit: the date is
+   *  checked once focus has left all three and the calendar is closed (no error while picking). */
+  function bindDates(root) {
+    if (!window.SEDatePicker) return;
+    root.querySelectorAll('input[data-ms-kind="date"]').forEach(function (input) {
+      if (input._sedp) return;
+      var today = new Date();
+      var future = input.hasAttribute("data-ms-future");
+      // Expected certification date lies ahead: allow 10 years on, open on this month (opt-in `start`).
+      window.SEDatePicker.attach(input, future
+        ? { max: new Date(today.getFullYear() + 10, 11, 31), start: new Date(today.getFullYear(), today.getMonth(), 1), button: input.parentElement.querySelector("[data-ms-cal]") }
+        : { button: input.parentElement.querySelector("[data-ms-cal]") });
+      var unit = input.parentElement;
+      var leave = function () {
+        setTimeout(function () {
+          if ((input._sedp && input._sedp.matches(":popover-open")) || unit.contains(document.activeElement)) return;
+          checkDate(input);
+        }, 0);
+      };
+      unit.addEventListener("focusout", function (e) { if (!unit.contains(e.relatedTarget)) leave(); });
+      if (input._sedp) input._sedp.addEventListener("toggle", function (e) { if (e.newState === "closed") leave(); });
+    });
+  }
+
   function bindSelects(root) {
+    bindCombos(root);
+    bindDates(root);
     // el-select fires `change` on the element itself; listen per element (bubbling is not guaranteed).
     root.querySelectorAll("el-select[data-ms-field]").forEach(function (sel) {
       sel.addEventListener("change", function () {
@@ -977,10 +1211,24 @@
     if (search) {
       var pick = function () {
         var name = search.value.trim();
-        if (S.fin.selecting && !rendering && cfg.processors.own.indexOf(name) !== -1) chooseProcessor(name);
+        if (!S.fin.selecting || rendering || cfg.processors.own.indexOf(name) === -1 || S.fin.pending === name) return;
+        S.fin.pending = name;
+        save("fin");
+        renderFin("#ms-processor-search");
       };
       search.addEventListener("change", pick);
-      search.addEventListener("input", function () { if (cfg.processors.own.indexOf(search.value) !== -1) setTimeout(pick, 0); });
+      search.addEventListener("input", function () {
+        if (cfg.processors.own.indexOf(search.value) !== -1) { setTimeout(pick, 0); return; }
+        // Typing past a picked processor drops it: the "›" button goes and the search icon comes back.
+        if (S.fin.pending) {
+          delete S.fin.pending;
+          save("fin");
+          var go = root.querySelector("[data-ms-pick-own]");
+          if (go) go.remove();
+          var icon = search.parentNode.querySelector("span.pointer-events-none");
+          if (icon) icon.innerHTML = ICON.search;
+        }
+      });
     }
   }
 
@@ -1029,7 +1277,6 @@
     });
     root.addEventListener("focusout", function (e) {
       if (e.target.id === "ms-contactEmail") checkEmail(e.target);
-      if (e.target.getAttribute && e.target.getAttribute("data-ms-kind") === "date") checkDate(e.target);
     });
     root.addEventListener("click", function (e) {
       var t = e.target;
@@ -1038,6 +1285,13 @@
       if (t.closest("[data-ms-change]")) { confirmSwitch(null, t.closest("[data-ms-change]")); return; }
       if (t.closest("[data-ms-try-recommended]")) { confirmSwitch("bluesnap", t.closest("[data-ms-try-recommended]")); return; }
       if (t.closest("[data-ms-pick-recommended]")) { chooseProcessor("bluesnap"); return; }
+      if (t.closest("[data-ms-pick-own]")) { chooseProcessor(S.fin.pending); return; }
+      if (t.closest("[data-ms-years]")) {
+        yearsClosed = !yearsClosed;
+        renderFin("[data-ms-years]");
+        return;
+      }
+      if (t.closest("[data-ms-pci-certify]")) { toast("Coming soon.", "info"); return; }
       if ((el = t.closest("[data-ms-year]"))) {
         var y = Number(el.getAttribute("data-ms-year"));
         openYears[y] = !openYears[y];
@@ -1061,7 +1315,7 @@
         }
         return;
       }
-      if (t.closest("[data-ms-accept]")) { acceptTerms(); return; }
+      if ((el = t.closest("[data-ms-accept]"))) { if (!el.hasAttribute("data-busy")) acceptTerms(); return; }
       if (t.closest("[data-ms-settlement-edit]")) {
         S.fin.v.settlementEdit = true;
         save("fin");
@@ -1114,7 +1368,7 @@
       {
         stack: inSubmit(), // the form lent to Submit Step 2: confirm over Submit, not instead
         footer:
-          '<div class="flex flex-col gap-3 px-6 pb-6">' +
+          '<div class="flex flex-col gap-4 px-6 pb-6">' +
           '<button type="button" data-ms-discard-confirm class="' + BTN_PRIMARY_XL + ' w-full">Change</button>' +
           '<button type="button" data-ob-modal-close class="' + BTN_SECONDARY_XL + '">Cancel</button>' +
           "</div>",
@@ -1131,17 +1385,21 @@
 
   /** Discards the Financial tab (D-3) and shows the picker, or goes straight to `target`. */
   function switchProcessor(target) {
+    discarding = true; // uploads still running belong to the discarded form
+    destroyUploads("fin");
+    discarding = false;
     S.fin = blankFin();
     openYears = { 1: true, 2: false, 3: false };
-    if (target) S.fin.processor = target;
-    else S.fin.selecting = true;
+    if (target) { S.fin.processor = target; S.fin.selecting = false; }
     save("fin");
     renderFin(target ? "[data-ms-change]" : "#ms-processor-search");
     pushProgress();
   }
 
   function chooseProcessor(name) {
+    if (!name) return;
     S.fin.selecting = false;
+    delete S.fin.pending;
     S.fin.processor = name;
     save("fin");
     renderFin("[data-ms-change]");
@@ -1166,6 +1424,18 @@
 
   function acceptTerms() {
     var att = S.fin.att;
+    var btn = roots.fin.querySelector("[data-ms-accept]");
+    // Figma 30312:161034: spinner in Accept Terms, "No" disabled while it runs.
+    if (btn && !btn.hasAttribute("data-busy")) {
+      btn.setAttribute("data-busy", "");
+      btn.setAttribute("aria-disabled", "true");
+      btn.innerHTML = ICON.spinner + "Accept Terms";
+      var no = roots.fin.querySelector('[data-ms-signer][value="no"]');
+      if (no) no.disabled = true;
+      roots.fin.querySelectorAll("[data-ms-agree]").forEach(function (c) { c.disabled = true; });
+      setTimeout(acceptTerms, 900);
+      return;
+    }
     var a = (base && base.applicant) || {};
     // Stored with timestamp and signer name (Figma comment); not shown on screen (not drawn).
     att.accepted = { at: new Date().toISOString(), by: [a.firstName, a.lastName].filter(Boolean).join(" ") };
@@ -1176,11 +1446,11 @@
     pushProgress();
   }
 
-  function signerField(id, label, type, autocomplete) {
+  function signerField(id, label, type, autocomplete, placeholder) {
     return (
       '<div class="flex flex-col gap-1">' +
       '<label for="' + id + '" class="' + F().LABEL + '">' + label + "</label>" +
-      '<div class="relative"><input id="' + id + '" type="' + type + '" autocomplete="' + autocomplete + '" aria-invalid="false" aria-describedby="' + id + '-error" class="' + F().INPUT + '">' + F().errorIcon() + "</div>" +
+      '<div class="relative"><input id="' + id + '" type="' + type + '" autocomplete="' + autocomplete + '"' + (placeholder ? ' placeholder="' + placeholder + '"' : "") + ' aria-invalid="false" aria-describedby="' + id + '-error" class="' + F().INPUT + '">' + F().errorIcon() + "</div>" +
       errorLine(id) + "</div>"
     );
   }
@@ -1194,23 +1464,24 @@
       '<form id="ms-signer-form" novalidate class="flex flex-col gap-4 px-6 py-5">' +
       signerField("ms-signer-first", "First Name", "text", "off") +
       signerField("ms-signer-last", "Last Name", "text", "off") +
-      signerField("ms-signer-email", "Email", "email", "off") +
+      signerField("ms-signer-email", "Email", "email", "off", "example@email.com") +
       '<div class="flex flex-col gap-1"><label for="ms-signer-note" class="' + F().LABEL + '">Note</label>' +
-      '<textarea id="ms-signer-note" rows="2" maxlength="100" aria-describedby="ms-signer-note-help" class="' + F().TEXTAREA + ' resize-y"></textarea>' +
+      '<textarea id="ms-signer-note" rows="1" maxlength="100" aria-describedby="ms-signer-note-help" class="' + F().TEXTAREA + ' resize-y"></textarea>' +
       '<p id="ms-signer-note-help" class="' + F().HELPER + '">Maximum 100 characters</p></div>' +
       "</form>",
       "ms-signer-title",
       {
         stack: inSubmit(), // the form lent to Submit Step 2: over Submit, not instead
         bare: true,
-        panelClass: "relative flex w-full max-w-sm flex-col rounded-lg bg-white shadow-xl dark:bg-gray-900 dark:ring-1 dark:ring-white/10",
+        panelClass: "relative flex w-full max-w-lg flex-col rounded-lg bg-white shadow-xl dark:bg-gray-900 dark:ring-1 dark:ring-white/10",
         header:
-          '<div class="flex items-center justify-between gap-4 border-b border-gray-200 py-3 pr-4 pl-6 dark:border-white/10">' +
+          // Figma 30251:72365: 64px header, 44px footer buttons (Button xl), one-line note.
+          '<div class="flex items-center justify-between gap-4 border-b border-gray-200 py-4.5 pr-4 pl-6 dark:border-white/10">' +
           '<h2 id="ms-signer-title" class="type-title-modal text-default">Send to an authorized signatory</h2>' + M.closeButton("data-ob-modal-close") + "</div>",
         footer:
-          '<div class="flex justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-white/10">' +
-          '<button type="button" data-ob-modal-close class="' + BTN_SECONDARY_LG + '">Cancel</button>' +
-          '<button type="submit" form="ms-signer-form" data-ms-signer-send class="' + BTN_PRIMARY_LG + '">Send</button>' +
+          '<div class="flex justify-end gap-6 border-t border-gray-200 px-6 py-5 dark:border-white/10">' +
+          '<button type="button" data-ob-modal-close class="' + window.SEButton("secondary", "xl") + '">Cancel</button>' +
+          '<button type="submit" form="ms-signer-form" data-ms-signer-send class="' + BTN_PRIMARY_XL + '">Send</button>' +
           "</div>",
       }
     );
@@ -1251,6 +1522,7 @@
       }
       backdrop.setAttribute("data-busy", "");
       send.disabled = true;
+      [first, last, email, note].forEach(function (i) { i.disabled = true; }); // Figma 30251:89147: fields gray while sending
       send.innerHTML = ICON.spinner + "Sending…";
       setTimeout(function () {
         sent = true;
@@ -1309,9 +1581,10 @@
     pushProgress();
   }
 
-  var loaded = Promise.all([SE.ready, window.DataSource.load(DATA_PATH)]).then(function (res) {
+  var loaded = Promise.all([SE.ready, window.DataSource.load(DATA_PATH), window.DataSource.load("../../data/smart-enroll-connectors.json").catch(function () { return null; })]).then(function (res) {
     base = res[0];
     cfg = res[1];
+    banksData = res[2];
     restore();
     seedDemo();
     pushProgress();
@@ -1345,12 +1618,19 @@
   // Removing the add-on discards both tabs (shell drops the storage + panels); forget the copy here too.
   SE.on("addon-discard", function (d) {
     if (d.addon !== ADDON) return;
+    discarding = true;
     destroyUploads("fin");
     destroyUploads("bp");
+    discarding = false;
     S.fin = blankFin();
     S.bp = blankBp();
     roots = {};
     openYears = { 1: true, 2: false, 3: false };
+  });
+
+  // A bank added / removed in Connectors updates the settlement account list of the own-processor form.
+  document.addEventListener("smart-enroll:connectors-change", function () {
+    if (cfg && isOwn() && roots.fin && roots.fin.isConnected) renderFin();
   });
 
   SE.on("readonly-change", function (d) {
