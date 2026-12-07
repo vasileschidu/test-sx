@@ -25,7 +25,7 @@ window.AppPlans = (function () {
       id: "insights",
       capability: "insights",
       order: 10,
-      nav: { type: "link", label: "Insights", href: "insights.html", icon: "insights" },
+      nav: { type: "link", label: "Intelligence", href: "insights.html", icon: "insights" },
     },
 
     {
@@ -213,7 +213,7 @@ window.AppPlans = (function () {
       id: "cp-insights",
       capability: "consumer",
       order: 80,
-      nav: { type: "link", label: "Insights", href: "#", icon: "insights" },
+      nav: { type: "link", label: "Intelligence", href: "#", icon: "insights" },
     },
     {
       id: "payments-received",
@@ -309,7 +309,7 @@ window.AppPlans = (function () {
       upgradeGrants: ["ap-ar", "payables", "receivables"],
     },
     // STP walkthrough case instance (supplier-portal.html?case=<id>): the SX
-    // supplier menu as it is in prod (product feedback 2026-11-18) — Insights,
+    // supplier menu as it is in prod (product feedback 2026-11-18) — Intelligence,
     // SMART Exchange, Payment Preferences, My Company Profile, Settings › User
     // Management, then Help from Transcard. No AP/AR upgrade, no Account
     // Information block.
@@ -322,7 +322,7 @@ window.AppPlans = (function () {
       hideAccountInfo: true,
     },
     // UK SMART Exchange portal (dashboard/ pages with ?region=uk, TCDM-5296; Figma SX Token – Regions, SH/Side Menu):
-    // Insights, AP/AR Payments (Upgrade), SMART Exchange, Settings › My Company Profile,
+    // Intelligence, AP/AR Payments (Upgrade), SMART Exchange, Settings › My Company Profile,
     // Payment Preferences, User Management. No Help block, no Account Information.
     "sx-uk": {
       label: "SMART Exchange",

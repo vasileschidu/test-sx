@@ -23,7 +23,7 @@ const APP_NAV_DATA = [
   {
     type: "link",
     id: "insights",
-    label: "Insights",
+    label: "Intelligence",
     href: "insights.html",
     icon: "insights",
   },

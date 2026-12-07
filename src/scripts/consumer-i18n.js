@@ -24,7 +24,7 @@
       "My Cards": "Mes cartes",
       "Payment Preferences": "Préférences de paiement",
       "My Profile": "Mon profil",
-      "Insights": "Analyses",
+      "Intelligence": "Intelligence",
       "Help from Transcard": "Aide de Transcard",
       "Terms of Use": "Conditions d'utilisation",
       "Privacy Policy": "Politique de confidentialité",
@@ -696,7 +696,7 @@
       "My Cards": "Mes Cartes",
       "Payment Preferences": "Préférences de Paiement",
       "My Profile": "Mon Profil",
-      "Insights": "Analyses"
+      "Intelligence": "Intelligence"
     }
   };
 
