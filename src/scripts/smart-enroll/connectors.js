@@ -1697,8 +1697,9 @@ window.SmartEnrollConnectors = (function () {
         // file the Done row takes the full width: name, then Re-upload / Delete on the same line), like Business
         // Information (Andrian 2026-12-04). No divider under it. The document is optional: the "Optional attachment" pill
         // (28619:71150) sits under the zone while nothing is attached, first connect included (Andrian 2026-12-04).
-        '<div class="flex flex-col items-end gap-2.5"><div data-sec-upload class="w-full"></div>' +
-        ('<span data-sec-upload-optional class="flex w-full justify-center sm:w-78' + (d.file ? " hidden" : "") + '"><span class="inline-flex shrink-0 items-center rounded-full border border-gray-200 bg-gray-100 px-2 py-px text-xs/4 font-medium text-gray-800 dark:border-white/10 dark:bg-white/10 dark:text-gray-300">Optional attachment</span></span>') +
+        // Pill hidden from the pick until Delete (FileUpload data-fu-has-file), uploading included.
+        '<div class="group/secup flex flex-col items-end gap-2.5"><div data-sec-upload class="w-full"></div>' +
+        ('<span data-sec-upload-optional class="flex w-full justify-center sm:w-78 group-has-[[data-fu-has-file]]/secup:hidden' + (d.file ? " hidden" : "") + '"><span class="inline-flex shrink-0 items-center rounded-full border border-gray-200 bg-gray-100 px-2 py-px text-xs/4 font-medium text-gray-800 dark:border-white/10 dark:bg-white/10 dark:text-gray-300">Optional attachment</span></span>') +
         "</div>" +
         "</form>";
     }
