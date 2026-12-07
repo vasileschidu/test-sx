@@ -87,7 +87,8 @@
   /** Automatic Card Processing only exists for a card payment (or before the choice); never in the UK. */
   function skipsCardProcessing() {
     // The UK has no card payment (FPS bank or external cheque only): the step never exists there.
-    if (window.SXRegion && window.SXRegion.region === "uk") return true;
+    if (window.SXRegion && (window.SXRegion.region === "uk" || window.SXRegion.region === "ca")) return true;
+    // Canada: Instant Virtual Card, EFT or cheque only, no card payment either (TCDM-5278).
     var method = paymentMethod();
     return !!method && method !== "card";
   }

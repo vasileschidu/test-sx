@@ -437,8 +437,15 @@
   "thru": "jusqu’au",
   "w/ Token Flow": "avec flux de jeton",
   "will be notified.": "sera avisé.",
-  "↳ Preboarding (w/ and no token)": "↳ Préintégration (avec et sans jeton)"
- },
+  "↳ Preboarding (w/ and no token)": "↳ Préintégration (avec et sans jeton)",
+  "British Columbia": "Colombie-Britannique",
+  "New Brunswick": "Nouveau-Brunswick",
+  "Newfoundland and Labrador": "Terre-Neuve-et-Labrador",
+  "Nova Scotia": "Nouvelle-Écosse",
+  "Northwest Territories": "Territoires du Nord-Ouest",
+  "Prince Edward Island": "Île-du-Prince-Édouard",
+  "Quebec": "Québec"
+},
  "patterns": [
   [
    "^(.+) is enhancing the way they will be paying you$",

@@ -37,7 +37,7 @@ window.SXRegion = (function () {
   var KEY = "sx-region";
   var REGIONS = { uk: "en-GB", ca: "fr-CA" };
   var FLOW_FOLDERS = { "sx-preboarding": "sx-preboarding-regions", "sx-onboarding": "sx-onboarding-regions", "sx-portal-uk": "sx-portal-uk", "sx-portal-ca": "sx-portal-ca" };
-  var ATTRS = ["placeholder", "aria-label", "title", "alt", "data-tooltip", "aria-description"];
+  var ATTRS = ["placeholder", "aria-label", "title", "alt", "data-tooltip", "aria-description", "label"];
 
   // ---- Region setting (TCDM-5267) -----------------------------------------------
   // One country setting drives what the token flows show; pages and shared field code
@@ -127,7 +127,7 @@ window.SXRegion = (function () {
   api.config = CONFIG[region] || CONFIG.us;
   if (!REGIONS[region]) return api;
 
-  // Canada has two languages: `?lang=en|fr` (remembered for the tab, default fr). English is the
+  // Canada has two languages: `?lang=en|fr` (remembered for the tab, default en: the payload language; `lang` stands in for it). English is the
   // source text, so en-CA loads no pack: the region config (CAD, Province, A0A 0A0, +1) still applies.
   var LANG_KEY = "sx-lang";
   var askedLang = (params.get("lang") || "").toLowerCase();
@@ -135,9 +135,9 @@ window.SXRegion = (function () {
   if (region === "ca") {
     try {
       if (askedLang === "en" || askedLang === "fr") sessionStorage.setItem(LANG_KEY, askedLang);
-      language = sessionStorage.getItem(LANG_KEY) || "fr";
+      language = sessionStorage.getItem(LANG_KEY) || "en";
     } catch (e) {
-      language = askedLang === "en" ? "en" : "fr";
+      language = askedLang === "fr" ? "fr" : "en";
     }
   }
   api.language = language;

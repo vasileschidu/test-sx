@@ -535,8 +535,23 @@
   "your organization": "votre organisation",
   "• Property Inspection Report": "• Rapport d’inspection de la propriété",
   "• Repair Cost Estimate": "• Estimation du coût des réparations",
-  "• Settlement Agreement": "• Entente de règlement"
- },
+  "• Settlement Agreement": "• Entente de règlement",
+  "British Columbia": "Colombie-Britannique",
+  "New Brunswick": "Nouveau-Brunswick",
+  "Newfoundland and Labrador": "Terre-Neuve-et-Labrador",
+  "Nova Scotia": "Nouvelle-Écosse",
+  "Northwest Territories": "Territoires du Nord-Ouest",
+  "Prince Edward Island": "Île-du-Prince-Édouard",
+  "Quebec": "Québec",
+  "Country": "Pays",
+  "Address Line 1": "Adresse, ligne 1",
+  "Address Line 2": "Adresse, ligne 2",
+  "Address Line 3": "Adresse, ligne 3",
+  "City": "Ville",
+  "Province / Territory": "Province / Territoire",
+  "Postal Code": "Code postal",
+  "Set as default for future payments": "Définir par défaut pour les paiements futurs"
+},
  "patterns": [
   [
    "^(.+) is enhancing the way they will be paying you$",
