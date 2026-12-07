@@ -75,16 +75,76 @@
     });
     // Canada Virtual Card (TCDM-5285): the receipt carries the Trademark Disclaimer.
     if (isVCard()) window.SXCaVCard.receiptLines().forEach(function (l) { lines.push(l); });
-    var blob = new Blob([lines.join("\n") + "\n"], { type: "text/plain" });
+    var name = "payment-" + c.payment.invoice;
+    // Canada (TCDM-5285 / 5286): the receipt is a PDF (jsPDF from the CDN, as the table export); the text file
+    // stays as the fallback when the library cannot load (offline) and for the other regions.
+    if (CA) {
+      loadJsPdf(function (ok) {
+        if (ok) savePdf(lines, name + ".pdf");
+        else saveBlob(new Blob([lines.join("\n") + "\n"], { type: "text/plain" }), name + ".txt");
+      });
+      return;
+    }
+    saveBlob(new Blob([lines.join("\n") + "\n"], { type: "text/plain" }), name + ".txt");
+  }
+
+  function saveBlob(blob, fileName) {
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "payment-" + c.payment.invoice + ".txt";
+    a.download = fileName;
     document.body.appendChild(a);
     a.click();
     window.setTimeout(function () {
       URL.revokeObjectURL(a.href);
       a.remove();
     }, 0);
+  }
+
+  var JSPDF_SRC = "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js";
+  function loadJsPdf(done) {
+    if (window.jspdf && window.jspdf.jsPDF) return done(true);
+    var s = document.createElement("script");
+    s.src = JSPDF_SRC;
+    s.onload = function () { done(!!(window.jspdf && window.jspdf.jsPDF)); };
+    s.onerror = function () { done(false); };
+    document.head.appendChild(s);
+  }
+
+  /** First line = title, the others are "Label: value" lines (the Trademark Disclaimer wraps). */
+  function savePdf(lines, fileName) {
+    var doc = new window.jspdf.jsPDF({ unit: "pt", format: "a4" });
+    var left = 56;
+    var width = 595 - left * 2;
+    var y = 72;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(18);
+    doc.text(lines[0], left, y);
+    y += 14;
+    doc.setDrawColor(209, 213, 219);
+    doc.line(left, y, left + width, y);
+    y += 26;
+    doc.setFontSize(11);
+    lines.slice(1).forEach(function (line) {
+      var i = line.indexOf(": ");
+      var label = i > 0 ? line.slice(0, i + 1) : "";
+      var value = i > 0 ? line.slice(i + 2) : line;
+      doc.setFont("helvetica", "bold");
+      if (label) doc.text(label, left, y);
+      doc.setFont("helvetica", "normal");
+      // The Trademark Disclaimer is a long paragraph: wrap it under its title.
+      if (value.length > 70) {
+        y += 16;
+        doc.splitTextToSize(value, width).forEach(function (part) {
+          doc.text(part, left, y);
+          y += 15;
+        });
+        y += 6;
+      } else {
+        doc.text(value, left + 130, y);
+        y += 22;
+      }
+    });
+    doc.save(fileName);
   }
 
   X.page("complete", function (c) {
