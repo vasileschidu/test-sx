@@ -935,7 +935,7 @@
         // Figma 30251:91306: green-50 box with a green-300 border, outline check, dark title + gray text (2026-12-07 Andrian: copy = Figma).
         ? '<div role="status" class="-mt-4 flex md:max-w-1/2 gap-3 rounded-md border border-green-300 bg-green-50 p-4 dark:border-green-400/30 dark:bg-green-400/10">' + ICON.checkCircleOutline +
           '<div class="flex min-w-0 flex-col gap-1"><p class="type-label text-default">Request sent to an authorized signer</p>' +
-          "<p class=\"type-body text-tertiary dark:text-gray-400\">The authorized signer will receive an email with a secure link to review and consent to this application. Once terms are reviewed and accepted, you'll be able to continue with the application for a line of credit with OatFi and complete your application.</p></div></div>"
+          "<p class=\"type-body text-tertiary dark:text-gray-400\">The authorized signer will receive an email with a secure link to review and consent to this application. Once terms are reviewed and accepted, you'll be able to complete your application.</p></div></div>"
         : "") +
       "</section>"
     );

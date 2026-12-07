@@ -65,9 +65,9 @@ errors [28665:78897](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SM
    - **No** ([30251:71007](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=30251-71007)):
      "Send to an authorized signatory" — First Name, Last Name, Email, Note (max 100) → Sending →
      "Request sent to an authorized signer — The authorized signer will receive an email with a secure link to review and
-     consent to this application. Once terms are reviewed and accepted, you'll be able to continue with the application
-     for a line of credit with OatFi and complete your application." (**2026-12-07 Andrian: copy = Figma** 30251:91306,
-     replaces the D-4 copy; the drawn text mentions a line of credit, TODO(confirm) for Merchant Services.) The signer follows the
+     consent to this application. Once terms are reviewed and accepted, you'll be able to complete your application."
+     (**2026-12-07 Andrian: copy = Figma** 30251:91306, replaces the D-4 copy, **without** the "line of credit with OatFi"
+     part for now — Andrian 2026-12-07 "până ce fără OatFi".) The signer follows the
      [signer flow](submission.md#authorized-signer).
 
 All uploads: one file each, "Upload another" replaces it, except the Business or Service License and the Transactional
