@@ -245,6 +245,14 @@
       "No transactions match": "Aucune transaction ne correspond",
       "Try a different search or clear the filter.": "Essayez une autre recherche ou effacez le filtre.",
       "For dispute request you can contact:": "Pour une demande de contestation, vous pouvez communiquer avec" + NBSP + ":",
+      /* ---- Show me around (TCDM-5301) ---- */
+      "Show me around": "Faites-moi visiter",
+      "See every payment sent to you, with its status and details. Search, filter and download them here.": "Consultez tous les paiements qui vous sont envoyés, avec leur statut et leurs détails. Recherchez, filtrez et téléchargez-les ici.",
+      "Your virtual cards, their balances and transactions. Reveal the card details when you want to use a card.": "Vos cartes virtuelles, leurs soldes et leurs transactions. Affichez les détails d'une carte lorsque vous voulez l'utiliser.",
+      "Choose how you want to receive your payments, and manage your bank accounts.": "Choisissez comment recevoir vos paiements et gérez vos comptes bancaires.",
+      "Keep your contact details and address up to date.": "Gardez vos coordonnées et votre adresse à jour.",
+      "Need Help?": "Besoin d'aide?",
+      "Contact our support team from here. You can restart this tour any time from your user menu.": "Communiquez avec notre équipe de soutien ici. Vous pouvez relancer cette visite à tout moment depuis votre menu utilisateur.",
       /* ---- My Cards: TCDM-5300 ---- */
       "Pending Transactions": "Transactions en attente",
       "Settled and Declined Transactions": "Transactions réglées et refusées",
