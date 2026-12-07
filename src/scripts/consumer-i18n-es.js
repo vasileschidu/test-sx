@@ -234,6 +234,14 @@
     "No transactions match": "Ninguna transacción coincide",
     "Try a different search or clear the filter.": "Pruebe otra búsqueda o borre el filtro.",
     "For dispute request you can contact:": "Para solicitar una disputa, puede comunicarse con:",
+    /* ---- Show me around (TCDM-5301) ---- */
+    "Show me around": "Mostrarme el portal",
+    "See every payment sent to you, with its status and details. Search, filter and download them here.": "Vea todos los pagos que le envían, con su estado y detalles. Búsquelos, fíltrelos y descárguelos aquí.",
+    "Your virtual cards, their balances and transactions. Reveal the card details when you want to use a card.": "Sus tarjetas virtuales, sus saldos y transacciones. Muestre los datos de una tarjeta cuando quiera usarla.",
+    "Choose how you want to receive your payments, and manage your bank accounts.": "Elija cómo quiere recibir sus pagos y administre sus cuentas bancarias.",
+    "Keep your contact details and address up to date.": "Mantenga actualizados sus datos de contacto y su dirección.",
+    "Need Help?": "¿Necesita ayuda?",
+    "Contact our support team from here. You can restart this tour any time from your user menu.": "Comuníquese con nuestro equipo de soporte desde aquí. Puede reiniciar este recorrido en cualquier momento desde su menú de usuario.",
     /* ---- My Cards: TCDM-5300 ---- */
     "Pending Transactions": "Transacciones pendientes",
     "Settled and Declined Transactions": "Transacciones liquidadas y rechazadas",

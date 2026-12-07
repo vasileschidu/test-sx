@@ -817,7 +817,7 @@
   });
 
   /** Consumer portal user menu (Figma "User Dropdown Menu"): name + role, Profile, Sign out. */
-  function consumerAccountMenuHtml() {
+  function consumerAccountMenuHtml(withTour) {
     var itemCls =
       "group flex w-full items-center gap-3 px-4 py-3 text-sm font-medium leading-5 text-gray-900 transition-colors hover:bg-gray-50 focus:bg-gray-50 focus:outline-hidden dark:text-white dark:hover:bg-white/5 dark:focus:bg-white/5";
     var signOutIcon =
@@ -833,6 +833,9 @@
       '" class="' +
       itemCls +
       '"><span>Profile</span></a>' +
+      (withTour
+        ? '<button type="button" data-consumer-tour-start class="' + itemCls + ' cursor-pointer text-left"><span>Show me around</span></button>'
+        : "") +
       themeToggleRowHtml() +
       '<a href="#" class="' +
       itemCls +
@@ -1816,7 +1819,7 @@
         'avatar-cody-fisher.jpg" alt="" class="size-10 rounded-full border-2 border-white object-cover dark:border-gray-800" />' +
         "        </button>" +
         '        <el-menu anchor="bottom end" popover class="' + consumerUserMenuClass() + '">' +
-        consumerAccountMenuHtml() +
+        consumerAccountMenuHtml(true) +
         "</el-menu>" +
         "      </el-dropdown>" +
         "    </div>" +
