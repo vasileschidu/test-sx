@@ -13,7 +13,7 @@
     "My Cards": "Mis tarjetas",
     "Payment Preferences": "Preferencias de pago",
     "My Profile": "Mi perfil",
-    "Insights": "Análisis",
+    "Intelligence": "Inteligencia",
     "Help from Transcard": "Ayuda de Transcard",
     "Terms of Use": "Términos de uso",
     "Privacy Policy": "Política de privacidad",
@@ -633,7 +633,7 @@
     "My Cards": "Mis Tarjetas",
     "Payment Preferences": "Preferencias de Pago",
     "My Profile": "Mi Perfil",
-    "Insights": "Análisis"
+    "Intelligence": "Inteligencia"
   };
 
   var MONTHS = {

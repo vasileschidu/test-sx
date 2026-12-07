@@ -7,7 +7,7 @@
 (function () {
   var TOPBAR_BREADCRUMB_CONFIGS = {
     "supplier-portal.html": [{ label: "SMART Exchange", href: null }],
-    "insights.html": [{ label: "Insights", href: null }],
+    "insights.html": [{ label: "Intelligence", href: null }],
     "bills-and-payables.html": [{ label: "Bills and Payables", href: null }],
     "vendors.html": [{ label: "Vendors", href: null }],
     "card-manager.html": [{ label: "Manage Cards", href: "card-manager.html" }],
@@ -63,7 +63,7 @@
     );
     var map = {
       "supplier-portal.html": "SMART Exchange",
-      "insights.html": "Insights",
+      "insights.html": "Intelligence",
       "bills-and-payables.html": "Bills and Payables",
       "payables-pay.html": "Pay Page",
       "vendors.html": "Vendors",
