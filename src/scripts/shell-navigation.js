@@ -21,10 +21,10 @@
       init: "initBillsPayablesTable",
     },
     "payment-preferences.html": {
-      scripts: ["/src/scripts/card-network.js?v=20261203cvv", "/src/scripts/payment-preferences-components.js?v=20261203cvv"],
+      scripts: ["/src/scripts/card-network.js?v=20261203cvv", "/src/scripts/payment-preferences-components.js?v=20261207rc"],
       reloadScripts: [
         "/src/scripts/payment-preferences-tabs.js",
-        "/src/scripts/pages/payment-preferences-page.js?v=20261203tc",
+        "/src/scripts/pages/payment-preferences-page.js?v=20261207rc",
       ],
       init: null,
     },
@@ -64,16 +64,16 @@
     "consumer-my-cards.html": {
       scripts: [
         "/src/scripts/card-network.js?v=20261203cvv",
-        "/src/scripts/payment-preferences-components.js?v=20261203cvv",
-        "/src/scripts/consumer-my-cards.js?v=20261203tc",
+        "/src/scripts/payment-preferences-components.js?v=20261207rc",
+        "/src/scripts/consumer-my-cards.js?v=20261207rc",
       ],
       init: "initConsumerMyCards",
     },
     "consumer-payment-preferences.html": {
-      scripts: ["/src/scripts/card-network.js?v=20261203cvv", "/src/scripts/payment-preferences-components.js?v=20261203cvv"],
+      scripts: ["/src/scripts/card-network.js?v=20261203cvv", "/src/scripts/payment-preferences-components.js?v=20261207rc"],
       reloadScripts: [
         "/src/scripts/payment-preferences-tabs.js",
-        "/src/scripts/pages/payment-preferences-page.js?v=20261203tc",
+        "/src/scripts/pages/payment-preferences-page.js?v=20261207rc",
       ],
       init: null,
     },
