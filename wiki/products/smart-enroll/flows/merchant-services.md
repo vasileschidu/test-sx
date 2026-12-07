@@ -42,10 +42,11 @@ errors [28665:78897](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SM
 
 1. **Business and Financial Information** — Parent Company, Date of Incorporation, product line description, Industry,
    Business Sales Volume / Turnover (USD), Number of Employees, revenue / funding sources, MCC Code, Currency, current
-   processor. **Operating Status and Merchant Tax ID # removed** (Andrian 2026-12-07: no Figma frame has them; 28597:82011
-   is the form): not shown, not required, not in the demo data.
+   processor, **Operating Status** (select, "Select Status" placeholder, required; options Active / InActive — Figma only
+   shows InActive, the rest TODO(confirm)). Operating Status restored (Andrian 2026-12-07; shown in every frame after
+   82011). **Merchant Tax ID # stays removed.**
    "Date of going live" is **removed** (comment 2025-08-28; still drawn in an error frame — ignore).
-2. **Processing Information** — regulated activity Y/N → Business or Service License (**multi-file** upload);
+2. **Processing Information** (no Invite people widget on this header — Andrian 2026-12-07, although Figma draws one) — regulated activity Y/N → Business or Service License (**multi-file** upload);
    geographic % split (USA, EU, Canada, Mexico, Japan, South Korea, Other); card payments in the last 24 months Y/N →
    Visa / Mastercard / AMEX / Discover per period; data breach Y/N → description; violation notice Y/N;
    current processors Y/N → Transactional data file upload (**multi-file**, at least 1; Andrian 2026-12-07, Figma 28596:58389); chargeback / refund history, average / highest ticket, delivery period;
@@ -70,16 +71,61 @@ errors [28665:78897](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SM
      part for now — Andrian 2026-12-07 "până ce fără OatFi".) The signer follows the
      [signer flow](submission.md#authorized-signer).
 
-All uploads: one file each, "Upload another" replaces it, except the Business or Service License and the Transactional
+Upload hint "PNG, JPG, GIF, PDF up to 10MB", as in Ownership (Andrian 2026-12-07: keep PDF in the hint; Figma reads
+"PNG, JPG, GIF up to 10MB"). All uploads: one file each, "Upload another" replaces it, except the Business or Service License and the Transactional
 data file (several files).
 
-## Business Plan tab
-Figma: [28141:35114](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28141-35114) ·
-[uploaded 28579:53239](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28579-53239)
+## Demo: Financial scenario (prototype)
+Andrian 2026-12-07 ("Fă și aici scenarii cum avem la connectors"): on the Financial tab the demo bar shows a **Financial
+scenario** button + panel, built like the Connectors scenario. **My data** shows the user's own answers; **Demo** →
+**Quick scenario** list. A pick reloads with `?financial=<key>` (a deep link works the same; it switches the Merchant
+Services add-on on if needed). Saving is paused during a scenario, and "My data" brings back the user's own Financial
+answers, add-ons and "left incomplete" marks exactly (shell `FIN_BACKUP`; when signed in, the saved copy).
 
-"Please attach your business plan…" upload (.PDF or .DOCX). "Need help with your business plan? Answer some simple
-questions to create a lean business plan — **Get Started Now**". TODO(confirm): what Get Started Now opens (not drawn);
-prototype: a "Coming soon" toast.
+| Key | Label | Figma |
+|---|---|---|
+| `picker` | Processor picker | 28597:82011 |
+| `search` | Searching own processor ("EMV", list open) | 28597:84519 |
+| `own-picked` | Own processor picked (Barclaycard HISO, › button) | 28597:85894 |
+| `own` | Own processor form, empty | 28597:86859 |
+| `prysym-no` | Prysym USA, every answer No (PCI self certify) | 28582:53700 |
+| `prysym-yes` | Prysym USA, every answer Yes, nothing uploaded | 28595:16433 |
+| `prysym-filled` | Prysym USA, filled + uploads (PCI Level 3, "How often?" empty) | 28596:58389, 28596:77785 |
+| `terms-accepted` | Terms accepted | 30312:159020 |
+| `terms-sent` | Sent to an authorized signer | 30251:91306 |
+| `late` | Added after submit: status Pending Approval, Merchant Services in the `se_changes_v1` add-on mark → blue sonar dot on Financial and Business Plan, Financial = picker, Business Plan empty | 28597:82011 |
+| `late-left` | Same, Financial edited (Parent Company) and left → amber "!" (`se_left_tabs_v1`), Business Plan keeps the dot | 28597:82011 |
+| `complete` | Complete (tab green check) | — |
+
+The "Added after submit" presets set the real storage marks (status, add-on mark, left-tab mark), so Next Step walks the new
+tabs then opens Submit as for a real late add-on; another preset or "My data" puts the user's own status and marks back.
+
+Merged: "PCI No / self certify" is part of 28582:53700 (`prysym-no`); 28596:77785 is the filled frame with its PCI level
+and subscription lists open (`prysym-filled`). Seeds: merchant-services.js `SCENARIOS` / `scenarioFin()`.
+
+## Business Plan tab
+Figma (current): SE (In Progress) [4991:343061](https://www.figma.com/design/JXlBv04yGfuOpi0BnNtq7H/?node-id=4991-343061)
+(Andrian 2026-12-07) — frames 13 default, 13.1 uploading, 13.9 error, 13.2 wizard start, 13.3–13.7 steps 1–5, 13.8 done,
+13.10 step 1 errors, 13.3.1 / 13.3.2 / 13.3.3 / 13.4.1 item dialogs; phones 1473:738124…740671. Older R1 frames:
+[28141:35114](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28141-35114).
+
+- **Tab**: gray box with the File Upload attach row ("Attach the Business Plan" + "Articles of Incorporation, Articles of
+  Association or Articles of Organization" as drawn, shared hint "PNG, JPG, GIF, PDF up to 10MB"); no amber alert. Left
+  without a file (Submit Step 2 / show-missing) → description + zone red ("Business Plan is required." for screen readers).
+  Complete = a file. Help card "Need help with your business plan?" + 80px **Get Started Now** → the wizard.
+- **Business Plan Creation wizard** (`business-plan-wizard.js`, loaded on demand): full-size dialog. Intro "How to write a
+  business plan" → Steps 1–5 (business + key roles, revenue & expenses, customers, competitors, marketing) → Done "You
+  did it!". Only Step 1 validates (drawn: What do you sell, industry, both descriptions). Owners pre-filled once from the
+  Ownership tab; roles / expenses / competitors / marketing added in stacked dialogs (max 5 expenses / competitors).
+  Answers kept in the tab storage (`wizard`). Done with "Add this business plan to my data profile" on → the plan
+  becomes the tab's file (tab complete). Download = a .txt of the answers; Review = the same text in a new tab.
+- Demo: `&bp=start|1…5|done|error|owner|owner-error|role|role-error|edit-owner|edit-role|expenses` opens that state
+  with the Figma sample answers.
+- TODO(confirm): option lists (industries, sales ranges, demographics, locations) are not drawn; card header "Your
+  Business Plan / File should be Docs, PDF." (Figma) vs the R1 header + PNG/JPG/GIF/PDF zone hint; attach text reads like
+  Business Information copy; add labels ("Add Another Competitors" desktop vs "Add Another expense" phone / step 5);
+  13.3.3 "Edit Role" shows "Edit structure" with owner fields (typo "Owenership" corrected); what Back to Dashboard /
+  Review / Download really do; how new tags are typed in the expenses dialog (Enter / comma).
 
 ## Figma pass 2026-12-07 (section 28582:53698, Andrian's link)
 - **Initial state = the processor picker** (Andrian 2026-12-07, Figma 28597:82011): a new Financial tab opens on
@@ -116,3 +162,5 @@ prototype: a "Coming soon" toast.
   Get started 50 / search 52 high (library 44 / 40); own-form "Processing Information" drawn with a page-size title and
   Invite people (TODO(confirm)); currency flag in the field (Andrian's request, not drawn); License drawn as one row
   (kept multi-file).
+
+**Business Plan decisions (Andrian 2026-12-07):** upload hint stays "PNG, JPG, GIF, PDF up to 10MB" (not Figma's "Docs, PDF"); the attach text stays as drawn (same copy as Articles of Incorporation); the competitors button reads "Add Another Competitor".

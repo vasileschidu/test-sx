@@ -1,7 +1,7 @@
 {
   "version": 1,
   "_comment": "SMART Enroll Merchant Services add-on (TCDM-5248, T8): Financial and Business Plan tabs. Copy from Figma jLooCmHwqJcYV5p5d8BHnO (Financial 28582:53698, BlueSnap 30397:62328, change processor 28582:56003, Business Plan 28141:35114). Script: src/scripts/smart-enroll/merchant-services.js. Spec: wiki/products/smart-enroll/flows/merchant-services.md (D-3, D-4). Every name and number is invented.",
-  "upload": { "accept": ".png,.jpg,.jpeg,.gif,.pdf", "acceptLabel": "PNG, JPG, GIF, PDF up to 10MB", "maxSizeMb": 10, "_comment": "Figma File Upload label PNG, JPG, GIF up to 10MB (28596:57724) + PDF, as in Ownership (Andrian 2026-12-01: PDF added)." },
+  "upload": { "accept": ".png,.jpg,.jpeg,.gif,.pdf", "acceptLabel": "PNG, JPG, GIF, PDF up to 10MB", "maxSizeMb": 10, "_comment": "Figma File Upload label PNG, JPG, GIF up to 10MB (28596:57724) + PDF, as in Ownership (Andrian 2026-12-01: PDF added; 2026-12-07: keep PDF in the hint)." },
   "processors": {
     "recommended": {
       "id": "bluesnap",
@@ -40,9 +40,11 @@
     { "value": "7631", "label": "7631 · Watch, Clock and Jewelry Repair" },
     { "value": "8999", "label": "8999 · Professional Services" }
   ],
+  "_operatingStatusesComment": "Options Active / InActive / Start-up from Andrian's screenshot 2026-12-07; filled frames show InActive.",
   "operatingStatuses": [
     { "value": "active", "label": "Active" },
-    { "value": "inactive", "label": "InActive" }
+    { "value": "inactive", "label": "InActive" },
+    { "value": "start-up", "label": "Start-up" }
   ],
   "regions": [
     { "id": "usa", "label": "USA", "flag": "flag-us.svg" },
@@ -107,9 +109,52 @@
     { "id": "voided-check", "name": "Account voided check or letter from bank with ABA/DDA", "description": "Must contain ABA/DDA information", "optional": false }
   ],
   "businessPlan": {
-    "accept": ".pdf,.docx",
-    "acceptLabel": "PDF or DOCX up to 8MB",
-    "hint": "Upload .PDF or .DOCX file",
-    "_comment": "Figma 28579:53188 reads 'Upload .PDF or .DOCS file' (typo for .DOCX, wiki says .DOCX)."
+    "_comment": "Figma SE (In Progress) JXlBv04yGfuOpi0BnNtq7H 4991:343061 (Andrian 2026-12-07): attach row text as drawn (TODO(confirm): reads like the Business Information copy); upload = the shared `upload` (PNG, JPG, GIF + PDF up to 10MB). Wizard option lists are not drawn: TODO(confirm).",
+    "attachText": "Articles of Incorporation, Articles of Association or Articles of Organization",
+    "wizard": {
+      "industries": [
+        { "value": "retail", "label": "Retail" },
+        { "value": "wholesale", "label": "Wholesale" },
+        { "value": "manufacturing", "label": "Manufacturing" },
+        { "value": "food", "label": "Food and beverage" },
+        { "value": "health", "label": "Health and wellness" },
+        { "value": "technology", "label": "Technology" },
+        { "value": "construction", "label": "Construction" },
+        { "value": "professional", "label": "Professional services" },
+        { "value": "other", "label": "Other" }
+      ],
+      "salesRanges": [
+        { "value": "0-50k", "label": "Under $50,000" },
+        { "value": "50k-250k", "label": "$50,000 – $250,000" },
+        { "value": "250k-1m", "label": "$250,000 – $1,000,000" },
+        { "value": "1m-5m", "label": "$1,000,000 – $5,000,000" },
+        { "value": "5m+", "label": "Over $5,000,000" }
+      ],
+      "demographics": [
+        { "value": "18-24", "label": "18–24" },
+        { "value": "25-34", "label": "25–34" },
+        { "value": "35-44", "label": "35–44" },
+        { "value": "45-54", "label": "45–54" },
+        { "value": "55+", "label": "55 and over" }
+      ],
+      "locations": [
+        { "value": "local", "label": "Local" },
+        { "value": "regional", "label": "Regional" },
+        { "value": "national", "label": "National" },
+        { "value": "international", "label": "International" }
+      ],
+      "_demoComment": "Figma sample values (13.3–13.7), used by the ?bp=<state> demo only; a real wizard starts from the Ownership tab owners.",
+      "demo": {
+        "sell": ["products"],
+        "owners": [
+          { "name": "Gregory Widget", "share": "50" },
+          { "name": "Jonathon Widget", "share": "50" }
+        ],
+        "roles": [{ "name": "Martin Widget", "role": "Lead Fabricator" }],
+        "expenses": [["Materials for widgets including steel", "plastic", "organic", "eco", "plastic", "iron composited for welding", "welding materials like rods"]],
+        "competitors": [["Plastique Widgets"], ["Big Business"]],
+        "marketing": [["Trade Markets"]]
+      }
+    }
   }
 }

@@ -101,10 +101,13 @@
     phone: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path d="M2 3a1 1 0 0 1 1-1h2.153a1 1 0 0 1 .986.836l.74 4.435a1 1 0 0 1-.54 1.06l-1.548.773a11.04 11.04 0 0 0 6.105 6.105l.774-1.548a1 1 0 0 1 1.059-.54l4.435.74a1 1 0 0 1 .836.986V17a1 1 0 0 1-1 1h-2C7.82 18 2 12.18 2 5V3Z" /></svg>',
     envelope: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path d="M2.003 5.884 10 9.882l7.997-3.998A2 2 0 0 0 16 4H4a2 2 0 0 0-1.997 1.884Z" /><path d="m18 8.118-8 4-8-4V14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8.118Z" /></svg>',
     bank: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-500 dark:text-gray-400"><path fill-rule="evenodd" d="M9.674 2.075a.75.75 0 0 1 .652 0l7.25 3.5A.75.75 0 0 1 17 6.957V16.5h.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H3V6.957a.75.75 0 0 1-.576-1.382l7.25-3.5ZM11 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM7.5 9.75a.75.75 0 0 0-1.5 0v5.5a.75.75 0 0 0 1.5 0v-5.5Zm3.25 0a.75.75 0 0 0-1.5 0v5.5a.75.75 0 0 0 1.5 0v-5.5Zm3.25 0a.75.75 0 0 0-1.5 0v5.5a.75.75 0 0 0 1.5 0v-5.5Z" clip-rule="evenodd" /></svg>',
-    pencil: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4"><path d="M13.488 2.513a1.75 1.75 0 0 0-2.475 0L6.75 6.774a2.75 2.75 0 0 0-.596.892l-.848 2.047a.75.75 0 0 0 .98.98l2.047-.848a2.75 2.75 0 0 0 .892-.596l4.261-4.262a1.75 1.75 0 0 0 0-2.474Z" /><path d="M4.75 3.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h6.5c.69 0 1.25-.56 1.25-1.25V9A.75.75 0 0 1 14 9v2.25A2.75 2.75 0 0 1 11.25 14h-6.5A2.75 2.75 0 0 1 2 11.25v-6.5A2.75 2.75 0 0 1 4.75 2H7a.75.75 0 0 1 0 1.5H4.75Z" /></svg>',
+    // Figma Icon20/Solid/Pencil (7235:91898, exported from 28597:131869 Edit), gray-400.
+    pencilFigma: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 dark:text-gray-500"><path d="M13.5858 3.58579C14.3668 2.80474 15.6332 2.80474 16.4142 3.58579C17.1953 4.36683 17.1953 5.63316 16.4142 6.41421L15.6213 7.20711L12.7929 4.37868L13.5858 3.58579Z" /><path d="M11.3787 5.79289L3 14.1716V17H5.82842L14.2071 8.62132L11.3787 5.79289Z" /></svg>',
+    // Information circle for field labels (business-information.js ICON.info).
+    infoTip: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4.5"><path fill-rule="evenodd" clip-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" /></svg>',
     plus: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" /></svg>',
     minus: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M4 10a.75.75 0 0 1 .75-.75h10.5a.75.75 0 0 1 0 1.5H4.75A.75.75 0 0 1 4 10Z" clip-rule="evenodd" /></svg>',
-    info: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" d="M15 8A7 7 0 1 1 1 8a7 7 0 0 1 14 0ZM9 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM6.75 8a.75.75 0 0 0 0 1.5h.75v1.75a.75.75 0 0 0 1.5 0v-2.5A.75.75 0 0 0 8.25 8h-1.5Z" clip-rule="evenodd" /></svg>',
+    info: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" clip-rule="evenodd" /></svg>',
     warningMini: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-amber-400 dark:text-amber-500"><path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd" /></svg>',
     warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="size-6 text-amber-600 dark:text-amber-400"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>',
     checkCircleOutline: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="size-5 shrink-0 text-green-600 dark:text-green-400"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>',
@@ -163,7 +166,7 @@
       parentCompany: "Brightline Holdings", currency: "USD", mcc: cfg.mccCodes[0].value, incorporationDate: "03-15-2012",
       productDescription: "Wholesale supply of packaging and office products to retail chains.",
       revenueSources: "Product sales to retail and wholesale customers.", industry: "Wholesale trade", employees: "48",
-      salesVolume: "4,200,000.00",
+      salesVolume: "4,200,000.00", operatingStatus: "inactive", // Figma draws "InActive" in every filled frame
       regulated: "no", cardPayments: "no", pci: "yes", pciLevel: (cfg.pciLevels[2] || cfg.pciLevels[0]).value,
       volume12: "1,200,000.00", growth: "8.00", advanceOrders: "no",
       purchaseProcess: "Customers order online or through their account manager, pay by card or ACH, and receive goods within 3 to 5 business days.",
@@ -183,7 +186,7 @@
     var a = SE.getPeople()[0] || {};
     return {
       processor: "bluesnap", selecting: false, v: v, files: files,
-      att: { choice: "yes", accepted: { at: new Date().toISOString(), by: [a.firstName, a.lastName].filter(Boolean).join(" ") || "Jordan Ellis" } },
+      att: { choice: "yes", reviewed: { terms: true, privacy: true }, agreed: { terms: true, privacy: true }, accepted: { at: new Date().toISOString(), by: [a.firstName, a.lastName].filter(Boolean).join(" ") || "Jordan Ellis" } },
     };
   }
 
@@ -199,6 +202,198 @@
     save("fin");
     save("bp");
   }
+
+  /* ---------- demo scenarios (shell "Financial scenario" panel, ?financial=<key>; Andrian 2026-12-07) ---------- */
+
+  // One preset per Figma frame of the Financial tab. The shell keeps / restores the user's own value (FIN_BACKUP, saving
+  // paused); here the preset is written over se_tab_financial on every load with the param. Figma 28596:77785 (PCI level
+  // + subscription lists open) is the filled frame's dropdowns, and the PCI "No / self certify" state is part of 28582:53700,
+  // so both live in other presets.
+  var OWN_DEMO = "Barclaycard HISO UK/EU - EMV"; // Figma 28597:85894 / 86859
+  // Andrian 2026-12-07 "prea multe": 15 listed in the panel, in this order. hidden = not listed, the ?financial= key still loads
+  // (old links keep working).
+  var SCENARIOS = [
+    { key: "late", group: "Added after submit", label: "New tabs (blue dot)", hint: "Financial + Business Plan added later.", node: "28597:82011", tab: "new", status: "Pending Approval" },
+    { key: "late-left", group: "Added after submit", label: "Financial left incomplete", hint: "Amber “!”, Business Plan keeps the dot.", node: "28597:82011", tab: "attention", status: "Pending Approval" },
+    { key: "late-ready", group: "Added after submit", label: "New tabs filled", hint: "Ready to resubmit: Next Step → Submit.", node: "", tab: "complete", status: "Pending Approval" },
+    { key: "picker", group: "Processor", label: "Processor picker", hint: "Prysym USA card + processor search.", node: "28597:82011", tab: "progress" },
+    { key: "own", group: "Processor", label: "Own processor form", hint: "Barclaycard HISO, empty form.", node: "28597:86859", tab: "progress" },
+    { key: "discard", group: "Processor", label: "Change processor warning", hint: "“Information will be discarded” open.", node: "28582:56004", tab: "progress" },
+    { key: "prysym-no", group: "Prysym USA", label: "Every answer No", hint: "Empty form, PCI self certify.", node: "28582:53700", tab: "progress" },
+    { key: "prysym-yes", group: "Prysym USA", label: "Every answer Yes", hint: "Follow-ups shown, nothing uploaded.", node: "28595:16433", tab: "progress" },
+    { key: "prysym-filled", group: "Prysym USA", label: "Filled + uploads", hint: "Partly filled, all documents uploaded.", node: "28596:58389", tab: "progress" },
+    { key: "missing", group: "Prysym USA", label: "Missing fields shown", hint: "Left incomplete, required errors in red.", node: "28595:16433", tab: "attention" },
+    { key: "terms-agreed", group: "Terms", label: "Yes: both reviewed", hint: "Both checked, Accept enabled.", node: "30251:69007", tab: "progress" },
+    { key: "terms-accepted", group: "Terms", label: "Yes: terms accepted", hint: "Authorized, both terms agreed.", node: "30312:159020", tab: "progress" },
+    { key: "signer-filled", group: "Terms", label: "Send to signer: dialog filled", hint: "Name and email typed, Send ready.", node: "30251:87021", tab: "progress" },
+    { key: "terms-sent", group: "Terms", label: "Sent to an authorized signer", hint: "Request sent, waiting for the signer.", node: "30251:91306", tab: "progress" },
+    { key: "complete", group: "Done", label: "Complete", hint: "Every required answer filled.", node: "", tab: "complete" },
+    // Not listed (deep link only):
+    { key: "search", group: "Processor", label: "Searching own processor", hint: "“EMV” typed, matches listed.", node: "28597:84519", tab: "progress", hidden: true },
+    { key: "own-picked", group: "Processor", label: "Own processor picked", hint: "Barclaycard HISO, › to continue.", node: "28597:85894", tab: "progress", hidden: true },
+    { key: "own-filled", group: "Own processor", label: "Own processor filled", hint: "Barclaycard HISO, every answer given.", node: "28597:86859", tab: "complete", hidden: true },
+    { key: "industry", group: "Own processor", label: "Default industry list", hint: "Classification list open on retail.", node: "28598:174394", tab: "progress", hidden: true },
+    { key: "pay-new", group: "Own processor", label: "New settlement account", hint: "Payment Details, ABA still empty.", node: "28598:173416", tab: "progress", hidden: true },
+    { key: "pay-bank", group: "Own processor", label: "Existing bank account", hint: "First Connectors bank (none: 28598:34803).", node: "28598:173416", tab: "progress", hidden: true },
+    { key: "att-none", group: "Terms", label: "Not answered yet", hint: "Neither Yes nor No chosen.", node: "30251:71008", tab: "progress", hidden: true },
+    { key: "terms-review", group: "Terms", label: "Yes: terms to review", hint: "Review links, no checkboxes yet.", node: "30243:53173", tab: "progress", hidden: true },
+    { key: "terms-reviewed", group: "Terms", label: "Yes: reviewed, unchecked", hint: "Checkboxes shown, Accept disabled.", node: "30251:67003", tab: "progress", hidden: true },
+    { key: "signer-empty", group: "Terms", label: "No: signer dialog empty", hint: "“Send to an authorized signatory” open.", node: "30251:72365", tab: "progress", hidden: true },
+  ];
+  var OWN_KEYS = { own: 1, "own-filled": 1, industry: 1, "pay-new": 1, "pay-bank": 1 };
+  var TERMS_KEYS = { "att-none": 1, "terms-review": 1, "terms-reviewed": 1, "terms-agreed": 1, "terms-accepted": 1, "signer-empty": 1, "signer-filled": 1, "terms-sent": 1 };
+  var scenarioFx = null; // one-off view effect of the scenario after its first render (open the search list / scroll)
+
+  /** ?financial= key of this load when it names a preset, else null (My data). */
+  function scenarioKey() {
+    var k = new URLSearchParams(window.location.search).get("financial");
+    return SCENARIOS.some(function (q) { return q.key === k; }) ? k : null;
+  }
+
+  function demoDoc(name, kb) {
+    return { name: name, size: Math.round(kb * 1024), type: "PDF" };
+  }
+
+  /** Own processor form with every answer (Figma 28597:86859 layout); Payment Details / industry presets leave their part open. */
+  function ownFilled(fin, key) {
+    var d = demoFin().v;
+    ["parentCompany", "currency", "mcc", "incorporationDate", "productDescription", "revenueSources", "industry", "employees", "salesVolume", "operatingStatus"]
+      .forEach(function (n) { fin.v[n] = d[n]; });
+    var a = SE.getPeople()[0] || {};
+    Object.assign(fin.v, {
+      ownMcc: "4215", ownMaxMonthly: "10,500.00", ownMerchantNumber: "4215", ownAccountNumber: "12345678", ownSortCode: "", ownDescription: "Vantiv Processor",
+      ownIndustry: "retail", contactFirst: a.firstName || "Jordan", contactLast: a.lastName || "Ellis", contactPhone: "202-55-50147", contactEmail: a.email || "jordan.ellis@example.com",
+      accountType: "new", abaNumber: "021000021",
+    });
+    fin.files = { varSheet: [demoDoc("var-sheet.pdf", 96.2)] };
+    if (key === "pay-new") fin.v.abaNumber = ""; // Figma 28598:173416 (last state): new account picked, ABA empty
+    if (key === "pay-bank") {
+      // Figma 28598:173416: an existing bank picked. Banks come from Connectors (never seeded here): none → 28598:34803.
+      var bank = bankAccounts()[0];
+      if (bank) { fin.v.accountType = "existing"; fin.v.bankAccount = bank.id; delete fin.v.abaNumber; }
+      else delete fin.v.accountType;
+    }
+    return fin;
+  }
+
+  function scenarioFin(key) {
+    var fin = blankFin();
+    // Operating Status as Figma draws it: "InActive" in 84519 / 85894 / 53700 / 16433 / 58389, placeholder in 86859; the
+    // picker frame 82011 (and the late add-on presets built on it) has no value.
+    if (key === "search" || key === "own-picked" || key === "discard" || key === "missing" || /^prysym/.test(key) || TERMS_KEYS[key]) fin.v.operatingStatus = "inactive";
+    if (key === "picker" || key === "search" || key === "late") return fin;
+    if (key === "late-left") { fin.v.parentCompany = (SE.getBusiness() || {}).legalName || "ABM Industries Incorporated"; return fin; } // edited, then left
+    if (key === "own-picked") { fin.pending = OWN_DEMO; return fin; }
+    if (key === "complete" || key === "late-ready") return demoFin();
+    fin.selecting = false;
+    if (key === "discard") { fin.v.mcc = "7631"; return fin; } // Figma 28582:56004: Prysym USA, MCC "Watch, Clock and Jewelry Repair"
+    if (OWN_KEYS[key]) { fin.processor = OWN_DEMO; return key === "own" ? fin : ownFilled(fin, key); }
+    var v = fin.v;
+    var yn = function (answer) {
+      ["regulated", "cardPayments", "breach", "violation", "providers", "pci", "advanceOrders", "subscription", "termsPublic"].forEach(function (n) { v[n] = answer; });
+    };
+    // Figma 28582:53700 / 28595:16433 / 28596:58389 all draw Year 1 filled (Volume, Count, Average, Highest, Refund, Chargeback).
+    Object.assign(v, { y1Volume: "300,000.00", y1Count: "126", y1Average: "300,000.00", y1Highest: "300,000.00", y1Refund: "40", y1Chargeback: "12" });
+    if (key === "prysym-no") { yn("no"); return fin; }
+    yn("yes");
+    // Figma 28595:16433 already shows Visa (last 12 months) and PCI Level 3 picked.
+    v.card_p12_visa = true;
+    v.pciLevel = "level-3";
+    if (key === "prysym-yes" || key === "missing") return fin;
+    // Figma 28596:58389: the values drawn in the frame ("How often?" still empty), everything uploaded.
+    var b = SE.getBusiness() || {};
+    Object.assign(v, {
+      parentCompany: b.legalName || b.name || "ABM Industries Incorporated", incorporationDate: "06-01-2011", industry: "Medicine", employees: "80",
+      geo_usa: "70", geo_eu: "20", geo_canada: "10",
+      chargebackHistory: "0.00", refundHistory: "0.00", averageTicket: "0.00", highestTicket: "0.00", deliveryPeriod: "0.00",
+    });
+    fin.files = {
+      license: [demoDoc("business-service-license.pdf", 212.4)],
+      transactionalFile: [demoDoc("bank-statement-request-AI431792.pdf", 81.48), demoDoc("bank-statement-request-AI431793.pdf", 371.41), demoDoc("bank-statement-request-AI431794.pdf", 491.4)],
+      termsFile: [DEMO_FILE],
+    };
+    cfg.proofingDocuments.forEach(function (d) { fin.files["doc-" + d.id] = [DEMO_FILE]; });
+    var a = SE.getPeople()[0] || {};
+    var now = new Date().toISOString();
+    if (key === "terms-review") fin.att = { choice: "yes" };
+    if (key === "terms-reviewed") fin.att = { choice: "yes", reviewed: { terms: true, privacy: true } };
+    if (key === "terms-agreed") fin.att = { choice: "yes", reviewed: { terms: true, privacy: true }, agreed: { terms: true, privacy: true } };
+    if (key === "terms-accepted") {
+      fin.att = { choice: "yes", reviewed: { terms: true, privacy: true }, agreed: { terms: true, privacy: true }, accepted: { at: now, by: [a.firstName, a.lastName].filter(Boolean).join(" ") || "Jordan Ellis" } };
+    }
+    if (key === "terms-sent") {
+      fin.att = { choice: "no", request: { firstName: "Morgan", lastName: "Reyes", email: "morgan.reyes@example.com", note: "", sentAt: now } };
+    }
+    return fin;
+  }
+
+  /** Writes the preset of ?financial= over the tab (after restore / seedDemo, so it always wins on this load). */
+  function applyScenario() {
+    var key = scenarioKey();
+    if (!key || !SE.hasAddon(ADDON)) return;
+    S.fin = scenarioFin(key);
+    save("fin");
+    // Added after submit: the add-on's tabs start empty (the status seed / seedDemo filled them as "submitted").
+    if (key === "late" || key === "late-left") { S.bp = blankBp(); save("bp"); }
+    if (key === "late-ready") { S.bp = { files: { businessPlan: [DEMO_FILE] } }; save("bp"); }
+    scenarioFx = { search: "search", discard: "discard", industry: "industry", "pay-new": "payment", "pay-bank": "payment", missing: "missing", "signer-empty": "signer", "signer-filled": "signer-filled" }[key] ||
+      (TERMS_KEYS[key] ? "attestation" : null);
+  }
+
+  /** After the first render: the search frame has its list open, the Terms frames show the attestation. */
+  function runScenarioFx(root) {
+    var fx = scenarioFx;
+    scenarioFx = null;
+    if (!fx) return;
+    setTimeout(function () {
+      if (fx === "missing") { flagMissing(); return; } // the live form, even if it was redrawn meanwhile
+      if (!root.isConnected) return;
+      if (fx === "discard") { confirmSwitch(null, root.querySelector("[data-ms-change]")); return; }
+      if (fx === "payment" || fx === "industry") {
+        var sec = root.querySelector(fx === "payment" ? "#ms-payment-title" : "#ms-ownIndustry");
+        if (!sec) return;
+        sec.scrollIntoView({ block: fx === "payment" ? "start" : "center" });
+        // Figma 28598:174394: the list open (as a click on the trigger does).
+        var list = fx === "industry" && root.querySelector("#ms-ownIndustry-select el-options");
+        if (list && typeof list.showPopover === "function" && !list.matches(":popover-open")) { try { list.showPopover(); } catch (err) { /* not upgraded */ } }
+        return;
+      }
+      if (fx === "signer" || fx === "signer-filled") {
+        var section = root.querySelector("[data-ms-attestation]");
+        if (section) section.scrollIntoView({ block: "start" });
+        var no = root.querySelector('[data-ms-signer][value="no"]');
+        if (no) no.checked = true; // as when the user picks "No": the dialog opens over it, Cancel unchecks it
+        openSignerModal();
+        if (fx === "signer-filled") {
+          // Figma 30251:87021 values
+          [["ms-signer-first", "Johhny"], ["ms-signer-last", "Anderson"], ["ms-signer-email", "example@email.com"]].forEach(function (f) {
+            var el = document.getElementById(f[0]);
+            if (el) el.value = f[1];
+          });
+        }
+        return;
+      }
+      if (fx === "attestation") {
+        var att = root.querySelector("[data-ms-attestation]");
+        if (att) att.scrollIntoView({ block: "start" });
+        return;
+      }
+      var input = root.querySelector("#ms-processor-search");
+      if (!input) return;
+      input.scrollIntoView({ block: "center" });
+      input.focus({ preventScroll: true });
+      input.value = "EMV";
+      // Typing opens the list with no active row (Figma 28597:84519); ArrowDown would highlight the first one.
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }, 300);
+  }
+
+  window.SmartEnrollFinancial = {
+    /** [{ key, group, label, hint, node, tab, status }] for the shell's Quick scenario list (grouped by `group`, in this
+     *  order; tab = the Financial tab icon it produces: progress | complete | new | attention; status = another status). */
+    scenarios: SCENARIOS.map(function (q) { return Object.assign({}, q); }),
+    demoKey: scenarioKey,
+  };
 
   function toast(message, tone) {
     if (typeof window.showGlobalTopToast === "function") window.showGlobalTopToast(message, { tone: tone || "success" });
@@ -236,56 +431,147 @@
 
   /* ---------- required answers → progress ---------- */
 
-  function requiredFin() {
+  /**
+   * Required answers of the current branch, in form order: { ok, k, n }. k = the kind of control flagged by flagMissing:
+   * f (field(s) #ms-<n>, n may be a list), yn (Yes / No group), file (FileUpload), geo / delay (at least one %), cards,
+   * accountType, att (attestation), processor (picker). Progress counts each entry once.
+   */
+  function finReqs() {
     var out = [];
     var v = S.fin.v;
-    function req(ok) { out.push(!!ok); }
-    ["parentCompany", "currency", "incorporationDate", "productDescription", "revenueSources", "industry", "employees", "salesVolume"]
-      .forEach(function (n) { req(has(n)); });
-    if (S.fin.selecting) { req(false); return out; }
+    function req(ok, k, n) { out.push({ ok: !!ok, k: k, n: n }); }
+    function f(n) { req(has(n), "f", n); }
+    ["parentCompany", "currency", "incorporationDate", "productDescription", "revenueSources", "industry", "employees", "salesVolume", "operatingStatus"]
+      .forEach(f);
+    if (S.fin.selecting) { req(false, "processor"); return out; }
     if (isOwn()) {
-      ["ownMcc", "ownMaxMonthly", "ownAccountNumber", "ownMerchantNumber", "ownIndustry", "contactFirst", "contactLast", "contactPhone", "contactEmail"]
-        .forEach(function (n) { req(has(n)); });
-      req(has("accountType"));
-      if (v.accountType === "existing") req(has("bankAccount"));
-      if (v.accountType === "new") req(has("abaNumber"));
-      req(hasFiles("fin", "varSheet"));
+      ["ownMcc", "ownMaxMonthly", "ownAccountNumber", "ownMerchantNumber", "ownIndustry", "contactFirst", "contactLast", "contactPhone", "contactEmail"].forEach(f);
+      req(has("accountType"), "accountType");
+      if (v.accountType === "existing") f("bankAccount");
+      if (v.accountType === "new") f("abaNumber");
+      req(hasFiles("fin", "varSheet"), "file", "varSheet");
       return out;
     }
-    req(has("regulated"));
-    if (v.regulated === "yes") req(hasFiles("fin", "license"));
-    req(cfg.regions.some(function (r) { return has("geo_" + r.id); }));
-    req(has("cardPayments"));
+    req(has("regulated"), "yn", "regulated");
+    if (v.regulated === "yes") req(hasFiles("fin", "license"), "file", "license");
+    req(cfg.regions.some(function (r) { return has("geo_" + r.id); }), "geo");
+    req(has("cardPayments"), "yn", "cardPayments");
     if (v.cardPayments === "yes") {
-      req(cfg.cardPeriods.some(function (p) { return cfg.cards.some(function (c) { return v["card_" + p.id + "_" + c.id] === true; }); }));
-      req(has("breach"));
-      if (v.breach === "yes") req(has("breachDescription"));
-      req(has("violation"));
-      if (v.violation === "yes") req(has("violationDescription"));
-      req(has("providers"));
-      if (v.providers === "yes") req(has("providersList"));
-      req(hasFiles("fin", "transactionalFile"));
-      ["chargebackHistory", "refundHistory", "averageTicket", "highestTicket", "deliveryPeriod"].forEach(function (n) { req(has(n)); });
+      req(anyCard(), "cards");
+      req(has("breach"), "yn", "breach");
+      if (v.breach === "yes") f("breachDescription");
+      req(has("violation"), "yn", "violation");
+      if (v.violation === "yes") f("violationDescription");
+      req(has("providers"), "yn", "providers");
+      if (v.providers === "yes") f("providersList");
+      req(hasFiles("fin", "transactionalFile"), "file", "transactionalFile");
+      ["chargebackHistory", "refundHistory", "averageTicket", "highestTicket", "deliveryPeriod"].forEach(f);
     }
-    req(has("pci"));
-    if (v.pci === "yes") req(has("pciLevel"));
-    if (v.pci === "no") req(has("pciDate")); // TODO(confirm): Figma marks it neither required nor optional
-    req(has("volume12"));
-    req(has("growth"));
+    req(has("pci"), "yn", "pci");
+    if (v.pci === "yes") f("pciLevel");
+    if (v.pci === "no") f("pciDate"); // TODO(confirm): Figma marks it neither required nor optional
+    f("volume12");
+    f("growth");
     [1, 2, 3].forEach(function (y) {
-      req(["Volume", "Count", "Average", "Highest", "Refund", "Chargeback"].every(function (k) { return has("y" + y + k); }));
+      var names = ["Volume", "Count", "Average", "Highest", "Refund", "Chargeback"].map(function (k) { return "y" + y + k; });
+      req(names.every(has), "f", names);
     });
-    req(has("advanceOrders"));
-    if (v.advanceOrders === "yes") req(cfg.delayPeriods.some(function (d) { return has("delay_" + d.id); }));
-    req(has("purchaseProcess"));
-    req(has("subscription"));
-    if (v.subscription === "yes") req(has("subscriptionPeriod"));
-    req(has("termsPublic"));
-    if (v.termsPublic === "yes") req(hasFiles("fin", "termsFile"));
-    cfg.proofingDocuments.forEach(function (d) { if (!d.optional) req(hasFiles("fin", "doc-" + d.id)); });
+    req(has("advanceOrders"), "yn", "advanceOrders");
+    if (v.advanceOrders === "yes") req(cfg.delayPeriods.some(function (d) { return has("delay_" + d.id); }), "delay");
+    f("purchaseProcess");
+    req(has("subscription"), "yn", "subscription");
+    if (v.subscription === "yes") f("subscriptionPeriod");
+    req(has("termsPublic"), "yn", "termsPublic");
+    if (v.termsPublic === "yes") req(hasFiles("fin", "termsFile"), "file", "termsFile");
+    cfg.proofingDocuments.forEach(function (d) { if (!d.optional) req(hasFiles("fin", "doc-" + d.id), "file", "doc-" + d.id); });
     var att = S.fin.att || {};
-    req((att.choice === "yes" && att.accepted) || (att.choice === "no" && att.request));
+    req((att.choice === "yes" && att.accepted) || (att.choice === "no" && att.request), "att");
     return out;
+  }
+
+  function requiredFin() {
+    return finReqs().map(function (r) { return r.ok; });
+  }
+
+  /* ---------- Financial: required-field errors (show-missing / Submit / edit-save) ---------- */
+
+  // Same look as Business Information / Ownership: OBField red ring + (!) + "<Label> is required." in the error line, select
+  // triggers aria-invalid, Yes / No groups data-invalid (shared group/yn pill style), uploads FileUpload.setError (it stays
+  // quiet while a file is uploading). Shown once flagged; each error clears as soon as its field is answered.
+  var finTried = false;
+  var REQ_GROUP_MSG = {
+    // TODO(confirm): group / picker messages are not in Figma.
+    processor: "Select a payments processor.",
+    geo: "Enter the % for at least one region.",
+    delay: "Enter the % for at least one period.",
+    accountType: "Account type is required.",
+    att: "Authorized Signatory Attestation is required.",
+  };
+
+  function labelText(id) {
+    var l = roots.fin.querySelector('label[for="' + id + '"]');
+    return l ? l.textContent.trim().replace(/[:?]$/, "") : "This field";
+  }
+
+  function errorText(id, msg) {
+    var p = document.getElementById(id + "-error");
+    if (!p) return;
+    p.textContent = msg || "";
+    p.classList.toggle("hidden", !msg);
+  }
+
+  function flagField(el, on) {
+    if (!el || (!on && !el.hasAttribute("data-ms-req"))) return;
+    el.toggleAttribute("data-ms-req", on);
+    var msg = on ? labelText(el.id) + " is required." : "";
+    if (el.tagName === "BUTTON") { el.setAttribute("aria-invalid", on ? "true" : "false"); errorText(el.id, msg); }
+    else F().setError(el, on, document.getElementById(el.id + "-error"), msg);
+  }
+
+  function renderFinErrors() {
+    var root = roots.fin;
+    if (!root || !root.isConnected || !cfg || rendering) return;
+    var on = finTried && !SE.isReadOnly(FIN);
+    var missing = {};
+    if (on) finReqs().forEach(function (r) { if (!r.ok) missing[r.k + ":" + [].concat(r.n || "")] = r; });
+    // Fields: clear the ones flagged earlier, flag the empty required ones of this branch.
+    root.querySelectorAll("[data-ms-req]").forEach(function (el) { flagField(el, false); });
+    root.querySelectorAll("[data-ms-yn]").forEach(function (g) {
+      var bad = !!missing["yn:" + g.getAttribute("data-ms-yn")];
+      g.toggleAttribute("data-invalid", bad);
+      errorText("ms-" + g.getAttribute("data-ms-yn"), bad ? "This field is required." : ""); // TODO(confirm): question copy
+    });
+    Object.keys(missing).forEach(function (key) {
+      var r = missing[key];
+      if (r.k === "f") [].concat(r.n).forEach(function (n) { if (!has(n)) flagField(root.querySelector("#ms-" + n), true); });
+    });
+    ["processor", "geo", "delay", "accountType", "att"].forEach(function (k) { errorText("ms-" + k, missing[k + ":"] ? REQ_GROUP_MSG[k] : ""); });
+    root.querySelectorAll('[data-ms-group-input="geo"], [data-ms-group-input="delay"]').forEach(function (i) {
+      i.setAttribute("aria-invalid", missing[i.getAttribute("data-ms-group-input") + ":"] ? "true" : "false");
+    });
+    if (missing["cards:"]) { cardsTouched = true; syncCards(root); }
+    Object.keys(uploads.fin).forEach(function (key) {
+      var up = uploads.fin[key];
+      if (!up.setError) return;
+      var r = missing["file:" + key];
+      if (r) up.setError((root.querySelector('[data-ms-upload="' + key + '"]') || { getAttribute: function () { return "Document"; } }).getAttribute("data-ms-upload-label") + " is required.");
+      else if (up._msReq) up.setError(null);
+      up._msReq = !!r;
+    });
+  }
+
+  /** Flag every empty required field of the visible branch (no focus move). Collapsed years with gaps open. */
+  function flagMissing() {
+    if (!cfg || !SE.hasAddon(ADDON) || SE.isReadOnly(FIN)) return;
+    finTried = true;
+    var reopen = false;
+    finReqs().forEach(function (r) {
+      if (r.ok || r.k !== "f" || !Array.isArray(r.n)) return;
+      var y = Number(r.n[0].charAt(1));
+      if (!openYears[y] || yearsClosed) { openYears[y] = true; yearsClosed = false; reopen = true; }
+    });
+    if (reopen) renderFin();
+    else renderFinErrors();
   }
 
   function counts(list) {
@@ -296,14 +582,29 @@
     if (!cfg || !SE.hasAddon(ADDON)) return;
     SE.setProgress(FIN, counts(requiredFin()));
     SE.setProgress(BP, counts([hasFiles("bp", "businessPlan")]));
+    if (finTried) renderFinErrors();
   }
 
   /* ---------- field builders (OBField "Text Field [New]") ---------- */
 
+  // Information circle + tooltip, start-aligned under the icon: the connectors.js infoTip(…, "start") markup (components
+  // skill); its document-level fitTip keeps the bubble inside the viewport ([data-se-tip-fit], same page).
+  function infoTip(id, label, text) {
+    return (
+      '<span data-se-tip-fit class="group/info relative inline-flex size-5 shrink-0 items-center justify-center">' +
+      '<span tabindex="0" role="button" aria-describedby="' + esc(id) + '" class="inline-flex cursor-help rounded-full text-gray-400 hover:text-gray-900 focus-visible:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:text-white dark:focus-visible:text-white dark:focus-visible:outline-blue-400">' +
+      '<span class="sr-only">' + esc(label) + "</span>" + ICON.infoTip + "</span>" +
+      '<span id="' + esc(id) + '" role="tooltip" class="pointer-events-none invisible absolute top-full left-0 z-30 -ml-1 mt-3 w-max max-w-[min(343px,calc(100vw-5rem))] translate-x-(--tip-shift) rounded-lg bg-gray-900 p-3 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-xs transition-opacity duration-150 group-hover/info:visible group-hover/info:opacity-100 group-has-focus-visible/info:visible group-has-focus-visible/info:opacity-100 before:absolute before:-top-1 before:left-[calc(--spacing(1.5)-var(--tip-shift,0px))] data-up:top-auto data-up:bottom-full data-up:mt-0 data-up:mb-3 data-up:before:top-auto data-up:before:-bottom-1 before:size-3 before:rotate-45 before:rounded-[2px] before:bg-inherit dark:bg-gray-950 dark:ring-1 dark:ring-white/10">' +
+      esc(text) + "</span></span>"
+    );
+  }
+
   function labelRow(id, text, opts) {
     return (
       '<div class="' + (opts && opts.srLabel ? "sr-only" : "flex items-center justify-between gap-2") + '">' +
-      '<label for="' + id + '" class="' + F().LABEL + '">' + esc(text) + "</label>" +
+      (opts && opts.tip
+        ? '<span class="flex min-w-0 items-center gap-1"><label for="' + id + '" class="' + F().LABEL + '">' + esc(text) + "</label>" + infoTip(id + "-tip", "About " + text, opts.tip) + "</span>"
+        : '<label for="' + id + '" class="' + F().LABEL + '">' + esc(text) + "</label>") +
       (opts && opts.optional ? '<span class="type-description text-tertiary">Optional</span>' : "") +
       "</div>"
     );
@@ -330,9 +631,11 @@
       prefix = '<span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400 dark:text-gray-500">' + inner + "</span>";
     }
     if (opts.suffix) {
-      pad += opts.suffix === "USD" ? " pr-14" : " pr-10";
-      suffix = '<span class="pointer-events-none absolute inset-y-0 right-3 flex items-center type-body-large text-gray-500 dark:text-gray-400">' +
-        (opts.suffix === "percent" ? ICON.percent : esc(opts.suffix)) + "</span>";
+      // Money fields show the chosen Currency code, not a fixed "USD" (Andrian 2026-12-07).
+      var money = opts.suffix === "USD";
+      pad += money ? " pr-14" : " pr-10";
+      suffix = '<span' + (money ? " data-ms-cur" : "") + ' class="pointer-events-none absolute inset-y-0 right-3 flex items-center type-body-large text-gray-500 dark:text-gray-400">' +
+        (opts.suffix === "percent" ? ICON.percent : esc(money ? curCode() : opts.suffix)) + "</span>";
     }
     var isDate = opts.type === "date";
     if (isDate) {
@@ -353,8 +656,8 @@
       ' value="' + esc(val(name)) + '" autocomplete="' + (opts.autocomplete || "off") + '"' +
       (opts.placeholder ? ' placeholder="' + esc(opts.placeholder) + '"' : "") +
       (opts.maxlength ? ' maxlength="' + opts.maxlength + '"' : "") +
-      (opts.disabled ? " disabled" : "") +
-      ' aria-invalid="false" aria-describedby="' + describedBy + '" class="' + F().INPUT + pad + '">' +
+      (opts.disabled ? " disabled" : "") + (opts.group ? ' data-ms-group-input="' + opts.group + '"' : "") +
+      ' aria-invalid="false" aria-describedby="' + describedBy + (opts.group ? " ms-" + opts.group + "-error" : "") + '" class="' + F().INPUT + pad + '">' +
       suffix + (opts.suffix || isDate ? "" : F().errorIcon()) +
       "</div>" +
       (opts.after || "") +
@@ -464,7 +767,7 @@
       '<el-autocomplete class="group/combo relative block"' + (flags && picked ? " data-flag" : "") + ">" +
       (flags ? '<span data-ms-combo-flag class="pointer-events-none absolute inset-y-0 left-3 z-10 hidden items-center group-data-flag/combo:flex">' + (picked ? picked.flag || "" : "") + "</span>" : "") +
       '<input id="' + id + '" type="text" autocomplete="off" data-ms-combo="' + esc(name) + '" value="' + esc(picked ? picked.label : "") + '"' +
-      ' placeholder="' + esc(opts.placeholder || "Search") + '" aria-invalid="false" aria-describedby="' + id + '-error" class="' + F().INPUT + ' pr-10 aria-invalid:pr-10' + (flags ? " group-data-flag/combo:pl-10" : "") + '" />' +
+      ' placeholder="' + esc(opts.placeholder || "Search") + '" aria-invalid="false" aria-describedby="' + id + '-error" class="' + F().INPUT + ' pr-10 aria-invalid:pr-10 data-chosen:placeholder:text-gray-900 dark:data-chosen:placeholder:text-white' + (flags ? " group-data-flag/combo:pl-10" : "") + '" />' +
       '<span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-400 dark:text-gray-500">' + ICON.search + "</span>" +
       '<el-options anchor="bottom start" popover class="max-h-72 w-(--input-width) overflow-auto rounded-md bg-white py-1 text-base shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(1)] transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none sm:text-sm dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10">' +
       options.map(function (o) {
@@ -521,27 +824,42 @@
       // Opening shows the whole list (el-autocomplete filters by the text): on focus the chosen label moves to the
       // placeholder and the field empties; blur without a pick puts the label back (below).
       var placeholder = input.getAttribute("placeholder");
-      input.addEventListener("focus", function () {
+      // The field showing the chosen value never filters the list down to that one row: on focus AND on a click while
+      // already focused (e.g. right after a pick), the value moves to the placeholder so the whole list shows
+      // (Andrian 2026-12-07 "să nu fie search doar 1").
+      function showAll() {
         var label = currentLabel();
         if (!label || input.value !== label) return;
+        // Empty query so the whole list shows; the chosen value stays visible as a dark (filled-looking) placeholder until the
+        // user types (Andrian 2026-12-07 "în field nu trebuie să fie filled?").
         input.setAttribute("placeholder", label);
+        input.setAttribute("data-chosen", "");
         input.value = "";
         input.dispatchEvent(new Event("input", { bubbles: true }));
-      });
+        setTimeout(function () { revealCurrent(); }, 150); // some browsers open the list after the input event settles
+      }
+      input.addEventListener("focus", showAll);
+      // Whenever the full list opens, it starts at the chosen value (centred, with its check), e.g. Turkish Lira
+      // (Andrian 2026-12-07 "fă să arate unde este selectat").
+      function revealCurrent() {
+        var cur = list.querySelector("el-option[data-current]");
+        if (!cur || input.value !== "" || !list.matches(":popover-open")) return;
+        list.scrollTop = Math.max(0, cur.offsetTop - (list.clientHeight - cur.offsetHeight) / 2);
+      }
+      list.addEventListener("toggle", function (e) { if (e.newState === "open") { requestAnimationFrame(revealCurrent); setTimeout(revealCurrent, 80); } });
       // A click opens the full list (el-autocomplete opens an empty query only on ArrowDown) at the current value.
       input.addEventListener("click", function () {
+        showAll();
         if (list.matches(":popover-open")) return;
         input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
-        setTimeout(function () {
-          var cur = list.querySelector("el-option[data-current]");
-          if (cur && list.matches(":popover-open")) cur.scrollIntoView({ block: "nearest" });
-        }, 50);
+        setTimeout(revealCurrent, 50);
       });
       // Text that matches nothing when leaving the field: the last valid value comes back (empty when there was none).
       input.addEventListener("blur", function () {
         setTimeout(function () {
           if (document.activeElement === input) return;
           input.setAttribute("placeholder", placeholder);
+          input.removeAttribute("data-chosen");
           if (commit()) return;
           input.value = currentLabel();
           syncFlag();
@@ -555,10 +873,11 @@
     var qid = "ms-" + name + "-q";
     var current = val(name);
     return (
-      '<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">' +
+      // Required error = Business Information DBA pattern: group/yn + data-invalid (red pill rings) + error line under the row.
+      '<div class="flex flex-col gap-1"><div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">' +
       '<p id="' + qid + '" class="type-label text-default">' + esc(question) + "</p>" +
-      '<div role="radiogroup" aria-labelledby="' + qid + '" class="flex shrink-0 gap-4">' + window.SmartEnroll.ui.yesNo({ name: "ms-" + name, value: current, attrs: ' data-ms-field="' + esc(name) + '"' }) + "</div>" +
-      "</div>"
+      '<div role="radiogroup" aria-labelledby="' + qid + '" aria-describedby="ms-' + esc(name) + '-error" data-ms-yn="' + esc(name) + '" class="group/yn flex shrink-0 gap-4">' + window.SmartEnroll.ui.yesNo({ name: "ms-" + name, value: current, attrs: ' data-ms-field="' + esc(name) + '"' }) + "</div>" +
+      "</div>" + errorLine("ms-" + name) + "</div>"
     );
   }
 
@@ -595,34 +914,39 @@
       return '<div data-ms-upload="' + esc(key) + '" data-ms-upload-tab="' + which + '" data-ms-upload-label="' + esc(name) + '" data-ms-upload-text="' + esc(description || "") + '" data-ms-attach></div>';
     }
     if (which === "fin" && opts.multiple) {
+      // opts.doneOnly (License, Figma 28596:58389): with a file the title and the zone go, the Done rows take the full width
+      // and the last one carries "Upload another" (FileUpload addAnother). The Transactional data file keeps zone + rows.
+      var done = opts.doneOnly && hasFiles(which, key);
       // Several files (License, Transactional data file — Figma 28596:58389): title left + drop zone right on one line, the
       // uploaded rows on the full width under both (FileUpload's own box is flattened with `contents`, so its list / zone /
       // error become cells of this grid; the row is the @container for the Done rows). Phones: title, zone, error, files.
       return (
-        '<div class="@container grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_19.5rem] md:items-center md:gap-x-9 md:gap-y-4 ' +
+        '<div' + (opts.doneOnly ? " data-ms-up-row" : "") + (done ? " data-filled" : "") + ' class="group/up @container grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_19.5rem] md:items-center md:gap-x-9 md:gap-y-4 ' +
         "[&_[data-file-upload]>div]:contents [&_[data-file-upload]>div]:[container-type:normal] [&_[data-fu-zone]]:order-2 [&_[data-fu-error]]:order-3 [&_[data-fu-list]]:order-4 " +
         'md:[&_[data-fu-zone]]:col-start-2 md:[&_[data-fu-zone]]:row-start-1 md:[&_[data-fu-error]]:col-start-2 md:[&_[data-fu-error]]:row-start-2 md:[&_[data-fu-list]]:col-span-2">' +
-        '<div class="order-1 flex min-w-0 flex-col gap-1 md:col-start-1 md:row-start-1">' +
+        '<div class="order-1 flex min-w-0 flex-col gap-1 group-data-filled/up:hidden md:col-start-1 md:row-start-1' + (opts.doneOnly ? " group-has-[[data-fu-has-file]]/up:hidden" : "") + '">' +
         '<p id="ms-up-' + esc(key) + '-title" class="type-label-large text-default">Attach the ' + esc(name) + "</p>" +
         (description ? '<p class="type-description text-tertiary">' + esc(description) + "</p>" : "") +
         "</div>" +
-        '<div class="contents" data-ms-upload="' + esc(key) + '" data-ms-upload-tab="' + which + '" data-ms-upload-label="' + esc(name) + '" data-ms-multiple></div>' +
+        '<div class="contents" data-ms-upload="' + esc(key) + '" data-ms-upload-tab="' + which + '" data-ms-upload-label="' + esc(name) + '" data-ms-multiple' + (opts.doneOnly ? " data-ms-add-another" : "") + "></div>" +
         "</div>"
       );
     }
     return (
       // SMART System File Upload attach row (Andrian 2026-11-30 screenshot): text left, a 312px drop zone right; an optional
       // document carries a gray "Optional attachment" pill centred under the zone.
+      // From the pick until Delete (FileUpload data-fu-has-file: uploading and Done) the File Upload takes the whole row like
+      // the component (Preparing your file + % + bar on the full width, then the Done row) and title / pill hide.
       '<div' + (fullDone ? " data-ms-up-row" : "") + (filled ? " data-filled" : "") + ' class="group/up flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-9">' +
-      '<div class="flex min-w-0 flex-1 flex-col gap-1 group-data-filled/up:hidden">' +
+      '<div class="flex min-w-0 flex-1 flex-col gap-1 group-data-filled/up:hidden group-has-[[data-fu-has-file]]/up:hidden">' +
       // 16px medium: measured on Figma 28582:53700 ("Attach the Account voided check…" = 514px wide at 1x). TODO(confirm) vs 14/20 reported for 28596:57724.
       '<p id="ms-up-' + esc(key) + '-title" class="type-label-large text-default">Attach the ' + esc(name) + "</p>" +
       (description ? '<p class="type-description text-tertiary">' + esc(description) + "</p>" : "") +
       "</div>" +
-      '<div class="flex w-full min-w-0 shrink-0 flex-col items-center gap-2 md:w-78 md:group-data-filled/up:w-full">' +
+      '<div class="flex w-full min-w-0 shrink-0 flex-col items-center gap-2 md:w-78 md:group-data-filled/up:w-full md:group-has-[[data-fu-has-file]]/up:w-full">' +
       '<div class="w-full" data-ms-upload="' + esc(key) + '" data-ms-upload-tab="' + which + '" data-ms-upload-label="' + esc(name) + '"' +
       (fullDone ? ' data-ms-upload-text="' + esc(description || "") + '"' : "") + (opts.multiple ? " data-ms-multiple" : "") + "></div>" +
-      (opts.optional ? '<span class="group-data-filled/up:hidden inline-flex items-center rounded-full border border-gray-200 bg-gray-100 px-2 py-px text-xs/4 font-medium text-gray-800 dark:border-white/15 dark:bg-white/10 dark:text-gray-300">Optional attachment</span>' : "") +
+      (opts.optional ? '<span class="group-data-filled/up:hidden group-has-[[data-fu-has-file]]/up:hidden inline-flex items-center rounded-full border border-gray-200 bg-gray-100 px-2 py-px text-xs/4 font-medium text-gray-800 dark:border-white/15 dark:bg-white/10 dark:text-gray-300">Optional attachment</span>' : "") +
       "</div></div>"
     );
   }
@@ -650,7 +974,9 @@
       textField("industry", "Industry") +
       textField("employees", "Number of Employees", { inputmode: "numeric", kind: "int" }) +
       textField("salesVolume", "Business Sales Volume/Turnover", { inputmode: "decimal", kind: "money", placeholder: "0.00", suffix: "USD" }) +
-      // Operating Status / Merchant Tax ID # removed (Andrian 2026-12-07: no Figma frame has them, 28597:82011 is the form).
+      // Operating Status restored (Andrian 2026-12-07; shown in every frame after 28597:82011, right of Sales Volume, no
+      // "Optional" → required). Merchant Tax ID # stays removed.
+      selectField("operatingStatus", "Operating Status", cfg.operatingStatuses, { placeholder: "Select Status" }) +
       "</section>"
     );
   }
@@ -712,7 +1038,7 @@
       "</el-options></el-autocomplete>" +
       (pending ? '<button type="button" data-ms-pick-own class="' + window.SEButton("soft", "lg", "shrink-0", true) + '">' + ICON.chevronRight + '<span class="sr-only">Continue with ' + esc(pending) + "</span></button>" : "") +
       "</div>" +
-      "</div></div></section>"
+      "</div></div>" + errorLine("ms-processor") + "</section>"
     );
   }
 
@@ -745,11 +1071,12 @@
 
   function processingHtml() {
     var geo = cfg.regions.map(function (r) {
-      return textField("geo_" + r.id, r.label, { inputmode: "decimal", kind: "percent", placeholder: "0", prefix: r.flag, suffix: "percent" });
+      return textField("geo_" + r.id, r.label, { inputmode: "decimal", kind: "percent", placeholder: "0", prefix: r.flag, suffix: "percent", group: "geo" });
     }).join("");
     var cards = cfg.cardPeriods.map(function (p) {
       return '<fieldset class="flex flex-col gap-2"><legend class="mb-2 type-description text-tertiary">' + esc(p.label) + "</legend>" +
-        '<div class="group/cards grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"' + (cardsInvalid() ? " data-invalid" : "") + ">" + cfg.cards.map(function (c) { return cardTile(p, c); }).join("") + "</div></fieldset>";
+        // Columns follow the grid's own width (container query), not the viewport: 4 only where "Mastercard" fits (Figma tile 224).
+        '<div class="@container"><div class="group/cards grid grid-cols-1 gap-4 @sm:grid-cols-2 @4xl:grid-cols-4"' + (cardsInvalid() ? " data-invalid" : "") + ">" + cfg.cards.map(function (c) { return cardTile(p, c); }).join("") + "</div></div></fieldset>";
     }).join("");
     var cardInfo =
       '<p class="type-description text-tertiary">Select and specify what card payments you’ve accepted for each respective periods:</p>' + cards +
@@ -781,9 +1108,9 @@
       '<section aria-labelledby="ms-processing-title" class="flex flex-col gap-6">' +
       sectionHeader("ms-processing-title", "Processing Information", "In order to process payments we need to make sure we understand your business activity.", true) +
       '<div class="' + GROUP + '">' + yesNo("regulated", "Is the service you provide a regulated activity?") +
-      when("regulated", "yes", uploadRow("fin", "license", "Business or Service License", "Upload as many documents as you need", { multiple: true })) + "</div>" +
+      when("regulated", "yes", uploadRow("fin", "license", "Business or Service License", "Upload as many documents as you need", { multiple: true, doneOnly: true })) + "</div>" +
       '<div class="flex flex-col gap-3"><p class="type-label text-secondary">How is your business activity or sales geographically distributed? Please indicate % estimates across these regions.</p>' +
-      '<div class="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">' + geo + "</div></div>" +
+      '<div class="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">' + geo + "</div>" + errorLine("ms-geo") + "</div>" +
       '<div class="' + GROUP + '">' + yesNo("cardPayments", "Have you accepted card payments in the last 24 months?") + when("cardPayments", "yes", cardInfo) + "</div>" +
       // Label of the level select is not drawn (Figma shows only the selected value): sr-only TODO(confirm).
       '<div class="' + GROUP + '">' + yesNo("pci", "Are you PCI Compliant?") + pci + "</div>" +
@@ -834,7 +1161,7 @@
 
   function transactionalHtml() {
     var delays = cfg.delayPeriods.map(function (d) {
-      return textField("delay_" + d.id, d.label, { inputmode: "decimal", kind: "percent", placeholder: "0", prefix: "percent" });
+      return textField("delay_" + d.id, d.label, { inputmode: "decimal", kind: "percent", placeholder: "0", prefix: "percent", group: "delay" });
     }).join("");
     return (
       '<section aria-labelledby="ms-transactional-title" class="mt-8 flex flex-col gap-6">' +
@@ -851,7 +1178,7 @@
       "</div></div>" +
       '<div class="' + GROUP + '">' + yesNo("advanceOrders", "Do you accept orders in advance?") +
       when("advanceOrders", "yes", '<p class="type-description text-tertiary">Indicate in % how much of your sales are delayed payments by these periods (estimated):</p>' +
-        '<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">' + delays + "</div>") +
+        '<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">' + delays + "</div>" + errorLine("ms-delay")) +
       "</div>" +
       textArea("purchaseProcess", "Briefly explain the purchase process", { helper: "Provide a short description of the purchase process your customer goes through, preferably 200-300 characters." }) +
       '<div class="' + GROUP + '">' + yesNo("subscription", "Do you accept subscription-based payments?") +
@@ -930,7 +1257,7 @@
       '<fieldset class="flex md:max-w-1/2 flex-col gap-2"><legend class="mb-2 type-label text-default">Are you authorized to sign?</legend>' +
       radioCard("yes", "Yes, I am authorized to sign", termsBodyHtml(), lockedNo || lockedYes) +
       radioCard("no", "No, send to an authorized signer", "", lockedYes) +
-      "</fieldset>" +
+      errorLine("ms-att") + "</fieldset>" +
       (lockedNo
         // Figma 30251:91306: green-50 box with a green-300 border, outline check, dark title + gray text (2026-12-07 Andrian: copy = Figma).
         ? '<div role="status" class="-mt-4 flex md:max-w-1/2 gap-3 rounded-md border border-green-300 bg-green-50 p-4 dark:border-green-400/30 dark:bg-green-400/10">' + ICON.checkCircleOutline +
@@ -964,27 +1291,27 @@
     // Figma 28598:34803: no Connectors bank → the "existing" card is disabled and this line sits under it.
     var noBanks = accounts.length ? "" :
       '<p class="type-description text-tertiary">You don\'t have any bank account connectors set up.<br>Start adding one by clicking <button type="button" data-ms-connect class="' + LINK + ' text-sm">Connect ' + ICON.arrowRight + "</button></p>";
-    var settlementEditable = v.settlementEdit === true;
+    var settlementEditable = false; // Edit opens the processor change (confirmSwitch), the field is never typed in
     return (
       '<section aria-labelledby="ms-own-processing-title" class="flex flex-col gap-6">' +
       sectionHeader("ms-own-processing-title", "Processing Information", "In order to process payments we need to make sure we understand your business activity.") +
-      // Figma draws an (i) next to most labels; the tooltip copy is lorem ipsum: TODO(confirm), not shipped.
+      // Figma 28597:86859 draws an (i) on these labels with lorem ipsum: the tooltip copy is ours, TODO(confirm) with Andrian.
       '<div class="' + GRID2 + '">' +
-      textField("ownMcc", "MCC Code", { inputmode: "numeric", kind: "int", placeholder: "4215" }) +
+      textField("ownMcc", "MCC Code", { inputmode: "numeric", kind: "int", placeholder: "4215", tip: "The Merchant Category Code your payments processor assigned to this account." }) +
       '<div class="flex min-w-0 flex-col gap-1">' + labelRow("ms-settlementPlatform", "Settlement Platform") +
       '<div class="flex">' +
       '<input id="ms-settlementPlatform" name="settlementPlatform" data-ms-field="settlementPlatform" type="text" autocomplete="off" value="' + esc(has("settlementPlatform") ? val("settlementPlatform") : cfg.processors.settlementPlatform) + '"' +
       (settlementEditable ? "" : " disabled") + ' class="' + F().INPUT + ' rounded-r-none">' +
       '<button type="button" data-ms-settlement-edit' + (settlementEditable ? " hidden" : "") + ' class="-ml-px inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-r-md bg-white px-3 type-button text-gray-900 inset-ring inset-ring-gray-300 hover:bg-gray-50 ' + FOCUS + ' disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:text-white dark:inset-ring-white/10 dark:hover:bg-white/20">' +
-      ICON.pencil + 'Edit<span class="sr-only"> Settlement Platform</span></button>' +
+      ICON.pencilFigma + 'Edit<span class="sr-only"> Settlement Platform</span></button>' +
       "</div></div>" +
-      textField("ownMaxMonthly", "The Maximum Monthly Amount", { inputmode: "decimal", kind: "money", placeholder: "10500.00" }) +
-      textField("ownMerchantNumber", "Merchant Number", { inputmode: "numeric", placeholder: "4215" }) +
-      textField("ownAccountNumber", "Account Number", { inputmode: "numeric" }) +
-      textField("ownSortCode", "Sort Code") +
-      textField("ownDescription", "Processor Description", { placeholder: "Vantiv Processor" }) +
+      textField("ownMaxMonthly", "The Maximum Monthly Amount", { inputmode: "decimal", kind: "money", placeholder: "10500.00", tip: "The highest amount you expect to process in one month." }) +
+      textField("ownMerchantNumber", "Merchant Number", { inputmode: "numeric", placeholder: "4215", tip: "The merchant ID your payments processor gave you." }) +
+      textField("ownAccountNumber", "Account Number", { inputmode: "numeric", tip: "Your merchant account number at the payments processor." }) +
+      textField("ownSortCode", "Sort Code", { tip: "The sort code of the account, if your processor uses one." }) +
+      textField("ownDescription", "Processor Description", { placeholder: "Vantiv Processor", tip: "A short name for this processor in your account." }) +
       toggleRow("duplicateChecking", "Duplicate Checking", "Valid values: true or false. Duplicate checking prevents the merchant from running the same transaction twice within a period of time. The amount of time is controlled by the duplicate_checking_seconds field.") +
-      textField("duplicateSeconds", "Duplicate Check Time (in seconds)", { inputmode: "numeric", kind: "int", placeholder: "900" }) +
+      textField("duplicateSeconds", "Duplicate Check Time (in seconds)", { inputmode: "numeric", kind: "int", placeholder: "900", tip: "How long the same transaction counts as a duplicate." }) +
       selectField("ownIndustry", "Default Industry Classification", cfg.industryClassifications, { placeholder: "" }) +
       toggleRow("duplicateOverride", "Duplicate Checking Override", "Valid values: true or false. If set to true, the merchant can choose to ignore the duplicate check on a per-transaction basis using a checkbox in the Virtual Terminal or an API parameter.") +
       "</div></section>" +
@@ -1003,7 +1330,7 @@
       '<fieldset class="flex flex-col gap-2"><legend class="mb-2 type-label text-default">Account type</legend>' +
       accountTypeCard("existing", "Use one of existing bank accounts as a settlement account for merchant services.", bank, !accounts.length) + noBanks +
       accountTypeCard("new", "Set up new settlement account for merchant services.", textField("abaNumber", "ABA Number / Routing Number", { inputmode: "numeric", kind: "int", maxlength: 9 })) +
-      "</fieldset>" +
+      errorLine("ms-accountType") + "</fieldset>" +
       toggleRow("captureMore", "Capture more than was Pre-Authorized", "Allows capturing an amount greater than the initial pre-authorized payment.", true) +
       "</div></section>" +
       '<div class="border-t border-gray-200 pt-6 dark:border-white/10">' +
@@ -1064,6 +1391,7 @@
     bindSelects(root);
     var target = focusSelector ? root.querySelector(focusSelector) : active ? document.getElementById(active) : null;
     rendering = false;
+    if (finTried) renderFinErrors();
     if (target) target.focus({ preventScroll: !focusSelector });
   }
 
@@ -1078,21 +1406,102 @@
 
   /* ---------- Business Plan ---------- */
 
+  // Figma "Get Started Now" (4991:343061, 13): an 80px primary block button (no SEButton size that tall): SEButton primary
+  // colours + states, 24px padding, 18/24 semibold, label left / chevron right.
+  var BTN_BIG =
+    "inline-flex h-20 w-full shrink-0 cursor-pointer items-center justify-between gap-4 rounded-lg bg-blue-600 p-6 text-lg/6 font-semibold text-white shadow-xs transition-colors " +
+    "hover:bg-blue-700 active:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-blue-600 " + FOCUS +
+    " dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:active:bg-blue-600 dark:disabled:hover:bg-blue-500";
+
+  // Figma SE (In Progress) 4991:343061 frames 13 / 13.1 / 13.9: attach row in a gray box (no amber alert), help card with the
+  // big Get Started Now button that opens the Business Plan Creation wizard (business-plan-wizard.js, loaded on demand).
   function bpHtml() {
     var bp = cfg.businessPlan;
-    var missing = !hasFiles("bp", "businessPlan");
     return (
-      '<div data-ms-root="bp" class="flex flex-col gap-6">' +
-      '<div data-ms-bp-warning' + (missing ? "" : " hidden") + ' class="flex gap-3 rounded-r-md border-l-4 border-amber-400 bg-amber-50 py-4 pr-4 pl-6 dark:border-amber-500 dark:bg-amber-500/10">' +
-      ICON.warningMini + '<p class="type-label text-amber-800 dark:text-amber-300">Business Plan is required.</p></div>' +
-      '<div class="rounded-lg bg-gray-50 p-4 sm:p-6 dark:bg-white/5">' + uploadRow("bp", "businessPlan", "Business Plan", bp.hint) + "</div>" +
+      '<div data-ms-root="bp" class="flex flex-col gap-5">' +
+      // Attach mode draws its own red description + zone on error; the extra message line is not in Figma 13.9 (kept for SR).
+      '<div class="rounded-lg bg-gray-50 p-4 sm:p-6 dark:bg-white/5 [&_[data-fu-error]]:sr-only">' + uploadRow("bp", "businessPlan", "Business Plan", bp.attachText, { attach: true }) + "</div>" +
       '<div class="flex flex-col gap-4 rounded-lg bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:p-6 dark:bg-white/5">' +
-      '<div class="flex min-w-0 flex-col gap-1"><h2 class="type-title-card text-default">Need help with your business plan?</h2>' +
+      '<div class="flex min-w-0 flex-col gap-1"><h2 class="type-label-large text-default">Need help with your business plan?</h2>' +
       '<p class="type-description text-tertiary">Answer some simple questions to create a lean business plan</p></div>' +
-      // TODO(confirm): what Get Started Now opens is not drawn (wiki); prototype shows a "Coming soon" toast.
-      '<button type="button" data-ms-bp-start class="' + BTN_PRIMARY_XL + ' shrink-0 sm:w-78 sm:justify-between">Get Started Now ' + ICON.chevronRight + "</button>" +
+      '<button type="button" data-ms-bp-start' + (SE.isReadOnly(BP) ? " disabled" : "") + ' class="' + BTN_BIG + ' sm:w-78">Get Started Now' + ICON.chevronRight + "</button>" +
       "</div></div>"
     );
+  }
+
+  var BP_WIZARD = "../../scripts/smart-enroll/business-plan-wizard.js?v=20261207bpcomp1";
+  var bpWizardLoading = null;
+
+  function loadBpWizard() {
+    if (window.SEBusinessPlanWizard) return Promise.resolve();
+    if (!bpWizardLoading) {
+      bpWizardLoading = new Promise(function (resolve, reject) {
+        var s = document.createElement("script");
+        s.src = BP_WIZARD;
+        s.onload = resolve;
+        s.onerror = function () { bpWizardLoading = null; reject(new Error("business-plan-wizard.js")); };
+        document.head.appendChild(s);
+      });
+    }
+    return bpWizardLoading;
+  }
+
+  /** Owners for the wizard's "Current ownership structure" (Ownership tab storage). */
+  function bpOwners() {
+    var own = read(SE.storageKey("ownership")) || {};
+    return (own.owners || []).map(function (x) {
+      var name = x.type === "legal" || x.legalName && !x.firstName ? x.legalName : [x.firstName, x.lastName].filter(Boolean).join(" ");
+      return { name: name || "", share: x.share };
+    }).filter(function (x) { return x.name; });
+  }
+
+  /** Get Started Now (or the ?bp= demo): open the wizard over the tab. demo = { at, sub }. */
+  function openBpWizard(demo) {
+    if (SE.isReadOnly(BP)) return;
+    loadBpWizard().then(function () {
+      if (!S.bp.wizard) S.bp.wizard = {};
+      var b = SE.getBusiness() || {};
+      window.SEBusinessPlanWizard.open({
+        state: S.bp.wizard,
+        save: function () { save("bp"); },
+        cfg: cfg.businessPlan.wizard,
+        business: b.dbaName || b.legalName || "",
+        owners: bpOwners,
+        ui: { SELECT_TRIGGER: SELECT_TRIGGER, OPTIONS: OPTIONS, OPTION: OPTION, TOGGLE: TOGGLE, BTN_BIG: BTN_BIG, ICON: ICON },
+        at: demo ? demo.at : null,
+        sub: demo ? demo.sub : null,
+        // Done + "Add this business plan to my data profile": the plan becomes the tab's Business Plan file.
+        onCreate: function (file) {
+          var d = new Date();
+          var date = ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) + "-" + d.getFullYear(); // FileUpload today()
+          S.bp.files.businessPlan = [{ name: file.name, size: file.size, type: file.type, date: date }];
+          save("bp");
+          renderBp();
+          pushProgress();
+          toast("Business plan added to your profile.", "success");
+        },
+        onClose: function () {
+          var btn = roots.bp && roots.bp.querySelector("[data-ms-bp-start]");
+          if (btn && !document.querySelector("[data-ob-modal-dialog]")) btn.focus();
+        },
+      });
+    }).catch(function (err) {
+      console.error("SMART Enroll Business Plan: could not load the wizard", err);
+    });
+  }
+
+  // Demo / verifier states: ?bp=start|1…5|done|error|owner|owner-error|role|role-error|edit-owner|edit-role|expenses
+  // (Figma 13.2 … 13.10, 13.3.1 … 13.4.1). Seeds the Figma sample answers.
+  var bpDemoDone = false;
+  function bpDemo() {
+    if (bpDemoDone) return;
+    bpDemoDone = true;
+    var v = new URLSearchParams(location.search).get("bp");
+    if (!v) return;
+    var map = { start: [0], done: [6], error: ["error"], owner: [1, "owner"], "owner-error": [1, "owner-error"], role: [1, "role"],
+      "role-error": [1, "role-error"], "edit-owner": [1, "edit-owner"], "edit-role": [1, "edit-role"], expenses: [2, "edit-expense"] };
+    var m = map[v] || (/^[1-5]$/.test(v) ? [Number(v)] : null);
+    if (m) openBpWizard({ at: m[0], sub: m[1] || null });
   }
 
   function renderBp() {
@@ -1115,22 +1524,22 @@
     var up = cfg.upload;
     root.querySelectorAll("[data-ms-upload]").forEach(function (el) {
       var key = el.getAttribute("data-ms-upload");
-      var isBp = which === "bp";
       uploads[which][key] = window.FileUpload.mount(el, {
         id: "ms-up-" + key,
         name: key,
         label: el.getAttribute("data-ms-upload-label"),
-        accept: isBp ? cfg.businessPlan.accept : up.accept,
-        acceptLabel: isBp ? cfg.businessPlan.acceptLabel : up.acceptLabel,
+        accept: up.accept, // Business Plan too (Figma 13: the shared File Upload hint)
+        acceptLabel: up.acceptLabel,
         maxSizeMb: up.maxSizeMb,
         // Several files: Business or Service License and the Transactional data file (Andrian 2026-12-07, Figma 28596:58389).
         multiple: el.hasAttribute("data-ms-multiple"),
-        disabled: SE.isReadOnly(),
+        addAnother: el.hasAttribute("data-ms-add-another"),
+        disabled: SE.isReadOnly(which === "bp" ? BP : FIN),
         finishOnDestroy: true, // a re-render mid-upload (years toggle, processor switch...) keeps the file
         files: (S[which].files || {})[key] || [],
         // Financial Done row = document title + "file • size • Uploaded Date" (Andrian 2026-12-07 keeps the shared row; Figma
         // 28596:58389 repeats the description instead); attach mode = VAR Sheet.
-        title: el.hasAttribute("data-ms-upload-text") ? el.getAttribute("data-ms-upload-label") : undefined,
+        title: el.hasAttribute("data-ms-upload-text") || el.hasAttribute("data-ms-add-another") ? el.getAttribute("data-ms-upload-label") : undefined,
         attach: el.hasAttribute("data-ms-attach") ? { title: "Attach the " + el.getAttribute("data-ms-upload-label"), text: el.getAttribute("data-ms-upload-text") } : undefined,
         onChange: function (files) {
           if (discarding) return; // add-on removed mid-upload: nothing to keep
@@ -1138,10 +1547,6 @@
           save(which);
           var row = el.closest("[data-ms-up-row]");
           if (row) row.toggleAttribute("data-filled", files.length > 0);
-          if (isBp) {
-            var warn = root.querySelector("[data-ms-bp-warning]");
-            if (warn) warn.hidden = files.length > 0;
-          }
           pushProgress();
         },
       });
@@ -1183,9 +1588,12 @@
     if (kind === "money") input.value = n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
+  function curCode() { return String(val("currency") || "USD"); }
+
   function setField(name, value, root) {
     S.fin.v[name] = value;
     save("fin");
+    if (name === "currency") document.querySelectorAll("[data-ms-cur]").forEach(function (el) { el.textContent = curCode(); });
     if (root) applyWhen(root);
     pushProgress();
   }
@@ -1332,15 +1740,8 @@
         return;
       }
       if ((el = t.closest("[data-ms-accept]"))) { if (!el.hasAttribute("data-busy")) acceptTerms(); return; }
-      if (t.closest("[data-ms-settlement-edit]")) {
-        S.fin.v.settlementEdit = true;
-        save("fin");
-        var input = root.querySelector("#ms-settlementPlatform");
-        t.closest("[data-ms-settlement-edit]").hidden = true;
-        input.disabled = false;
-        input.focus();
-        return;
-      }
+      // Settlement Platform "Edit" = the processor "Change" (Andrian 2026-12-07): discard warning, then the picker.
+      if (t.closest("[data-ms-settlement-edit]")) { confirmSwitch(null, t.closest("[data-ms-settlement-edit]")); return; }
       if (t.closest("[data-ms-connect]")) { SE.goToTab("connectors"); return; }
     });
   }
@@ -1583,6 +1984,7 @@
     }
     renderFin();
     pushProgress();
+    runScenarioFx(el);
   }
 
   function renderBpTab(el) {
@@ -1590,11 +1992,12 @@
     if (!el.hasAttribute("data-ms-bound")) {
       el.setAttribute("data-ms-bound", "");
       el.addEventListener("click", function (e) {
-        if (e.target.closest && e.target.closest("[data-ms-bp-start]")) toast("Coming soon.", "info");
+        if (e.target.closest && e.target.closest("[data-ms-bp-start]")) openBpWizard();
       });
     }
     renderBp();
     pushProgress();
+    bpDemo();
   }
 
   var loaded = Promise.all([SE.ready, window.DataSource.load(DATA_PATH), window.DataSource.load("../../data/smart-enroll-connectors.json").catch(function () { return null; })]).then(function (res) {
@@ -1603,7 +2006,9 @@
     banksData = res[2];
     restore();
     seedDemo();
+    applyScenario();
     pushProgress();
+    if (SE.refreshDemo) SE.refreshDemo(); // the Financial scenario button, if init drew the bar before this script booted
   }).catch(function (err) {
     console.error("SMART Enroll Merchant Services: could not load data", err);
   });
@@ -1626,6 +2031,8 @@
     if (!cfg || !SE.hasAddon(ADDON)) return;
     restore();
     seedDemo();
+    finTried = false; // flags reset until the next show-missing / Submit
+    cardsTouched = false;
     pushProgress();
     renderFin();
     renderBp();
@@ -1642,6 +2049,8 @@
     S.bp = blankBp();
     roots = {};
     openYears = { 1: true, 2: false, 3: false };
+    finTried = false;
+    cardsTouched = false;
   });
 
   // A bank added / removed in Connectors updates the settlement account list of the own-processor form.
@@ -1650,9 +2059,22 @@
   });
 
   SE.on("readonly-change", function (d) {
+    // Per tab: a late add-on tab under Pending Approval stays editable (SE.isReadOnly(tabId)).
     ["fin", "bp"].forEach(function (w) {
-      Object.keys(uploads[w]).forEach(function (k) { uploads[w][k].setDisabled(d.readOnly); });
+      var ro = SE.isReadOnly(w === "bp" ? BP : FIN);
+      Object.keys(uploads[w]).forEach(function (k) { uploads[w][k].setDisabled(ro); });
     });
     if (cfg && roots.fin && roots.fin.isConnected) renderFin();
+    var bpStart = roots.bp && roots.bp.isConnected && roots.bp.querySelector("[data-ms-bp-start]");
+    if (bpStart) bpStart.disabled = SE.isReadOnly(BP);
+  });
+
+  // Business Plan left without a file (Submit Step 2 / back to an incomplete tab): the upload shows "Business Plan is required."
+  // Financial left incomplete: flagMissing (fields red, no focus move). Read-only checked per tab (late add-on = editable).
+  SE.on("show-missing", function (d) {
+    if (d.tabId === FIN) { flagMissing(); return; }
+    if (d.tabId !== BP || !cfg || SE.isReadOnly(BP) || hasFiles("bp", "businessPlan")) return;
+    var up = uploads.bp.businessPlan;
+    if (up && up.setError) up.setError("Business Plan is required.");
   });
 })();
