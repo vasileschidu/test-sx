@@ -18,6 +18,36 @@
       "fundedAmount": 23050.0,
       "transactions": [
         {
+          "id": "548561207",
+          "dateTime": "2024-03-02T14:40",
+          "merchant": "Uber Eats",
+          "amount": 24.35,
+          "status": "Pending",
+          "transactionCode": "70304040968173",
+          "responseCode": "00",
+          "responseDescription": "Approved \u2014 awaiting settlement",
+          "mcc": "5814",
+          "mccDescription": "Fast Food Restaurants",
+          "type": "Purchase",
+          "merchantLocation": "San Francisco, CA 94158, US",
+          "fee": 0.0
+        },
+        {
+          "id": "548559031",
+          "dateTime": "2024-03-02T12:05",
+          "merchant": "Walgreens",
+          "amount": 15.89,
+          "status": "Pending",
+          "transactionCode": "70304040968174",
+          "responseCode": "00",
+          "responseDescription": "Approved \u2014 awaiting settlement",
+          "mcc": "5912",
+          "mccDescription": "Drug Stores and Pharmacies",
+          "type": "Purchase",
+          "merchantLocation": "Deerfield, IL 60015, US",
+          "fee": 0.0
+        },
+        {
           "id": "548556940",
           "dateTime": "2024-03-02T10:15",
           "merchant": "Amazon.com",
