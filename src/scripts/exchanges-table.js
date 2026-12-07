@@ -9671,11 +9671,14 @@
     var country = document.getElementById("gp-edit-check-country");
     var flag = document.getElementById("gp-edit-check-country-flag");
     var state = document.getElementById("gp-edit-check-state");
-    if (state && state.tagName === "INPUT") {
+    var provinceOptions = '<option value="">Select</option>' + CA_CHECK_PROVINCES.map(function (n) { return '<option value="' + n + '">' + n + "</option>"; }).join("");
+    if (state && state.tagName === "SELECT") {
+      state.innerHTML = provinceOptions; // the dialog's State/Province dropdown (US states) becomes the province list
+    } else if (state && state.tagName === "INPUT") {
       var select = document.createElement("select");
       select.id = state.id;
       select.className = state.className + " appearance-none pr-8";
-      select.innerHTML = '<option value="">Select</option>' + CA_CHECK_PROVINCES.map(function (n) { return '<option value="' + n + '">' + n + "</option>"; }).join("");
+      select.innerHTML = provinceOptions;
       state.parentNode.replaceChild(select, state);
     }
     var stateLabel = document.querySelector('label[for="gp-edit-check-state"]');

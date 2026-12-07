@@ -2374,6 +2374,19 @@ window.__ppStorageKey = function (name) {
       addBankDefaultInput.checked = false;
       return;
     }
+    if (IS_CA) {
+      addBankCountrySelect.value = "ca";
+      updateAddBankCountryFlag();
+      addBankLine1Input.value = "123 King St W";
+      addBankLine2Input.value = "";
+      addBankLine3Input.value = "";
+      addBankCityInput.value = "Toronto";
+      addBankStateSelect.value = "Ontario";
+      addBankZipInput.value = "M5H 1J9";
+      setZipInvalid(addBankZipInput, false);
+      addBankDefaultInput.checked = false;
+      return;
+    }
     addBankCountrySelect.value = "us";
     updateAddBankCountryFlag();
     addBankLine1Input.value = "1200 Market Street";
@@ -2461,6 +2474,16 @@ window.__ppStorageKey = function (name) {
         zip: "NW1 6XE",
         country: "gb",
       };
+    if (IS_CA)
+      return {
+        nickname: "My Check Address " + index,
+        line1: 120 + index + " King St W",
+        line2: "Suite " + (300 + index),
+        city: "Toronto",
+        state: "Ontario",
+        zip: "M5H 1J9",
+        country: "ca",
+      };
     return {
       nickname: "My Check Address " + index,
       line1: 1100 + index + " Market Street",
@@ -2504,7 +2527,8 @@ window.__ppStorageKey = function (name) {
     var ukMatch = IS_UK
       ? cityStateZip.match(/^(.*?)\s+([A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2})$/)
       : null;
-    var match = cityStateZip.match(/^(.*?),\s*([A-Za-z]{2,})\s+(.+)$/);
+    var caMatch = IS_CA ? cityStateZip.match(/^(.*?),\s*(.+?)\s+([A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d)$/) : null;
+    var match = caMatch || cityStateZip.match(/^(.*?),\s*([A-Za-z]{2,})\s+(.+)$/);
     if (ukMatch) {
       city = ukMatch[1].trim();
       zip = formatPostcode(ukMatch[2]);
@@ -3118,6 +3142,60 @@ window.__ppStorageKey = function (name) {
     nameInput.placeholder = "Company Name";
   }
 
+  // Canada address (TCDM-5290): Province / Territory dropdown (Canada only, full names), Postal Code `A0A 0A0`
+  // (ticket regex), Country fixed to Canada (flag, greyed out). Same in Add / Edit Bank Account and Add / Edit Check Address.
+  var CA_PROVINCES = ["Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Northwest Territories", "Nova Scotia", "Nunavut", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan", "Yukon"];
+  var CA_POSTAL_RE = /^[ABCEGHJKLMNPRSTVXY]\d[ABCEGHJKLMNPRSTVXY][ -]?\d[ABCEGHJKLMNPRSTVXY]\d$/i;
+  function formatCaPostal(value) {
+    var raw = String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+    return raw.length > 3 ? raw.slice(0, 3) + " " + raw.slice(3) : raw;
+  }
+  function isValidCaPostal(value) {
+    return CA_POSTAL_RE.test(String(value || "").trim());
+  }
+  if (IS_CA) {
+    var caProvinceOptions = '<option value="">Select</option>' + CA_PROVINCES.map(function (n) { return '<option value="' + n + '">' + n + "</option>"; }).join("");
+    // Returns the Province / Territory select (a text input is replaced by a select with a chevron).
+    var caSetupAddress = function (stateEl, zip, country, flag) {
+      var select = stateEl;
+      if (stateEl.tagName === "SELECT") {
+        stateEl.innerHTML = caProvinceOptions;
+      } else {
+        select = document.createElement("select");
+        select.id = stateEl.id;
+        select.className = stateEl.className + " col-start-1 row-start-1 appearance-none pr-8";
+        select.innerHTML = caProvinceOptions;
+        var holder = stateEl.parentNode;
+        holder.classList.add("grid", "grid-cols-1");
+        holder.replaceChild(select, stateEl);
+        var chevron = country.parentElement && country.parentElement.querySelector("svg");
+        if (chevron) holder.appendChild(chevron.cloneNode(true));
+      }
+      var stateLabel = document.querySelector('label[for="' + select.id + '"]');
+      if (stateLabel) stateLabel.textContent = "Province / Territory";
+      var zipLabel = document.querySelector('label[for="' + zip.id + '"]');
+      if (zipLabel) zipLabel.textContent = "Postal Code";
+      zip.maxLength = 7;
+      zip.placeholder = "A0A 0A0";
+      zip.addEventListener("input", function () {
+        zip.value = formatCaPostal(zip.value);
+        setZipInvalid(zip, false);
+      });
+      country.value = "ca";
+      country.disabled = true;
+      country.classList.remove("bg-white", "text-gray-900", "dark:bg-white/5", "dark:text-white");
+      country.classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/10", "dark:text-gray-400");
+      var arrow = country.parentElement && country.parentElement.querySelector("svg");
+      if (arrow) { arrow.classList.remove("text-gray-500", "dark:text-gray-400"); arrow.classList.add("text-gray-400", "dark:text-gray-500"); }
+      if (flag) flag.className = flag.className.replace(/fi-\w+/, "fi-ca");
+      return select;
+    };
+    if (addBankCountrySelect && addBankStateSelect) caSetupAddress(addBankStateSelect, addBankZipInput, addBankCountrySelect, addBankCountryFlag);
+    if (editBankCountrySelect && editBankStateSelect) caSetupAddress(editBankStateSelect, editBankZipInput, editBankCountrySelect, editBankCountryFlag);
+    addCheckStateInput = caSetupAddress(addCheckStateInput, addCheckZipInput, addCheckCountrySelect, addCheckCountryFlag);
+    editCheckStateInput = caSetupAddress(editCheckStateInput, editCheckZipInput, editCheckCountrySelect, editCheckCountryFlag);
+  }
+
   // Saved routing for Canada = institution + transit.
   function caRouting(transitInput, institutionInput) {
     var t = sanitizeDigits(transitInput.value, 5);
@@ -3626,6 +3704,10 @@ window.__ppStorageKey = function (name) {
       if (!addBankLine1Input.value.trim() || !addBankCityInput.value.trim()) return;
       if (!isValidPostcode(addBankZipInput.value)) { setZipInvalid(addBankZipInput, true); return; }
     }
+    if (IS_CA && addBankCountrySelect) {
+      if (!addBankLine1Input.value.trim() || !addBankCityInput.value.trim() || !addBankStateSelect.value) return;
+      if (!isValidCaPostal(addBankZipInput.value)) { setZipInvalid(addBankZipInput, true); return; }
+    }
 
     var last4 = accountDigits.slice(-4);
     var newAccount = {
@@ -3725,6 +3807,10 @@ window.__ppStorageKey = function (name) {
       if (!editBankLine1Input.value.trim() || !editBankCityInput.value.trim()) return;
       if (!isValidPostcode(editBankZipInput.value)) { setZipInvalid(editBankZipInput, true); return; }
     }
+    if (IS_CA && editBankCountrySelect) {
+      if (!editBankLine1Input.value.trim() || !editBankCityInput.value.trim() || !editBankStateSelect.value) return;
+      if (!isValidCaPostal(editBankZipInput.value)) { setZipInvalid(editBankZipInput, true); return; }
+    }
 
     account.name = accountName;
     account.nickname = nickname;
@@ -3775,8 +3861,12 @@ window.__ppStorageKey = function (name) {
       setZipInvalid(editCheckZipInput, true);
       return;
     }
+    if (IS_CA && !isValidCaPostal(zip)) {
+      setZipInvalid(editCheckZipInput, true);
+      return;
+    }
 
-    var companyName = (address.name || (IS_UK ? "Pinnacle Group" : "Nexus Financial Group")).trim();
+    var companyName = (address.name || (IS_UK || IS_CA ? "Pinnacle Group" : "Nexus Financial Group")).trim();
     var addressLines = [companyName, line1];
     if (line2) addressLines.push(line2);
     if (line3) addressLines.push(line3);
@@ -3815,7 +3905,11 @@ window.__ppStorageKey = function (name) {
       setZipInvalid(addCheckZipInput, true);
       return;
     }
-    var companyLegalName = IS_UK ? "Pinnacle Group" : "Nexus Financial Group";
+    if (IS_CA && !isValidCaPostal(zip)) {
+      setZipInvalid(addCheckZipInput, true);
+      return;
+    }
+    var companyLegalName = IS_UK || IS_CA ? "Pinnacle Group" : "Nexus Financial Group";
 
     var addressLines = [companyLegalName, line1];
     if (line2) addressLines.push(line2);
