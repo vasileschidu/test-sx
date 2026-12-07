@@ -41,7 +41,16 @@
   var METHOD_LABEL = { "bank-account": UK ? "Bank Transfer - FPS" : CA ? "Bank Transfer - EFT" : "Bank Transfer - ACH", check: "Check", "virtual-card": "Virtual Card" };
 
 
+  /** UK FPS (TCDM-5272): "Bank account **** 5643", the account number masked to its last 4 digits. */
+  function ukBankText() {
+    var st = X.getState && X.getState();
+    var acct = st && st.bank ? String(st.bank.account || "").replace(/\D/g, "") : "";
+    return UK && X.paymentMethod() === "bank-account" && acct ? "Bank account **** " + acct.slice(-4) : "";
+  }
+
   function methodText(c) {
+    var uk = ukBankText();
+    if (uk) return uk;
     var label = METHOD_LABEL[X.paymentMethod()];
     if (label) return label;
     return (c.payment.cardBrand || "Visa") + " •••• " + String(c.payment.cardNumber || "").replace(/\D/g, "").slice(-4);
@@ -67,7 +76,8 @@
       "Transaction ID: " + txid(c),
       "Payment date: " + X.longDate(c.payment.dateInitiated),
       "Payment method: " +
-        (METHOD_LABEL[X.paymentMethod()] ||
+        (ukBankText() ||
+          METHOD_LABEL[X.paymentMethod()] ||
           (c.payment.cardBrand || "Visa") + " ending in " + String(c.payment.cardNumber).slice(-4)),
     ];
     bankRows().forEach(function (r) {
