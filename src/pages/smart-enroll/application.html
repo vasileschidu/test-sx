@@ -21,6 +21,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block" rel="stylesheet" /><!-- block, not swap: no flash of the fallback font on refresh (Andrian 2026-12-01) -->
     <script src="../../scripts/theme-init.js?v=20261127sys"></script>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Hard-refresh flash (Andrian 2026-12-07): the business menu popover showed top-left for a moment. Cause: shell.js
+         injects it while the Tailwind CDN hasn't generated `not-open:hidden` yet, but `.flex` already exists and beats the
+         browser's own "closed popover = hidden" rule. Plain (unlayered) CSS keeps every closed popover hidden from the
+         first paint; Elements' leave transition (data-leave / data-closed) is left alone. -->
+    <style>
+      [popover]:not(:popover-open):not([data-leave]):not([data-closed]) { display: none; }
+      el-popover:not(:defined), el-options:not(:defined), el-menu:not(:defined), el-dialog:not(:defined) { display: none; }
+    </style>
     <style type="text/tailwindcss">
       @custom-variant dark (&:where(.dark, .dark *));
       /* New add-on tab dot (Andrian 2026-12-07 "mai multă animație, smooth"): soft halo that grows and fades, dot that breathes. */
@@ -44,19 +52,19 @@
     <script src="../../scripts/onboarding-modal.js?v=20261204stack3" defer></script>
     <script src="../../scripts/shared.js?v=20261123mrg" defer></script>
     <script src="../../scripts/smart-enroll/buttons.js?v=20261204lib3" defer></script>
-    <script src="../../scripts/smart-enroll/file-upload.js?v=20261207fin2" defer></script>
-    <script src="../../scripts/smart-enroll/shell.js?v=20261207touch1" defer></script>
+    <script src="../../scripts/smart-enroll/file-upload.js?v=20261207fuhas1" defer></script>
+    <script src="../../scripts/smart-enroll/shell.js?v=20261207qsnav3" defer></script>
     <!-- Tab scripts: each registers its tab with SmartEnroll.registerTab -->
     <script src="../../scripts/smart-enroll/invite.js?v=20261204lib3" defer></script>
     <script src="../../scripts/smart-enroll/business-information.js?v=20261204step3c" defer></script>
     <script src="../../scripts/smart-enroll/date-picker.js?v=20261207start1" defer></script>
     <script src="../../scripts/smart-enroll/ownership.js?v=20261207edit1" defer></script>
-    <script src="../../scripts/smart-enroll/connectors.js?v=20261207alert1" defer></script>
+    <script src="../../scripts/smart-enroll/connectors.js?v=20261207fuhas1" defer></script>
     <script src="../../scripts/smart-enroll/configuration.js?v=20261207edit2" defer></script>
-    <script src="../../scripts/smart-enroll/merchant-services.js?v=20261207nooatfi" defer></script>
+    <script src="../../scripts/smart-enroll/merchant-services.js?v=20261207edit1" defer></script>
     <script src="../../scripts/smart-enroll/cross-border.js?v=20261204info1" defer></script>
     <!-- Submission (T11): blockers, Submit modal, authorized signer -->
-    <script src="../../scripts/smart-enroll/submission.js?v=20261207add1" defer></script>
+    <script src="../../scripts/smart-enroll/submission.js?v=20261207info1" defer></script>
   </head>
   <body class="min-h-full font-['Inter'] antialiased">
 

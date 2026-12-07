@@ -21,6 +21,8 @@
  *     title: 'Business License',     // optional: title on the uploaded row (else label, else the file name)
  *     finishOnDestroy: false,        // true: destroy() completes uploads still running (their onChange fires) instead of dropping them
  *     compact: false,                // true: the uploaded file as one bordered card (paperclip, title, TYPE · size, Re-upload)
+ *     addAnother: false,             // with multiple: once a file is there the zone hides and the last row gets "Upload another"
+ *                                    // (adds a file, never replaces) next to Delete — Financial License, Figma 28596:58389
  *     onChange: function (files) {}  // after an upload finishes or a file is removed
  *   });
  *   up.getFiles() / setFiles(list) / setError(msg|null) / setDisabled(bool) / clear() / destroy()
@@ -104,6 +106,7 @@ window.FileUpload = (function () {
 
   function mount(root, opts) {
     opts = opts || {};
+    var addAnother = !!opts.multiple && !!opts.addAnother;
     var id = opts.id || "fu-" + Math.random().toString(36).slice(2, 8);
     var accept = (opts.accept || "").split(",").map(function (s) { return s.trim().replace(/^\./, "").toLowerCase(); }).filter(Boolean);
     var maxBytes = (opts.maxSizeMb || 8) * 1024 * 1024;
@@ -183,7 +186,11 @@ window.FileUpload = (function () {
 
       var actions = state.disabled
         ? ""
-        : '<span class="' + (opts.multiple ? "flex" : "grid grid-cols-2") + ' shrink-0 gap-2.5 @lg:flex @lg:items-center">' +
+        : '<span class="' + (opts.multiple && !addAnother ? "flex" : "grid grid-cols-2") + ' shrink-0 gap-2.5 @lg:flex @lg:items-center">' +
+          (addAnother && index === state.files.length - 1 && !state.uploading.length
+            ? '<button type="button" data-fu-add class="' + window.SEButton("linkSecondary", "md") + '">' + ICON_UPLOAD.replace("size-5", "size-4.5") +
+              'Upload another<span class="sr-only"> ' + esc(title) + "</span></button>"
+            : "") +
           (opts.multiple ? "" : '<button type="button" data-fu-replace="' + index + '" class="' + window.SEButton("linkSecondary", "md") + '">' + ICON_UPLOAD.replace("size-5", "size-4.5") +
             '<span class="hidden @lg:inline">Upload another</span><span class="@lg:hidden">Re-upload</span><span class="sr-only"> for ' + esc(title) + "</span></button>") +
           '<button type="button" data-fu-remove="' + index + '" class="' + window.SEButton("linkRed", "md") + '">' + ICON_TRASH.replace("size-5", "size-4.5") +
@@ -221,7 +228,11 @@ window.FileUpload = (function () {
       list.innerHTML =
         state.files.map(rowHtml).join("") +
         state.uploading.map(uploadingHtml).join("");
-      var full = !opts.multiple && (state.files.length > 0 || state.uploading.length > 0);
+      var full = (!opts.multiple || addAnother) && (state.files.length > 0 || state.uploading.length > 0);
+      // State on the mount for the caller's layout (CSS `has-[[data-fu-has-file]]`): a file is there or on its way
+      // (from the pick until Delete) / an upload is running. E.g. the "Optional attachment" pill hides on data-fu-has-file.
+      root.toggleAttribute("data-fu-has-file", state.files.length > 0 || state.uploading.length > 0);
+      root.toggleAttribute("data-fu-busy", state.uploading.length > 0);
       // A file on its way is a file given (Andrian 2026-12-07): no red zone / "… is required." while one is uploading.
       var showError = !!state.error && !state.uploading.length;
       var attachRow = root.querySelector("[data-fu-attach]");
@@ -349,6 +360,7 @@ window.FileUpload = (function () {
     list.addEventListener("click", function (e) {
       var rm = e.target.closest("[data-fu-remove]");
       var rp = e.target.closest("[data-fu-replace]");
+      if (e.target.closest("[data-fu-add]")) { replaceIndex = null; input.click(); return; } // addAnother: the zone is hidden
       if (rm) {
         var idx = Number(rm.getAttribute("data-fu-remove"));
         var removed = state.files.splice(idx, 1)[0];
