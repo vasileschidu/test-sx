@@ -5,7 +5,7 @@
  * Suppliers in no program are listed too, so they can be found and assigned.
  *
  * Rows come from the supplier roster that payment-program-config.js owns —
- * the same records "Add suppliers" and cohort migrations move — so this tab,
+ * the same records "Add Suppliers" and cohort migrations move — so this tab,
  * the cohort counts and the program page always agree. Only what a row shows
  * (next move, status) is worked out here, from where each supplier sits.
  */

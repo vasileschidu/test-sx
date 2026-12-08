@@ -940,7 +940,7 @@
         : "Clients keep using the published version until you publish.") +
       "</p></div></div>" +
       '<div class="flex shrink-0 items-center gap-4">' +
-      '<button type="button" data-discard class="cursor-pointer text-sm font-semibold text-yellow-800 hover:text-yellow-900 dark:text-yellow-300">Discard draft</button>' +
+      '<button type="button" data-discard class="cursor-pointer text-sm font-semibold text-yellow-800 hover:text-yellow-900 dark:text-yellow-300">Discard Draft</button>' +
       '<button type="button" data-publish ' +
       (p.cohorts.length ? "" : "disabled ") +
       ' class="' +
@@ -1084,7 +1084,7 @@
         'data-toggle-cohort="' + index + '"',
         cohort.enabled,
         (off ? "Enable " : "Disable ") + cohort.name,
-        off ? "Enable cohort" : "Disable cohort",
+        off ? "Enable cohort" : "Disable Cohort",
       ) +
       "</div>" +
       "</div>" +
@@ -2097,7 +2097,7 @@
     submit.disabled = !impact.total || !assignTargetCohort();
     submit.textContent = impact.total
       ? "Add " + plural2(impact.total, "supplier", "suppliers")
-      : "Add suppliers";
+      : "Add Suppliers";
     $("pp-assign-summary").textContent = !impact.total
       ? "No suppliers selected"
       : plural2(impact.total, "supplier", "suppliers") +
@@ -2141,7 +2141,7 @@
       onlyUnassigned: true,
       search: "",
     };
-    $("pp-assign-title").textContent = "Add suppliers";
+    $("pp-assign-title").textContent = "Add Suppliers";
     $("pp-assign-subtitle").textContent = p.published.name;
     $("pp-assign-search").value = "";
     $("pp-assign-only-unassigned").checked = true;
@@ -2219,7 +2219,7 @@
         );
       })
       .join("");
-    $("pp-move-confirm").textContent = "Move and add";
+    $("pp-move-confirm").textContent = "Move and Add";
     moveConfirm = null;
     var dialog = $("pp-move-dialog");
     if (typeof dialog.showModal === "function" && !dialog.open)

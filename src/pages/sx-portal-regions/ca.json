@@ -1,7 +1,8 @@
 {
-  "_comment": "Canadian wording for the SMART Exchange portal Canada copy (TCDM-5287, 5288, 5290, 5291), applied by src/scripts/sx-region.js (?region=ca is set by the page, English). Matches the Canada token flows: EFT (bank), External Check, Transit / Institution Number, Province / Territory, Postal Code. TODO(confirm) wording of the EFT processing notes and of Card vs Virtual Card.",
+  "_comment": "Canadian wording for the SMART Exchange portal Canada version (TCDM-5287, 5288, 5290, 5291: the dashboard pages with ?region=ca), applied by src/scripts/sx-region.js (English). Matches the Canada token flows: EFT (bank), External Check, Transit / Institution Number, Province / Territory, Postal Code. TODO(confirm) wording of the EFT processing notes and of Card vs Virtual Card.",
   "lang": "en-CA",
   "text": {
+    "Accept Payer's Card": "Instant Virtual Card",
     "ACH": "EFT",
     "Request a Paper Check": "Request an External Check",
     "Set paper check as default for future payments": "Set external check as default for future payments",

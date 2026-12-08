@@ -158,7 +158,7 @@ and it uses "By …" labels.
 No AR table is built yet (Invoices/Receivables and Customers are placeholders). When it is built, derive
 the categories from its columns using the rules above. TODO: add the table here at that point.
 
-### SMART Exchange: Payments (Supplier Portal)
+### SMART Exchange: Payments (`supplier-portal.html`)
 
 Columns: Amount, Vendor Entry, Invoice #, Customer, Date Initiated / Date Processed (per tab), Payment Method, Status, Failure Reason.
 

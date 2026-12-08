@@ -7,7 +7,7 @@
 (function () {
   var TOPBAR_BREADCRUMB_CONFIGS = {
     "supplier-portal.html": [{ label: "SMART Exchange", href: null }],
-    "insights.html": [{ label: "Insights", href: null }],
+    "insights.html": [{ label: "Intelligence", href: null }],
     "bills-and-payables.html": [{ label: "Bills and Payables", href: null }],
     "vendors.html": [{ label: "Vendors", href: null }],
     "card-manager.html": [{ label: "Manage Cards", href: "card-manager.html" }],
@@ -63,7 +63,7 @@
     );
     var map = {
       "supplier-portal.html": "SMART Exchange",
-      "insights.html": "Insights",
+      "insights.html": "Intelligence",
       "bills-and-payables.html": "Bills and Payables",
       "payables-pay.html": "Pay Page",
       "vendors.html": "Vendors",
@@ -817,7 +817,7 @@
   });
 
   /** Consumer portal user menu (Figma "User Dropdown Menu"): name + role, Profile, Sign out. */
-  function consumerAccountMenuHtml() {
+  function consumerAccountMenuHtml(withTour) {
     var itemCls =
       "group flex w-full items-center gap-3 px-4 py-3 text-sm font-medium leading-5 text-gray-900 transition-colors hover:bg-gray-50 focus:bg-gray-50 focus:outline-hidden dark:text-white dark:hover:bg-white/5 dark:focus:bg-white/5";
     var signOutIcon =
@@ -833,6 +833,9 @@
       '" class="' +
       itemCls +
       '"><span>Profile</span></a>' +
+      (withTour
+        ? '<button type="button" data-consumer-tour-start class="' + itemCls.replace("group flex ", "group hidden lg:flex ") + ' cursor-pointer text-left"><span>Show me around</span></button>'
+        : "") +
       themeToggleRowHtml() +
       '<a href="#" class="' +
       itemCls +
@@ -937,7 +940,7 @@
       "      </span>" +
       "    </div>" +
       // UK portal (Figma SH/Side Menu has no Business Details): no link in the card.
-      (/\/sx-portal-(uk|ca)\/[^/]*$/.test(window.location.pathname || "")
+      (window.SXPortalRegion && window.SXPortalRegion.intl
         ? ""
         : '    <a href="business-details.html" class="' + secondaryBtn + '">Business Details</a>') +
       "  </div>" +
@@ -1230,7 +1233,7 @@
       if (!host || host.dataset.rendered) return;
       host.dataset.rendered = "true";
       // UK SMART Exchange portal: no card payments, so no Automated Card Processing banner.
-      if (/\/sx-portal-(uk|ca)\//.test(window.location.pathname)) {
+      if (window.SXPortalRegion && window.SXPortalRegion.intl) {
         host.hidden = true;
         return;
       }
@@ -1300,7 +1303,7 @@
           trigger +
           '" class="' +
           linkBtn +
-          '">Learn more</button>'
+          '">Learn More</button>'
         );
       };
       host.innerHTML =
@@ -1311,7 +1314,7 @@
           "Your business may be eligible for Automated Card Processing. Select Opt in to get started.",
           '<button type="button" data-stp-opt-in-trigger="topbar" class="' +
             secondaryBtn +
-            '">Opt in</button>' +
+            '">Opt In</button>' +
             learnMore("topbar-blue"),
         ) +
         infoBox(
@@ -1816,7 +1819,7 @@
         'avatar-cody-fisher.jpg" alt="" class="size-10 rounded-full border-2 border-white object-cover dark:border-gray-800" />' +
         "        </button>" +
         '        <el-menu anchor="bottom end" popover class="' + consumerUserMenuClass() + '">' +
-        consumerAccountMenuHtml() +
+        consumerAccountMenuHtml(true) +
         "</el-menu>" +
         "      </el-dropdown>" +
         "    </div>" +

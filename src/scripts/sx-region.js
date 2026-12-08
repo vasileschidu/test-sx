@@ -36,7 +36,7 @@ window.SXRegion = (function () {
 
   var KEY = "sx-region";
   var REGIONS = { uk: "en-GB", ca: "fr-CA" };
-  var FLOW_FOLDERS = { "sx-preboarding": "sx-preboarding-regions", "sx-onboarding": "sx-onboarding-regions", "sx-portal-uk": "sx-portal-uk", "sx-portal-ca": "sx-portal-ca" };
+  var FLOW_FOLDERS = { "sx-preboarding": "sx-preboarding-regions", "sx-onboarding": "sx-onboarding-regions", dashboard: "sx-portal-regions" };
   var ATTRS = ["placeholder", "aria-label", "title", "alt", "data-tooltip", "aria-description", "label"];
 
   // ---- Region setting (TCDM-5267) -----------------------------------------------
@@ -124,6 +124,10 @@ window.SXRegion = (function () {
     var prov = CONFIG.ca.address.provinces;
     CONFIG.ca.payerAddress = [pay.line1, pay.line2, pay.city + ", " + prov[pay.state] + " " + pay.zip, "Canada"].join("\n");
   }
+  // SMART Exchange portal (dashboard/, TCDM-5296): US, UK (?region=uk) and Canada (?region=ca, TCDM-5287 to 5291).
+  // Any other region shows the US portal. The tab keeps its region for the token flows.
+  var onPortal = window.location.pathname.indexOf("/dashboard/") !== -1;
+  if (onPortal && region !== "uk" && region !== "ca") region = "us";
   api.config = CONFIG[region] || CONFIG.us;
   if (!REGIONS[region]) return api;
 
@@ -140,13 +144,15 @@ window.SXRegion = (function () {
       language = askedLang === "fr" ? "fr" : "en";
     }
   }
+  // The Canada portal is English only (en-CA pack: EFT wording).
+  if (onPortal && region === "ca") language = "en";
   api.language = language;
-  // The Canada portal (sx-portal-ca/) loads its own en-CA pack (EFT wording) even in English.
-  if (region === "ca" && language === "en" && !/\/sx-portal-ca\//.test(location.pathname)) {
+  // The Canada token flows load no pack in English; the portal (dashboard/) loads its own en-CA pack (EFT wording).
+  if (region === "ca" && language === "en" && !onPortal) {
     api.region = region;
     api.lang = "en-CA";
     document.documentElement.setAttribute("lang", "en-CA");
-    installRegionHelpers(); // phone format + portal links also apply to English Canada (the portal)
+    installRegionHelpers(); // the phone format also applies to English Canada
     return api;
   }
 
@@ -446,33 +452,6 @@ window.SXRegion = (function () {
     var d = v.replace(/\D/g, "").slice(-10);
     return api.formatPhone("+44" + d.replace(/^0+/, ""));
   };
-
-  // SMART Exchange portal UK (TCDM-5273 / 5275): its pages live in sx-portal-uk/ but the sidebar links
-  // (relative to <base> = dashboard/) point at the US pages. Links to a page that has a UK copy go to the copy.
-  var UK_PORTAL_PAGES = { "supplier-portal.html": true, "payment-preferences.html": true, "my-company-profile.html": true, "user-management.html": true, "user-profile.html": true };
-  var PORTAL_FOLDER = (/\/sx-portal-(uk|ca)\/[^/]*$/.exec(location.pathname) || [])[1];
-  if (PORTAL_FOLDER) {
-    document.addEventListener(
-      "click",
-      function (e) {
-        var link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
-        if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-        var url;
-        try {
-          url = new URL(link.href, location.href);
-        } catch (err) {
-          return;
-        }
-        var file = url.pathname.split("/").pop();
-        if (url.origin !== location.origin || !UK_PORTAL_PAGES[file] || url.pathname.indexOf("/dashboard/") === -1) return;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        location.href = url.pathname.replace("/dashboard/", "/sx-portal-" + PORTAL_FOLDER + "/") + url.search + url.hash;
-      },
-      true,
-    );
-  }
-
   }
 
   return api;

@@ -13,7 +13,7 @@ current_version: "R3"
 ## Purpose
 Where **suppliers** (businesses) receive payments. SMART Exchange is **both**:
 
-- a **portal** ("Supplier Portal" in the code): Payments, Payment Preferences, My Company Profile;
+- a **portal** (`supplier-portal.html`, plan `supplier-portal` in the code; the UI says SMART Exchange): Payments, Payment Preferences, My Company Profile;
 - a **token flow**: an emailed link to receive one payment, next to the portal, the way SMART Disburse is the token flow
   for claimants. TODO(confirm): the prototype has no SX-specific token-flow screens yet. Hub's SX test email opens the shared
   token-flow shell, which shows the SMART Disburse screens ([layouts](../../suite/layouts.md#3-token-flow-disburse-collect)).
@@ -42,7 +42,7 @@ Full details: [suite/integrations.md](../../suite/integrations.md).
 ## Code
 - Path in repo:
   - `src/pages/dashboard/supplier-portal.html`, `payment-preferences.html`, `my-company-profile.html`
-  - Called **"Supplier Portal"** in the code and nav. TODO(confirm): same product as SMART Exchange?
+  - "Supplier Portal" is the old name: the UI says **SMART Exchange** (TCDM-5294); file names and ids keep `supplier-portal`.
   - Possibly also `src/pages/onboarding/` (see Enroll)
   - STP: `src/scripts/stp-state.js`, `src/scripts/pages/payment-preferences-page.js`, `src/scripts/topbar-component.js`
 - Figma: [R3] SMART Exchange [Figma](https://www.figma.com/design/9DRzbyv7FDCDYFYN5ZGuwZ)

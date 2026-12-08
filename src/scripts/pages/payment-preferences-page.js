@@ -422,7 +422,7 @@ window.__ppStorageKey = function (name) {
       '      <button type="button" data-view-card-details="' +
       escapeHtml(card.id) +
       '" class="flex w-full items-center gap-3 px-3 py-2 text-left text-sm font-medium text-gray-700 hover:bg-gray-100 focus:bg-gray-100 focus:text-gray-900 focus:outline-hidden dark:text-gray-300 dark:hover:bg-white/5 dark:focus:bg-white/5 dark:focus:text-white cursor-pointer">' +
-      "        <span>View card details</span>" +
+      "        <span>View Card Details</span>" +
       "      </button>" +
       '      <button type="button" data-view-card-payables="' +
       escapeHtml(card.id) +
@@ -945,7 +945,7 @@ window.__ppStorageKey = function (name) {
       cardsToggleIcon.classList.remove("rotate-180");
     } else if (isExpanded && filteredCards.length > INITIAL_VISIBLE) {
       cardsToggleBtn.style.display = "inline-flex";
-      cardsToggleLabel.textContent = "Show less";
+      cardsToggleLabel.textContent = "Show Less";
       cardsToggleIcon.classList.add("rotate-180");
     } else {
       cardsToggleBtn.style.display = "none";
@@ -2585,6 +2585,24 @@ window.__ppStorageKey = function (name) {
     }
   }
 
+  // One-line value shown in the select once the account is picked. Accounts with a
+  // validation status (Consumer Portal) keep their AVS icon there too (TCDM-5300).
+  function selectedBankValue(account) {
+    var label = account.name + " ••••" + account.last4;
+    var mark =
+      account.validationStatus &&
+      window.PPComponents &&
+      typeof window.PPComponents.buildBankValidationMark === "function"
+        ? window.PPComponents.buildBankValidationMark(account.validationStatus)
+        : "";
+    if (!mark)
+      return '  <span class="hidden truncate font-medium in-[el-selectedcontent]:block">' + label + "</span>";
+    return (
+      '  <span class="hidden min-w-0 items-center gap-1.5 in-[el-selectedcontent]:flex">' +
+      '<span class="truncate font-medium">' + label + "</span>" + mark + "</span>"
+    );
+  }
+
   function createBankOption(account, supplierLayout) {
     var consumerLayout =
       !supplierLayout && window.location.pathname.indexOf("consumer-") !== -1;
@@ -2613,11 +2631,7 @@ window.__ppStorageKey = function (name) {
       account.last4 +
       "</span>" +
       "  </div>" +
-      '  <span class="hidden truncate font-medium in-[el-selectedcontent]:block">' +
-      account.name +
-      " ••••" +
-      account.last4 +
-      "</span>" +
+      selectedBankValue(account) +
       "</div>" +
       '<span class="absolute inset-y-0 right-0 flex items-center pr-4 text-emerald-500 group-not-aria-selected/option:hidden in-[el-selectedcontent]:hidden">' +
       '  <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5">' +
@@ -2685,7 +2699,7 @@ window.__ppStorageKey = function (name) {
       bankAccounts.length > INITIAL_VISIBLE_ACCOUNT_ROWS
     ) {
       bankToggleBtn.style.display = "inline-flex";
-      bankToggleLabel.textContent = "Show less";
+      bankToggleLabel.textContent = "Show Less";
       bankToggleIcon.classList.add("rotate-180");
     } else {
       bankToggleBtn.style.display = "none";
@@ -2714,7 +2728,7 @@ window.__ppStorageKey = function (name) {
       checkAddresses.length > INITIAL_VISIBLE_ACCOUNT_ROWS
     ) {
       checkToggleBtn.style.display = "inline-flex";
-      checkToggleLabel.textContent = "Show less";
+      checkToggleLabel.textContent = "Show Less";
       checkToggleIcon.classList.add("rotate-180");
     } else {
       checkToggleBtn.style.display = "none";
@@ -4348,7 +4362,7 @@ window.__ppStorageKey = function (name) {
       return;
     }
     stpOptInBtn.hidden = false;
-    stpOptInBtn.textContent = "Opt in";
+    stpOptInBtn.textContent = "Opt In";
     stpOptInBtn.disabled = false;
     stpOptInBtn.classList.remove("hidden");
     stpOptInBtn.className = STP_DISABLED_CLASS;
@@ -4403,7 +4417,7 @@ window.__ppStorageKey = function (name) {
     sendAgreementBtn.disabled = isSendingAgreement;
     sendAgreementBtn.textContent = isSendingAgreement
       ? "Sending..."
-      : "Send agreement";
+      : "Send Agreement";
   }
 
   // Same rule as SMART Disburse test emails: only allowlisted addresses

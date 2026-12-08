@@ -96,7 +96,7 @@
     return { stpStatus: stpStatus, stpStep: stpStep };
   }
 
-  // ?stp=reset (demo): back to the start — "Opt in" banner / step 1 — by
+  // ?stp=reset (demo): back to the start — "Opt In" banner / step 1 — by
   // dropping the stored progression and agreement request, then the param.
   (function resetFromUrl() {
     try {
@@ -541,7 +541,7 @@
       "      </div>" +
       '      <div class="mt-6 flex w-full flex-col items-stretch gap-3 md:mt-8 md:flex-row md:items-center md:justify-between">' +
       '        <button type="button" data-inline-stp-confirm disabled class="inline-flex w-full items-center justify-center rounded-md bg-blue-600 px-6 py-2.5 text-base font-semibold text-white shadow-xs hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-blue-300 dark:disabled:bg-blue-500/40 dark:disabled:text-white/60 disabled:hover:bg-blue-300 md:w-auto">Confirm</button>' +
-      '        <button type="button" data-inline-stp-close class="inline-flex w-full items-center justify-center rounded-md px-2.5 py-1.5 text-center text-sm font-semibold text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10 md:ml-auto md:w-auto">Remind me later</button>' +
+      '        <button type="button" data-inline-stp-close class="inline-flex w-full items-center justify-center rounded-md px-2.5 py-1.5 text-center text-sm font-semibold text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10 md:ml-auto md:w-auto">Remind Me Later</button>' +
       "      </div>" +
       "    </div>" +
       "  </div>" +
@@ -714,7 +714,7 @@
       "</span> will receive an email with a secure link to review and acknowledge the Visa AR Manager Participation Agreement. No response yet? Resend it, or send it to another authorized signer.</p>" +
       '<div class="flex flex-wrap items-center gap-3">' +
       '<button type="button" data-stp-resend class="' + SETUP_CTA_CLASS + ' disabled:cursor-not-allowed disabled:bg-blue-300 dark:disabled:bg-blue-500/40 dark:disabled:text-white/60">Resend</button>' +
-      '<button type="button" data-stp-send-other class="' + SETUP_SECONDARY_CLASS + '">Send to another person</button>' +
+      '<button type="button" data-stp-send-other class="' + SETUP_SECONDARY_CLASS + '">Send to Another Person</button>' +
       "</div>" +
       '<p data-stp-send-status role="status" class="text-sm/5 text-gray-500 dark:text-gray-400"></p>' +
       sendOtherForm();
@@ -953,7 +953,7 @@
    * The set-up steps, one at a time: done steps show a check + title, only the
    * current step shows its description and single CTA, future steps are muted.
    * Derived from the STP step (+ the demo case's cardProcessed on an instance):
-   *   opt_in_required             → "Opt in" step current (prepended)
+   *   opt_in_required             → "Opt In" step current (prepended)
    *   agreement_signature_pending → "Sign the Visa agreement" current (prepended)
    *   terminal_completed_…        → Process Any Payment current
    *   bank_verification_required  → 1–2 done, Verify Your Bank Account current
@@ -973,7 +973,7 @@
       steps.push({
         title: "Opt in and Sign the Visa Agreement",
         text: "Review and sign the Visa AR Manager Participation Agreement.",
-        cta: '<button type="button" data-stp-opt-in-trigger="setup-steps" class="' + SETUP_CTA_CLASS + '">Opt in</button>',
+        cta: '<button type="button" data-stp-opt-in-trigger="setup-steps" class="' + SETUP_CTA_CLASS + '">Opt In</button>',
       });
     } else if (step === STEP_AGREEMENT_SIGNATURE_PENDING) {
       // openSetupStepsModal shows the pending dialog for this state instead.
@@ -1008,7 +1008,7 @@
         key: "verify",
         title: "Verify Your Bank Account (Penny Test)",
         text: "We sent a small test deposit to your bank account. Confirm the exact amount to complete setup.",
-        cta: '<button type="button" data-inline-next-verify class="' + SETUP_CTA_CLASS + '">Verify now</button>',
+        cta: '<button type="button" data-inline-next-verify class="' + SETUP_CTA_CLASS + '">Verify Now</button>',
       },
       { key: "active", title: "Automatic Card Processing Activated" },
     );
@@ -1052,7 +1052,7 @@
     });
   }
 
-  // "Send to another person": first / last name + email, hidden until asked.
+  // "Send to Another Person": first / last name + email, hidden until asked.
   function sendOtherForm() {
     function field(id, label, type, autocomplete) {
       return (

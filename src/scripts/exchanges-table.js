@@ -221,7 +221,7 @@
     "action-required": "Action Required",
     processing: "Processing",
     paid: "Paid",
-    exception: "Exception",
+    exception: "Failed", // TCDM-5295: the tab is Exceptions, a failed payment's status is Failed
     declined: "Declined",
   };
 
@@ -236,7 +236,6 @@
     ach: "ACH",
   };
   Object.assign(STATUS_LABELS, PAGE_CONFIG.statusLabels || {});
-  if (PAGE_CONFIG.statusBadgeIcons) STATUS_LABELS.exception = "Failed";
   if (IS_SUPPLIER_PORTAL) {
     STATUS_LABELS["action-required"] = "Pending Your Action";
   }
@@ -1458,7 +1457,7 @@
     );
   }
 
-  // Tabs that surface the inline "Mark as paid" action. Manual-review rows now live
+  // Tabs that surface the inline "Mark as Paid" action. Manual-review rows now live
   // only on 'action-required'; 'pending' stays listed so the Get Paid panel opened
   // from a deep link still offers the action. Paid and Exceptions stay read-only.
   function activeTabShowsManualActions() {
@@ -1997,10 +1996,10 @@
         declined: "border-red-200 bg-red-100 text-red-800 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-400",
       };
       var withClock = status === "pending" || status === "action-required";
-      // UK portal (statusBadgeIcons, Figma R3 27080:95041 / 27080:88095): Paid and Exceptions get a left icon
-      // (check-circle, exclamation-circle) and Exceptions read "Failed"; Paid's border is green/300.
-      var withFailed = status === "exception" && !!PAGE_CONFIG.statusBadgeIcons;
-      var withPaid = status === "paid" && !!PAGE_CONFIG.statusBadgeIcons;
+      // Figma R3 27080:95041 / 27080:88095 (TCDM-5295, every region): Paid and Failed get a left icon
+      // (check-circle, exclamation-circle); Paid's border is green/300.
+      var withFailed = status === "exception";
+      var withPaid = status === "paid";
       var withIcon = withClock || withFailed || withPaid;
       var badgeCls = supplierBadge[status] || supplierBadge.pending;
       if (withPaid) badgeCls = badgeCls.replace("border-emerald-200", "border-emerald-300");
@@ -2084,12 +2083,12 @@
     var itemsHtml =
       '<a href="#" data-get-paid-invoice="' +
       escapeHtml(entry.invoice) +
-      '" class="block cursor-pointer px-3 py-1.5 text-sm whitespace-nowrap text-gray-700 focus:bg-gray-100 focus:text-gray-900 focus:outline-hidden dark:text-gray-300 dark:focus:bg-white/5 dark:focus:text-white">View details</a>';
+      '" class="block cursor-pointer px-3 py-1.5 text-sm whitespace-nowrap text-gray-700 focus:bg-gray-100 focus:text-gray-900 focus:outline-hidden dark:text-gray-300 dark:focus:bg-white/5 dark:focus:text-white">View Details</a>';
     if (includeCardDetails) {
       itemsHtml +=
         '<a href="#" data-view-card-invoice="' +
         escapeHtml(entry.invoice) +
-        '" class="block cursor-pointer px-3 py-1.5 text-sm whitespace-nowrap text-gray-700 focus:bg-gray-100 focus:text-gray-900 focus:outline-hidden dark:text-gray-300 dark:focus:bg-white/5 dark:focus:text-white">View card details</a>';
+        '" class="block cursor-pointer px-3 py-1.5 text-sm whitespace-nowrap text-gray-700 focus:bg-gray-100 focus:text-gray-900 focus:outline-hidden dark:text-gray-300 dark:focus:bg-white/5 dark:focus:text-white">View Card Details</a>';
     }
     if (includeDecline) {
       itemsHtml +=
@@ -2128,14 +2127,14 @@
         return (
           '<button type="button" data-get-paid-invoice="' +
           escapeHtml(entry.invoice) +
-          '" class="cursor-pointer rounded bg-blue-600 px-2 py-1 text-sm leading-5 font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-500">Get paid</button>'
+          '" class="cursor-pointer rounded bg-blue-600 px-2 py-1 text-sm leading-5 font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-500">Get Paid</button>'
         );
       }
       return (
         '<div class="inline-flex items-center justify-end gap-2">' +
         '<button type="button" data-get-paid-invoice="' +
         escapeHtml(entry.invoice) +
-        '" class="cursor-pointer rounded-md bg-blue-600 px-2 py-1 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-500">Get paid</button>' +
+        '" class="cursor-pointer rounded-md bg-blue-600 px-2 py-1 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-500">Get Paid</button>' +
         renderActionMenu(entry, true) +
         "</div>"
       );
@@ -2146,7 +2145,7 @@
         '<div class="inline-flex items-center justify-end gap-2">' +
         '<button type="button" data-mark-paid-invoice="' +
         escapeHtml(entry.invoice) +
-        '" class="cursor-pointer rounded-md bg-white px-2 py-1 text-sm font-semibold text-gray-700 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/10 dark:text-gray-300 dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20 dark:hover:text-white">Mark as paid</button>' +
+        '" class="cursor-pointer rounded-md bg-white px-2 py-1 text-sm font-semibold text-gray-700 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/10 dark:text-gray-300 dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20 dark:hover:text-white">Mark as Paid</button>' +
         renderActionMenu(entry, false, true) +
         "</div>"
       );
@@ -2288,11 +2287,6 @@
           '">' +
           escapeHtml(getStatusLabel(displayStatus)) +
           "</span>") +
-      (declineReason
-        ? '<div class="max-w-2xl rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300"><span class="font-medium">Decline reason:</span> ' +
-          escapeHtml(declineReason) +
-          "</div>"
-        : "") +
       "</div>" +
       "</div>"
     );
@@ -2501,15 +2495,10 @@
     return next;
   }
 
-  // The red failure box under the payment method card. The UK portal states the failure in the Activity Log instead
-  // (buildEntryActivityLogItems), so there it is left out.
-  function exceptionBannerHtml(entry) {
-    if (PAGE_CONFIG.region === "uk" || PAGE_CONFIG.region === "ca") return "";
-    return (
-      '<div class="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-      escapeHtml(getExceptionContextMessage(entry)) +
-      "</div>"
-    );
+  // TCDM-5295: no red failure box in the expanded row (not in Figma); the reason is in the Failure Reason
+  // column and the Activity Log.
+  function exceptionBannerHtml() {
+    return "";
   }
 
   function getExceptionContextMessage(entry) {
@@ -2642,7 +2631,7 @@
         revealKind: "",
         rowsHtml:
           '<div class="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300">' +
-          "No payment method selected yet. Click 'Get paid' to choose how you want to be paid." +
+          "No payment method selected yet. Click 'Get Paid' to choose how you want to be paid." +
           "</div>",
       };
     }
@@ -2935,10 +2924,7 @@
         typeLabel: METHOD_TYPE_LABELS.smart_exchange,
         titleLabel: "No Payment Method Selected",
         revealKind: "",
-        rowsHtml:
-          '<div class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-          escapeHtml(getExceptionContextMessage(entry)) +
-          "</div>",
+        rowsHtml: "", // TCDM-5295: the title only, no red box
       };
     }
 
@@ -3246,15 +3232,13 @@
         : 'Payment for invoice <span class="font-medium text-blue-600 dark:text-blue-400">#' +
           invoice +
           "</span> has an exception and needs review.";
-      // UK portal: the failure message from the log (e.g. "payment failed — payment declined") is stated here.
-      if (!reason && !declined && (PAGE_CONFIG.region === "uk" || PAGE_CONFIG.region === "ca") && failedLogEntry && failedLogEntry.type === "failed" && failedLogEntry.action) {
+      // The failure message from the log (e.g. "payment failed — payment declined") is stated here (TCDM-5295).
+      if (!reason && !declined && failedLogEntry && failedLogEntry.type === "failed" && failedLogEntry.action) {
         reason = String(failedLogEntry.action);
       }
       if (reason) {
         exceptionDescription +=
-          (PAGE_CONFIG.region === "uk" || PAGE_CONFIG.region === "ca"
-            ? ' <span class="text-gray-700 dark:text-gray-300">Reason: '
-            : '<span class="mt-1 block text-gray-700 dark:text-gray-300">Reason: ') +
+          ' <span class="text-gray-700 dark:text-gray-300">Reason: ' +
           escapeHtml(reason) +
           "</span>";
       }
@@ -4962,7 +4946,7 @@
         pending: "Pending",
         processing: "Processing",
         paid: "Paid",
-        exception: "Exception",
+        exception: "Failed",
         declined: "Declined",
       };
       var rows = statusOrder
@@ -6519,7 +6503,7 @@
         '<p class="text-sm font-semibold leading-5 text-gray-900 dark:text-gray-100">Use This Card in Your Terminal</p>' +
         '<p class="mt-1 text-sm font-normal leading-5 text-gray-600 dark:text-gray-300">Take these card details and run the payment through your terminal like a regular card charge.' +
         (demoInstance
-          ? ' Then use <span class="font-medium text-gray-900 dark:text-gray-100">Mark as paid</span> on this payment.'
+          ? ' Then use <span class="font-medium text-gray-900 dark:text-gray-100">Mark as Paid</span> on this payment.'
           : "") +
         "</p>" +
         "</div>" +
@@ -6567,11 +6551,11 @@
         '<div class="flex items-start justify-between gap-4">' +
         '<div class="min-w-0">' +
         '<p class="text-sm font-semibold leading-5 text-gray-900 dark:text-gray-100">Reveal Card Details</p>' +
-        '<p class="mt-1 text-sm font-normal leading-5 text-gray-600 dark:text-gray-300">Open <span class="font-medium text-gray-900 dark:text-gray-100">View details</span> to verify this payment card information and continue setup.</p>' +
+        '<p class="mt-1 text-sm font-normal leading-5 text-gray-600 dark:text-gray-300">Open <span class="font-medium text-gray-900 dark:text-gray-100">View Details</span> to verify this payment card information and continue setup.</p>' +
         "</div>" +
         "</div>" +
         '<div class="mt-4 flex items-center justify-end gap-2">' +
-        '<button type="button" data-guide-tooltip-skip class="inline-flex items-center rounded-md px-2 py-1 text-sm font-semibold text-gray-700 hover:bg-gray-900/10 dark:text-gray-300 dark:hover:bg-gray-900/10">Skip for now</button>' +
+        '<button type="button" data-guide-tooltip-skip class="inline-flex items-center rounded-md px-2 py-1 text-sm font-semibold text-gray-700 hover:bg-gray-900/10 dark:text-gray-300 dark:hover:bg-gray-900/10">Skip for Now</button>' +
         '<button type="button" data-guide-tooltip-next class="rounded bg-blue-600 px-2 py-1 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">Next</button>' +
         "</div>" +
         "</div>";
@@ -6600,7 +6584,7 @@
       "</div>" +
       "</div>" +
       '<div class="mt-4 flex items-center justify-end gap-2">' +
-      '<button type="button" data-guide-tooltip-skip class="inline-flex items-center rounded-md px-2 py-1 text-sm font-semibold text-gray-700 hover:bg-gray-900/10 dark:text-gray-300 dark:hover:bg-gray-900/10">Skip for now</button>' +
+      '<button type="button" data-guide-tooltip-skip class="inline-flex items-center rounded-md px-2 py-1 text-sm font-semibold text-gray-700 hover:bg-gray-900/10 dark:text-gray-300 dark:hover:bg-gray-900/10">Skip for Now</button>' +
       '<button type="button" data-guide-tooltip-next class="rounded bg-blue-600 px-2 py-1 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">Next</button>' +
       "</div>" +
       "</div>";
@@ -8377,7 +8361,7 @@
       return;
     }
     if (entry.status === "exception") {
-      setGetPaidHeaderBadge(badge, "Exception", "red", false);
+      setGetPaidHeaderBadge(badge, "Failed", "red", false);
       return;
     }
     if (entry.status === "processing") {
@@ -10367,7 +10351,7 @@
       });
     }
 
-    // "Get paid" button clicks (delegated — buttons are rendered dynamically)
+    // "Get Paid" button clicks (delegated — buttons are rendered dynamically)
     document.addEventListener("click", function (e) {
       var viewDetailsLink = e.target.closest("[data-view-details-invoice]");
       if (viewDetailsLink) {

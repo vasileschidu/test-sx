@@ -439,6 +439,18 @@
     },
   };
 
+  // Same icon without the tooltip, for places inside a button (the selected value of a
+  // payment-method select, TCDM-5300): not focusable, the label is read by screen readers.
+  function buildBankValidationMark(status) {
+    var state = BANK_VALIDATION_STATES[status];
+    if (!state) return "";
+    return (
+      '<span data-bank-validation-mark="' + status + '" role="img" aria-label="' + state.label + '" class="inline-flex shrink-0">' +
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 ' + state.iconClass + '">' +
+      '<path fill-rule="evenodd" clip-rule="evenodd" d="' + state.path + '" /></svg></span>'
+    );
+  }
+
   // Validation-attempt indicator shown next to a bank account's name
   // (Consumer Portal data only — accounts without validationStatus get none).
   function buildBankValidationIcon(status) {
@@ -712,6 +724,7 @@
   window.PPComponents = Object.assign({}, window.PPComponents || {}, {
     buildAccountActionMenu: buildAccountActionMenu,
     buildBankValidationIcon: buildBankValidationIcon,
+    buildBankValidationMark: buildBankValidationMark,
     buildDescriptionListItem: buildDescriptionListItem,
     createMiniCardComponent: createMiniCardComponent,
     createAccountDetailsComponent: createAccountDetailsComponent,

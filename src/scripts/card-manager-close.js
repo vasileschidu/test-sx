@@ -33,7 +33,7 @@
       confirm: {
         title: "Close your card?",
         text: "You are about to close this card. You'll be able to access past transaction history, but you can't undo this action.",
-        confirmLabel: "Yes, close the card",
+        confirmLabel: "Yes, Close the Card",
         icon: "icon-warning-red.svg",
       },
       blocked: {
@@ -55,7 +55,7 @@
       confirm: {
         title: "Remove this card?",
         text: "You're about to remove this card. All sensitive information will be removed, you won't be able to use this card and you can't undo this action.",
-        confirmLabel: "Yes, remove the card",
+        confirmLabel: "Yes, Remove the Card",
         icon: "icon-warning-red.svg",
       },
       blocked: {

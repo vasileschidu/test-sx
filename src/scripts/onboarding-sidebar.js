@@ -158,12 +158,12 @@
   ];
 
   function isSx() {
-    return /\/pages\/sx-(onboarding|preboarding|portal-uk|portal-ca)\//.test(location.pathname);
+    return /\/pages\/sx-(onboarding|preboarding)\//.test(location.pathname) || isPortal();
   }
 
-  /** UK / Canada SMART Exchange portal: the same dropdown in the sidebar footer. UK and Canada switch between the two portals. */
+  /** UK / Canada SMART Exchange portal (?region=uk|ca): the same dropdown in the sidebar footer; United States switches to ?region=us. */
   function isPortal() {
-    return /\/pages\/sx-portal-(uk|ca)\//.test(location.pathname);
+    return !!(window.SXPortalRegion && window.SXPortalRegion.intl);
   }
 
   function countries() {
@@ -216,12 +216,8 @@
         var now = (window.SXRegion && window.SXRegion.region) || 'us';
         var nowLang = (window.SXRegion && window.SXRegion.language) || 'en';
         setOpen(false);
-        if (isPortal()) {
-          // UK <-> Canada: same page of the other portal. TODO(confirm): no link to the US portal for now.
-          if ((picked === 'uk' || picked === 'ca') && picked !== now && (code || picked === 'uk') && code !== 'fr') {
-            location.href = location.pathname.replace(/\/sx-portal-(uk|ca)\//, '/sx-portal-' + picked + '/') + location.search + location.hash;
-            return;
-          }
+        if (isPortal() && code === 'fr') {
+          // The portal is English only (UK and Canada); Fran\u00e7ais can't be picked there.
           toggle.focus();
           return;
         }

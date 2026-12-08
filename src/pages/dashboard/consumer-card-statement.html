@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-gray-100 print:bg-white dark:bg-gray-950">
+<!--
+  Consumer Portal › My Cards › Card statement (TCDM-5302, placeholder).
+  Opened in a new tab from the card's ⚙ menu: consumer-card-statement.html?card=<id>.
+  A document view, not an app page: no sidebar / topbar. Toolbar (screen only) = Download CSV + Print / Save as PDF.
+  TODO(confirm): real per-bank layout (logo, address, legal footer) from the issuing banks' PDF; statement period per month.
+-->
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Card Statement - Consumer Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="../../../src/scripts/theme-init.js?v=20261127sys"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="../../scripts/tailwind-theme.js"></script>
+  <script src="../../../src/scripts/design-tokens.js"></script>
+  <link rel="stylesheet" href="../../../src/styles/cursor.css">
+  <style type="text/tailwindcss">
+    @custom-variant dark (&:where(.dark, .dark *));
+    @custom-variant hover (&:hover);
+  </style>
+  <script src="../../../src/scripts/data-source.js"></script>
+  <script src="../../../src/scripts/consumer-i18n-es.js?v=20261207in" defer></script>
+  <script src="../../../src/scripts/consumer-i18n.js?v=20261207in" defer></script>
+  <script src="../../../src/scripts/consumer-card-statement.js?v=20261207st" defer></script>
+  <style>@page { size: letter; margin: 12mm; }</style>
+</head>
+<body class="h-full font-sans text-gray-900 antialiased dark:text-white">
+  <!-- Toolbar: screen only -->
+  <div class="sticky top-0 z-10 border-b border-gray-200 bg-white/90 backdrop-blur-sm print:hidden dark:border-white/10 dark:bg-gray-900/90">
+    <div class="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <h1 class="type-title-section text-gray-900 dark:text-white">Card Statement</h1>
+      <div class="flex items-center gap-3">
+        <button type="button" data-st-download disabled
+          class="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-white px-3 py-2 text-base font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20 dark:focus-visible:outline-blue-400">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 text-gray-500 dark:text-gray-400"><path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z"/><path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z"/></svg>
+          Download CSV
+        </button>
+        <button type="button" data-st-print disabled
+          class="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-blue-600 px-3 py-2 text-base font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-400">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M5 2.75C5 1.784 5.784 1 6.75 1h6.5c.966 0 1.75.784 1.75 1.75v3.552c.377.046.752.097 1.126.153A2.212 2.212 0 0 1 18 8.653v4.097A2.25 2.25 0 0 1 15.75 15h-.241l.305 1.984A1.75 1.75 0 0 1 14.084 19H5.915a1.75 1.75 0 0 1-1.73-2.016L4.492 15H4.25A2.25 2.25 0 0 1 2 12.75V8.653c0-1.082.775-2.034 1.874-2.198.374-.056.75-.107 1.127-.153L5 6.25v-3.5Zm8.5 3.397a41.533 41.533 0 0 0-7 0V2.75a.25.25 0 0 1 .25-.25h6.5a.25.25 0 0 1 .25.25v3.397ZM6.608 12.5a.25.25 0 0 0-.247.212l-.693 4.5a.25.25 0 0 0 .247.288h8.17a.25.25 0 0 0 .246-.288l-.692-4.5a.25.25 0 0 0-.247-.212H6.608Z" clip-rule="evenodd"/></svg>
+          Print / Save as PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <main class="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10 print:max-w-none print:p-0">
+    <article id="st-doc" aria-busy="true"
+      class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-gray-900/5 sm:p-10 print:rounded-none print:p-0 print:shadow-none print:ring-0 dark:bg-gray-900 dark:ring-white/10">
+      <div class="flex flex-col gap-4" aria-hidden="true">
+        <div class="h-6 w-48 animate-pulse rounded bg-gray-200 dark:bg-white/10"></div>
+        <div class="h-4 w-72 animate-pulse rounded bg-gray-200 dark:bg-white/10"></div>
+        <div class="h-40 w-full animate-pulse rounded bg-gray-100 dark:bg-white/5"></div>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

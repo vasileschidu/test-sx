@@ -25,7 +25,7 @@ window.AppPlans = (function () {
       id: "insights",
       capability: "insights",
       order: 10,
-      nav: { type: "link", label: "Insights", href: "insights.html", icon: "insights" },
+      nav: { type: "link", label: "Intelligence", href: "insights.html", icon: "insights" },
     },
 
     {
@@ -213,7 +213,7 @@ window.AppPlans = (function () {
       id: "cp-insights",
       capability: "consumer",
       order: 80,
-      nav: { type: "link", label: "Insights", href: "#", icon: "insights" },
+      nav: { type: "link", label: "Intelligence", href: "#", icon: "insights" },
     },
     {
       id: "payments-received",
@@ -309,7 +309,7 @@ window.AppPlans = (function () {
       upgradeGrants: ["ap-ar", "payables", "receivables"],
     },
     // STP walkthrough case instance (supplier-portal.html?case=<id>): the SX
-    // supplier menu as it is in prod (product feedback 2026-11-18) — Insights,
+    // supplier menu as it is in prod (product feedback 2026-11-18) — Intelligence,
     // SMART Exchange, Payment Preferences, My Company Profile, Settings › User
     // Management, then Help from Transcard. No AP/AR upgrade, no Account
     // Information block.
@@ -321,8 +321,8 @@ window.AppPlans = (function () {
       upgradeGrants: [],
       hideAccountInfo: true,
     },
-    // UK SMART Exchange portal (sx-portal-uk/, Figma SX Token – Regions, SH/Side Menu):
-    // Insights, AP/AR Payments (Upgrade), SMART Exchange, Settings › My Company Profile,
+    // UK SMART Exchange portal (dashboard/ pages with ?region=uk, TCDM-5296; Figma SX Token – Regions, SH/Side Menu):
+    // Intelligence, AP/AR Payments (Upgrade), SMART Exchange, Settings › My Company Profile,
     // Payment Preferences, User Management. No Help block, no Account Information.
     "sx-uk": {
       label: "SMART Exchange",
@@ -382,25 +382,25 @@ window.AppPlans = (function () {
     {
       id: "transcard",
       name: "Transcard",
-      view: "Transcard view",
+      view: "All products",
       plan: "full",
     },
     {
       id: "abm-corp",
       name: "ABM Corp",
-      view: "Supplier view",
+      view: "SMART Exchange",
       plan: "supplier-portal",
     },
     {
       id: "big-kahuna-burger",
       name: "Big Kahuna Burger Ltd",
-      view: "Buyer view",
+      view: "SMART Hub",
       plan: "bills-payables",
     },
     {
       id: "johnny-anderson",
       name: "Johnny Anderson",
-      view: "Consumer view",
+      view: "Consumer Portal",
       plan: "consumer-portal",
     },
   ];
@@ -409,8 +409,8 @@ window.AppPlans = (function () {
   // loaded before this script) the demo case's supplier is the only business,
   // on its own SX plan. Without ?case= nothing changes.
   var DEMO_BUSINESS_ID = "sx-demo";
-  // UK portal pages (sx-portal-uk/) always wear the UK SMART Exchange menu.
-  var IS_UK_PORTAL = /\/sx-portal-(uk|ca)\/[^/]*$/.test(window.location.pathname || "");
+  // UK / Canada portal pages (portal pages with ?region=uk|ca, sx-portal-region.js) always wear the SMART Exchange menu.
+  var IS_UK_PORTAL = !!(window.SXPortalRegion && window.SXPortalRegion.intl);
   var demoCase =
     window.SXDemoCase && window.SXDemoCase.isPortalInstance()
       ? window.SXDemoCase.get()
@@ -419,7 +419,7 @@ window.AppPlans = (function () {
     var demoBusiness = {
       id: DEMO_BUSINESS_ID,
       name: (demoCase.supplier && demoCase.supplier.name) || "Demo Supplier",
-      view: "Supplier view",
+      view: "SMART Exchange",
       plan: IS_UK_PORTAL ? "sx-uk" : "sx-instance",
     };
     BUSINESSES.length = 0;
@@ -436,7 +436,7 @@ window.AppPlans = (function () {
     BUSINESSES.push({
       id: "abm-corp-uk",
       name: "ABM Corp",
-      view: "Supplier view",
+      view: "SMART Exchange",
       plan: "sx-uk",
     });
   }
@@ -447,6 +447,17 @@ window.AppPlans = (function () {
   var activeBusinessId = (function () {
     // The instance never touches the tab's saved view.
     if (demoCase) return DEMO_BUSINESS_ID;
+    // Deep link (TCDM-5294): ?business=<id> (transcard, abm-corp, big-kahuna-burger, johnny-anderson) opens that
+    // business and keeps it for the tab, like picking it in the switcher. An unknown id changes nothing.
+    try {
+      var asked = new URLSearchParams(window.location.search).get("business");
+      for (var b = 0; asked && b < BUSINESSES.length; b += 1) {
+        if (BUSINESSES[b].id === asked) {
+          sessionStorage.setItem(SESSION_KEY, asked);
+          return asked;
+        }
+      }
+    } catch (error) {}
     try {
       var saved = sessionStorage.getItem(SESSION_KEY);
       for (var i = 0; i < BUSINESSES.length; i += 1)
