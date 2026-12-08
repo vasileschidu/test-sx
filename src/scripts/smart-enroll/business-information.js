@@ -24,6 +24,11 @@
   "use strict";
 
   var TAB = "business-information";
+  // Demo images ("Icon & Logo: Uploaded"), resolved once against this script so the stored URL is an absolute path that
+  // survives reloads (never a blob:) and works from every page that loads the script.
+  var ASSET_BASE = (function () {
+    try { return new URL("../../assets/smart-enroll/", document.currentScript.src).pathname; } catch (e) { return "../../assets/smart-enroll/"; }
+  })();
   var SIGNUP_KEY = "se_signup_v1";
   var BUSINESS_KEY = "se_business_v1";
   var SIGNUP_STEP2 = "sign-up.html?step=2"; // TODO(confirm) T3 page path for Speedy Sign up Step 2.
@@ -558,7 +563,10 @@
     // Uploaded (Andrian 2026-11-30 screenshot): the image on its own (icon = 48px circle, logo = 48px high, natural width),
     // then Remove (red, trash) and a small Change button.
     var row = f && f.url
-      ? '<img src="' + esc(f.url) + '" alt="' + esc(f.name || UPLOADS[key].label) + '" class="' + (key === "icon" ? "size-12 shrink-0 rounded-full object-cover" : "h-12 w-auto max-w-60 shrink-0 object-contain") + '" />' +
+      // A blob: link from an earlier page load is dead: show the empty Upload Container instead of a broken image.
+      ? '<img src="' + esc(f.url) + '" alt="' + esc(f.name || UPLOADS[key].label) + '" class="' + (key === "icon" ? "size-12 shrink-0 rounded-full object-cover" : "h-12 w-auto max-w-60 shrink-0 object-contain") + '"' +
+        " onerror=\"this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden')\" />" +
+        '<span class="relative hidden shrink-0 items-center justify-center bg-gray-50 dark:bg-white/5 [&:not(.hidden)]:flex ' + cfg.box + '">' + dashOutline("text-gray-300 dark:text-white/15", key === "icon" ? "50%" : 8, 1, "5 5") + IMAGE_MARK + "</span>" +
         input +
         '<div class="flex items-center gap-4">' +
         (ro ? "" : '<button type="button" data-se-bi-image-remove="' + esc(key) + '" class="inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-sm font-medium text-red-600 hover:text-red-700 ' + FOCUS + ' dark:text-red-400 dark:hover:text-red-300">' + TRASH + 'Remove<span class="sr-only"> ' + name + "</span></button>") +
@@ -599,13 +607,30 @@
       var btn = view.el.querySelector('[data-se-bi-image-pick="' + key + '"]');
       if (btn) btn.focus();
     };
-    // Keep small images across reloads (sessionStorage); a large one shows for this page only.
+    // Keep images across reloads (sessionStorage): small files as they are, large raster ones shrunk to 192px
+    // (the preview is 48px) so the saved data stays small. Falls back to a page-only blob: link.
+    var blob = URL.createObjectURL(file);
     if (file.size <= 600 * 1024 && window.FileReader) {
       var r = new FileReader();
       r.onload = function () { done(String(r.result)); };
-      r.onerror = function () { done(URL.createObjectURL(file)); };
+      r.onerror = function () { done(blob); };
       r.readAsDataURL(file);
-    } else done(URL.createObjectURL(file));
+    } else if (/^image\/(png|jpe?g|webp|gif|svg\+xml)$/.test(file.type)) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || 192, h = img.naturalHeight || 192; // an SVG without width/height reports 0
+          var k = Math.min(1, 192 / Math.max(w, h));
+          var c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(w * k));
+          c.height = Math.max(1, Math.round(h * k));
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          done(c.toDataURL(file.type === "image/jpeg" ? "image/jpeg" : "image/png", 0.9));
+        } catch (e) { done(blob); }
+      };
+      img.onerror = function () { done(blob); };
+      img.src = blob;
+    } else done(blob);
   }
 
   function dbaChoice(m) {
@@ -720,8 +745,8 @@
       }) +
       "</div>" +
       '<div class="' + DIVIDER + '"></div>' +
-      // Icon + Logo
-      '<div class="grid grid-cols-1 gap-x-16 gap-y-6 md:grid-cols-2">' +
+      // Icon + Logo (data-se-bi-images: the shell's scenario panel scrolls here after an "Icon & Logo" pick)
+      '<div data-se-bi-images class="grid grid-cols-1 gap-x-16 gap-y-6 md:grid-cols-2">' +
       uploadBlock("icon", "Business Icon", "Your icon will be used as a web browser and app icon to customize your site.", "Icon must be square shaped and at least 16x16 pixels.") +
       uploadBlock("logo", "Business Logo", "Your logo will be used to customize your site.", "Logo must be 512 pixels in height and will be cropped to fit the container.") +
       "</div>" +
@@ -1020,6 +1045,172 @@
     });
   }
 
+  /* ---------- demo scenarios (shell "Business Information scenario" panel, ?bi=<key>; Andrian 2026-12-08) ---------- */
+
+  // Same pattern as Financial / Transactional: a preset is written over this tab's storage (only the current business's
+  // model in se_tab_business-information) on every load with ?bi=, or in place with demo.apply(key). The shell keeps and
+  // restores the user's own copy. Two dimensions, like the Connectors spec: Form (the required fields) and Country
+  // (US / UK / Canada, Andrian 2026-12-08: replaces "Uploads") + DBA (No / Yes). Key = "<form>.<country>[.<dba>]", e.g.
+  // "complete.uk.yes"; parts in any order, each alone works too (missing form = partial, country = us; dba missing = what
+  // the Form gives: No for complete, unanswered for empty / partial / missing). tab = the tab icon the preset produces.
+  // TODO(confirm) UK / Canada: every BI frame in Figma (28495:22778) draws a US business, so the UK / CA presets follow
+  // the tab's own country rules (Andrian 2026-12-01 screenshots): UK = no State / Province (no county field), City / Town,
+  // Postcode, +44 phones, UK entity forms and ID types; Canada = provinces, Canadian entity forms and ID types.
+  var SCENARIOS = [
+    { key: "empty", group: "Form", label: "Empty", hint: "Country picked, every other field blank.", figma: "28632:81938", tab: "empty" },
+    { key: "partial", group: "Form", label: "Partial", hint: "Pre-filled from Sign up, the rest to do.", figma: "28471:37074", tab: "progress" },
+    { key: "missing", group: "Form", label: "Missing fields shown", hint: "Only the Legal Name, every required error in red.", figma: "28632:81938", tab: "attention" },
+    { key: "complete", group: "Form", label: "Complete", hint: "Every required field filled, DBA No.", figma: "28476:47758", tab: "complete" },
+    { key: "us", group: "Country", label: "US", hint: "The business of this application, US address.", figma: "28471:37074", tab: null },
+    { key: "uk", group: "Country", label: "UK", hint: "London business: Postcode, +44 phone, CRN.", figma: "", tab: null },
+    { key: "ca", group: "Country", label: "Canada", hint: "Toronto business: Ontario, postal code, Business Number.", figma: "", tab: null },
+    { key: "no", group: "DBA", label: "No", hint: "Doing Business As answered No.", figma: "28476:47758", tab: null },
+    { key: "yes", group: "DBA", label: "Yes", hint: "DBA name typed, statement uploaded.", figma: "28570:56408", tab: null },
+  ];
+  var DEMO_DBA = ["no", "yes"];
+  // "Icon & Logo" (Andrian 2026-12-08, shell &biimg=on, not part of the key): Uploaded = both images as pickImage stores
+  // them ([{ name, size, type, url }]); Empty = none (the dashed Upload Container). Invented "Brightline" art.
+  var DEMO_IMAGES = {
+    icon: { name: "brightline-icon.svg", size: 522, type: "image/svg+xml", url: ASSET_BASE + "demo-business-icon.svg" },
+    logo: { name: "brightline-logo.svg", size: 847, type: "image/svg+xml", url: ASSET_BASE + "demo-business-logo.svg" },
+  };
+  // Figma 28570:56408 Done row: "document_v12.pdf • 1.5 mb" (dated today, as a real upload is).
+  var DEMO_DBA_FILE = { name: "document_v12.pdf", size: 1572864, type: "PDF" };
+  var DEMO_FORMS = ["empty", "partial", "missing", "complete"];
+  var DEMO_COUNTRIES = { us: "US", uk: "GB", ca: "CA" };
+  // Old ?bi= links (the Uploads section, replaced 2026-12-08) still load: their part means the US business.
+  var DEMO_ALIASES = { uploaded: "us", none: "us" };
+  // Invented businesses. US is used only when the application's own business isn't a US one.
+  // Fields Sign up pre-fills (partial / missing) + what complete adds (structure, ID type, customer service, DBA No).
+  var DEMO_BUSINESS = {
+    US: {
+      legalName: "Harbor & Pine Trading LLC", address: "120 Harbor View Drive", address2: "Suite 400", city: "Portland", zip: "97209", state: "Oregon",
+      phone: "+1 (503) 555-0147", email: "office@harbor-pine.example", website: "www.harbor-pine.example", orgIdNumber: "4723250923",
+      structure: "Limited Liability Company (LLC)", orgIdType: "Tax Identification Number", dbaName: "Harbor & Pine Market",
+    },
+    GB: {
+      legalName: "Kestrel & Finch Supplies Ltd", address: "14 Wharf Road", address2: "Unit 3", city: "London", zip: "N1 7GR", state: "",
+      phone: "+44 2079 460958", email: "accounts@kestrel-finch.example", website: "www.kestrel-finch.example", orgIdNumber: "09876543",
+      structure: "Private Limited Company (Ltd)", orgIdType: "Company Registration Number (CRN)", dbaName: "Kestrel & Finch",
+    },
+    CA: {
+      legalName: "Maple Ridge Provisions Inc.", address: "220 King Street West", address2: "Suite 1100", city: "Toronto", zip: "M5H 1K4", state: "Ontario",
+      phone: "+1 (416) 555-0182", email: "info@maple-ridge.example", website: "www.maple-ridge.example", orgIdNumber: "123456789",
+      structure: "Corporations (C-Corp and S-Corp)", orgIdType: "Business Number", dbaName: "Maple Ridge Market",
+    },
+  };
+  var PREFILL_KEYS = ["legalName", "address", "address2", "city", "zip", "state", "phone", "email", "website", "orgIdNumber"];
+  var demoActive = null; // { form, country, dba } in effect, null = the user's own data
+  var demoUrlDone = false;
+
+  /** The parts a key names ({ form?, country?, dba? }), null when a part is unknown or repeated. */
+  function demoParts(key) {
+    var parts = String(key || "").split(".");
+    if (!parts[0] || parts.length > 3) return null;
+    var out = {};
+    for (var i = 0; i < parts.length; i++) {
+      var p = DEMO_ALIASES[parts[i]] || parts[i];
+      var dim = DEMO_FORMS.indexOf(p) !== -1 ? "form" : DEMO_COUNTRIES[p] ? "country" : DEMO_DBA.indexOf(p) !== -1 ? "dba" : null;
+      if (!dim || out[dim]) return null;
+      out[dim] = p;
+    }
+    return out;
+  }
+
+  /** { form, country, dba } of a key ("complete", "uk", "complete.uk.yes"); dba null = the Form's own answer. */
+  function demoSpecOf(key) {
+    var p = demoParts(key);
+    return p ? { form: p.form || "partial", country: p.country || "us", dba: p.dba || null } : null;
+  }
+
+  /** "<form>.<country>[.<dba>]": complete always names its DBA (No by default); empty / partial / missing only when set. */
+  function demoKeyOf(sp) {
+    if (!sp) return null;
+    var dba = sp.dba || (sp.form === "complete" ? "no" : null);
+    return sp.form + "." + sp.country + (dba ? "." + dba : "");
+  }
+
+  /** Normalised key of this load's ?bi= ("<form>.<country>"), else null (My data). */
+  function demoUrlKey() {
+    return demoKeyOf(demoSpecOf(new URLSearchParams(window.location.search).get("bi")));
+  }
+
+  /** The model a preset writes for the current business. US = the real pre-fill of this business (its own names), UK / CA
+   *  (or US when the business isn't a US one) = an invented business of that country. */
+  function demoModel(sp) {
+    var code = DEMO_COUNTRIES[sp.country];
+    var m = prefill();
+    var own = m.country === code && code === "US";
+    var biz = DEMO_BUSINESS[code];
+    m.country = code;
+    if (!own) PREFILL_KEYS.forEach(function (k) { m[k] = biz[k]; });
+    if (!statesFor(m)) m.state = "";
+    if (sp.form === "empty") PREFILL_KEYS.forEach(function (k) { m[k] = ""; });
+    m.files.icon = sp.img ? [Object.assign({}, DEMO_IMAGES.icon)] : [];
+    m.files.logo = sp.img ? [Object.assign({}, DEMO_IMAGES.logo)] : [];
+    // Missing (Andrian 2026-12-08 "more missing, maybe even all"): only what Sign up surely brings stays, the Legal Name
+    // (+ Country from its section); every other required field is empty and shows its error, never a child without its parent.
+    if (sp.form === "missing") PREFILL_KEYS.forEach(function (k) { if (k !== "legalName") m[k] = ""; });
+    if (sp.form === "complete") {
+      // Fill what the business data may leave empty, then what Sign up never asks (Figma 28476:47758: LLC, Tax
+      // Identification Number, DBA No; customer service = support@ + the main email's domain, the main phone).
+      ["legalName", "address", "city", "zip", "phone", "email", "website", "orgIdNumber"].forEach(function (k) { if (!str(m[k])) m[k] = biz[k]; });
+      if (statesFor(m) && !str(m.state)) m.state = biz.state;
+      var b = currentBusiness();
+      m.structure = (own && pick(structuresFor(m), b.structure)) || biz.structure;
+      m.orgIdType = (own && pick(orgIdTypesFor(m), b.orgIdType)) || biz.orgIdType;
+      m.csEmail = "support@" + m.email.split("@")[1];
+      m.csPhone = m.phone;
+      m.dba = "no";
+    }
+    if (sp.dba === "no") { m.dba = "no"; m.dbaName = ""; m.files.dbaStatement = []; }
+    if (sp.dba === "yes") {
+      // Figma 28570:56408: YES, the name typed, the statement uploaded (Done row); with missing: YES, name + statement empty.
+      m.dba = "yes";
+      m.dbaName = own ? str(currentBusiness().name) || biz.dbaName : biz.dbaName;
+      if (sp.form === "missing") { m.dbaName = ""; m.files.dbaStatement = []; return m; } // Yes, name + statement missing
+      var d = new Date();
+      m.files.dbaStatement = [Object.assign({ date: ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) + "-" + d.getFullYear() }, DEMO_DBA_FILE)];
+    }
+    return m;
+  }
+
+  /** Writes the preset over the current business's model (other businesses and keys untouched). */
+  function demoWrite(sp) {
+    models[businessId] = demoModel(sp);
+    save();
+    demoActive = sp;
+    showErrors = sp.form === "missing"; // the real path: Next Step / show-missing → renderErrors
+    report();
+    document.dispatchEvent(new CustomEvent("smart-enroll:bi-demo-change", { detail: { key: demoKeyOf(sp) } }));
+  }
+
+  /** ?bi= on this load: once, inside boot, so the first render already shows the preset. */
+  function demoFromUrl() {
+    if (demoUrlDone) return;
+    demoUrlDone = true;
+    var q = new URLSearchParams(window.location.search);
+    var sp = demoSpecOf(q.get("bi"));
+    if (sp) { sp.img = q.get("biimg") === "on"; demoWrite(sp); }
+  }
+
+  /** In place: a whole key, or one part that keeps the other sections in effect ("yes" keeps Form + Country, "uk" keeps
+   *  Form + DBA). false = unknown. */
+  function demoApply(key) {
+    var p = demoParts(key);
+    if (!p) return false;
+    // One part = change only that section; a longer key is a whole preset (an unnamed DBA = the Form's own answer).
+    var cur = String(key).indexOf(".") === -1 && demoActive ? demoActive : {};
+    var sp = { form: p.form || cur.form || "partial", country: p.country || cur.country || "us", dba: p.dba || cur.dba || null, img: !!(demoActive && demoActive.img) };
+    var run = function () {
+      demoWrite(sp);
+      if (view) window.SmartEnroll.rerender(TAB);
+    };
+    if (data && businessId) run();
+    else window.SmartEnroll.ready.then(function (d) { boot(d); run(); });
+    return demoKeyOf(sp);
+  }
+
   /** Reads the stored values and the current business once (the first render runs before SmartEnroll.ready). */
   function boot(d) {
     if (data && businessId) return;
@@ -1032,14 +1223,33 @@
       // (Canada lists "Business Number" again since 2026-12-01: leave it there.)
       if (models[id] && models[id].orgIdType === "Business Number" && models[id].country !== "CA") models[id].orgIdType = "Tax Identification Number";
     });
+    demoFromUrl();
   }
 
   window.SmartEnroll.registerTab(TAB, render);
+
+  window.SmartEnrollBusinessInfo = window.SmartEnrollBusinessInfo || {};
+  window.SmartEnrollBusinessInfo.demo = {
+    /** [{ key, group, label, hint, figma, tab }]: group Form | Country | DBA, in panel order; tab = the BI tab icon the preset
+     *  gives (empty | progress | attention | complete; null for Country = the Form part decides). */
+    scenarios: SCENARIOS.map(function (q) { return Object.assign({}, q); }),
+    /** Writes the preset in place and redraws: "complete", "uk" (keeps the current Form preset) or "complete.uk".
+     *  Returns the normalised key, false when unknown. Fires document "smart-enroll:bi-demo-change" { key }. */
+    apply: demoApply,
+    /** "<form>.<country>[.<dba>]" in effect on this page (URL or apply), null = the user's own data. */
+    currentKey: function () { return demoKeyOf(demoActive) || demoUrlKey(); },
+    /** Normalised key of ?bi= on this load (as SmartEnrollFinancial.demoKey), null without one. */
+    demoKey: demoUrlKey,
+    /** { form, country, dba } of a key, null when unknown; specKey(spec) → "<form>.<country>[.<dba>]" (as Connectors demoSpec / demoKey). */
+    spec: demoSpecOf,
+    specKey: demoKeyOf,
+  };
 
   // Progress counts from the first paint, also when the page opens on another tab.
   window.SmartEnroll.ready.then(function (d) {
     boot(d);
     report();
+    if (window.SmartEnroll.refreshDemo) window.SmartEnroll.refreshDemo(); // the BI scenario panel, if init drew the bar before this script ran
   });
 
   // Read-only flips (demo status): redraw so the banner, uploads and errors follow; values live in the model.

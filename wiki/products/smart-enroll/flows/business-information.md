@@ -60,6 +60,28 @@ Applicant Name, Applicant Business Role, Applicant Email, Applicant Phone Number
 - Errors: "<Field> is required." under each empty required field, on Next Step / Submit.
 - Uploads take **one file**; "Upload another" replaces it (multi-file is R2).
 
+## Demo scenarios (`?bi=<form>.<country>.<dba>`, `&biimg=on`, `&biview=ro`; Andrian 2026-12-08)
+**Business Info scenario** panel, Business Information tab only: My data | Demo, then **Form**, **Country**, **DBA**,
+**Icon & Logo** and **View** segmented (no Quick scenario). Presets change only this business's Business Information data, run in Pending Enrollment
+Data and stay editable (signed in too); **My data** restores the session byte for byte. One part alone works
+(`?bi=complete` = complete.us, `?bi=ca` = partial.ca); the old `none` / `uploaded` keys are hidden aliases for `us`.
+The floating toggle shows only what runs ("My data", "Missing", "Complete · UK · Icon & Logo"…).
+
+| Section | Key | State | Figma |
+|---|---|---|---|
+| Form | `empty` | Country picked, every other field blank | 28632:81938 |
+| Form | `partial` | pre-filled from Sign up, the rest to do | 28471:37074 |
+| Form | `missing` | partial + the real "is required" errors, amber "!" on the tab (every country) | 28632:81938 |
+| Form | `complete` | every required field, DBA No (green check) | 28476:47758 |
+| Country | `us` · `uk` · `ca` | US address · London business (Postcode, +44, CRN) · Toronto business (Ontario, Business Number) | 28471:37074 · TODO(confirm) · TODO(confirm) |
+| DBA | `no` · `yes` | DBA answered No / Yes (DBA name typed, statement uploaded) | 28476:47758 · 28570:56408 |
+| Icon & Logo | `&biimg=on` | Uploaded: Business Icon + Business Logo show a demo image ("Brightline" mark / wordmark, `src/assets/smart-enroll/demo-business-{icon,logo}.svg`) with Remove + Change (read-only: image + disabled Change); Empty = no param, the dashed Upload Containers. My data brings back the user's own uploads | — |
+| View | `&biview=ro` | Read-only: the tab as after submit (Pending Approval, "Update My Details"); Edit = no param | — |
+
+Key = `<form>.<country>.<dba>`, e.g. `?bi=complete.uk.yes&biimg=on&biview=ro`. Picking DBA, Country, Form, Icon & Logo or View scrolls the page to
+that part when it isn't in view. Missing + Read-only shows the amber "!" on the tab (demo only, Andrian 2026-12-08: shell `demoLeftRo`); a real submitted
+application still hides the "!" in read-only statuses. On phones the scenario / status pills sit under the card, not floating.
+
 ## Country-dependent address (Andrian 2026-12-01)
 Same rules as Sign up Step 1: United Kingdom = no State / Province (not required), "City / Town", "Postcode", phones
 "+44 0000 000000"; Canada = State / Province lists the 13 provinces and territories; US = the US states. Changing Country
