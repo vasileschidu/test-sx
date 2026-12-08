@@ -203,48 +203,8 @@
       // Figma chip: logo on top, number under it.
       var chip = $("[data-sx-card-section] .flex-col-reverse");
       if (chip) { chip.classList.remove("flex-col-reverse"); chip.classList.add("flex-col", "justify-between"); }
-      // The Trademark Disclaimer lives in the reveal dialog, under the card.
-      var tm = document.createElement("div");
-      tm.className = "flex justify-center";
-      tm.innerHTML = window.SXCaVCard.disclaimerHtml();
-      $("#sx-card-details-dialog .h-\\[200px\\]").insertAdjacentElement("afterend", tm);
-      window.SXCaVCard.bind(tm);
-      // Reveal dialog as Figma "Modal/VC": gray-50 bordered boxes (rounded-lg), bigger Mastercard mark,
-      // "Expires" / "Expiration Date" wording, info blocks with a semibold heading and small grey text.
-      var BOX = "overflow-hidden rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/5";
-      var dlg = document.getElementById("sx-card-details-dialog");
-      var details = dlg.querySelector("#sx-card-copy-details-section");
-      details.className = "flex flex-col gap-2 self-stretch " + BOX;
-      details.querySelectorAll("span.text-sm.font-normal").forEach(function (v) {
-        // Figma: values are Gray/700 (the markup already has text-gray-700 / dark:text-gray-300).
-        v.classList.add("text-gray-700", "dark:text-gray-300");
-      });
-      dlg.querySelectorAll(".w-full.rounded-md.bg-gray-100").forEach(function (b) {
-        b.className = "w-full " + BOX;
-        b.setAttribute("data-sx-info", "");
-      });
-      dlg.querySelectorAll("[data-sx-info] > p, [data-sx-info] > div p, [data-sx-how-toggle] span").forEach(function (el) {
-        if (el.matches("[data-sx-how-toggle] span") || el.classList.contains("font-medium")) el.className = "text-sm leading-5 font-semibold text-gray-900 dark:text-white";
-        else { el.classList.remove("text-sm", "leading-6", "text-gray-700", "dark:text-gray-300"); el.classList.add("text-xs", "leading-4", "text-gray-500", "dark:text-gray-400"); }
-      });
-      // Figma: Payment Preference / SMART Exchange are Medium (500) gray-900; 8px between heading and text.
-      dlg.querySelectorAll("[data-sx-info] span.font-semibold").forEach(function (b) {
-        if (!b.closest("[data-sx-how-toggle]")) { b.classList.remove("font-semibold"); b.classList.add("font-medium"); }
-      });
-      dlg.querySelectorAll("[data-sx-info] > p.mt-1").forEach(function (q) { q.classList.remove("mt-1"); q.classList.add("mt-2"); });
-      dlg.querySelectorAll("[data-sx-info] ul").forEach(function (u) { u.className = "list-disc pl-5 text-xs leading-4 text-gray-500 dark:text-gray-400"; });
-      dlg.querySelectorAll("#sx-card-how-content").forEach(function (u) { u.classList.remove("text-sm", "leading-6", "text-gray-700", "dark:text-gray-300"); });
-      dlg.querySelectorAll("p").forEach(function (pp) {
-        if (/^Valid\s*Thru$/i.test(pp.textContent.trim())) pp.innerHTML = "Expiration<br>Date";
-      });
-      var expSlot = dlg.querySelector('[data-sx-copy-slot="full-expiry"]');
-      if (expSlot) expSlot.setAttribute("data-label", "Expires");
-      dlg.querySelectorAll("span").forEach(function (sp) { if (sp.textContent.trim() === "Valid Thru") sp.textContent = "Expires"; });
-      // Mastercard: large mark on the card, the small navy badge in the Type row.
-      var cardMc = dlg.querySelector(".h-\\[200px\\] img[alt='Mastercard']");
-      if (cardMc) cardMc.className = "block h-8 w-[52px] shrink-0";
-      var typeMc = dlg.querySelector("#sx-card-copy-details-section img[alt='Mastercard']");
-      if (typeMc) typeMc.outerHTML = '<span class="inline-flex h-4 w-6 items-center justify-center rounded-[2px] bg-[#0b2a5b]"><img src="../../assets/onboarding/vc-mastercard.svg" alt="Mastercard" class="block h-2.5 w-4"></span>';
+      // Reveal dialog as Figma "Modal/VC" (shared with the Get Paid dialog).
+      window.SXCaVCard.styleRevealDialog(document.getElementById("sx-card-details-dialog"));
       var demo = $("[data-sx-process]");
       if (demo) demo.hidden = true;
     }

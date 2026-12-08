@@ -421,15 +421,17 @@
 
   // Page currency (UK portal, TCDM-5273: "GBP"): shown for every payable instead of the data's USD.
   var PAGE_CURRENCY = typeof PAGE_CONFIG.currency === "string" ? PAGE_CONFIG.currency : "";
-  var CURRENCY_SYMBOLS = { GBP: "£", CAD: "CA$", USD: "$" };
+  var CURRENCY_SYMBOLS = { GBP: "£", CAD: "$", USD: "$" };
 
   function formatCurrency(amount, currency) {
     try {
-      return Number(amount).toLocaleString("en-US", {
+      var out = Number(amount).toLocaleString("en-US", {
         style: "currency",
         currency: currency,
         minimumFractionDigits: 2,
       });
+      // Canada shows "$" like the US (no "CA$" prefix)
+      return currency === "CAD" ? out.replace("CA$", "$") : out;
     } catch (err) {
       return "$" + Number(amount || 0).toFixed(2);
     }
@@ -6461,12 +6463,12 @@
     var howContent = document.getElementById("gp-card-how-content");
     var howToggle = document.getElementById("gp-card-how-toggle");
     if (howContent) {
-      howContent.classList.add("hidden");
-      howContent.classList.remove("flex");
+      howContent.classList.remove("hidden");
+      howContent.classList.add("flex");
     }
     if (howToggle) {
       var howIcon = howToggle.querySelector("[data-collapse-icon]");
-      if (howIcon) howIcon.classList.remove("rotate-180");
+      if (howIcon) howIcon.classList.add("rotate-180");
     }
     _activeGetPaidEntry = entry;
     populateGetPaidCardModal(entry);
@@ -7580,6 +7582,21 @@
       el.textContent = window.CardNetwork.codeLabel(cardDetails.network, "2");
     });
 
+    // Canada: the format of the SX onboarding Complete page reveal dialog (Figma "Modal/VC"); the card (Visa) and the details of this payment stay.
+    if (window.SXCaVCard && window.SXCaVCard.isCa()) {
+      window.SXCaVCard.styleRevealDialog(document.getElementById("gp-card-details-dialog"), { keepContent: true });
+    }
+    // Copy buttons: the shared OBModal one (icon, hover chip, "Copy" / "Copied"), as on the SX onboarding Complete page.
+    if (window.OBModal && window.OBModal.copyButton) {
+      document.querySelectorAll("[data-gp-copy-slot]").forEach(function (slot) {
+        var src = document.getElementById(slot.getAttribute("data-gp-copy-slot"));
+        var label = slot.hasAttribute("data-vc-code-copy") && window.CardNetwork
+          ? window.CardNetwork.codeLabel(cardDetails.network, "2")
+          : slot.getAttribute("data-label");
+        slot.innerHTML = window.OBModal.copyButton(label, src ? String(src.textContent || "").trim() : "");
+      });
+    }
+
     var footer = document.getElementById("gp-card-details-footer");
     var markPaidBtn = document.getElementById("gp-card-mark-paid-btn");
     var showMarkPaid =
@@ -7602,12 +7619,12 @@
       var howContent = document.getElementById("gp-card-how-content");
       var howToggle = document.getElementById("gp-card-how-toggle");
       if (howContent) {
-        howContent.classList.add("hidden");
-        howContent.classList.remove("flex");
+        howContent.classList.remove("hidden");
+        howContent.classList.add("flex");
       }
       if (howToggle) {
         var howIcon = howToggle.querySelector("[data-collapse-icon]");
-        if (howIcon) howIcon.classList.remove("rotate-180");
+        if (howIcon) howIcon.classList.add("rotate-180");
       }
       if (_activeGetPaidEntry) populateGetPaidCardModal(_activeGetPaidEntry);
     });
@@ -9910,14 +9927,20 @@
           dateEl.textContent = formatDate(_activeGetPaidEntry.dateInitiated);
         if (methodEl)
           methodEl.textContent = methodLabels[paymentValue] || paymentValue;
-        if ((PAGE_CURRENCY === "GBP" || PAGE_CURRENCY === "CAD") && paymentValue === "bank-account") methodEl.textContent += " (" + PAGE_CURRENCY + ")"; // TODO(confirm) wording
+        // UK / Canada: one row, "Bank account •••• 5615" (same as the onboarding Complete page, Figma Regions file).
+        var singleBankRow = (PAGE_CURRENCY === "GBP" || PAGE_CURRENCY === "CAD") && paymentValue === "bank-account";
         if (cardLast4El) cardLast4El.textContent = cardLast4 || "0000";
 
         // Show card section only for payer's card
         if (cardSectionEl) {
           var showCard = paymentValue === "payers-card";
           cardSectionEl.classList.toggle("hidden", !showCard);
-          cardSectionEl.classList.toggle("inline-flex", showCard);
+          // R3 "Modal - Confirmation": the card is the payment method, so no "Payment method" row for it.
+          var methodRowEl = document.getElementById("gp-submit-method-row");
+          if (methodRowEl) {
+            methodRowEl.classList.toggle("hidden", showCard);
+            methodRowEl.classList.toggle("grid", !showCard);
+          }
         }
 
         // Bank account row
@@ -9939,8 +9962,14 @@
               }
             }
             bankNameEl.textContent = bankAccount ? bankAccount.displayName : "";
-            bankRowEl.classList.remove("hidden");
-            bankRowEl.classList.add("grid");
+            if (singleBankRow) {
+              if (methodEl && bankAccount && bankAccount.last4) methodEl.textContent = "Bank account \u2022\u2022\u2022\u2022 " + bankAccount.last4;
+              bankRowEl.classList.add("hidden");
+              bankRowEl.classList.remove("grid");
+            } else {
+              bankRowEl.classList.remove("hidden");
+              bankRowEl.classList.add("grid");
+            }
           } else {
             bankRowEl.classList.add("hidden");
             bankRowEl.classList.remove("grid");

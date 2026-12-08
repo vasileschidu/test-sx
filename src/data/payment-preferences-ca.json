@@ -231,7 +231,7 @@
       "displayName": "RBC Royal Bank Account",
       "name": "Pinnacle Group",
       "bankName": "RBC Royal Bank",
-      "maskedAccount": "••••6819",
+      "maskedAccount": "••••5615",
       "accountNumber": "1234567",
       "maskedRouting": "•••••345",
       "routingNumber": "00312345",
@@ -239,7 +239,7 @@
       "transitNumber": "12345",
       "accountType": "Business",
       "address": "200 Bay St\nToronto, Ontario M5J 2J2\nCanada",
-      "last4": "6819",
+      "last4": "5615",
       "currency": "CAD",
       "validationStatus": "verified"
     },

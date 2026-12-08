@@ -7,7 +7,9 @@
         "/src/scripts/table-skeleton.js",
         "/src/scripts/date-range-calendar.js?v=20261116m2",
         "/src/scripts/column-filter.js?v=20261120cf11",
-        "/src/scripts/exchanges-table.js?v=20261208ca",
+        "/src/scripts/onboarding-modal.js?v=20261204sf",
+        "/src/scripts/sx-ca-vcard.js?v=20261208cn",
+        "/src/scripts/exchanges-table.js?v=20261208cn",
       ],
       init: "initSmartExchangePage",
     },
@@ -24,7 +26,7 @@
       scripts: ["/src/scripts/card-network.js?v=20261203cvv", "/src/scripts/payment-preferences-components.js?v=20261208ca"],
       reloadScripts: [
         "/src/scripts/payment-preferences-tabs.js",
-        "/src/scripts/pages/payment-preferences-page.js?v=20261208ca",
+        "/src/scripts/pages/payment-preferences-page.js?v=20261208ci",
       ],
       init: null,
     },
@@ -74,7 +76,7 @@
       scripts: ["/src/scripts/card-network.js?v=20261203cvv", "/src/scripts/payment-preferences-components.js?v=20261208ca"],
       reloadScripts: [
         "/src/scripts/payment-preferences-tabs.js",
-        "/src/scripts/pages/payment-preferences-page.js?v=20261208ca",
+        "/src/scripts/pages/payment-preferences-page.js?v=20261208ci",
       ],
       init: null,
     },
