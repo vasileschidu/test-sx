@@ -164,7 +164,7 @@
   /** Canada portal: Alina's sx-portal-ca/ copies (TODO: fold into ?region=ca like the UK). */
   var CA_PORTAL_PAGES = { 'supplier-portal.html': 1, 'payment-preferences.html': 1, 'my-company-profile.html': 1, 'user-management.html': 1, 'user-profile.html': 1 };
   function isCaPortal() {
-    return /\/pages\/sx-portal-ca\//.test(location.pathname);
+    return !!(window.SXRegion && window.SXRegion.caPortal);
   }
 
   /** UK (?region=uk) and Canada SMART Exchange portal: the same dropdown in the sidebar footer. */
@@ -230,9 +230,10 @@
               location.href = location.pathname.replace(/\/sx-portal-ca\/[^/]*$/, '/dashboard/' + page) + '?region=' + picked;
               return;
             }
-          } else if (picked === 'ca' && code !== 'fr' && CA_PORTAL_PAGES[page]) {
-            // UK portal -> the same page of the Canada portal (English only).
-            location.href = location.pathname.replace(/\/dashboard\/[^/]*$/, '/sx-portal-ca/' + page);
+          } else if (picked === 'ca' && code !== 'fr') {
+            // UK portal -> the same page of the Canada portal (English only): its copy, or the shared menu page.
+            if (CA_PORTAL_PAGES[page]) location.href = location.pathname.replace(/\/dashboard\/[^/]*$/, '/sx-portal-ca/' + page);
+            else location.href = location.pathname + '?region=ca';
             return;
           }
           if (isCaPortal() || (picked !== 'us' && picked !== 'uk')) {

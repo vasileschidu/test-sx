@@ -854,7 +854,7 @@ function langFlag(key) {
 /* UK SMART Exchange portal (?region=uk, sx-portal-region.js) and Canada portal (sx-portal-ca/ copies, to fold into
    ?region=ca): same selector, token-flow countries, own country selected. */
 function isUkPortal() {
-  return !!(window.SXPortalRegion && window.SXPortalRegion.uk) || /\/sx-portal-ca\/[^/]*$/.test(window.location.pathname || "");
+  return !!(window.SXPortalRegion && window.SXPortalRegion.uk) || !!(window.SXRegion && window.SXRegion.caPortal);
 }
 const LANG_BTN_CLS =
   "group/lang inline-flex items-center justify-center gap-1 rounded-sm bg-gray-100 px-1.5 py-0.5 text-xs leading-4 font-semibold text-gray-600 hover:bg-gray-200 hover:text-gray-700 aria-expanded:bg-gray-100 focus-visible:outline-none focus-visible:shadow-[0px_1px_2px_rgba(0,0,0,0.05),0px_0px_0px_2px_#fff,0px_0px_0px_4px_#2563eb] dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/15 dark:hover:text-white dark:aria-expanded:bg-white/10 dark:focus-visible:shadow-[0px_0px_0px_2px_#111827,0px_0px_0px_4px_#3b82f6] transition-colors cursor-pointer";
