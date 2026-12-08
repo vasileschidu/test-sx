@@ -610,11 +610,11 @@
 
   function platformCard(opts) {
     return (
-      '<a href="' + opts.href + '"' + (opts.attrs || "") + ' class="group flex flex-col gap-8 rounded-3xl bg-white p-8 text-default shadow-lg ring-1 ring-black/5 transition hover:shadow-xl hover:ring-blue-600/30 active:ring-blue-600/50 ' + FOCUS + ' motion-reduce:transition-none dark:bg-gray-900 dark:shadow-none dark:ring-white/10 dark:hover:bg-gray-800 dark:hover:ring-blue-400/40 dark:active:ring-blue-400/60">' +
+      '<a href="' + opts.href + '"' + (opts.attrs || "") + ' class="group flex flex-col gap-8 rounded-3xl bg-white p-8 text-default shadow-lg ring-1 ring-black/5 transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-xl/8 active:translate-y-0 active:shadow-lg active:duration-75 ' + FOCUS + ' motion-reduce:translate-none dark:bg-gray-900 dark:shadow-none dark:ring-white/10 dark:hover:bg-gray-800 dark:active:bg-gray-800/80">' +
       '<div class="flex justify-center">' + LOGO_PALE + "</div>" +
       '<div class="flex flex-col gap-2"><h2 class="text-2xl/8 font-semibold text-default">SMART <span class="font-normal">' + opts.product + "</span></h2>" +
       '<p class="type-description text-tertiary">' + opts.text + "</p></div>" +
-      '<span class="flex items-center justify-between gap-2 type-link text-blue-600 group-hover:text-blue-700 dark:text-blue-400 dark:group-hover:text-blue-300">' + opts.action + ICON.arrowUpRight + "</span></a>"
+      '<span class="flex items-center justify-between gap-2 type-link text-blue-600 group-hover:text-blue-700 dark:text-blue-400 dark:group-hover:text-blue-300">' + opts.action + '<span class="flex shrink-0 transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-active:translate-0 motion-reduce:translate-none">' + ICON.arrowUpRight + "</span></span></a>"
     );
   }
 
