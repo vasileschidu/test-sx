@@ -88,6 +88,9 @@ window.SXRegion = (function () {
   } catch (e) {
     region = REGIONS[asked] ? asked : "us";
   }
+  // The STP walkthrough demo case (?case=<id>, sx-demo-case.js) is a US case: it always runs in the US flow and portal,
+  // whatever region the tab remembers from a UK / Canada showcase (the tab's region is left as it is).
+  if (params.has("case")) region = "us";
   // Canada: a random Canadian address for the supplier and another for the payer, picked once per tab so
   // every page of the flow shows the same ones (no US sample address in the Canadian flows).
   var CA_ADDRESSES = [
@@ -126,8 +129,13 @@ window.SXRegion = (function () {
   }
   // SMART Exchange portal (dashboard/, TCDM-5296): US, UK (?region=uk) and Canada (?region=ca, TCDM-5287 to 5291).
   // Any other region shows the US portal. The tab keeps its region for the token flows.
+  // Menu pages shared by several products (Intelligence, AP/AR Payments): the region comes from the link only
+  // (?region=uk|ca, added by the UK / Canada portal menus below), never from the tab, so SMART Hub keeps its own menu there.
+  var SHELL_PAGES = { "insights.html": true, "ap-ar-payments.html": true };
   var onPortal = window.location.pathname.indexOf("/dashboard/") !== -1;
-  if (onPortal && region !== "uk" && region !== "ca") region = "us";
+  var pageFile = window.location.pathname.split("/").pop();
+  if (onPortal && SHELL_PAGES[pageFile]) region = asked === "uk" || asked === "ca" ? asked : "us";
+  else if (onPortal && region !== "uk" && region !== "ca") region = "us";
   api.config = CONFIG[region] || CONFIG.us;
   if (!REGIONS[region]) return api;
 
@@ -452,6 +460,30 @@ window.SXRegion = (function () {
     var d = v.replace(/\D/g, "").slice(-10);
     return api.formatPhone("+44" + d.replace(/^0+/, ""));
   };
+
+  // Links of the UK / Canada SMART Exchange portal stay in that portal (each product is its own world): menu pages shared
+  // with other products (Intelligence, AP/AR Payments) get ?region=uk|ca, because there the region comes from the link only
+  // (SMART Hub opens the same pages without it). The link's href is rewritten before the browser follows it, so new-tab /
+  // middle clicks keep the portal too.
+  if ((region === "uk" || region === "ca") && onPortal) {
+    var keepPortal = function (e) {
+      var link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (!link) return;
+      var url;
+      try {
+        url = new URL(link.getAttribute("href"), document.baseURI);
+      } catch (err) {
+        return;
+      }
+      var file = url.pathname.split("/").pop();
+      if (url.origin !== location.origin || url.pathname.indexOf("/dashboard/") === -1 || !SHELL_PAGES[file]) return;
+      url.searchParams.set("region", region);
+      link.href = url.toString();
+    };
+    document.addEventListener("pointerdown", keepPortal, true);
+    document.addEventListener("click", keepPortal, true);
+    document.addEventListener("auxclick", keepPortal, true);
+  }
   }
 
   return api;

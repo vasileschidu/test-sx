@@ -36,7 +36,7 @@
       scripts: [
         "/src/scripts/card-network.js?v=20261203cvv",
         "/src/scripts/vendors-data.js",
-        "/src/scripts/vendor-profile-page.js?v=20261208ca",
+        "/src/scripts/vendor-profile-page.js?v=20261208pc",
       ],
       init: "initVendorProfilePage",
     },
@@ -141,6 +141,10 @@
     }
 
     if (!isDashboardPageUrl(url)) return false;
+    // Another folder (e.g. dashboard/ <-> sx-portal-ca/, which has its own <base>): full page load, so relative
+    // links and the region keep working.
+    var folder = function (p) { return (p || "").replace(/[^/]*$/, ""); };
+    if (folder(url.pathname) !== folder(window.location.pathname)) return false;
     return isSupportedPageFile(getPageFile(url));
   }
 

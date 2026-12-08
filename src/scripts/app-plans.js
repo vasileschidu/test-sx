@@ -33,7 +33,6 @@ window.AppPlans = (function () {
       capability: "ap-ar",
       order: 20,
       upgradeHref: "ap-ar-payments.html",
-      byPlan: { "sx-uk": { nav: { trailingChevron: true } } },
       nav: {
         type: "link",
         label: "AP/AR Payments",
@@ -96,8 +95,9 @@ window.AppPlans = (function () {
       nav: { type: "link", label: "Customers", href: "#", icon: "customers" },
     },
 
-    // Under the supplier-portal plan this module is the product itself, so it
-    // is simply "Payments" and its child is promoted alongside it.
+    // SMART Exchange menu (US and UK / Canada portals), as in Figma R3 SMART Exchange (44570:111362) and the
+    // SMART System "Sidebar Navigation/SMART Exchange": Intelligence, AP/AR Payments (Upgrade), SMART Exchange,
+    // Payment Preferences, My Company Profile, Settings, then Help from Transcard. No dividers.
     {
       id: "supplier-portal",
       capability: "supplier-portal",
@@ -110,9 +110,8 @@ window.AppPlans = (function () {
         icon: "smart-exchange",
       },
       byPlan: {
-        "supplier-portal": { nav: { type: "link", label: "Payments" } },
+        "supplier-portal": { dividerBefore: false, nav: { type: "link" } },
         "sx-instance": { dividerBefore: false, nav: { type: "link" } },
-        // UK portal (Figma SX Token – Regions, SH/Side Menu): SMART Exchange is a plain link.
         "sx-uk": { dividerBefore: false, nav: { type: "link" } },
       },
     },
@@ -131,8 +130,7 @@ window.AppPlans = (function () {
         "supplier-portal": { parent: null, nav: { type: "link" } },
         // Prod SX menu: Payment Preferences is a top-level link after SMART Exchange.
         "sx-instance": { parent: null, nav: { type: "link" } },
-        // UK portal: Settings › My Company Profile, Payment Preferences, User Management.
-        "sx-uk": { parent: "settings", order: 53 },
+        "sx-uk": { parent: null, nav: { type: "link" } },
       },
     },
 
@@ -148,8 +146,9 @@ window.AppPlans = (function () {
         icon: "my-company-profile",
       },
       byPlan: {
+        "supplier-portal": { order: 52, dividerBefore: false, nav: { type: "link" } },
         "sx-instance": { order: 52, dividerBefore: false, nav: { type: "link" } },
-        "sx-uk": { parent: "settings", order: 52, dividerBefore: false },
+        "sx-uk": { order: 52, dividerBefore: false, nav: { type: "link" } },
       },
     },
 
@@ -190,11 +189,11 @@ window.AppPlans = (function () {
             ],
           },
         },
-        // UK portal: Settings is open; the module children come first, then User Management.
+        // TODO(confirm): Settings' children are not drawn open in R3; US keeps Business Details + User Management.
+        "supplier-portal": { dividerBefore: false },
         "sx-uk": {
           dividerBefore: false,
           nav: {
-            expanded: true,
             children: [
               {
                 id: "user-management",
@@ -307,6 +306,7 @@ window.AppPlans = (function () {
       // What "Start free trial" grants. Never transcard-admin — a supplier who
       // upgrades gains AP/AR, it does not become an internal Transcard user.
       upgradeGrants: ["ap-ar", "payables", "receivables"],
+      hideAccountInfo: true, // R3 SMART Exchange: no Account Information block
     },
     // STP walkthrough case instance (supplier-portal.html?case=<id>): the SX
     // supplier menu as it is in prod (product feedback 2026-11-18) — Intelligence,
@@ -322,15 +322,15 @@ window.AppPlans = (function () {
       hideAccountInfo: true,
     },
     // UK SMART Exchange portal (dashboard/ pages with ?region=uk, TCDM-5296; Figma SX Token – Regions, SH/Side Menu):
-    // Intelligence, AP/AR Payments (Upgrade), SMART Exchange, Settings › My Company Profile,
-    // Payment Preferences, User Management. No Help block, no Account Information.
+    // Intelligence, AP/AR Payments (Upgrade), SMART Exchange, Payment Preferences, My Company Profile,
+    // Settings › User Management, Help from Transcard (R3 SMART Exchange). No Account Information.
     "sx-uk": {
       label: "SMART Exchange",
       home: "supplier-portal.html",
       capabilities: ["core", "insights", "supplier-portal"],
       locked: ["ap-ar"],
       upgradeGrants: ["ap-ar"],
-      hideShellExtras: true,
+      hideAccountInfo: true, // R3: Help from Transcard, no Account Information block
     },
     "bills-payables": {
       label: "Bills & Payables",
