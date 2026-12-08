@@ -357,10 +357,12 @@ window.SmartEnrollConnectors = (function () {
   // Button/Link Primary: md 32 high, padding 6 / 10 (Data Source / ERP headers 28511:32098, 28554:65726); sm 28, padding 4 / 8
   // (API 28565:34173, Bank 28619:77297).
   // size "button" = Figma Button (38 high, 20px icon, medium); links carry the 18px icon.
+  // <a role="button"> (Andrian 2026-12-08): invite changes no data, so it stays usable in read-only, where the tab's
+  // disabled fieldset would disable a <button>. Shell handles click (preventDefault) + Space.
   function inviteLink(where, label, size) {
-    var text = esc(label || "Invite someone to help");
-    if (size === "button") return '<button type="button" data-se-invite="' + esc(where) + '" class="' + INVITE_BTN + '">' + text + ICON.userPlus.replace("size-5", "size-4.5") + "</button>";
-    return '<button type="button" data-se-invite="' + esc(where) + '" class="' + B("link", size === "sm" ? "sm" : "md") + '">' + text + ICON.userPlus.replace("size-5", "size-4.5") + "</button>";
+    var text = esc(label || "Invite People");
+    if (size === "button") return '<a href="#" role="button" data-se-invite="' + esc(where) + '" class="' + INVITE_BTN + '">' + text + ICON.userPlus.replace("size-5", "size-4.5") + "</a>";
+    return '<a href="#" role="button" data-se-invite="' + esc(where) + '" class="' + B("link", size === "sm" ? "sm" : "md") + '">' + text + ICON.userPlus.replace("size-5", "size-4.5") + "</a>";
   }
 
   // Information circle + tooltip (components skill; same markup as shell.js infoTip, end-aligned).
@@ -472,9 +474,20 @@ window.SmartEnrollConnectors = (function () {
       '<div class="flex flex-col gap-6">' +
       dataSourceHtml() +
       bankHtml() +
-      // T9 (Cross-Border FX Provider) fills this slot; see the header comment.
-      '<div data-se-fx-slot hidden></div>' +
       "</div>";
+    // T9 (Cross-Border FX Provider) fills this slot; see the header comment. It sits right after the tab's read-only
+    // fieldset (24 below Bank Account): a Cross-Border added after submit keeps the FX provider editable while the rest of
+    // Connectors is read-only (Andrian 2026-12-08, new-section dot). cross-border.js disables it itself when read-only.
+    var fs = root.closest("[data-se-fieldset]");
+    var host = fs || root;
+    var slot = host.parentNode && host.parentNode.querySelector(":scope > [data-se-fx-slot]");
+    if (!slot) {
+      slot = document.createElement("div");
+      slot.setAttribute("data-se-fx-slot", "");
+      slot.className = "mt-6";
+      slot.hidden = true;
+      if (fs) fs.after(slot); else root.appendChild(slot);
+    }
     if (focusSel) {
       var target = root.querySelector(focusSel);
       if (target) target.focus();
@@ -482,7 +495,11 @@ window.SmartEnrollConnectors = (function () {
     document.dispatchEvent(new CustomEvent("smart-enroll:connectors-rendered", { detail: { slot: fxSlot(), root: root } }));
   }
 
-  function fxSlot() { return root ? root.querySelector("[data-se-fx-slot]") : null; }
+  function fxSlot() {
+    if (!root) return null;
+    var fs = root.closest("[data-se-fieldset]");
+    return fs && fs.parentNode ? fs.parentNode.querySelector(":scope > [data-se-fx-slot]") : root.querySelector("[data-se-fx-slot]");
+  }
 
   function sectionHead(id, title, actions, actionsGap) {
     return (
@@ -1099,7 +1116,7 @@ window.SmartEnrollConnectors = (function () {
         '<div class="flex flex-col gap-6 p-4 sm:p-6">' +
         (d.hideTip ? "" :
           '<div data-sec-tip class="flex gap-3 rounded-md bg-blue-50 p-4 dark:bg-blue-400/10">' + ICON.infoMini("size-5 shrink-0 text-blue-400") +
-          '<p class="flex-1 text-sm/5 font-medium text-blue-800 dark:text-blue-300">To connect to your ERP, an ERP web services user from your organization must enter their credentials. If you do not have these credentials, use the ‘Invite someone to help’ button in this application to send a message to someone from within your business to assist.</p>' +
+          '<p class="flex-1 text-sm/5 font-medium text-blue-800 dark:text-blue-300">To connect to your ERP, an ERP web services user from your organization must enter their credentials. If you do not have these credentials, use the ‘Invite People’ button in this application to send a message to someone from within your business to assist.</p>' +
           '<button type="button" data-sec-tip-close class="' + CLOSE_X_INFO + ' -m-1 self-start"><span class="sr-only">Dismiss</span>' + ICON.x + "</button></div>") +
         '<div class="mx-auto flex w-full max-w-md flex-col items-center gap-3 text-center">' +
         providerLogo(p, 1.25) + '<span class="sr-only">' + esc(p.name) + "</span>" +
