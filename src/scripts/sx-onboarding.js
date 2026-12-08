@@ -81,7 +81,16 @@
   ];
   /** The saved payment method ("card" | "bank-account" | "check"), "" before the choice. */
   function paymentMethod() {
-    return String(getState().paymentMethod || "");
+    var method = String(getState().paymentMethod || "");
+    // The state is per tab, not per region: a method picked in another region (e.g. Card in the US, then ?region=uk)
+    // doesn't exist here, so it counts as not chosen yet.
+    return methodsOffered().indexOf(method) === -1 ? "" : method;
+  }
+
+  /** Payment methods per region (TCDM-5267): US = Card; UK = FPS (bank) + External Check; Canada = EFT (bank) + External Check + Virtual Card. */
+  function methodsOffered() {
+    var region = (window.SXRegion && window.SXRegion.region) || "us";
+    return { us: ["card"], uk: ["bank-account", "check"], ca: ["virtual-card", "bank-account", "check"] }[region] || ["card"];
   }
 
   /** Automatic Card Processing only exists for a card payment (or before the choice); never in the UK. */
@@ -1152,9 +1161,7 @@
       "virtual-card": "virtual-card.html",
     };
     var group = document.querySelector("[data-sx-methods]");
-    // Payment methods per region (TCDM-5267): US = Card; UK = FPS (bank) + External Check; Canada = EFT (bank) +
-    // External Check + Virtual Card (no payer-card option).
-    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["virtual-card", "bank-account", "check"] }[(window.SXRegion && window.SXRegion.region) || "us"];
+    var offered = methodsOffered();
     ["card", "bank-account", "check", "virtual-card"].forEach(function (v) {
       var r = group.querySelector('input[value="' + v + '"]');
       if (r && r.closest("label") && offered.indexOf(v) === -1) r.closest("label").hidden = true;
@@ -1506,6 +1513,11 @@
       // Canada Virtual Card: instant, keeps the green chip; no cardholder block.
       "virtual-card": { label: "Instant", bg: "bg-emerald-500", icon: "icon-check-circle-badge.svg" },
     }[paymentMethod()];
+    // UK and Canada have no card: never the cardholder block, even before a method is chosen.
+    if (!ETA && window.SXRegion && (window.SXRegion.region === "uk" || window.SXRegion.region === "ca")) {
+      var holder = document.querySelector("[data-sx-cardholder]");
+      if (holder) holder.hidden = true;
+    }
     if (ETA) {
       var chip = document.querySelector("[data-sx-eta]");
       chip.classList.replace("bg-emerald-500", ETA.bg);
