@@ -133,7 +133,7 @@
       }
     }
     more.addEventListener("click", function () {
-      scroller.scrollBy({ top: scroller.clientHeight * 0.8, behavior: "smooth" });
+      scroller.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" });
     });
     scroller.addEventListener("scroll", checkEnd);
     requestAnimationFrame(checkEnd);

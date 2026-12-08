@@ -11,7 +11,7 @@
  * documentScroll (SMART Exchange): the grey box hugs the whole text and the
  * dialog body scrolls it like a page, with a white fade and a centred round
  * "scroll down" button until the end is reached. Off by default.
- * scrollToEnd (SMART Disburse): the button goes straight to the end instead of a page at a time.
+ * the scroll-down button always goes straight to the end (scrollToEnd is kept for old callers, no effect).
  *
  * Acceptance is kept in the onboarding session under `stateKey`.
  */
@@ -130,9 +130,8 @@ window.OBConsents = (function () {
       }
     }
     if (more) more.addEventListener('click', function () {
-      // A page at a time, like the scroll cue on Google's terms.
-      if (opts.scrollToEnd) scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
-      else scroller.scrollBy({ top: scroller.clientHeight * 0.8, behavior: 'smooth' });
+      // One click goes to the end of the document, in every terms dialog.
+      scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
     });
     scroller.addEventListener('scroll', checkEnd);
     // The dialog shrinks to a short text (it has a max height, not a fixed one).

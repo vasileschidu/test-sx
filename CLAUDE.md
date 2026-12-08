@@ -79,6 +79,19 @@ Read `.claude/skills/usage-budget/SKILL.md` before launching agents or long Figm
 right model per job, tight briefs, few Figma calls, hand-off files instead of endless sessions.
 Hand-offs: `.claude/handoff/<date>.md`.
 
+## Jira workflow (TCDM tickets)
+Keep the board in step with the work, using the Atlassian tools (`transitionJiraIssue`, `addOrEditJiraIssueComment`,
+`editJiraIssue`). Read the ticket's available transitions first; never guess a status name.
+1. **Starting a ticket:** move it to In Progress (and assign it to the user if it is unassigned).
+2. **Finished and checked:** when the work is done and verified as far as it can be here, move it to the QA status
+   (e.g. "Ready for QA" / "In QA", whichever the workflow offers) and **assign it to Cristian**.
+3. **Always leave a comment** when you move a ticket to QA: what was built, which pages/files changed, the branch
+   (and commit or PR if there is one), how to test it (portal/flow, region, steps), what was checked and **what was
+   not** (e.g. not viewed in a browser), plus every `TODO(confirm)` / open question. Write it for a tester, not for developers.
+4. **Blocked or partly done:** keep it In Progress and comment what is left; don't send half-finished work to QA.
+5. Move tickets only for work done in this session; never move, reassign or close tickets you didn't touch.
+6. Report in the final message which tickets you moved, to which status, and who they are assigned to.
+
 ## Never
 - Push straight to `main` — branch + pull request.
 - Write real client names (wiki uses client codes).

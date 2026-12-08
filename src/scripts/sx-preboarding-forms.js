@@ -282,6 +282,7 @@
         if (REQUIRED[id] && !v) msg = REQUIRED[id];
         else if (id === "pb-email" && !P.isEmail(v)) msg = "Enter a valid email address";
         else if (id === "pb-phone" && U) msg = U.phone.error(v);
+        else if (id === "pb-phone" && CA && P.digits(v).charAt(0) === "0") msg = "Phone number can’t start with 0"; // TCDM-5280: first digit not 0
         else if (id === "pb-phone" && v && P.digits(v).length !== 10) msg = "Enter a 10-digit phone number";
         else if (id === "pb-tin" && U) msg = v && !/^[A-Za-z0-9]{8}$/.test(v) ? "Enter the 8-character Company Registration Number" : "";
         else if (id === "pb-tin" && v && P.digits(v).length !== 9) msg = CA ? RC.businessId.error : "Enter the 9-digit TIN";
@@ -344,7 +345,7 @@
             contactLast: $("pb-last").value.trim(),
             email: $("pb-email").value.trim(),
             phone: $("pb-phone").value.trim(),
-            phoneE164: U ? U.phone.e164($("pb-phone").value) : "",
+            phoneE164: U ? U.phone.e164($("pb-phone").value) : CA && P.digits($("pb-phone").value) ? "+1" + P.digits($("pb-phone").value) : "", // (784) 852-7451 -> +17848527451
             name: legal.value.trim(),
             dba: dba.value.trim(),
             dbaSameAsLegal: !!(same && same.checked),
@@ -572,6 +573,36 @@
   });
 
   // ---- Payment Preference → Request a Paper Check ----------------------------
+
+  // Canada: Instant with Virtual Card (TCDM-5283 / 5284). Account Information, read-only from Business Details.
+  P.page("virtual-card", function (s) {
+    var V = window.SXCaVCard;
+    if (!V || !V.isCa()) {
+      window.location.replace("create-account.html");
+      return;
+    }
+    P.saveState({ method: "virtual-card" });
+    var b = P.business(s);
+    var box = document.querySelector("[data-pb-vcard]");
+    var next = document.querySelector("[data-pb-next]");
+    var saved = P.getState().vcard || {};
+    var form = V.mountForm(
+      box,
+      {
+        name: saved.name || b.name,
+        address: saved.address || b.address || {},
+        email: saved.email || b.email,
+        phone: saved.phone || window.SXUkBusiness.phone.mask(b.phone),
+      },
+      next
+    );
+    V.mountPage({ onBank: function () { P.saveState({ method: "bank-account" }); P.go("bank-account.html"); } });
+    next.addEventListener("click", function () {
+      if (next.disabled) return;
+      P.saveState({ vcard: form.read() });
+      P.go("create-account.html");
+    });
+  });
 
   P.page("paper-check", function (s) {
     P.saveState({ method: "check" });

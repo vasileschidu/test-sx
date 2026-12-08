@@ -50,7 +50,7 @@
       id: "payment-preference",
       label: "Payment Preference",
       href: "payment-preference.html",
-      alsoMatches: ["accept-card", "bank-account", "paper-check"],
+      alsoMatches: ["accept-card", "bank-account", "paper-check", "virtual-card"],
     },
     { id: "create-account", label: "Create an Account", href: "create-account.html" },
     { id: "summary", label: "Complete", href: null },
@@ -331,7 +331,7 @@
         : '<label for="' + id + '" class="' + F.LABEL + '">' + esc(label) + "</label>") +
       (opts.tip ? infoTip(id + "-tip", "About " + label, opts.tip) : "") +
       "</span>" +
-      (opts.optional ? '<span class="shrink-0 ' + F.HELPER + '">Optional</span>' : "") +
+      (opts.optional ? '<span class="shrink-0 text-sm leading-5 font-medium text-gray-400 dark:text-gray-500">Optional</span>' : "") +
       (opts.corner || "") +
       "</div>"
     );
@@ -634,6 +634,12 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     var step = document.body.getAttribute("data-pb-step");
+    // UK / Canada: every link to the portal (welcome "Already have an account?", complete) opens the regional copy.
+    if (window.SXRegion && (window.SXRegion.region === "uk" || window.SXRegion.region === "ca")) {
+      document.querySelectorAll('a[href$="dashboard/supplier-portal.html"]').forEach(function (a) {
+        a.href = "../sx-portal-" + window.SXRegion.region + "/supplier-portal.html";
+      });
+    }
     var ready = loadSample()
       .then(function (s) {
         if (!s) {
@@ -814,21 +820,16 @@
 
   // ---- 3. Payment Preference (Figma 38223:36887 / 36966 / 37042) ------------
 
-  var METHOD_PAGE = { card: "accept-card.html", "bank-account": "bank-account.html", check: "paper-check.html" };
+  var METHOD_PAGE = { card: "accept-card.html", "bank-account": "bank-account.html", check: "paper-check.html", "virtual-card": "virtual-card.html" };
 
   page("payment-preference", function () {
     // Payment methods per region (TCDM-5267): US = Card; UK = FPS (bank) + External Check; Canada = EFT (bank) +
-    // External Check + Virtual Card (the card row).
-    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["card", "bank-account", "check"] }[(window.SXRegion && window.SXRegion.region) || "us"];
-    ["card", "bank-account", "check"].forEach(function (v) {
+    // External Check + Virtual Card (no payer-card option).
+    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["virtual-card", "bank-account", "check"] }[(window.SXRegion && window.SXRegion.region) || "us"];
+    ["card", "bank-account", "check", "virtual-card"].forEach(function (v) {
       var r = document.querySelector('input[name="pb-method"][value="' + v + '"]');
       if (r && r.closest("label") && offered.indexOf(v) === -1) r.closest("label").hidden = true;
     });
-    if (window.SXRegion && window.SXRegion.region === "ca") {
-      var cardRow = document.querySelector('input[name="pb-method"][value="card"]');
-      cardRow = cardRow && cardRow.closest("label").querySelector("span.font-semibold");
-      if (cardRow) cardRow.textContent = "Accept Payer’s Virtual Card";
-    }
     var radios = document.querySelectorAll('input[name="pb-method"]');
     var saved = method();
     // Figma shows a row always selected; the first one by default.
@@ -1097,6 +1098,9 @@
     var st = getState();
     var b = business(s);
     var m = st.method || "later";
+    // Canada Virtual Card (TCDM-5284): Business Details and Primary Contact show what was entered on Account Information.
+    if (m === "virtual-card" && st.vcard && window.SXCaVCard && window.SXCaVCard.isCa())
+      b = Object.assign({}, b, { name: st.vcard.name, address: Object.assign({ country: "CA" }, st.vcard.address), email: st.vcard.email, phone: st.vcard.phone });
     var revealed = false;
     var bizBox = document.querySelector("[data-pb-business]");
     function paintBusiness() {
@@ -1130,7 +1134,7 @@
         row("Type", MASTERCARD);
     else if (m === "bank-account" && st.bank && st.bank.transit && window.SXCaBank)
       // Canada (EFT): the labels of the bank step (TCDM-5270).
-      rows = window.SXCaBank.fields(st.bank)
+      rows = window.SXCaBank.fields(st.bank, { holder: b.name })
         .map(function (f) {
           return row(f[0], esc(f[1]));
         })
@@ -1156,6 +1160,11 @@
     // TODO(confirm): Figma has no summary for "I'll choose it later": no method box.
     methodBox.innerHTML = rows;
     methodBox.hidden = !rows;
+    // Canada Virtual Card (TCDM-5284): no other fields, then the mandatory fee display.
+    if (m === "virtual-card" && window.SXCaVCard && window.SXCaVCard.isCa()) {
+      methodBox.innerHTML = window.SXCaVCard.feesHtml(((getState().vcard || {}).address || b.address || {}).state);
+      methodBox.hidden = false;
+    }
     // UK / Canada check (TCDM-5271): the "check will be mailed" banner above the billing address.
     var R = window.SXRegion;
     var checkNote = document.querySelector("[data-pb-check-note]");
@@ -1181,9 +1190,10 @@
           esc(addressText(st.check.sameAsBusiness ? b.address : st.check.address)),
           "whitespace-pre-line",
         );
-      window.OBConsents.mount(list, data.agreements, {
+      window.OBConsents.mount(list, window.SXCaVCard ? window.SXCaVCard.withTerms(data.agreements, m) : data.agreements, {
         stateKey: "consents",
         documentScroll: true,
+        scrollToEnd: true,
         onChange: function (all) {
           submit.disabled = !all;
         },
@@ -1259,7 +1269,7 @@
     setText("[data-pb-username]", account.username || business(s).email);
     // The portal opens in the flow's region (TCDM-5296: one portal, ?region=us|uk; UK shows GBP).
     var portalLink = document.querySelector('a[href$="dashboard/supplier-portal.html"]');
-    if (portalLink && window.SXRegion) portalLink.href = "../dashboard/supplier-portal.html?business=abm-corp&region=" + window.SXRegion.region; // the supplier sees SMART Exchange only (TCDM-5294)
+    if (portalLink && window.SXRegion) portalLink.href = window.SXRegion.region === "ca" ? "../sx-portal-ca/supplier-portal.html" : "../dashboard/supplier-portal.html?business=abm-corp&region=" + window.SXRegion.region; // the supplier sees SMART Exchange only (TCDM-5294); Canada: sx-portal-ca/ copy
     var widget = document.querySelector("[data-pb-feedback]");
     if (!widget) return;
     widget.addEventListener("click", function (event) {
