@@ -48,9 +48,16 @@
     return UK && X.paymentMethod() === "bank-account" && acct ? "Bank account **** " + acct.slice(-4) : "";
   }
 
+  /** UK and Canada bank account on the confirmation page (Figma R3 26820:53729): "Bank account \u2022\u2022\u2022\u2022 5615", the last 4 digits only. */
+  function bankAccountText() {
+    var st = X.getState && X.getState();
+    var acct = st && st.bank ? String(st.bank.account || "").replace(/\D/g, "") : "";
+    return (UK || CA) && X.paymentMethod() === "bank-account" && acct ? "Bank account \u2022\u2022\u2022\u2022 " + acct.slice(-4) : "";
+  }
+
   function methodText(c) {
-    var uk = ukBankText();
-    if (uk) return uk;
+    var bank = bankAccountText();
+    if (bank) return bank;
     var label = METHOD_LABEL[X.paymentMethod()];
     if (label) return label;
     return (c.payment.cardBrand || "Visa") + " •••• " + String(c.payment.cardNumber || "").replace(/\D/g, "").slice(-4);
@@ -179,19 +186,10 @@
     $("[data-sx-txid]").title = txid(c);
     $("[data-sx-date]").textContent = X.longDate(c.payment.dateInitiated);
     $("[data-sx-method]").textContent = methodText(c);
-    // Canada EFT: the bank details (masked) under Payment method.
+    // UK and Canada bank account: the one row "Bank account \u2022\u2022\u2022\u2022 5615" (Figma R3 26820:53729); the masked bank rows stay on the receipt.
     var methodRow = $("[data-sx-method]").parentElement;
     // Canada Instant Virtual Card: the card itself is the payment method, so no "Payment method" row.
     if (isVCard()) methodRow.hidden = true;
-    bankRows().forEach(function (r) {
-      var el = methodRow.cloneNode(true);
-      el.querySelector("dt").textContent = r[0];
-      var dd = el.querySelector("dd");
-      dd.removeAttribute("data-sx-method");
-      dd.removeAttribute("data-ob-skeleton");
-      dd.textContent = r[1];
-      methodRow.parentElement.appendChild(el);
-    });
     // Canada Virtual Card (TCDM-5285 / 5286): same top container as the other card payments (mini card +
     // Reveal Card Details, Figma "12. Main Content - MC Send Final"); the reveal dialog is the one below.
     // The Trademark Disclaimer is in the reveal dialog; the Visa marks become Mastercard (the CA card art).
