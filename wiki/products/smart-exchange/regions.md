@@ -25,9 +25,9 @@ Canada in Onboarding with payment (Business Details, Update dialog), the Canada 
 - Successful page: Payment method "Bank Transfer - EFT" (fr: Virement bancaire - EFT), no bank rows.
 - TODO(confirm): labels and digit rules (no Figma for Canada in the SX flows).
 
-## Canada: This isn't my business, CoP, footer (TCDM-5270 follow-up)
+## Canada: This isn't my business, footer (TCDM-5270 follow-up)
 - **This isn't my business** (and Edit in Onboarding with payment) works as for the UK: confirm dialog, "Update Your Information" (Country read-only Canada, Address Lines 1-3, City, Province / Territory, Postal Code `A0A 0A0`, first / last name, email, `(000) 000-0000` phone with `+1`), then the Thank you page, in English and French (`SXUkBusiness` is region aware: `isActive()`, config from `SXRegion.config`). Province / Territory is a native select in the dialog (the pages don't load el-select): TODO(confirm).
-- **CoP on Almost Done** (moved 2026-12-02, see uk-cop.md): clicking Next there runs the same Confirmation of Payee check and dialogs as the UK step (`SXUkBank.cop`), with a French translation; the demo outcome bar (`?cop=`) applies too. The name and type checks read a "Business" account type. TODO(confirm): CoP is a UK scheme; Canada has no equivalent.
+- **No CoP in Canada** (removed 2026-12-08): Almost Done goes straight to the signature / request; Confirmation of Payee (`SXUkBank.cop`) now runs for the UK only.
 - **Footer**: in Canadian French the footer is two rows (Powered by Transcard, then the terms links).
 - Amounts in Canada read "$3,526.00 CAD" (the "$" is shared with the US, so the code is added; a small CAD label next to the amount on the payment cards). French keeps the English number format (TODO(confirm): "3 526,00 $ CAD").
 - Fixed: the Canadian postal code pattern rejected valid codes with an `H` in the third position.

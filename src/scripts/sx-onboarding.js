@@ -1588,9 +1588,9 @@
       });
     });
     // Submit = sign: the shared "Sign to authorize payment" dialog (OBSign), then complete.
-    // UK / Canada bank: Confirmation of Payee runs here, on Next (Almost Done), then the signature.
+    // UK bank (not Canada): Confirmation of Payee runs here, on Next (Almost Done), then the signature.
     function copModule() {
-      return paymentMethod() === "bank-account" && getState().bank && window.SXUkBank && (window.SXUkBank.isUk() || (window.SXCaBank && window.SXCaBank.isCa())) ? window.SXUkBank.cop : null;
+      return paymentMethod() === "bank-account" && getState().bank && window.SXUkBank && window.SXUkBank.isUk() ? window.SXUkBank.cop : null;
     }
     var copEngine = copModule();
     if (copEngine) {

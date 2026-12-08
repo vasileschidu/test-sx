@@ -1210,9 +1210,9 @@
     });
     paintBusiness();
 
-    // UK / Canada bank: Confirmation of Payee runs here, on Next (Almost Done), before the request is processed.
+    // UK bank (not Canada): Confirmation of Payee runs here, on Next (Almost Done), before the request is processed.
     var copEngine =
-      m === "bank-account" && st.bank && window.SXUkBank && (window.SXUkBank.isUk() || (window.SXCaBank && window.SXCaBank.isCa()))
+      m === "bank-account" && st.bank && window.SXUkBank && window.SXUkBank.isUk()
         ? window.SXUkBank.cop
         : null;
     if (copEngine) {
