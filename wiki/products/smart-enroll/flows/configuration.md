@@ -2,7 +2,7 @@
 title: SMART Enroll — Configuration tab
 type: flow
 status: draft
-last_reviewed: 2026-12-04
+last_reviewed: 2026-12-08
 product: smart-enroll
 area: configuration
 version: "R1"
@@ -26,12 +26,42 @@ Save is disabled until something changes and disabled again after saving.
 
 | Field | Rule |
 |---|---|
-| Select Default Receiving Account | required; lists **only** the bank accounts added in [Connectors](connectors.md) (any status; an Action Required bank without a name shows the account holder, as in the Connectors table), then "Add New Bank Account". No bank yet → the trigger shows the placeholder "Select bank account" and the list holds just "Add New Bank Account" (Andrian 2026-12-03; Figma 30669:28414) |
+| Select Default Receiving Account | required; lists **only** the bank accounts added in [Connectors](connectors.md) (any status; an Action Required bank without a name shows the account holder, as in the Connectors table), then "Add New Bank Account". No bank yet → the trigger shows the placeholder "Select bank account" and the list holds just "Add New Bank Account" (Andrian 2026-12-03; Figma 30669:28414). **Option rows** (2026-12-08, dropdown of SE Organisational Proposal `yi8Kl6bZ4iFqq34pbmVbsY` 17298:408881; only the dropdown is taken from that file): two lines — 32 px round bank mark (navy / orange / indigo in list order, TODO(confirm) the rule), account name + the Connectors status badge (Connected / Action Required / Pending Verification), then "<Bank>, ending in 1254" (bank brand from the Connectors data). **Chosen value** in the trigger: 24 px mark + name + "ending in 1254" (no Figma frame draws it: TODO(confirm)). Figma shows no chosen-row state; the app keeps the SMART System Dropdown Item one (gray-100 + semibold + green check) and its gray-100 separators (Figma: none between accounts, gray-300 above "Add") |
 | Min. invoice amount | optional, USD |
 | Max. invoice amount | optional, USD, must be ≥ min |
 
 "Please set the minimum and maximum value of each invoice that you would like to be eligible for payment through SMART
 Exchange. If no values are entered, all invoices will be eligible." **Save**.
+
+## Early Payment Preferences (Supply Chain Financing add-on)
+Shown **only while Supply Chain Financing is added** (D-10), as a second card under SMART Exchange Payment Preferences.
+Figma SE `JXlBv04yGfuOpi0BnNtq7H` [5136:335037](https://www.figma.com/design/JXlBv04yGfuOpi0BnNtq7H?node-id=5136-335037) ·
+[5138:335519](https://www.figma.com/design/JXlBv04yGfuOpi0BnNtq7H?node-id=5138-335519) (card `11560:319994`).
+
+"Set preferences for which invoices, if any, that you want to finance. Supply chain financing enables suppliers to
+accelerate payments from buyers on approved invoices, in exchange for a discount on the invoice due amount." Own **Save**
+(disabled until something changes, again after saving; toast "Early payment preferences saved." TODO(confirm)).
+
+| Section | Field | Rule |
+|---|---|---|
+| Rate — "The discount rate determines the percentage discount that you are willing to accept in exchange for receiving your supplier's invoice early." | APR % (placeholder 0.0, half width from 640 px) | optional; number 0–100, up to 2 decimals — "Enter a rate between 0 and 100." (TODO(confirm), not drawn) |
+| Early payment tenor range — "Choose your preferred payment term length range to balance your cash flow needs with the desire to offer early payment incentives to your suppliers." | Minimum payment term length (in days) | optional; whole days, up to 999 (TODO(confirm) the cap) |
+| | Maximum payment term length (in days) | optional; whole days; ≥ minimum — "Maximum must be greater than or equal to minimum." (TODO(confirm)) |
+
+- **Optional**: the card does not count towards the tab's progress (TODO(confirm) whether any field is required).
+- Removing Supply Chain Financing asks first ("Removing Supply Chain Financing deletes its Early Payment Preferences in
+  Configuration.") and deletes the values; adding it again starts empty.
+- Added when Configuration was already completed (or after submission) → the Configuration tab gets the blue new-section
+  dot (same as Cross-Border's FX provider in Connectors); typing in the card and leaving without saving → amber "!";
+  Save clears it.
+- Read-only statuses: the card is read-only with the rest of the tab (Update My Details makes both editable; its Save
+  Changes stores both).
+- **Added after submission** (Andrian 2026-12-08, same as Cross-Border's FX provider in Connectors): until the application
+  is submitted again the card is **editable on its own** — inputs and its own Save work while SMART Exchange Payment
+  Preferences stays read-only until Update My Details — and its title carries a blue **"New"** badge. Badge and
+  editability last until the next submission (the add-on's "changes not submitted" mark), not until Save: saving clears
+  only the tab's dot. After resubmitting, the card is read-only with the tab and the badge goes. Also editable on its own
+  in the Submit Step 2 Configuration accordion. Added before submission: nothing changes (part of the editable tab, no badge).
 
 ## Rules
 - The tab counts as complete when it was saved once (account chosen; min / max optional). Save needs the account ("Select a default receiving account.").
