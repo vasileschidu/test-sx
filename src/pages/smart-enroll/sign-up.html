@@ -9,7 +9,7 @@
     28416:1664 / 28416:7482 (step 2), 28416:7678 / 28416:8156 / 28667:88052 (step 3).
 -->
 <!doctype html>
-<html lang="en" class="h-full bg-white dark:bg-gray-900">
+<html lang="en" data-toast-position="bottom" class="h-full bg-white dark:bg-gray-900">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" href="data:," /><!-- no favicon asset yet: avoids the /favicon.ico 404 -->
@@ -33,7 +33,7 @@
     <script src="../../scripts/onboarding-field.js?v=20261106a"></script>
     <script src="../../scripts/onboarding-modal.js?v=20261204stack3"></script>
     <script src="../../scripts/checkbox-component.js"></script>
-    <script src="../../scripts/shared.js?v=20261123mrg" defer></script>
+    <script src="../../scripts/shared.js?v=20261208td3" defer></script>
     <script src="../../scripts/smart-enroll/buttons.js?v=20261204lib3" defer></script>
     <script src="../../scripts/smart-enroll/sign-up.js?v=20261204lib3" defer></script>
   </head>
@@ -72,6 +72,6 @@
       </div>
     </main>
     <!-- Demo widget (prototype only): Step 2 search results scenario, rendered by sign-up.js -->
-    <div id="su-demo" hidden role="region" aria-label="Demo controls" class="fixed right-4 bottom-4 z-20"></div>
+    <div id="su-demo" hidden data-toast-avoid role="region" aria-label="Demo controls" class="fixed right-4 bottom-4 z-20"></div>
   </body>
 </html>

@@ -34,7 +34,8 @@ SMART Hub logo · **Invite people** (+ info icon) · avatars of people on the ap
    - Cross-Border Payments — add-on, see [cross-border.md](cross-border.md).
    Row states follow SE `Main Menu/Add-ons` (DS-050): not added = dashed ⊕ + blue name (hover gray row, blue ring);
    added while editable = 2px blue border + shadow + logo + in-progress spinner (+ × for add-ons); after submission
-   (Pending Approval / Approved…) the base and added products show as "Sticked" rows with a clock, no ×.
+   (Pending Approval / Approved…) the base and added products show as "Sticked" rows with a clock; submitted add-ons keep
+   the × (Andrian 2026-12-08, see "Removing an add-on after submission"), AP/AR never has one.
    The info icon opens a dark card popover per product (click or keyboard focus; Esc / outside click closes; DS-053).
 4. **Help from Transcard** (collapsible) — opens the R1 content: "SMART Suite Knowledge Base" link (new tab) + info icon (DS-051).
 5. Footer: Powered by Transcard · Terms of Use • Privacy Policy.
@@ -156,10 +157,26 @@ drawer opened from the top bar, tabs scroll horizontally.
 - Added add-on rows show no clock icon (Andrian). Add-ons not yet added stay active. Adding one after submission (Andrian 2026-12-07, same pattern as
   Update My Details) **keeps the status** and the status box and marks "changes not submitted": its row turns Added=On with the blue In-progress spinner
   and the remove X (the submitted products keep their read-only look); its tabs appear with a blue pulsing blue dot (was a "New" badge), the app opens the first one (1 s blue
-  highlight on the tab) and only those tabs are editable (the submitted tabs stay read-only with Update My Details); toast "<Add-on> added. Complete
-  <Tab A> and <Tab B>, then submit." The top bar shows Next Step: it walks to the new tabs still incomplete, then opens Submit (blocker if something
+  highlight on the tab) and only those tabs are editable (the submitted tabs stay read-only with Update My Details); toast as for any add-on (see "Add-on added: toast + tab
+  strip" below). The top bar shows Next Step: it walks to the new tabs still incomplete, then opens Submit (blocker if something
   is missing). Confirm → Pending Approval, badges / spinner / mark cleared → "Everything up to Date". Removing the add-on (X) before submitting drops
   its tabs and its mark; a pending Update My Details change keeps Next Step.
+
+### Removing an add-on after submission (Andrian 2026-12-08, not in Figma)
+It depends on whether the add-on's information was already sent:
+- **Submitted add-on** (part of the submitted application; Merchant Services, Cross-Border Payments, Supply Chain Financing —
+  never AP/AR): its Sticked row keeps the same × as an editable row (not for a Contributor). × → the usual remove dialog plus
+  "<name> is part of your submitted application. Removing it returns your application to Pending Enrollment Data until you
+  submit again." (TODO(confirm) copy). Confirm → its tabs and sections elsewhere (FX provider in Connectors, Early Payment
+  Preferences in Configuration) and their data are deleted, and the **status goes back to Pending Enrollment Data** (status
+  box, pill, editable tabs, Next Step), whether one or all add-ons are removed. The data on screen becomes the user's own
+  (the demo status-seed snapshot is dropped, the URL `?status=` is rewritten), so a reload stays in Pending Enrollment Data.
+  Toast "<name> removed. Submit your application again to send the change for review." (TODO(confirm)). Submitting again →
+  Pending Approval. Re-adding the add-on gives empty tabs. No undo.
+- **Late add-on** (added after submission, not submitted yet): removing it only undoes that unsent change — the status stays
+  (Pending Approval / Approved), its dot / mark go, and with no other unsubmitted change the header returns to "Everything
+  up to Date". Other pending changes (another late add-on, Update My Details edits) stay as they are. Dialog without the
+  "submitted" sentence.
 - "Update My Details" (secondary md, pencil) in the tab header for every read-only status (Pending Approval, Approved, Declined, Suspended), not in Pending Enrollment Data; hidden for contributors. It opens an **edit mode of the active tab, status unchanged** (Andrian 2026-12-07 reference): the header shows Invite Someone to Help, Cancel and Save Changes (no avatars); the tab's fields become editable. Save Changes stays disabled until something changes (and again when the values are back to the original). Save Changes checks the tab's required fields (errors shown, stays in edit mode), then keeps the edits, saves them and shows "Your changes have been saved."; Cancel puts the values back. Leaving the tab, picking another business or reloading while editing discards the unsaved edits (no confirm; toast "Your unsaved changes were discarded.", TODO(confirm)). Not built: the reference's per-field "Externally added" badges with inline Update buttons.
 - Saved changes after submission (Andrian 2026-12-07): Save Changes with a real change marks the business "changes not submitted" (sessionStorage `se_changes_v1` { businessId: true }, saved with the application). While it is set the status and status box stay as they are, the top bar shows **Next Step** instead of "Everything up to Date", and Next Step opens Submit (normal flow, blocker if something is missing). Confirm → Pending Approval and the mark is cleared ("Everything up to Date" again); any other status change clears it too. Cancel or a save with no net change sets nothing.
 
@@ -168,8 +185,36 @@ When the tabs don't fit (e.g. 6 tabs with Merchant Services, or at 375), the sid
 (dark: gray-900) and a small round arrow button; clicking it scrolls the tab bar by ~60 % of its width. The scrollbar is
 hidden. Both hints disappear when there is nothing more to scroll to on that side. Keyboard users still move with the arrow keys in the tablist.
 
+### Add-on added: toast + tab strip (Andrian 2026-12-08)
+- The toast says what was added and where, in two levels (Andrian 2026-12-08: "să arăte mai bine textul"): a title
+  "<Add-on> added" and a lighter line naming where to look, the tab / section names in white medium. Built from the
+  add-on's tabs in `smart-enroll.json` + the shell's section map; same text before and after submission; no links.
+  TODO(confirm) copy:
+  - Merchant Services: **Merchant Services added** / "New tabs: Financial and Business Plan"
+  - Cross-Border Payments: **Cross-Border Payments added** / "New tab: Transactional · New section: FX provider in Connectors"
+  - Supply Chain Financing: **Supply Chain Financing added** / "New section: Early Payment Preferences in Configuration"
+- The tab strip then scrolls smoothly (instantly with reduced motion) so the add-on's tabs and the tab it extends
+  (Connectors / Configuration) are clear of the edge fade, together with the open tab when they all fit; otherwise the
+  open tab stays visible (+ the rightmost marked tab if both fit) and the fade's blue dot hints at the hidden one. The
+  selected tab (the add-on's first tab opens as before; Supply Chain keeps the current one) and the focus don't change.
+- The add-on toast stays 6 s (other toasts keep 3 s) and doesn't close while hovered or focused (2 s after leaving).
+- A marked tab (blue dot: new add-on tab / new section) hidden behind a fade shows a small blue dot in that fade.
+- The toast is `width:max-content` capped at 680 px / viewport − 24 px: one line each at 1440, the description wraps
+  at 375 (full width).
+- **All SMART Enroll toasts sit at the bottom** (Andrian 2026-12-08: "snack bar să nu fie de sus, dar de jos";
+  application, sign-up and sign pages): bottom-centre, 24 px above the viewport bottom + safe area, rising and fading in
+  (fade only with reduced motion). They lift 12 px above the demo pills when they would touch them (tablet widths; at
+  1440 the centred toast clears them, on phones the pills are in the page) and above an open dialog's footer. Other
+  products keep their toasts at the top.
+
 ### New-tab dot = heartbeat (Andrian 2026-12-07)
 The blue dot on a late-added tab beats like a heart: two quick beats (scale 1 → 1.3 → 1 → 1.3 → 1) and then a rest, every 1.4 s, with a soft halo after the beat. It stays still under prefers-reduced-motion.
 Update (later 2026-12-07): the dot is now a **sonar ripple** (steady dot, two rings spreading out, 1.8 s, staggered) instead of the heartbeat.
+
+**New section in an existing tab** (Andrian 2026-12-08): when an add-on adds a section to a tab the user had already been
+through (in progress, complete, or the application already submitted), that tab shows the same sonar dot. Today: Cross-Border
+→ Connectors "FX provider" ([cross-border.md](cross-border.md#new-section-dot-on-connectors-andrian-2026-12-08)). The dot stays on
+a visit, goes when the user makes a choice in the section, turns into the amber "!" if they started on it and left without a
+choice, and clears when the add-on is removed. Any status, late add-on included.
 A new add-on tab that the user leaves with required fields still empty loses the dot and shows the amber "!" like any other tab (Attention).
 Refined (2026-12-07): only visiting a new add-on tab keeps the dot; it turns "!" only when the user changed something in that tab and then left it incomplete.

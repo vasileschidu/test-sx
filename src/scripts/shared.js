@@ -1435,13 +1435,26 @@ function ensureGlobalTopToastStyles() {
   style.textContent =
     ".sx-global-top-toast{" +
     "position:fixed;left:50%;top:36px;z-index:500;display:flex;align-items:center;gap:12px;" +
-    "max-width:min(680px,calc(100vw - 24px));padding:10px 12px;border-radius:10px;" +
+    // width:max-content: left:50% alone shrinks a long message to half the viewport (375 → 188px, 5 lines; 2026-12-08).
+    "width:max-content;max-width:min(680px,calc(100vw - 24px));padding:10px 12px;border-radius:10px;" +
     "background:#111827;color:#fff;box-shadow:0 10px 25px rgba(0,0,0,.2);" +
     "transform:translate(-50%,-8px);opacity:0;pointer-events:auto;" +
     "transition:transform 220ms ease,opacity 220ms ease;}" +
     '.sx-global-top-toast[data-state="visible"]{transform:translate(-50%,0);opacity:1;}' +
     '.sx-global-top-toast[data-state="leaving"]{transform:translate(-50%,8px);opacity:0;}' +
+    // Bottom placement (options.position "bottom" or <html data-toast-position="bottom">, SMART Enroll 2026-12-08):
+    // bottom-centre above the safe area, rises from below; lifted over [data-toast-avoid] / modal footers it would cover.
+    ".sx-global-top-toast--bottom{top:auto;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,8px);}" +
+    '.sx-global-top-toast--bottom[data-state="leaving"]{transform:translate(-50%,8px);}' +
+    "@media (prefers-reduced-motion:reduce){.sx-global-top-toast--bottom,.sx-global-top-toast--bottom[data-state]{transform:translate(-50%,0);}}" +
     ".sx-global-top-toast__msg{font-size:14px;line-height:20px;font-weight:500;}" +
+    // Two-level toast (options.description, SMART Enroll add-on added 2026-12-08): icon + X sit on the title line.
+    ".sx-global-top-toast--stacked{align-items:flex-start;}" +
+    ".sx-global-top-toast--stacked .sx-global-top-toast__close{margin:-4px 0;}" +
+    ".sx-global-top-toast__body{display:flex;flex-direction:column;gap:4px;min-width:0;}" +
+    ".sx-global-top-toast__title{font-size:14px;line-height:20px;font-weight:600;color:#fff;}" +
+    ".sx-global-top-toast__desc{font-size:14px;line-height:20px;font-weight:400;color:#D1D5DB;}" +
+    ".sx-global-top-toast__desc strong{font-weight:500;color:#fff;}" +
     ".sx-global-top-toast__close{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:4px;border:0;border-radius:6px;background:transparent;color:#9CA3AF;cursor:pointer;}" +
     ".sx-global-top-toast__close:hover{background:rgba(255,255,255,.1);color:#D1D5DB;}" +
     ".sx-global-top-toast__close:focus-visible{outline:2px solid #3B82F6;outline-offset:2px;}" +
@@ -1451,6 +1464,35 @@ function ensureGlobalTopToastStyles() {
     ".sx-global-top-toast__icon--error{color:#EF4444;}" +
     ".dark .sx-global-top-toast__icon--error{color:#F87171;}";
   document.head.appendChild(style);
+}
+
+// Bottom toast: lift it above fixed things it would cover (demo pills [data-toast-avoid], an open modal's footer).
+var TOAST_AVOID = "[data-toast-avoid], [data-ob-modal-footer], dialog[open] [data-toast-avoid]";
+function placeBottomToast(toast) {
+  if (!toast || !toast.classList.contains("sx-global-top-toast--bottom")) return;
+  toast.style.bottom = "";
+  for (var pass = 0; pass < 3; pass++) {
+    var t = toast.getBoundingClientRect();
+    var tTop = t.top, tBottom = t.bottom; // ignore the 8px entry offset: test the resting band
+    var lift = 0;
+    document.querySelectorAll(TOAST_AVOID).forEach(function (el) {
+      if (toast.contains(el)) return;
+      var r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      var fixed = false;
+      for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+        if (getComputedStyle(n).position === "fixed") { fixed = true; break; }
+      }
+      if (!fixed) return; // in the page flow (phones: demo pills after the card) — scrolls away, fine
+      var overlap = r.left < t.right && r.right > t.left && r.top < tBottom + 8 && r.bottom > tTop - 8;
+      if (overlap) lift = Math.max(lift, window.innerHeight - r.top + 12);
+    });
+    if (!lift) return;
+    toast.style.bottom = lift + "px";
+  }
+}
+function _onGlobalTopToastResize() {
+  if (_globalTopToast.el) placeBottomToast(_globalTopToast.el);
 }
 
 function hideGlobalTopToast() {
@@ -1472,6 +1514,19 @@ function hideGlobalTopToast() {
 // options.tone: "success" (default, green check), "info" (blue info icon, for
 // outcomes that are not a success, e.g. an email that was not sent) or "error"
 // (red x-circle, announced as an alert, e.g. a file that is too large).
+// options.description: optional second line under `message` (which becomes a semibold title). A string, or an
+// array of parts: plain strings and { strong: "Place name" } (white, font-medium). Everything is escaped.
+function _globalTopToastDescHtml(desc) {
+  var parts = Array.isArray(desc) ? desc : [desc];
+  return parts
+    .map(function (part) {
+      if (part && typeof part === "object")
+        return "<strong>" + _escapeToastHtml(part.strong) + "</strong>";
+      return _escapeToastHtml(part);
+    })
+    .join("");
+}
+
 function showGlobalTopToast(message, options) {
   var text = String(message || "").trim();
   var isInfo = !!(options && options.tone === "info");
@@ -1492,7 +1547,13 @@ function showGlobalTopToast(message, options) {
   }
 
   var toast = document.createElement("div");
-  toast.className = "sx-global-top-toast";
+  var desc = options && options.description;
+  var hasDesc = Array.isArray(desc) ? desc.length > 0 : !!(desc && String(desc).trim());
+  var pos = (options && options.position) || document.documentElement.getAttribute("data-toast-position");
+  toast.className =
+    "sx-global-top-toast" +
+    (hasDesc ? " sx-global-top-toast--stacked" : "") +
+    (pos === "bottom" ? " sx-global-top-toast--bottom" : "");
   toast.setAttribute("role", isError ? "alert" : "status");
   toast.setAttribute("aria-live", isError ? "assertive" : "polite");
   var icon = isError
@@ -1508,14 +1569,25 @@ function showGlobalTopToast(message, options) {
     icon +
     "</svg>" +
     "</span>" +
-    '<span class="sx-global-top-toast__msg">' +
-    _escapeToastHtml(text) +
-    "</span>" +
+    (hasDesc
+      ? '<span class="sx-global-top-toast__body"><span class="sx-global-top-toast__title">' +
+        _escapeToastHtml(text) +
+        '</span><span class="sx-global-top-toast__desc">' +
+        _globalTopToastDescHtml(desc) +
+        "</span></span>"
+      : '<span class="sx-global-top-toast__msg">' + _escapeToastHtml(text) + "</span>") +
     '<button type="button" aria-label="Dismiss notification" class="sx-global-top-toast__close">' +
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>' +
       "</button>";
   document.body.appendChild(toast);
   _globalTopToast.el = toast;
+  if (pos === "bottom") {
+    placeBottomToast(toast);
+    if (!_globalTopToast.resizeBound) {
+      _globalTopToast.resizeBound = true;
+      window.addEventListener("resize", _onGlobalTopToastResize);
+    }
+  }
 
   var closeBtn = toast.querySelector(".sx-global-top-toast__close");
   if (closeBtn) closeBtn.addEventListener("click", hideGlobalTopToast);
@@ -1524,7 +1596,26 @@ function showGlobalTopToast(message, options) {
     if (!_globalTopToast.el) return;
     _globalTopToast.el.setAttribute("data-state", "visible");
   });
-  _globalTopToast.autoHideTimer = window.setTimeout(hideGlobalTopToast, 3000);
+  // options.duration (ms, default 3000): longer toasts (SMART Enroll add-on added, 6 s) also wait while hovered / focused.
+  // SMART Enroll pages (bottom toasts) keep every toast up 5 s (Andrian 2026-12-08: "să stea un pic mai mult"); others 3 s.
+  var ms = (options && options.duration) || (document.documentElement.getAttribute("data-toast-position") === "bottom" ? 5000 : 3000);
+  _globalTopToast.autoHideTimer = window.setTimeout(hideGlobalTopToast, ms);
+  if (options && options.duration) {
+    var hold = function () {
+      if (_globalTopToast.el !== toast) return;
+      clearTimeout(_globalTopToast.autoHideTimer);
+      _globalTopToast.autoHideTimer = null;
+    };
+    var resume = function () {
+      if (_globalTopToast.el !== toast || toast.matches(":hover") || toast.contains(document.activeElement)) return;
+      clearTimeout(_globalTopToast.autoHideTimer);
+      _globalTopToast.autoHideTimer = window.setTimeout(hideGlobalTopToast, 2000);
+    };
+    toast.addEventListener("mouseenter", hold);
+    toast.addEventListener("focusin", hold);
+    toast.addEventListener("mouseleave", resume);
+    toast.addEventListener("focusout", function () { setTimeout(resume, 0); });
+  }
 }
 
 window.showGlobalTopToast = showGlobalTopToast;

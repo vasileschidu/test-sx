@@ -10,7 +10,7 @@
     Demo: ?status=not-submitted|pending-enrollment-data|pending-approval|approved|declined|suspended, ?tab=<id>.
 -->
 <!doctype html>
-<html lang="en" class="h-full bg-gray-100 dark:bg-gray-950 overscroll-none">
+<html lang="en" data-toast-position="bottom" class="h-full bg-gray-100 dark:bg-gray-950 overscroll-none">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" href="data:," /><!-- no favicon asset yet: avoids the /favicon.ico 404 -->
@@ -50,21 +50,21 @@
     <script src="../../scripts/checkbox-component.js"></script>
     <script src="../../scripts/onboarding-field.js?v=20261124t6" defer></script>
     <script src="../../scripts/onboarding-modal.js?v=20261204stack3" defer></script>
-    <script src="../../scripts/shared.js?v=20261123mrg" defer></script>
+    <script src="../../scripts/shared.js?v=20261208td3" defer></script>
     <script src="../../scripts/smart-enroll/buttons.js?v=20261204lib3" defer></script>
     <script src="../../scripts/smart-enroll/file-upload.js?v=20261207fuhas1" defer></script>
-    <script src="../../scripts/smart-enroll/shell.js?v=20261207qsnav3" defer></script>
+    <script src="../../scripts/smart-enroll/shell.js?v=20261208rm2" defer></script>
     <!-- Tab scripts: each registers its tab with SmartEnroll.registerTab -->
     <script src="../../scripts/smart-enroll/invite.js?v=20261204lib3" defer></script>
-    <script src="../../scripts/smart-enroll/business-information.js?v=20261204step3c" defer></script>
+    <script src="../../scripts/smart-enroll/business-information.js?v=20261208bimgscn" defer></script>
     <script src="../../scripts/smart-enroll/date-picker.js?v=20261207start1" defer></script>
-    <script src="../../scripts/smart-enroll/ownership.js?v=20261207edit1" defer></script>
-    <script src="../../scripts/smart-enroll/connectors.js?v=20261207fuhas1" defer></script>
-    <script src="../../scripts/smart-enroll/configuration.js?v=20261207edit2" defer></script>
-    <script src="../../scripts/smart-enroll/merchant-services.js?v=20261207settle1" defer></script>
-    <script src="../../scripts/smart-enroll/cross-border.js?v=20261204info1" defer></script>
+    <script src="../../scripts/smart-enroll/ownership.js?v=20261208own3" defer></script>
+    <script src="../../scripts/smart-enroll/connectors.js?v=20261208fxslot1" defer></script>
+    <script src="../../scripts/smart-enroll/configuration.js?v=20261208ep2" defer></script>
+    <script src="../../scripts/smart-enroll/merchant-services.js?v=20261208rm1" defer></script>
+    <script src="../../scripts/smart-enroll/cross-border.js?v=20261208cb4" defer></script>
     <!-- Submission (T11): blockers, Submit modal, authorized signer -->
-    <script src="../../scripts/smart-enroll/submission.js?v=20261207info1" defer></script>
+    <script src="../../scripts/smart-enroll/submission.js?v=20261208invp1" defer></script>
   </head>
   <body class="min-h-full font-['Inter'] antialiased">
 
@@ -152,18 +152,20 @@
           <div class="border-b border-gray-200 px-4 sm:px-6 dark:border-white/10">
             <!-- Tab bar scrolls sideways when the tabs don't fit (Andrian 2026-12-07 "arată că se poate face scroll"): fade + arrow on the
                  side(s) with more tabs; arrows are mouse helpers (keyboard: arrow keys in the tablist). -->
-            <div class="relative">
-              <div data-se-tabs role="tablist" aria-label="Application sections" class="relative -mb-px flex gap-6 overflow-x-auto pt-2 [scrollbar-width:none] sm:pt-4 [&::-webkit-scrollbar]:hidden"></div>
-              <div data-se-tabs-edge="left" aria-hidden="true" class="pointer-events-none absolute top-0 bottom-px z-10 flex w-16 items-center opacity-0 transition-opacity duration-200 data-on:opacity-100 left-0 justify-start bg-linear-to-r from-white from-40% to-transparent dark:from-gray-900">
-                <button type="button" tabindex="-1" data-se-tabs-scroll="-1" class="pointer-events-auto flex size-7 cursor-pointer items-center justify-center rounded-full bg-white text-gray-500 shadow-sm ring-1 ring-gray-900/10 hover:bg-gray-50 hover:text-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-gray-700 dark:hover:text-gray-200"><svg viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" /></svg></button>
+            <!-- Strip bleeds to the card edges (Andrian 2026-12-08 "scoate din padding"): tabs scroll under the fade at the card's
+                 edge, the first / last tab still start at the card padding. Fade only, no arrows (2026-12-08). -->
+            <div class="relative -mx-4 sm:-mx-6">
+              <div data-se-tabs role="tablist" aria-label="Application sections" class="relative -mb-px flex gap-6 overflow-x-auto scroll-px-4 px-4 pt-2 sm:scroll-px-6 sm:px-6 [scrollbar-width:none] sm:pt-4 [&::-webkit-scrollbar]:hidden"></div>
+              <div data-se-tabs-edge="left" aria-hidden="true" class="pointer-events-none absolute top-0 bottom-px z-10 w-12 opacity-0 transition-opacity duration-200 data-on:opacity-100 left-0 bg-linear-to-r from-white to-transparent dark:from-gray-900">
+                <span data-se-tabs-edge-dot hidden class="absolute top-1/2 left-1.5 size-2 -translate-y-1/2 rounded-full bg-blue-500 dark:bg-blue-400"></span>
               </div>
-              <div data-se-tabs-edge="right" aria-hidden="true" class="pointer-events-none absolute top-0 bottom-px z-10 flex w-16 items-center opacity-0 transition-opacity duration-200 data-on:opacity-100 right-0 justify-end bg-linear-to-l from-white from-40% to-transparent dark:from-gray-900">
-                <button type="button" tabindex="-1" data-se-tabs-scroll="1" class="pointer-events-auto flex size-7 cursor-pointer items-center justify-center rounded-full bg-white text-gray-500 shadow-sm ring-1 ring-gray-900/10 hover:bg-gray-50 hover:text-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-gray-700 dark:hover:text-gray-200"><svg viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg></button>
+              <div data-se-tabs-edge="right" aria-hidden="true" class="pointer-events-none absolute top-0 bottom-px z-10 w-12 opacity-0 transition-opacity duration-200 data-on:opacity-100 right-0 bg-linear-to-l from-white to-transparent dark:from-gray-900">
+                <span data-se-tabs-edge-dot hidden class="absolute top-1/2 right-1.5 size-2 -translate-y-1/2 rounded-full bg-blue-500 dark:bg-blue-400"></span>
               </div>
             </div>
           </div>
-          <div class="flex flex-col gap-4 border-b border-gray-200 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:border-white/10">
-            <div class="flex min-w-0 flex-col gap-2">
+          <div class="flex flex-col gap-4 border-b border-gray-200 px-4 py-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6 dark:border-white/10">
+            <div class="flex min-w-0 flex-col gap-2 sm:min-w-72 sm:flex-1">
               <h1 data-se-title class="text-2xl/8 font-semibold text-default">&nbsp;</h1>
               <p data-se-description class="type-description text-tertiary"></p>
             </div>
