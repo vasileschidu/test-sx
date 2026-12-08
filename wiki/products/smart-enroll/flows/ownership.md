@@ -34,6 +34,7 @@ breakdown — The total must be of 100%." **+ Add Owner**. Counter "Total breakd
 | Ownership Share or Voting Rights | required, 0.00–100.00 |
 
 **Save** collapses the owner to a row "Name — N% ownership" (expand to edit, **Save changes**).
+**Read-only** (submitted statuses, Andrian 2026-12-08): every owner starts collapsed to the same row, with the same expand / collapse chevron; one owner open at a time, its fields disabled (no Remove, Save / Cancel or Add Owner). Expanding is view state only (not stored); "Update My Details" opens Edit with every owner collapsed.
 Remove → confirm ([30219:79063](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=30219-79063)) **Confirm**.
 
 ### Additional Details — only when the share is 20% or more (D-6)
@@ -75,3 +76,29 @@ A new owner being filled in (not saved yet) keeps what was typed when you switch
 it still counts as not saved until Save; Cancel discards it (Andrian 2026-12-01). Unsaved edits to an already saved owner are
 kept the same way across a tab switch / reload (form reopens, Save changes enabled; Andrian 2026-12-02); Cancel, Save,
 opening another owner or Add owner drop them.
+
+## Demo scenarios (prototype only, Andrian 2026-12-08)
+"Ownership scenario" panel (bottom-right pill, Ownership tab only): **My data | Demo**, then seven sections in the order a
+user builds the breakdown; each section's options follow from the ones above (an impossible one is disabled with a
+one-line note, and a deep link with that mix is coerced to the nearest real state). Every pick reloads with
+`?own=<owners>.<type>.<share>.<total>.<country>.<doc>` (+ `&ownview=ro`); **My data** puts the user's own application back
+byte for byte (shell `OWN_BACKUP`). One tab demo at a time: picking it ends a Business Information / Financial /
+Cross-Border demo. The tab's own behaviour is unchanged (T5 TCDM-5245, Vasile): `ownership.js` only writes a preset into
+its storage, and every preset is a state the real tab can reach by typing.
+
+| Section | Options | What the tab shows |
+|---|---|---|
+| Number of owners | None / 1 / 2 / 3 | Owner rows (the open one of Over / Missing included). None = empty state, 0 / 100% ([29761:29724](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=29761-29724)); disables every owner section (only Document and View apply). |
+| Owner type | Individual / Legal Entity / Mixed | Every owner Individual, every owner Legal Entity ([30219:68324](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=30219-68324)), or Individual, Legal Entity, Individual. Mixed needs 2+ owners. For Missing it is the open owner's Entity Type (Individual vs Legal Entity errors). |
+| Ownership share | 20% or more / Under 20% | Owner 1's share: Yes + Additional Details filled (Individual: ID upload) ([30219:54511](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=30219-54511)) / No, no Additional Details ([30219:50256](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=30219-50256)). Other owners follow the shares below (Yes only at 20%+). |
+| Total breakdown | Under 100% / 100% / Over 100% / Missing | Under: saved total 60% (1 owner under 20%: 15%), red with "!". 100%: ✓ ([30219:75173](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=30219-75173)). Over: the saved owners stay under 100% (Add Owner offered) and the last owner is open, filled, with a share that takes the total above 100% → "The total ownership can't exceed 100%.", Save blocked (as when typing; 1 owner = 120%). Missing: the last owner open with every required error, as after Next Step, tab amber "!" ([30198:47456](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=30198-47456)). 1 owner under 20% → 100% / Over disabled. |
+| Owner address | US / UK / Canada / Mixed | Additional Details country of every owner that has them (UK: no State, City / Town, Postcode, +44; Canada: provinces). Mixed = those owners in turn US, UK, Canada, each with its own rules (needs 2+ owners with Additional Details). Disabled with a note when no owner has Additional Details. Invented people / companies per country. |
+| Organization Document | Missing / Attached | The "Legal Entity" section's Organization Document — the applicant business's own document, always shown and required. Default: Attached for 100%, Missing otherwise. |
+| View | Edit / Read-only | Read-only = Pending Approval (fieldset disabled, "Update My Details"); owners shown collapsed (expand one at a time), an unsaved open owner is not shown (as in the real read-only tab); Missing keeps its "!". Off for Over 100% (that state exists only while an owner is being edited). |
+
+Shares (Owner 1 first; Over / Missing: the last is the open owner): Under 60 · 40+20 · 30+20+10 (Owner 1 under 20%: 15 ·
+15+45 · 15+25+20); 100% 100 · 75+25 · 50+30+20 (15+85 · 15+45+40); Over 120 · 75+40 · 50+30+30 (— · 15+90 · 15+45+50);
+Missing open · 60+open · 40+20+open (open "No" · 15+open · 15+45+open). Key parts may come in any order; unnamed parts =
+defaults (1 · Individual · 20%+ · Under 100% · US). Old links still load: `empty` = None, `incomplete` = 1 Individual Under
+100%, `complete` = 2 owners Mixed 100%. Toggle label = owners + Total + only what differs, e.g. "2 owners · Mixed types ·
+100%", "3 owners · 100% · Mixed countries", "1 owner · Over 100%", "No owners · Document".

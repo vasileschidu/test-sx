@@ -268,6 +268,7 @@
   }
 
   function load() {
+    demoFromUrl(); // ?own= (demo scenario): written over this tab's storage once per page load, before it is read
     var raw = null;
     try { raw = JSON.parse(window.sessionStorage.getItem(SE.storageKey(TAB))); } catch (e) { raw = null; }
     state.owners = raw && Array.isArray(raw.owners) ? raw.owners : [];
@@ -279,6 +280,7 @@
     state.edit = raw && raw.edit && raw.edit.v && state.owners.some(function (o) { return o.id === raw.edit.id; }) ? raw.edit : null;
     state.openId = state.draft && raw.openId === state.draft.id ? state.draft.id : state.edit && raw.openId === state.edit.id ? state.edit.id : null;
     view.loaded = true;
+    if (demo.errors) demoFlag();
   }
 
   function persist() {
@@ -488,9 +490,12 @@
       (saved ? '<span class="' + BADGE + '">' + esc(pct(cents(o.share) || 0)) + "% ownership</span>" : "") +
       "</div>" +
       (saved && !view.readOnly ? '<button type="button" data-own-remove="' + o.id + '" class="' + BTN_REMOVE + '">Remove<span class="sr-only"> ' + esc(name) + "</span></button>" : "") +
-      (view.readOnly ? "" :
-        '<button type="button" data-own-toggle="' + o.id + '" aria-expanded="' + open + '"' + (open ? ' aria-controls="' + panelId + '"' : "") + ' data-tooltip="' + (open ? "Collapse" : "Expand") + '" class="' + BTN_TOGGLE + '">' +
-        '<span class="sr-only">' + (open ? "Collapse " : "Expand ") + esc(name) + "</span>" + ICON.chevron.replace("size-5", "size-4.5") + "</button>") +
+      // Read-only (Andrian 2026-12-08): owners start collapsed with the same toggle, as an <a role="button"> — the shell's
+      // read-only <fieldset disabled> would disable a <button> (same approach as Connectors' Invite link). Space: onKeydown.
+      (view.readOnly
+        ? '<a href="#" role="button" data-own-toggle="' + o.id + '" aria-expanded="' + open + '"' + (open ? ' aria-controls="' + panelId + '"' : "") + ' data-tooltip="' + (open ? "Collapse" : "Expand") + '" class="' + BTN_TOGGLE + '">'
+        : '<button type="button" data-own-toggle="' + o.id + '" aria-expanded="' + open + '"' + (open ? ' aria-controls="' + panelId + '"' : "") + ' data-tooltip="' + (open ? "Collapse" : "Expand") + '" class="' + BTN_TOGGLE + '">') +
+      '<span class="sr-only">' + (open ? "Collapse " : "Expand ") + esc(name) + "</span>" + ICON.chevron.replace("size-5", "size-4.5") + (view.readOnly ? "</a>" : "</button>") +
       "</div>"
     );
   }
@@ -545,7 +550,7 @@
   }
 
   function ownerHtml(o) {
-    var open = view.readOnly || state.openId === o.id;
+    var open = state.openId === o.id;
     return (
       '<li data-own-card="' + o.id + '" class="' + CARD + '">' +
       headerHtml(o, open) + (open ? formHtml((!view.readOnly && editFor(o.id)) || o) : "") +
@@ -1068,7 +1073,7 @@
     }
     state.openId = state.openId === id ? null : id;
     if (state.edit && state.edit.id !== state.openId) state.edit = null;
-    persist();
+    if (!view.readOnly) persist(); // read-only: expanding an owner is view state only, storage stays untouched
     render();
     var btn = view.root.querySelector('[data-own-toggle="' + id + '"]');
     focusLater(btn);
@@ -1135,12 +1140,285 @@
 
   function onClick(e) {
     var t = e.target.closest("[data-own-add], [data-own-toggle], [data-own-remove], [data-own-cancel]");
-    if (!t || !view.root.contains(t) || view.readOnly) return;
+    if (!t || !view.root.contains(t)) return;
+    if (t.tagName === "A") e.preventDefault(); // read-only toggle <a href="#" role="button">
+    if (view.readOnly && !t.hasAttribute("data-own-toggle")) return; // read-only: only expand / collapse
     if (t.hasAttribute("data-own-add")) addOwner();
     else if (t.hasAttribute("data-own-toggle")) toggle(t.getAttribute("data-own-toggle"));
     else if (t.hasAttribute("data-own-remove")) removeOwner(t.getAttribute("data-own-remove"));
     else if (t.hasAttribute("data-own-cancel")) cancel(t.getAttribute("data-own-cancel"));
   }
+
+  /** Space on the read-only toggle (<a role="button">; Enter already clicks a link). */
+  function onKeydown(e) {
+    if (e.key !== " ") return;
+    var t = e.target.closest && e.target.closest("a[data-own-toggle]");
+    if (!t || !view.root.contains(t)) return;
+    e.preventDefault();
+    t.click();
+  }
+
+  /* ---------- demo scenarios (shell "Ownership scenario" panel, ?own=<key>; Andrian 2026-12-08) ---------- */
+
+  // Demo only — the tab's own behaviour is unchanged (T5 TCDM-5245 is Vasile's). Same pattern as Business Information: a
+  // preset is written over this tab's storage (se_tab_ownership, the shape load() reads) on every load with ?own=; the
+  // shell keeps and restores the user's own copy. Key = "<owners>.<type>.<share>.<total>.<country>.<doc>" (the panel
+  // order: how a user builds the breakdown), parts in any order, unnamed parts = defaults (one.ind.ge20.under.us, doc
+  // Attached for 100%, else Missing). Every combination is a state the real tab can be in: a pick that the ones above make
+  // impossible is coerced (demoFix) and disabled in the panel (demoAllowed).
+  //   owners  none (empty state, 0 / 100%) | one | two | three — owner rows, the open one (over / missing) included
+  //   type    ind | legal | mixed (Individual, Legal Entity, Individual… ; 2+ owners)
+  //   share   ge20 | lt20 — Owner 1's share: 20% or more (answer Yes, Additional Details filled) | under 20% (No, none)
+  //   total   under (saved total under 100%) | full (100%) | over (the last owner open, filled, its share takes the total
+  //           above 100: "The total ownership can't exceed 100%.", Save blocked — as when typing) | missing (the last
+  //           owner open, every required error shown, as after Next Step — Figma 30198:47456). 1 owner under 20%: under /
+  //           missing only.
+  //   country the Additional Details address country of every owner that has them (US / UK / Canada), or multi (Mixed
+  //           countries: those owners in turn US, UK, Canada, each with its own rules; needs 2+ such owners)
+  //   doc     nodoc | doc — the Legal Entity section's Organization Document (the applicant business's, always required)
+  // Old keys still load: empty = none, incomplete = under.one.ind, complete = full.two.mixed (Individual 75% + Legal 25%).
+  var DEMO_SCENARIOS = [
+    { key: "none", group: "Owners", label: "None", name: "No owners", hint: "No owners yet: the empty state, 0 / 100%.", figma: "29761:29724", tab: "empty" },
+    { key: "one", group: "Owners", label: "1", name: "1 owner", hint: "", figma: "", tab: null },
+    { key: "two", group: "Owners", label: "2", name: "2 owners", hint: "", figma: "", tab: null },
+    { key: "three", group: "Owners", label: "3", name: "3 owners", hint: "", figma: "", tab: null },
+    { key: "ind", group: "Type", label: "Individual", name: "Individual", hint: "Every owner an Individual.", figma: "30219:54511", tab: null },
+    { key: "legal", group: "Type", label: "Legal Entity", name: "Legal Entity", hint: "Every owner a Legal Entity.", figma: "30219:68324", tab: null },
+    { key: "mixed", group: "Type", label: "Mixed", name: "Mixed types", hint: "Individual, Legal Entity, Individual (2+ owners).", figma: "30219:75173", tab: null },
+    { key: "ge20", group: "Share", label: "20% or more", name: "Owner 1 20%+", hint: "Owner 1 answers Yes: Additional Details shown and filled.", figma: "30219:54511", tab: null },
+    { key: "lt20", group: "Share", label: "Under 20%", name: "Owner 1 <20%", hint: "Owner 1 answers No: no Additional Details.", figma: "30219:50256", tab: null },
+    { key: "under", group: "Total", label: "Under 100%", short: "<100%", name: "Under 100%", hint: "Saved owners total under 100%.", figma: "30219:54511", tab: "progress" },
+    { key: "full", group: "Total", label: "100%", name: "100%", hint: "Saved owners total exactly 100%.", figma: "30219:75173", tab: "complete" },
+    { key: "over", group: "Total", label: "Over 100%", short: ">100%", name: "Over 100%", hint: "The last owner open with a share that takes the total above 100%: Save blocked.", figma: "", tab: "progress" },
+    { key: "missing", group: "Total", label: "Missing", name: "Missing", hint: "The last owner open with every required error.", figma: "30198:47456", tab: "attention" },
+    { key: "us", group: "Country", label: "US", name: "US", hint: "Owners' address in the United States.", figma: "30219:54511", tab: null },
+    { key: "uk", group: "Country", label: "UK", name: "UK", hint: "London: no State, City / Town, Postcode, +44 phones.", figma: "", tab: null },
+    { key: "ca", group: "Country", label: "Canada", name: "Canada", hint: "Toronto: Ontario, postal code, no SSN.", figma: "", tab: null },
+    { key: "multi", group: "Country", label: "Mixed", name: "Mixed countries", hint: "Owners with Additional Details in turn US, UK, Canada, each with its own address rules (2+ such owners).", figma: "", tab: null },
+    { key: "nodoc", group: "Document", label: "Missing", name: "No document", hint: "Organization Document not attached.", figma: "29761:29724", tab: null },
+    { key: "doc", group: "Document", label: "Attached", name: "Document", hint: "Organization Document attached.", figma: "30219:75173", tab: null },
+  ];
+  var DEMO_DIMS = { owners: ["none", "one", "two", "three"], type: ["ind", "legal", "mixed"], share: ["ge20", "lt20"], total: ["under", "full", "over", "missing"], country: ["us", "uk", "ca", "multi"], doc: ["nodoc", "doc"] };
+  var DEMO_ALIASES = { empty: ["none"], incomplete: ["under", "one", "ind"], complete: ["full", "two", "mixed"] }; // the first panel's keys
+  var DEMO_CODES = { us: "US", uk: "GB", ca: "CA" };
+  // Shares per Total / owners / Owner 1 share, in row order (over / missing: the last one is the open owner). Saved totals
+  // stay under 100% where an owner is open (Add Owner is offered only then); missing: the open owner's share is empty.
+  var DEMO_SHARES = {
+    under: { one: { ge20: [60], lt20: [15] }, two: { ge20: [40, 20], lt20: [15, 45] }, three: { ge20: [30, 20, 10], lt20: [15, 25, 20] } },
+    full: { one: { ge20: [100] }, two: { ge20: [75, 25], lt20: [15, 85] }, three: { ge20: [50, 30, 20], lt20: [15, 45, 40] } },
+    over: { one: { ge20: [120] }, two: { ge20: [75, 40], lt20: [15, 90] }, three: { ge20: [50, 30, 30], lt20: [15, 45, 50] } },
+    missing: { one: { ge20: [""], lt20: [""] }, two: { ge20: [60, ""], lt20: [15, ""] }, three: { ge20: [40, 20, ""], lt20: [15, 45, ""] } },
+  };
+  // Invented people and companies (no real clients). Phones in the tab's own mask (US / CA 11 digits, UK 12).
+  var DEMO_PEOPLE = {
+    US: {
+      people: [["Daniel", "Reyes"], ["Maya", "Chen"], ["Samuel", "Ortiz"]], mail: "example.com",
+      companies: ["Northwind Holdings LLC", "Bayview Partners LP", "Cedar Ridge Capital LLC"],
+      person: { dob: "07-14-1982", address1: "2450 Mission Street", address2: "Apt 5B", city: "San Francisco", state: "CA", zip: "94110", phone: "+1 (415) 555-0136", nationality: "US", idType: "drivers-license", idNumber: "D4821937", idCountry: "US" },
+      company: { address: "500 Market Street", zip: "94105", city: "San Francisco", building: "", apt: "", state: "CA", bizPhone: "+1 (415) 555-0190", incCountry: "US" },
+    },
+    GB: {
+      people: [["Olivia", "Bennett"], ["Harry", "Collins"], ["Amelia", "Hughes"]], mail: "example.co.uk",
+      companies: ["Thornbury Capital Ltd", "Ashford Ventures Ltd", "Kingsmere Holdings plc"],
+      person: { dob: "03-22-1985", address1: "42 Camden High Street", address2: "Flat 3", city: "London", state: "", zip: "NW1 0JH", phone: "+44 2079 460321", nationality: "GB", idType: "passport", idNumber: "533401372", idCountry: "GB" },
+      company: { address: "18 King William Street", zip: "EC4N 7BP", city: "London", building: "", apt: "", state: "", bizPhone: "+44 2079 460555", incCountry: "GB" },
+    },
+    CA: {
+      people: [["Liam", "Tremblay"], ["Chloe", "Gagnon"], ["Noah", "MacDonald"]], mail: "example.ca",
+      companies: ["Lakeshore Ventures Inc.", "Maple Crest Holdings Ltd.", "Northshore Capital Corp."],
+      person: { dob: "11-05-1979", address1: "88 Queen Street West", address2: "Unit 1203", city: "Toronto", state: "ON", zip: "M5H 2N2", phone: "+1 (416) 555-0173", nationality: "CA", idType: "passport", idNumber: "AB123456", idCountry: "CA" },
+      company: { address: "1 First Canadian Place", zip: "M5X 1A9", city: "Toronto", building: "", apt: "", state: "ON", bizPhone: "+1 (416) 555-0199", incCountry: "CA" },
+    },
+  };
+  var DEMO_ID_FILE = { name: "passport_scan.pdf", size: 1258291, type: "PDF" };
+  var DEMO_ORG_FILE = { name: "articles_of_incorporation.pdf", size: 2097152, type: "PDF" };
+  // active = the spec in effect; errors = Missing (Next Step flags); open = an owner form is open (Missing / Over: refresh it
+  // after the first render so its errors show).
+  var demo = { active: null, urlDone: false, errors: false, open: false };
+
+  /** The parts a key names ({ total?, owners?, type?, share?, country?, doc? }), null when a part is unknown or repeated. */
+  function demoParts(key) {
+    var raw = String(key || "").split(".");
+    if (!raw[0] || raw.length > 6) return null;
+    var parts = [];
+    raw.forEach(function (x) { parts = parts.concat(DEMO_ALIASES[x] || [x]); });
+    var out = {};
+    for (var i = 0; i < parts.length; i++) {
+      var dim = Object.keys(DEMO_DIMS).filter(function (d) { return DEMO_DIMS[d].indexOf(parts[i]) !== -1; })[0];
+      if (!dim || out[dim]) return null;
+      out[dim] = parts[i];
+    }
+    return out;
+  }
+
+  /** What the choices above allow: Mixed needs 2+ owners; one owner under 20% can't make 100% or more. */
+  function demoAllowed(sp) {
+    var one = sp.owners === "one", low = one && sp.share === "lt20";
+    return { mixed: !one, full: !low, over: !low, multi: demoDetailsCount(sp) >= 2 };
+  }
+
+  /** Coerces a spec to a real state (a pick the ones above make impossible falls back to the nearest one). */
+  function demoFix(sp) {
+    var ok = demoAllowed(sp);
+    if (!ok.mixed && sp.type === "mixed") sp.type = "ind";
+    if (!ok[sp.total] && ok[sp.total] !== undefined) sp.total = "under";
+    if (sp.country === "multi" && !demoAllowed(sp).multi) sp.country = "us"; // after the Total fix: it changes the owners
+    return sp;
+  }
+
+  function demoDefaultDoc(sp) {
+    return sp.owners !== "none" && sp.total === "full" ? "doc" : "nodoc";
+  }
+
+  /** Spec of a key; unnamed parts = defaults (doc follows Owners + Total). */
+  function demoSpecOf(key) {
+    var p = demoParts(key);
+    if (!p) return null;
+    var sp = { owners: p.owners || "one", type: p.type || "ind", share: p.share || "ge20", total: p.total || "under", country: p.country || "us", doc: p.doc };
+    if (!sp.doc) sp.doc = demoDefaultDoc(sp);
+    return demoFix(sp);
+  }
+
+  function demoKeyOf(sp) {
+    return sp ? [sp.owners, sp.type, sp.share, sp.total, sp.country, sp.doc].join(".") : null;
+  }
+
+  function demoUrlKey() {
+    return demoKeyOf(demoSpecOf(new URLSearchParams(window.location.search).get("own")));
+  }
+
+  function demoDated(file) {
+    var d = new Date();
+    return Object.assign({ date: ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) + "-" + d.getFullYear() }, file);
+  }
+
+  /** The stored record a preset writes (same shape as persist()). */
+  function demoRecord(sp) {
+    var rot = ["US", "GB", "CA"], nD = 0; // Mixed countries: the k-th owner with Additional Details gets rot[k % 3]
+    var code = DEMO_CODES[sp.country] || "US";
+    var who = DEMO_PEOPLE[code];
+    var rec = { owners: [], doc: sp.doc === "doc" ? [demoDated(DEMO_ORG_FILE)] : [], draft: null, edit: null, openId: null };
+    if (sp.owners === "none") return rec;
+    var shares = ((DEMO_SHARES[sp.total] || {})[sp.owners] || {})[sp.share];
+    if (!shares) return rec; // an impossible mix (1 owner under 20% at 100%+) before demoFix: nothing to count
+    var nP = 0, nC = 0;
+    shares.forEach(function (share, i) {
+      var legal = sp.type === "legal" || (sp.type === "mixed" && i % 2 === 1);
+      var last = i === shares.length - 1;
+      var open = last && (sp.total === "over" || sp.total === "missing");
+      if (sp.country === "multi") {
+        var yes = sp.total === "missing" && open ? !(i === 0 && sp.share === "lt20") : share >= 20;
+        code = yes ? rot[nD++ % 3] : "US";
+        who = DEMO_PEOPLE[code];
+      }
+      var o = { id: open ? "own_demo_new" : "own_demo_" + (i + 1), type: legal ? "legal" : "individual", firstName: "", lastName: "", legalName: "", answer: "", share: String(share), details: {}, govId: [] };
+      if (sp.total === "missing" && open) {
+        // Figma 30198:47456 (third frame): the open owner with its Entity Type and the 20% answer, everything else empty.
+        o.answer = i === 0 && sp.share === "lt20" ? "no" : "yes";
+        o.details = { country: code };
+      } else {
+        if (legal) o.legalName = who.companies[nC];
+        else { o.firstName = who.people[nP][0]; o.lastName = who.people[nP][1]; }
+        o.answer = share >= 20 ? "yes" : "no";
+        if (share >= 20) {
+          if (legal) {
+            o.details = Object.assign({ country: code }, who.company, { bizEmail: "office@" + o.legalName.toLowerCase().replace(/[^a-z]+/g, "-").replace(/-+$/, "") + ".example" });
+          } else {
+            o.details = Object.assign({ country: code }, who.person, { email: (o.firstName + "." + o.lastName).toLowerCase() + "@" + who.mail });
+            o.govId = [demoDated(DEMO_ID_FILE)];
+          }
+        }
+      }
+      if (legal) nC += 1; else nP += 1;
+      if (open) { rec.draft = o; rec.openId = o.id; } else rec.owners.push(o);
+    });
+    return rec;
+  }
+
+  /** How many owners of the preset show Additional Details (where the address country applies). */
+  function demoDetailsCount(sp) {
+    var rec = demoRecord(Object.assign({}, sp, { country: "us" }));
+    return rec.owners.concat(rec.draft ? [rec.draft] : []).filter(function (o) { return o.answer === "yes"; }).length;
+  }
+
+  function demoHasDetails(sp) {
+    return demoDetailsCount(sp) > 0;
+  }
+
+  function demoWrite(sp) {
+    try { window.sessionStorage.setItem(SE.storageKey(TAB), JSON.stringify(demoRecord(sp))); } catch (e) { /* private mode */ }
+    demo.active = sp;
+    demo.errors = sp.owners !== "none" && sp.total === "missing";
+    demo.open = sp.owners !== "none" && (sp.total === "missing" || sp.total === "over");
+    document.dispatchEvent(new CustomEvent("smart-enroll:own-demo-change", { detail: { key: demoKeyOf(sp) } }));
+  }
+
+  /** ?own= on this load: once, from the first load() (after the shell has kept the user's own copy). */
+  function demoFromUrl() {
+    if (demo.urlDone) return;
+    demo.urlDone = true;
+    var sp = demoSpecOf(new URLSearchParams(window.location.search).get("own"));
+    if (sp) demoWrite(sp);
+  }
+
+  /** Missing preset: the flags Next Step sets (flagMissing), so the open owner, the total and the document show their errors. */
+  function demoFlag() {
+    state.tried = {};
+    state.touched = {};
+    if (state.openId) state.tried[state.openId] = true;
+    state.docTried = true;
+  }
+
+  function demoShowErrors() {
+    // A task later: the shell mounts the tab in a still-hidden panel, and applyErrors skips fields inside [hidden].
+    // Missing: every error (tried); Over: only "can't exceed 100%", which shows without a Save (as when typing).
+    setTimeout(function () {
+      if (!view.root || view.readOnly) return;
+      var open = state.openId && view.root.querySelector('[data-own-form="' + state.openId + '"]');
+      if (open) refresh(open);
+    }, 0);
+  }
+
+  /** In place: a whole key, or one part that keeps the other sections in effect. false = unknown. */
+  function demoApply(key) {
+    var p = demoParts(key);
+    if (!p) return false;
+    var cur = String(key).indexOf(".") === -1 && demo.active ? demo.active : {};
+    var sp = { owners: p.owners || cur.owners || "one", type: p.type || cur.type || "ind", share: p.share || cur.share || "ge20", total: p.total || cur.total || "under",
+      country: p.country || cur.country || "us", doc: p.doc || (p.total || p.owners ? null : cur.doc) };
+    if (!sp.doc) sp.doc = demoDefaultDoc(sp);
+    demoFix(sp);
+    demo.urlDone = true;
+    demoWrite(sp);
+    load();
+    if (!demo.errors) { state.tried = {}; state.touched = {}; state.docTried = false; }
+    progress();
+    if (view.root) { render(); if (demo.open) demoShowErrors(); }
+    return demoKeyOf(sp);
+  }
+
+  window.SmartEnrollOwnership = window.SmartEnrollOwnership || {};
+  window.SmartEnrollOwnership.demo = {
+    /** [{ key, group, label, short?, name, hint, figma, tab }]: group Owners | Type | Share | Total | Country | Document, in
+     *  panel order; short = the phone label, name = the toggle text; tab = the tab icon a Total (or None) gives. */
+    scenarios: DEMO_SCENARIOS.map(function (q) { return Object.assign({}, q); }),
+    /** Writes the preset in place and redraws ("full", "uk", "two.mixed.over"). Normalised key, false when unknown.
+     *  Fires document "smart-enroll:own-demo-change" { key }. */
+    apply: demoApply,
+    /** "<owners>.<type>.<share>.<total>.<country>.<doc>" in effect (URL or apply), null = the user's own data. */
+    currentKey: function () { return demoKeyOf(demo.active) || demoUrlKey(); },
+    /** Normalised key of ?own= on this load, null without one. */
+    demoKey: demoUrlKey,
+    /** Spec of a key (coerced to a real state), null when unknown; specKey(spec) → the normalised key. */
+    spec: demoSpecOf,
+    specKey: function (sp) { return demoKeyOf(demoFix(Object.assign({}, sp))); },
+    /** { mixed, full, over, multi }: which options the choices above allow (panel: disabled + note). */
+    allowed: demoAllowed,
+    /** true when an owner of the preset has Additional Details (Owner address applies). */
+    hasDetails: demoHasDetails,
+    /** Default document of a spec (owners + 100% → "doc"). */
+    defaultDoc: demoDefaultDoc,
+  };
 
   /* ---------- wire to the shell ---------- */
 
@@ -1149,17 +1427,25 @@
     if (view.root !== el) {
       view.root = el;
       el.addEventListener("click", onClick);
+      el.addEventListener("keydown", onKeydown);
     }
+    var wasReadOnly = view.readOnly;
     view.readOnly = !!ctx.readOnly;
+    // Read-only: every owner collapsed; leaving it (edit mode) drops the owner expanded there, so Edit opens as before.
     if (view.readOnly) { state.draft = null; state.edit = null; state.openId = null; }
+    else if (wasReadOnly && !keptOpen()) state.openId = null;
     render();
+    if (demo.open) demoShowErrors(); // "Missing" preset: the open owner's errors, as after Next Step
   });
 
   SE.on("readonly-change", function (detail) {
     if (!view.root) return;
+    var wasReadOnly = view.readOnly;
     view.readOnly = !!detail.readOnly;
     if (view.readOnly) { state.draft = null; state.edit = null; state.openId = null; state.tried = {}; }
+    else if (wasReadOnly && !keptOpen()) state.openId = null; // the owner expanded in read-only doesn't stay open in Edit
     render();
+    if (demo.open) demoShowErrors();
   });
 
   // Next Step / Submit from this tab: flag what is missing (open form, total, Organization Document) so it shows here.
@@ -1211,5 +1497,6 @@
   SE.ready.then(function () {
     if (!view.loaded) load();
     progress();
+    if (SE.refreshDemo) SE.refreshDemo(); // the Ownership scenario panel, if init drew the bar before this script ran
   });
 })();
