@@ -861,7 +861,7 @@
           ? "By connecting to your accounting software, SMART Hub can pull invoices, pull supplier data, and create payments against invoices in your accounting software."
           : "By connecting to your bank account, SMART Hub can draw the funds necessary to originate payments and deposit payments directly into your bank account.") + "</p></div></div>" +
         '<div class="flex flex-wrap items-center justify-between gap-2"><button type="button" data-sub-go="connectors" data-sub-focus="' + (sw ? "software" : "bank-connect") + '" class="' + B("primary", "md") + '">Connect<span class="sr-only"> ' + (sw ? "your accounting software" : "your bank account") + "</span></button>" +
-        '<button type="button" data-se-invite="submit-connectors" class="' + B("link", "md") + '">Invite someone for help' + ICON.userAdd + "</button></div></div>"
+        '<button type="button" data-se-invite="submit-connectors" class="' + B("link", "md") + '">Invite People' + ICON.userAdd + "</button></div></div>"
       );
     }
 
@@ -1373,7 +1373,7 @@
         '<form id="se-sub-details" novalidate class="flex flex-col gap-4 px-4 py-5 sm:px-5">' +
         group("Personal Details",
           textField({ id: "se-sub-fullName", label: "Full Name", value: details.fullName, placeholder: "e.g. Johnny Anderson", autocomplete: "name" }) +
-          textField({ id: "se-sub-dob", label: "Date of Birth", value: details.dob, placeholder: "MM - DD - YYYY", inputmode: "numeric", maxlength: 10, autocomplete: "bday", calendar: true }) +
+          textField({ id: "se-sub-dob", label: "Date of Birth", value: details.dob, placeholder: "MM-DD-YYYY", inputmode: "numeric", maxlength: 10, autocomplete: "bday", calendar: true }) +
           (nat()
             ? selectField("se-sub-nationality", "Nationality", details.nationality, nationalityOptions(), "Select nationality")
             : textField({ id: "se-sub-nationality", label: "Nationality", value: details.nationality, placeholder: "e.g. American" })) +
