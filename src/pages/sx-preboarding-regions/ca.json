@@ -16,6 +16,10 @@
  ],
  "dateFormat": "{d} {m} {y}",
  "text": {
+  "Instant Virtual Card · SMART Exchange": "Carte virtuelle instantanée · SMART Exchange",
+  "Legal Business Name": "Dénomination sociale de l’entreprise",
+  "Primary Business Address": "Adresse principale de l’entreprise",
+  "Virtual Card": "Carte virtuelle",
   "(Slowest payment method, approximately 7-10 days)": "(Mode de paiement le plus lent, environ 7 à 10 jours)",
   "(Slowest, approximately 7-10 days)": "(Le plus lent, environ 7 à 10 jours)",
   ") and its": ") et ses",
@@ -433,8 +437,15 @@
   "thru": "jusqu’au",
   "w/ Token Flow": "avec flux de jeton",
   "will be notified.": "sera avisé.",
-  "↳ Preboarding (w/ and no token)": "↳ Préintégration (avec et sans jeton)"
- },
+  "↳ Preboarding (w/ and no token)": "↳ Préintégration (avec et sans jeton)",
+  "British Columbia": "Colombie-Britannique",
+  "New Brunswick": "Nouveau-Brunswick",
+  "Newfoundland and Labrador": "Terre-Neuve-et-Labrador",
+  "Nova Scotia": "Nouvelle-Écosse",
+  "Northwest Territories": "Territoires du Nord-Ouest",
+  "Prince Edward Island": "Île-du-Prince-Édouard",
+  "Quebec": "Québec"
+},
  "patterns": [
   [
    "^(.+) is enhancing the way they will be paying you$",
@@ -481,8 +492,8 @@
    "Nous avons avisé votre client. Si vous avez des questions, communiquez avec $1 par courriel à $2; votre code de référence est $3."
   ],
   [
-   "^The cheque will be mailed to the address provided below\\. If address is wrong, please <1>contact us</1> or <2>select different payment method</2>\\.$",
-   "Le chèque sera posté à l’adresse fournie ci-dessous. Si l’adresse est incorrecte, veuillez <1>nous joindre</1> ou <2>choisir un autre mode de paiement</2>."
+   "^The che(?:que|ck) will be mailed to the address provided below\\. If address is wrong, please <1>contact us</1> or <2>select different payment method</2>\\.$",
+   "Votre chèque vous sera envoyé par la poste à l’adresse indiquée ci-dessous. Si l’adresse est incorrecte, veuillez <1>nous contacter</1> ou <2>sélectionnez autre mode de paiement</2>."
   ]
  ]
 }

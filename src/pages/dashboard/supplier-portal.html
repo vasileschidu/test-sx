@@ -586,7 +586,7 @@
                               popover
                               class="max-h-80 w-(--button-width) overflow-auto divide-y divide-gray-200 rounded-md bg-white pt-1 shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(1)] transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none dark:divide-white/10 dark:bg-gray-800 dark:outline-white/10"
                             >
-                              <!-- Quick Pay (payer's card) -->
+                              <!-- Accept Payer's Card (payer's card) -->
                               <el-option
                                 value="payers-card"
                                 class="group/option relative block cursor-default select-none px-4 py-3 pr-11 text-gray-900 aria-selected:bg-gray-50 focus:bg-gray-50 focus:outline-hidden dark:text-white dark:aria-selected:bg-white/10 dark:focus:bg-white/10"
@@ -605,7 +605,7 @@
                                     <div class="flex items-baseline gap-2">
                                       <span
                                         class="font-semibold text-gray-900 dark:text-white"
-                                        >Quick Pay</span
+                                        >Accept Payer's Card</span
                                       >
                                       <span
                                         class="font-semibold whitespace-nowrap text-blue-600 in-[el-selectedcontent]:hidden dark:text-blue-400"
@@ -614,8 +614,7 @@
                                     </div>
                                     <span
                                       class="font-normal text-gray-500 in-[el-selectedcontent]:hidden dark:text-gray-400"
-                                      >Receive payment by card, no bank account
-                                      details required.</span
+                                      >No bank account details required, immediate</span
                                     >
                                   </div>
                                 </div>
@@ -688,10 +687,10 @@
                                 class="group/option relative block cursor-default select-none px-4 py-3 pr-11 text-gray-900 aria-selected:bg-gray-50 focus:bg-gray-50 focus:outline-hidden dark:text-white dark:aria-selected:bg-white/10 dark:focus:bg-white/10"
                               >
                                 <div class="flex items-start gap-3">
-                                  <span
-                                    class="size-5 shrink-0"
-                                    aria-hidden="true"
-                                  ></span>
+                                  <!-- Check icon of the Consumer Portal's Get paid dropdown (TCDM-5274) -->
+                                  <div class="shrink-0 py-0.5 text-gray-500 in-[el-selectedcontent]:py-0 dark:text-gray-400">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M3 4C3 2.89543 3.89543 2 5 2H15C16.1046 2 17 2.89543 17 4V18L13.5 16L10 18L6.5 16L3 18V4ZM6 6C6 5.44772 6.44772 5 7 5H13C13.5523 5 14 5.44772 14 6C14 6.55228 13.5523 7 13 7H7C6.44772 7 6 6.55228 6 6ZM6 10C6 9.44772 6.44772 9 7 9H13C13.5523 9 14 9.44772 14 10C14 10.5523 13.5523 11 13 11H7C6.44772 11 6 10.5523 6 10Z"/></svg>
+                                  </div>
                                   <div
                                     class="flex min-w-0 flex-1 flex-col gap-1 text-sm leading-5"
                                   >
@@ -786,25 +785,7 @@
                                 <div
                                   class="flex h-[46px] w-[71px] flex-col-reverse items-end gap-0.5 rounded-md bg-gray-950 p-2 text-gray-200 font-['Roboto_Mono'] text-[10px] leading-3"
                                 >
-                                  <svg
-                                    class="h-4 w-8"
-                                    viewBox="0 0 32 32"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    aria-hidden="true"
-                                  >
-                                    <path
-                                      d="M0 0h32v32H0z"
-                                      fill="#00579f"
-                                    ></path>
-                                    <g fill="#fff" fill-rule="nonzero">
-                                      <path
-                                        d="M13.823 19.876H11.8l1.265-7.736h2.023zm7.334-7.546a5.036 5.036 0 0 0-1.814-.33c-1.998 0-3.405 1.053-3.414 2.56-.016 1.11 1.007 1.728 1.773 2.098.783.379 1.05.626 1.05.963-.009.518-.633.757-1.216.757-.808 0-1.24-.123-1.898-.411l-.267-.124-.283 1.737c.475.213 1.349.403 2.257.411 2.123 0 3.505-1.037 3.521-2.641.008-.881-.532-1.556-1.698-2.107-.708-.354-1.141-.593-1.141-.955.008-.33.366-.667 1.165-.667a3.471 3.471 0 0 1 1.507.297l.183.082zm2.69 4.806.807-2.165c-.008.017.167-.452.266-.74l.142.666s.383 1.852.466 2.239h-1.682zm2.497-4.996h-1.565c-.483 0-.85.14-1.058.642l-3.005 7.094h2.123l.425-1.16h2.597c.059.271.242 1.16.242 1.16h1.873zm-16.234 0-1.982 5.275-.216-1.07c-.366-1.234-1.515-2.575-2.797-3.242l1.815 6.765h2.14l3.18-7.728z"
-                                      ></path>
-                                      <path
-                                        d="M6.289 12.14H3.033L3 12.297c2.54.641 4.221 2.189 4.912 4.049l-.708-3.556c-.116-.494-.474-.633-.915-.65z"
-                                      ></path>
-                                    </g>
-                                  </svg>
+                                  <span role="img" aria-label="Visa" class="relative block h-4 w-6 shrink-0 overflow-hidden rounded-[2px] bg-[linear-gradient(17deg,#222357_14%,#254AA5_88%)]"><svg class="absolute top-[32.56%] left-[12.5%] block h-[36.04%] w-[75%] max-w-none" viewBox="0 0 17.9996 5.76744" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M9.30897 1.84382C9.2987 2.64721 10.0305 3.09556 10.5818 3.36211C11.1483 3.63562 11.3385 3.811 11.3364 4.05555C11.3321 4.42989 10.8845 4.59508 10.4656 4.60151C9.73488 4.61277 9.31005 4.40576 8.97224 4.24916L8.70902 5.4714C9.04791 5.62639 9.67543 5.76154 10.3262 5.76744C11.8536 5.76744 12.853 5.01929 12.8584 3.85926C12.8644 2.3871 10.8061 2.30558 10.8202 1.64753C10.8251 1.44803 11.0169 1.23511 11.4374 1.18095C11.6455 1.1536 12.2201 1.13268 12.8714 1.43033L13.127 0.247774C12.7768 0.121205 12.3266 -8.9407e-08 11.7661 -8.9407e-08C10.3283 -8.9407e-08 9.31708 0.758338 9.30897 1.84382ZM15.5836 0.101898C15.3047 0.101898 15.0696 0.263326 14.9647 0.5111L12.7827 5.68056H14.3091L14.6129 4.84768H16.4781L16.6543 5.68056H17.9996L16.8257 0.101898H15.5836ZM15.7971 1.60892L16.2376 3.70373H15.0312L15.7971 1.60892ZM7.45831 0.101898L6.25517 5.68056H7.70964L8.91225 0.101898H7.45831ZM5.3066 0.101898L3.79266 3.89895L3.18028 0.670383C3.1084 0.309985 2.82464 0.101898 2.50953 0.101898H0.0345918L0 0.263863C0.508067 0.373269 1.08532 0.549714 1.43502 0.738494C1.64906 0.8538 1.71013 0.954626 1.7804 1.22868L2.9403 5.68056H4.47747L6.83404 0.101898H5.3066Z" fill="white"/></svg></span>
                                   <div>
                                     •••• <span id="gp-pmc-card-last4"></span>
                                   </div>
@@ -2493,22 +2474,7 @@
                     <div
                       class="flex h-[46px] w-[71px] flex-col-reverse items-end gap-0.5 rounded-md bg-gray-950 p-2 text-gray-200 font-['Roboto_Mono'] text-[10px] leading-3"
                     >
-                      <svg
-                        class="h-4 w-8"
-                        viewBox="0 0 32 32"
-                        xmlns="http://www.w3.org/2000/svg"
-                        aria-hidden="true"
-                      >
-                        <path d="M0 0h32v32H0z" fill="#00579f"></path>
-                        <g fill="#fff" fill-rule="nonzero">
-                          <path
-                            d="M13.823 19.876H11.8l1.265-7.736h2.023zm7.334-7.546a5.036 5.036 0 0 0-1.814-.33c-1.998 0-3.405 1.053-3.414 2.56-.016 1.11 1.007 1.728 1.773 2.098.783.379 1.05.626 1.05.963-.009.518-.633.757-1.216.757-.808 0-1.24-.123-1.898-.411l-.267-.124-.283 1.737c.475.213 1.349.403 2.257.411 2.123 0 3.505-1.037 3.521-2.641.008-.881-.532-1.556-1.698-2.107-.708-.354-1.141-.593-1.141-.955.008-.33.366-.667 1.165-.667a3.471 3.471 0 0 1 1.507.297l.183.082zm2.69 4.806.807-2.165c-.008.017.167-.452.266-.74l.142.666s.383 1.852.466 2.239h-1.682zm2.497-4.996h-1.565c-.483 0-.85.14-1.058.642l-3.005 7.094h2.123l.425-1.16h2.597c.059.271.242 1.16.242 1.16h1.873zm-16.234 0-1.982 5.275-.216-1.07c-.366-1.234-1.515-2.575-2.797-3.242l1.815 6.765h2.14l3.18-7.728z"
-                          ></path>
-                          <path
-                            d="M6.289 12.14H3.033L3 12.297c2.54.641 4.221 2.189 4.912 4.049l-.708-3.556c-.116-.494-.474-.633-.915-.65z"
-                          ></path>
-                        </g>
-                      </svg>
+                      <span role="img" aria-label="Visa" class="relative block h-4 w-6 shrink-0 overflow-hidden rounded-[2px] bg-[linear-gradient(17deg,#222357_14%,#254AA5_88%)]"><svg class="absolute top-[32.56%] left-[12.5%] block h-[36.04%] w-[75%] max-w-none" viewBox="0 0 17.9996 5.76744" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M9.30897 1.84382C9.2987 2.64721 10.0305 3.09556 10.5818 3.36211C11.1483 3.63562 11.3385 3.811 11.3364 4.05555C11.3321 4.42989 10.8845 4.59508 10.4656 4.60151C9.73488 4.61277 9.31005 4.40576 8.97224 4.24916L8.70902 5.4714C9.04791 5.62639 9.67543 5.76154 10.3262 5.76744C11.8536 5.76744 12.853 5.01929 12.8584 3.85926C12.8644 2.3871 10.8061 2.30558 10.8202 1.64753C10.8251 1.44803 11.0169 1.23511 11.4374 1.18095C11.6455 1.1536 12.2201 1.13268 12.8714 1.43033L13.127 0.247774C12.7768 0.121205 12.3266 -8.9407e-08 11.7661 -8.9407e-08C10.3283 -8.9407e-08 9.31708 0.758338 9.30897 1.84382ZM15.5836 0.101898C15.3047 0.101898 15.0696 0.263326 14.9647 0.5111L12.7827 5.68056H14.3091L14.6129 4.84768H16.4781L16.6543 5.68056H17.9996L16.8257 0.101898H15.5836ZM15.7971 1.60892L16.2376 3.70373H15.0312L15.7971 1.60892ZM7.45831 0.101898L6.25517 5.68056H7.70964L8.91225 0.101898H7.45831ZM5.3066 0.101898L3.79266 3.89895L3.18028 0.670383C3.1084 0.309985 2.82464 0.101898 2.50953 0.101898H0.0345918L0 0.263863C0.508067 0.373269 1.08532 0.549714 1.43502 0.738494C1.64906 0.8538 1.71013 0.954626 1.7804 1.22868L2.9403 5.68056H4.47747L6.83404 0.101898H5.3066Z" fill="white"/></svg></span>
                       <div>•••• <span id="gp-submit-card-last4"></span></div>
                     </div>
                     <button
@@ -2776,7 +2742,7 @@
     <div>
     <div class="flex items-baseline justify-between">
     <label for="gp-decline-reason" class="block text-sm/6 font-medium text-gray-900 dark:text-white">Additional Note</label>
-    <span id="gp-decline-note-optional" class="text-sm/6 text-gray-500 dark:text-gray-400">Optional</span>
+    <span id="gp-decline-note-optional" class="text-sm/6 font-medium text-gray-400 dark:text-gray-500">Optional</span>
     </div>
     <textarea id="gp-decline-reason" rows="3" aria-describedby="gp-decline-note-error" class="mt-2 block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 hover:outline-gray-400 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 aria-invalid:outline-red-300 aria-invalid:focus:outline-red-500 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:hover:outline-white/20 dark:placeholder:text-gray-500 dark:focus:outline-blue-500 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus:outline-red-400" placeholder="Please provide more details"></textarea>
     <p id="gp-decline-note-error" class="mt-2 hidden text-sm/5 text-red-600 dark:text-red-400"></p>
@@ -2968,7 +2934,7 @@
                       <rect
                         width="24"
                         height="16"
-                        rx="1.2"
+                        rx="2"
                         fill="url(#visa-grad-gp-modal)"
                       />
                       <path
@@ -3485,193 +3451,137 @@
 
     <!-- ===== EDIT ADDRESS MODAL ===== -->
     <el-dialog>
-      <dialog
-        id="gp-edit-check-dialog"
-        class="fixed inset-0 size-auto max-h-none max-w-none overflow-y-auto bg-transparent backdrop:bg-transparent"
-      >
-        <el-dialog-backdrop
-          class="fixed inset-0 bg-gray-900/75 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"
-        ></el-dialog-backdrop>
-        <div
-          tabindex="0"
-          class="flex min-h-full items-end justify-center p-4 text-center focus:outline-none sm:items-center sm:p-6"
-        >
-          <el-dialog-panel
-            class="relative w-full transform overflow-hidden rounded-xl bg-white text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:max-w-lg data-closed:sm:translate-y-0 data-closed:sm:scale-95 dark:bg-gray-900 dark:ring-1 dark:ring-white/10"
-          >
-            <!-- Header -->
-            <div
-              class="flex items-center justify-between border-b border-gray-200 dark:border-white/10 px-6 py-4"
-            >
-              <h3 class="text-lg font-medium text-gray-900 dark:text-white">
-                Edit Address
-              </h3>
-              <button
-                type="button"
-                command="close"
-                commandfor="gp-edit-check-dialog"
-                class="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-              </button>
+        <dialog id="gp-edit-check-dialog"
+            class="fixed inset-0 size-auto max-h-none max-w-none overflow-y-auto bg-transparent backdrop:bg-transparent">
+            <el-dialog-backdrop
+                class="fixed inset-0 bg-gray-900/75 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"></el-dialog-backdrop>
+            <div tabindex="0"
+                class="flex min-h-full items-end justify-center p-4 text-center focus:outline-none sm:items-center sm:p-6">
+                <el-dialog-panel
+                    class="relative w-full max-w-lg transform overflow-hidden rounded-lg bg-white text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in dark:bg-gray-900">
+                    <div class="flex items-center gap-6 border-b border-gray-200 py-3 pr-4 pl-6 dark:border-white/10">
+                        <h3 class="flex-1 text-lg/6 font-medium text-gray-900 dark:text-white">Edit Address</h3>
+                        <button type="button" command="close" commandfor="gp-edit-check-dialog" aria-label="Close"
+                            class="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+                    <div class="flex flex-col gap-4 px-6 pt-4 pb-6">
+                        <div class="flex flex-col gap-1">
+                            <label for="gp-edit-check-country" class="block text-sm/5 font-medium text-gray-700 dark:text-gray-300">Country</label>
+                            <div class="grid grid-cols-1">
+                                <span id="gp-edit-check-country-flag" class="fi fi-us pointer-events-none z-10 col-start-1 row-start-1 ml-3 self-center justify-self-start rounded-sm"></span>
+                                <select id="gp-edit-check-country" name="gp-edit-check-country" class="col-start-1 row-start-1 h-10 w-full appearance-none rounded-md bg-white pr-8 text-base font-medium text-gray-900 shadow-xs outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 dark:bg-white/5 dark:text-white dark:outline-white/10 pl-10">
+                                        <option value="us">United States</option>
+                                        <option value="ca">Canada</option>
+                                        <option value="mx">Mexico</option>
+                                        <option value="gb">United Kingdom</option>
+                                        <option value="au">Australia</option>
+                                        <option value="de">Germany</option>
+                                        <option value="fr">France</option>
+                                </select>
+                                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end text-gray-500 dark:text-gray-400"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label for="gp-edit-check-nickname" class="block text-sm/5 font-medium text-gray-700 dark:text-gray-300">Address Nickname</label>
+                            <input id="gp-edit-check-nickname" type="text" class="block h-10 w-full rounded-md bg-white px-3 text-base font-medium text-gray-900 shadow-xs outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 placeholder:font-normal focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 dark:bg-white/5 dark:text-white dark:outline-white/10 hover:outline-gray-400 dark:hover:outline-white/20 dark:focus:outline-blue-500 aria-invalid:outline-red-300 aria-invalid:focus:outline-red-600 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus:outline-red-500" />
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label for="gp-edit-check-line1" class="block text-sm/5 font-medium text-gray-700 dark:text-gray-300">Address Line 1</label>
+                            <input id="gp-edit-check-line1" type="text" autocomplete="address-line1" class="block h-10 w-full rounded-md bg-white px-3 text-base font-medium text-gray-900 shadow-xs outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 placeholder:font-normal focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 dark:bg-white/5 dark:text-white dark:outline-white/10 hover:outline-gray-400 dark:hover:outline-white/20 dark:focus:outline-blue-500 aria-invalid:outline-red-300 aria-invalid:focus:outline-red-600 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus:outline-red-500" />
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <div class="flex items-start gap-1"><label for="gp-edit-check-line2" class="block text-sm/5 font-medium text-gray-700 dark:text-gray-300">Address Line 2</label><span class="flex-1 text-right text-sm/5 text-gray-400 dark:text-gray-500">Optional</span></div>
+                            <input id="gp-edit-check-line2" type="text" placeholder="Address Line 2" autocomplete="address-line2" class="block h-10 w-full rounded-md bg-white px-3 text-base font-medium text-gray-900 shadow-xs outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 placeholder:font-normal focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 dark:bg-white/5 dark:text-white dark:outline-white/10 hover:outline-gray-400 dark:hover:outline-white/20 dark:focus:outline-blue-500 aria-invalid:outline-red-300 aria-invalid:focus:outline-red-600 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus:outline-red-500" />
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <div class="flex items-start gap-1"><label for="gp-edit-check-line3" class="block text-sm/5 font-medium text-gray-700 dark:text-gray-300">Address Line 3</label><span class="flex-1 text-right text-sm/5 text-gray-400 dark:text-gray-500">Optional</span></div>
+                            <input id="gp-edit-check-line3" type="text" placeholder="Address Line 3" autocomplete="address-line3" class="block h-10 w-full rounded-md bg-white px-3 text-base font-medium text-gray-900 shadow-xs outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 placeholder:font-normal focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 dark:bg-white/5 dark:text-white dark:outline-white/10 hover:outline-gray-400 dark:hover:outline-white/20 dark:focus:outline-blue-500 aria-invalid:outline-red-300 aria-invalid:focus:outline-red-600 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus:outline-red-500" />
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label for="gp-edit-check-city" class="block text-sm/5 font-medium text-gray-700 dark:text-gray-300">City</label>
+                            <input id="gp-edit-check-city" type="text" autocomplete="address-level2" class="block h-10 w-full rounded-md bg-white px-3 text-base font-medium text-gray-900 shadow-xs outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 placeholder:font-normal focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 dark:bg-white/5 dark:text-white dark:outline-white/10 hover:outline-gray-400 dark:hover:outline-white/20 dark:focus:outline-blue-500 aria-invalid:outline-red-300 aria-invalid:focus:outline-red-600 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus:outline-red-500" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-6">
+                            <div class="flex flex-col gap-1">
+                                <label for="gp-edit-check-state" class="block text-sm/5 font-medium text-gray-700 dark:text-gray-300">State/Province</label>
+                                <div class="grid grid-cols-1">
+                                    <select id="gp-edit-check-state" class="col-start-1 row-start-1 h-10 w-full appearance-none rounded-md bg-white pr-8 text-base font-medium text-gray-900 shadow-xs outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 dark:bg-white/5 dark:text-white dark:outline-white/10 pl-3">
+                                        <option value="AL">Alabama</option>
+                                        <option value="AK">Alaska</option>
+                                        <option value="AZ">Arizona</option>
+                                        <option value="AR">Arkansas</option>
+                                        <option value="CA">California</option>
+                                        <option value="CO">Colorado</option>
+                                        <option value="CT">Connecticut</option>
+                                        <option value="DE">Delaware</option>
+                                        <option value="DC">District of Columbia</option>
+                                        <option value="FL">Florida</option>
+                                        <option value="GA">Georgia</option>
+                                        <option value="HI">Hawaii</option>
+                                        <option value="ID">Idaho</option>
+                                        <option value="IL">Illinois</option>
+                                        <option value="IN">Indiana</option>
+                                        <option value="IA">Iowa</option>
+                                        <option value="KS">Kansas</option>
+                                        <option value="KY">Kentucky</option>
+                                        <option value="LA">Louisiana</option>
+                                        <option value="ME">Maine</option>
+                                        <option value="MD">Maryland</option>
+                                        <option value="MA">Massachusetts</option>
+                                        <option value="MI">Michigan</option>
+                                        <option value="MN">Minnesota</option>
+                                        <option value="MS">Mississippi</option>
+                                        <option value="MO">Missouri</option>
+                                        <option value="MT">Montana</option>
+                                        <option value="NE">Nebraska</option>
+                                        <option value="NV">Nevada</option>
+                                        <option value="NH">New Hampshire</option>
+                                        <option value="NJ">New Jersey</option>
+                                        <option value="NM">New Mexico</option>
+                                        <option value="NY">New York</option>
+                                        <option value="NC">North Carolina</option>
+                                        <option value="ND">North Dakota</option>
+                                        <option value="OH">Ohio</option>
+                                        <option value="OK">Oklahoma</option>
+                                        <option value="OR">Oregon</option>
+                                        <option value="PA">Pennsylvania</option>
+                                        <option value="RI">Rhode Island</option>
+                                        <option value="SC">South Carolina</option>
+                                        <option value="SD">South Dakota</option>
+                                        <option value="TN">Tennessee</option>
+                                        <option value="TX">Texas</option>
+                                        <option value="UT">Utah</option>
+                                        <option value="VT">Vermont</option>
+                                        <option value="VA">Virginia</option>
+                                        <option value="WA">Washington</option>
+                                        <option value="WV">West Virginia</option>
+                                        <option value="WI">Wisconsin</option>
+                                        <option value="WY">Wyoming</option>
+                                    </select>
+                                    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end text-gray-500 dark:text-gray-400"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>
+                                </div>
+                            </div>
+                            <div class="flex flex-col gap-1">
+                                <label for="gp-edit-check-zip" class="block text-sm/5 font-medium text-gray-700 dark:text-gray-300">Zip/Postal Code</label>
+                                <input id="gp-edit-check-zip" type="text" autocomplete="postal-code" class="block h-10 w-full rounded-md bg-white px-3 text-base font-medium text-gray-900 shadow-xs outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 placeholder:font-normal focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 dark:bg-white/5 dark:text-white dark:outline-white/10 hover:outline-gray-400 dark:hover:outline-white/20 dark:focus:outline-blue-500 aria-invalid:outline-red-300 aria-invalid:focus:outline-red-600 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus:outline-red-500" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-start justify-end gap-6 border-t border-gray-200 px-6 py-5 dark:border-white/10">
+                        <button type="button" command="close" commandfor="gp-edit-check-dialog"
+                            class="cursor-pointer rounded-md bg-white px-3.5 py-2.5 text-base font-semibold text-gray-700 shadow-xs ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/5 dark:text-white dark:ring-white/10 dark:hover:bg-white/10">
+                            Cancel
+                        </button>
+                        <button type="button" command="close" commandfor="gp-edit-check-dialog"
+                            class="cursor-pointer rounded-md bg-blue-600 px-3.5 py-2.5 text-base font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+                            Update
+                        </button>
+                    </div>
+                </el-dialog-panel>
             </div>
-            <!-- Content -->
-            <div class="flex flex-col gap-4 px-6 py-5">
-              <div>
-                <label
-                  for="gp-edit-check-nickname"
-                  class="block text-sm/6 font-medium text-gray-900 dark:text-white"
-                  >Address Nickname</label
-                >
-                <div class="mt-2">
-                  <input
-                    id="gp-edit-check-nickname"
-                    type="text"
-                    class="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 hover:outline-gray-400 dark:hover:outline-white/20 dark:focus:outline-blue-500 aria-invalid:outline-red-300 aria-invalid:focus:outline-red-600 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus:outline-red-500"
-                  />
-                </div>
-              </div>
-              <div>
-                <label
-                  for="gp-edit-check-line1"
-                  class="block text-sm/6 font-medium text-gray-900 dark:text-white"
-                  >Address Line 1</label
-                >
-                <div class="mt-2">
-                  <input
-                    id="gp-edit-check-line1"
-                    type="text"
-                    class="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 hover:outline-gray-400 dark:hover:outline-white/20 dark:focus:outline-blue-500 aria-invalid:outline-red-300 aria-invalid:focus:outline-red-600 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus:outline-red-500"
-                  />
-                </div>
-              </div>
-              <div>
-                <div class="flex items-baseline justify-between">
-                  <label
-                    for="gp-edit-check-line2"
-                    class="block text-sm/6 font-medium text-gray-900 dark:text-white"
-                    >Address Line 2</label
-                  >
-                  <span class="text-sm/6 text-gray-400 dark:text-gray-500"
-                    >Optional</span
-                  >
-                </div>
-                <div class="mt-2">
-                  <input
-                    id="gp-edit-check-line2"
-                    type="text"
-                    placeholder="Suite, floor, unit…"
-                    class="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 hover:outline-gray-400 dark:hover:outline-white/20 dark:focus:outline-blue-500 aria-invalid:outline-red-300 aria-invalid:focus:outline-red-600 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus:outline-red-500"
-                  />
-                </div>
-              </div>
-              <div>
-                <label
-                  for="gp-edit-check-city"
-                  class="block text-sm/6 font-medium text-gray-900 dark:text-white"
-                  >City</label
-                >
-                <div class="mt-2">
-                  <input
-                    id="gp-edit-check-city"
-                    type="text"
-                    class="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 hover:outline-gray-400 dark:hover:outline-white/20 dark:focus:outline-blue-500 aria-invalid:outline-red-300 aria-invalid:focus:outline-red-600 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus:outline-red-500"
-                  />
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label
-                    for="gp-edit-check-state"
-                    class="block text-sm/6 font-medium text-gray-900 dark:text-white"
-                    >State / Province</label
-                  >
-                  <div class="mt-2">
-                    <input
-                      id="gp-edit-check-state"
-                      type="text"
-                      class="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 hover:outline-gray-400 dark:hover:outline-white/20 dark:focus:outline-blue-500 aria-invalid:outline-red-300 aria-invalid:focus:outline-red-600 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus:outline-red-500"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label
-                    for="gp-edit-check-zip"
-                    class="block text-sm/6 font-medium text-gray-900 dark:text-white"
-                    >Zip / Postal Code</label
-                  >
-                  <div class="mt-2">
-                    <input
-                      id="gp-edit-check-zip"
-                      type="text"
-                      class="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 hover:outline-gray-400 dark:hover:outline-white/20 dark:focus:outline-blue-500 aria-invalid:outline-red-300 aria-invalid:focus:outline-red-600 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus:outline-red-500"
-                    />
-                  </div>
-                </div>
-              </div>
-              <div>
-                <label
-                  for="gp-edit-check-country"
-                  class="block text-sm/6 font-medium text-gray-900 dark:text-white"
-                  >Country</label
-                >
-                <div class="mt-2 grid grid-cols-1">
-                  <span
-                    id="gp-edit-check-country-flag"
-                    class="fi fi-us col-start-1 row-start-1 pointer-events-none z-10 self-center justify-self-start ml-3 rounded-sm"
-                  ></span>
-                  <select
-                    id="gp-edit-check-country"
-                    name="gp-edit-check-country"
-                    class="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-1.5 pr-8 pl-10 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10"
-                  >
-                    <option value="us" selected>United States</option>
-                    <option value="ca">Canada</option>
-                    <option value="mx">Mexico</option>
-                    <option value="gb">United Kingdom</option>
-                    <option value="au">Australia</option>
-                    <option value="de">Germany</option>
-                    <option value="fr">France</option>
-                  </select>
-                  <svg
-                    viewBox="0 0 16 16"
-                    fill="currentColor"
-                    aria-hidden="true"
-                    class="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end text-gray-500 sm:size-4 dark:text-gray-400"
-                  >
-                    <path
-                      d="M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06Z"
-                      clip-rule="evenodd"
-                      fill-rule="evenodd"
-                    />
-                  </svg>
-                </div>
-              </div>
-            </div>
-            <!-- Footer -->
-            <div
-              class="flex justify-end gap-3 border-t border-gray-200 dark:border-white/10 px-6 py-5"
-            >
-              <button
-                type="button"
-                command="close"
-                commandfor="gp-edit-check-dialog"
-                class="rounded-md bg-white px-3.5 py-2.5 text-sm font-semibold text-gray-700 shadow-xs ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-white/5 dark:text-white dark:ring-white/10 dark:hover:bg-white/10"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                command="close"
-                commandfor="gp-edit-check-dialog"
-                class="rounded-md bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-              >
-                Update
-              </button>
-            </div>
-          </el-dialog-panel>
-        </div>
-      </dialog>
+        </dialog>
     </el-dialog>
 
     <!-- Loads exchange data from JSON and renders table rows dynamically -->
@@ -3680,7 +3590,7 @@
     <script src="../../../src/scripts/date-range-calendar.js?v=20261116m2"></script>
     <script src="../../../src/scripts/column-filter.js?v=20261120cf11"></script>
     <script src="../../../src/scripts/card-network.js?v=20261203cvv"></script>
-    <script src="../../../src/scripts/exchanges-table.js?v=20261204lf"></script>
+    <script src="../../../src/scripts/exchanges-table.js?v=20261207a"></script>
 
     <script src="../../../src/scripts/review-modal.js?v=20261112pj"></script>
   </body>

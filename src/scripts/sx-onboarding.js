@@ -74,7 +74,7 @@
     { id: "confirm-identity", label: "Confirm Identity" },
     { id: "confirm-business-details", label: "Confirm Business Details" },
     { id: "review-documents", label: "Review Documents" },
-    { id: "payment", label: "Confirm Payment", alsoMatches: ["bank-account", "request-check"] },
+    { id: "payment", label: "Confirm Payment", alsoMatches: ["bank-account", "request-check", "virtual-card"] },
     { id: "card-processing", label: "Automatic Card Processing" },
     { id: "create-account", label: "Create SMART Exchange" },
     { id: "summary", label: "Complete" },
@@ -87,7 +87,8 @@
   /** Automatic Card Processing only exists for a card payment (or before the choice); never in the UK. */
   function skipsCardProcessing() {
     // The UK has no card payment (FPS bank or external cheque only): the step never exists there.
-    if (window.SXRegion && window.SXRegion.region === "uk") return true;
+    if (window.SXRegion && (window.SXRegion.region === "uk" || window.SXRegion.region === "ca")) return true;
+    // Canada: Instant Virtual Card, EFT or cheque only, no card payment either (TCDM-5278).
     var method = paymentMethod();
     return !!method && method !== "card";
   }
@@ -310,8 +311,8 @@
     };
     return {
       enrol: abs("index.html"),
-      // The portal in the flow's region (TCDM-5296: one portal, ?region=us|uk; UK shows GBP).
-      portal: abs("../dashboard/supplier-portal.html?business=abm-corp&region=" + ((window.SXRegion && window.SXRegion.region) || "us")),
+      // The portal in the flow's region (TCDM-5296: one portal, ?region=us|uk; UK shows GBP). Canada: sx-portal-ca/ copy.
+      portal: abs(window.SXRegion && window.SXRegion.region === "ca" ? "../sx-portal-ca/supplier-portal.html" : "../dashboard/supplier-portal.html?business=abm-corp&region=" + ((window.SXRegion && window.SXRegion.region) || "us")),
       launcher: abs("../demo/stp-case.html"),
       // ?sample=1: the signer page reads the shared sample, not the stored demo case.
       sign: abs("sign-agreement.html") + "?sample=1",
@@ -510,7 +511,10 @@
   /** UK: the supplier carries structured UK party data; seeded once from the UK sample. */
   function ensureUkSupplier(c) {
     var U = window.SXUkBusiness;
-    if (c.supplier.uk) return c;
+    // The seeded party is kept per region: a UK session must not leak its address/phone into Canada (or the US).
+    var region = (window.SXRegion && window.SXRegion.region) || "us";
+    var seeded = c.supplier.ukRegion || "uk";
+    if (c.supplier.uk && seeded === region) return c;
     var uk = {
       line1: U.SAMPLE.line1,
       line2: U.SAMPLE.line2,
@@ -524,6 +528,7 @@
       update({
         supplier: {
           uk: uk,
+          ukRegion: region,
           address: U.addressText(uk),
           phone: U.phone.display(U.SAMPLE.phone),
           phoneE164: U.phone.e164(U.SAMPLE.phone),
@@ -700,7 +705,7 @@
   function skipCardProcessingLinks() {
     if (!skipsCardProcessing()) return;
     var back = document.querySelectorAll('a[href="card-processing.html"]');
-    var step = hasBankStep() ? (paymentMethod() === "bank-account" ? "bank-account.html" : paymentMethod() === "check" ? "request-check.html" : "") : "";
+    var step = hasBankStep() ? (paymentMethod() === "bank-account" ? "bank-account.html" : paymentMethod() === "check" ? "request-check.html" : paymentMethod() === "virtual-card" ? "virtual-card.html" : "") : "";
     for (var i = 0; i < back.length; i += 1) back[i].setAttribute("href", step || "payment.html");
   }
 
@@ -784,22 +789,32 @@
     if (learn)
       learn.addEventListener("click", function () {
         var M = window.OBModal;
+        // Same modal as the US Preboarding welcome (sx-preboarding.js): copy, title, spacing.
+        var payer = esc(c.payer.name);
+        var strong = function (text) {
+          return '<span class="font-semibold text-gray-900 dark:text-white">' + esc(text) + "</span>";
+        };
         M.open(
-          '<div class="flex flex-col gap-4 px-8 pb-8">' +
-            M.illustration("icon-info-circle-blue.svg", "bg-blue-50 dark:bg-blue-500/10") +
-            '<h2 id="sx-learn-title" class="text-xl font-bold text-gray-900 dark:text-white">' +
-            esc(c.payer.name) +
-            " is enhancing the way they pay you</h2>" +
-            '<div class="flex flex-col gap-4 text-sm text-gray-500 dark:text-gray-400">' +
+          '<div class="flex flex-col gap-4 px-6 pb-6">' +
+            '<img src="../../assets/onboarding/icon-info-circle-blue.svg" alt="" width="24" height="24" class="size-6">' +
+            '<h2 id="sx-learn-title" class="type-title-modal text-default">' +
+            payer +
+            " is enhancing the way they will be paying you</h2>" +
+            '<div class="flex flex-col gap-3 text-sm text-gray-500 dark:text-gray-400">' +
             "<p>" +
-            esc(c.payer.name) +
-            " has partnered with Transcard to move payments and documents online and retire the paper-based process.</p>" +
-            "<p>With SMART Exchange you see every payment from " +
-            esc(c.payer.name) +
-            " in one place, with faster processing and better tracking and reconciliation.</p>" +
-            "<p>Questions about the change? Use <span class=\"font-semibold text-gray-900 dark:text-white\">Contact Us</span> in the menu.</p>" +
-            "</div>" +
-            "</div>",
+            strong(c.payer.name) +
+            " has partnered with Transcard to transition to digital payment interactions and remove the legacy paper-based process.</p>" +
+            "<p>With the new solution, the speed of sending payments and documentation is greatly enhanced with improved tracking, reporting, and reconciliation.</p>" +
+            "<p>For more details on the changes we are making, you can contact " +
+            strong(c.payer.name) +
+            " by emailing " +
+            strong(c.payer.email || "ap@horizon-inc.com") +
+            " or calling " +
+            strong(c.payer.phone || "+1 (555) 010-2000") +
+            ", your reference code is " +
+            strong(c.id || "PB-58210") +
+            ".</p>" +
+            "</div></div>",
           "sx-learn-title",
         );
       });
@@ -1133,20 +1148,17 @@
       "bank-account": hasBankStep() ? "bank-account.html" : "create-account.html",
       // UK / Canada: Request a Cheque (billing address) first (TCDM-5271).
       check: hasBankStep() ? "request-check.html" : "create-account.html",
+      // Canada (TCDM-5283 / 5284): Instant Virtual Card, the Account Information page.
+      "virtual-card": "virtual-card.html",
     };
     var group = document.querySelector("[data-sx-methods]");
     // Payment methods per region (TCDM-5267): US = Card; UK = FPS (bank) + External Check; Canada = EFT (bank) +
-    // External Check + Virtual Card (the card row).
-    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["card", "bank-account", "check"] }[(window.SXRegion && window.SXRegion.region) || "us"];
-    ["card", "bank-account", "check"].forEach(function (v) {
+    // External Check + Virtual Card (no payer-card option).
+    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["virtual-card", "bank-account", "check"] }[(window.SXRegion && window.SXRegion.region) || "us"];
+    ["card", "bank-account", "check", "virtual-card"].forEach(function (v) {
       var r = group.querySelector('input[value="' + v + '"]');
       if (r && r.closest("label") && offered.indexOf(v) === -1) r.closest("label").hidden = true;
     });
-    if (window.SXRegion && window.SXRegion.region === "ca") {
-      var cardTitle = group.querySelector('input[value="card"]');
-      cardTitle = cardTitle && cardTitle.closest("label").querySelector("span.font-semibold");
-      if (cardTitle) cardTitle.textContent = "Accept Virtual Card Payment";
-    }
     var radios = group.querySelectorAll('input[name="sx-payment-method"]');
     var nextBtn = document.querySelector("[data-sx-next]");
     var saved = paymentMethod();
@@ -1275,6 +1287,37 @@
         saveState({ bank: bank });
         go("create-account.html");
       },
+    });
+  });
+
+  // ---- Instant Virtual Card (Canada; TCDM-5283 / 5284) ----------------------------
+
+  page("virtual-card", function (c) {
+    var V = window.SXCaVCard;
+    if (!V || !V.isCa()) {
+      go("create-account.html");
+      return;
+    }
+    saveState({ paymentMethod: "virtual-card" });
+    c = ensureUkSupplier(c);
+    // Open Account Information fields, as the SMART Disburse step; prefilled from Business Details.
+    var saved = getState().vcard || {};
+    var next = document.querySelector("[data-sx-next]");
+    var form = window.SXCaVCard.mountForm(
+      document.querySelector("[data-sx-vcard]"),
+      {
+        name: saved.name || c.supplier.name,
+        address: saved.address || c.supplier.uk || {},
+        email: saved.email || c.supplier.email,
+        phone: saved.phone || window.SXUkBusiness.phone.mask(c.supplier.phoneE164 || c.supplier.phone),
+      },
+      next
+    );
+    V.mountPage({ amount: money(c.payment.amount, c.payment.currency), onBank: function () { go("bank-account.html"); } });
+    next.addEventListener("click", function () {
+      if (next.disabled) return;
+      saveState({ vcard: form.read() });
+      go("create-account.html");
     });
   });
 
@@ -1444,20 +1487,24 @@
     paintAmount(amountParts(c.payment.amount, c.payment.currency));
     if (isUkBusiness()) c = ensureUkSupplier(c);
     var digits = String(c.supplier.tin || "").replace(/\D/g, "");
+    // Canada Virtual Card (TCDM-5284): Business Details and Primary Contact show what was entered on Account Information.
+    var vcd = window.SXCaVCard && window.SXCaVCard.isCa() && paymentMethod() === "virtual-card" ? getState().vcard : null;
     document.querySelector("[data-sx-business]").innerHTML =
-      row("Business Legal Name", esc(c.supplier.name)) +
-      row("Business Address", esc(c.supplier.address), "whitespace-pre-line") +
+      row("Business Legal Name", esc(vcd ? vcd.name : c.supplier.name)) +
+      row("Business Address", esc(vcd ? window.SXUkBusiness.addressText(vcd.address) : c.supplier.address), "whitespace-pre-line") +
       (isUkBusiness()
         ? row(idLabel(), esc((c.supplier.uk || {}).regNumber))
         : row(idLabel(), "•••••" + esc(digits.slice(-4)))) +
       row("Primary Contact Name", esc(contactName(c))) +
-      row("Primary Contact Email Address", esc(c.supplier.email)) +
-      row("Primary Contact Phone Number", esc(c.supplier.phone));
+      row("Primary Contact Email Address", esc(vcd ? vcd.email : c.supplier.email)) +
+      row("Primary Contact Phone Number", esc(vcd ? window.SXUkBusiness.phone.display(vcd.phone) : c.supplier.phone));
     // Bank / check (TCDM-5262): processing-time chip as on the SMART Disburse bank and
     // check summaries (Figma Multi-Party Flow); no card, so no cardholder block.
     var ETA = {
       "bank-account": { label: "Up to 3 Days", bg: "bg-amber-500", icon: "icon-check-circle-badge.svg" },
       check: { label: "7-10 Days", bg: "bg-red-500", icon: "icon-exclamation-circle-badge.svg" },
+      // Canada Virtual Card: instant, keeps the green chip; no cardholder block.
+      "virtual-card": { label: "Instant", bg: "bg-emerald-500", icon: "icon-check-circle-badge.svg" },
     }[paymentMethod()];
     if (ETA) {
       var chip = document.querySelector("[data-sx-eta]");
@@ -1471,11 +1518,16 @@
     var bankMod = window.SXUkBank && window.SXUkBank.isUk() ? window.SXUkBank : window.SXCaBank && window.SXCaBank.isCa() ? window.SXCaBank : null;
     var ukBank = bankMod && paymentMethod() === "bank-account" && getState().bank;
     if (bankBox && ukBank) {
-      bankBox.innerHTML = bankMod.fields(ukBank)
+      bankBox.innerHTML = bankMod.fields(ukBank, { holder: c.supplier.name })
         .map(function (f) {
           return row(f[0], esc(f[1]));
         })
         .join("");
+      bankBox.hidden = false;
+    }
+    // Canada Virtual Card (TCDM-5284): no other fields, then the mandatory fee display.
+    if (bankBox && window.SXCaVCard && window.SXCaVCard.isCa() && paymentMethod() === "virtual-card") {
+      bankBox.innerHTML = window.SXCaVCard.feesHtml(((getState().vcard || {}).address || c.supplier.uk || {}).state);
       bankBox.hidden = false;
     }
     // UK / Canada check (TCDM-5271): Billing Address + the "check will be mailed" banner.
@@ -1514,9 +1566,10 @@
     var list = document.querySelector("[data-sx-consents]");
     var loaded = window.OBModal.loadJson("../../data/sd-virtual-card.json", ["agreements"]).then(function (data) {
       if (!data) return;
-      window.OBConsents.mount(list, data.agreements, {
+      window.OBConsents.mount(list, window.SXCaVCard ? window.SXCaVCard.withTerms(data.agreements, paymentMethod()) : data.agreements, {
         stateKey: "consents",
         documentScroll: true,
+        scrollToEnd: true,
         onChange: function (all) {
           submit.disabled = !all;
         },

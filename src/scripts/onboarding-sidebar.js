@@ -158,12 +158,18 @@
   ];
 
   function isSx() {
-    return /\/pages\/sx-(onboarding|preboarding)\//.test(location.pathname) || isPortal();
+    return /\/pages\/sx-(onboarding|preboarding|portal-ca)\//.test(location.pathname) || isPortal();
   }
 
-  /** UK SMART Exchange portal: the same dropdown in the sidebar footer; United States switches to ?region=us. */
+  /** Canada portal: Alina's sx-portal-ca/ copies (TODO: fold into ?region=ca like the UK). */
+  var CA_PORTAL_PAGES = { 'supplier-portal.html': 1, 'payment-preferences.html': 1, 'my-company-profile.html': 1, 'user-management.html': 1, 'user-profile.html': 1 };
+  function isCaPortal() {
+    return /\/pages\/sx-portal-ca\//.test(location.pathname);
+  }
+
+  /** UK (?region=uk) and Canada SMART Exchange portal: the same dropdown in the sidebar footer. */
   function isPortal() {
-    return !!(window.SXPortalRegion && window.SXPortalRegion.uk);
+    return !!(window.SXPortalRegion && window.SXPortalRegion.uk) || isCaPortal();
   }
 
   function countries() {
@@ -175,8 +181,8 @@
     var region = R.region || 'us';
     var buttons = (c.langs || [{ code: '', label: c.lang }]).map(function (l) {
       var current = region === c.region && (!l.code || (R.language || 'en') === l.code);
-      // TODO(confirm): the portal exists for US and UK only, so Canada is shown but can't be picked there yet.
-      var off = isPortal() && c.region === 'ca';
+      // TODO(confirm): the Canada portal has no French pack yet, so Français is shown but can't be picked there.
+      var off = isPortal() && c.region === 'ca' && l.code === 'fr';
       return '<button type="button" data-ob-lang-option data-ob-region="' + c.region + '"' + (l.code ? ' data-ob-lang-code="' + l.code + '"' : '') + ' aria-pressed="' + current + '"' + (off ? ' disabled' : '') + ' ' +
         'class="flex ' + (off ? 'cursor-not-allowed opacity-50' : 'cursor-pointer') + ' items-center gap-1 rounded-md ' + (current ? 'bg-gray-200 dark:bg-white/10' : (off ? '' : 'hover:bg-gray-100 dark:hover:bg-white/10')) + ' px-2.5 py-1.5 text-sm leading-5 font-semibold text-gray-900 dark:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
         l.label + (current ? '<img src="' + ASSETS + 'icon-check.svg" alt="" width="18" height="18" class="size-[18px] shrink-0">' : '') +
@@ -216,10 +222,23 @@
         var now = (window.SXRegion && window.SXRegion.region) || 'us';
         var nowLang = (window.SXRegion && window.SXRegion.language) || 'en';
         setOpen(false);
-        if (isPortal() && picked !== 'us' && picked !== 'uk') {
-          // The portal has US and UK only (TCDM-5296); Canada can't be picked there yet.
-          toggle.focus();
-          return;
+        if (isPortal()) {
+          var page = location.pathname.split('/').pop() || 'supplier-portal.html';
+          if (isCaPortal()) {
+            // Canada portal -> the same page of the one portal in the US / UK.
+            if (picked === 'us' || picked === 'uk') {
+              location.href = location.pathname.replace(/\/sx-portal-ca\/[^/]*$/, '/dashboard/' + page) + '?region=' + picked;
+              return;
+            }
+          } else if (picked === 'ca' && code !== 'fr' && CA_PORTAL_PAGES[page]) {
+            // UK portal -> the same page of the Canada portal (English only).
+            location.href = location.pathname.replace(/\/dashboard\/[^/]*$/, '/sx-portal-ca/' + page);
+            return;
+          }
+          if (isCaPortal() || (picked !== 'us' && picked !== 'uk')) {
+            toggle.focus();
+            return;
+          }
         }
         if (picked && (picked !== now || (code && code !== nowLang)) && isSx()) {
           var url = new URL(location.href);

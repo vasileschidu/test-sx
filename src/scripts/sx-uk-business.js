@@ -201,7 +201,7 @@ window.SXUkBusiness = (function () {
     return (
       '<div class="flex w-full min-w-0 flex-col gap-1" data-sxub-field="' + id + '">' +
       '<div class="flex min-h-5 items-center gap-1"><label for="' + id + '" class="' + F.LABEL + '">' + esc(label) + "</label>" +
-      (o.optional ? '<span class="ml-auto ' + F.HELPER + '">Optional</span>' : "") +
+      (o.optional ? '<span class="ml-auto text-sm leading-5 font-medium text-gray-400 dark:text-gray-500">Optional</span>' : "") +
       "</div>" +
       '<div class="relative">' + lead +
       '<input id="' + id + '" type="' + (o.type || "text") + '" value="' + esc(value) + '" autocomplete="' + (o.autocomplete || "off") + '"' +

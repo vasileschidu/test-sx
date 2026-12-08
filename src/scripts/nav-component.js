@@ -851,9 +851,10 @@ function buildConsumerHelpBlock(id, isDesktopCollapsed) {
 function langFlag(key) {
   return `<span class="relative inline-block h-3 w-4 shrink-0 overflow-hidden rounded-[1.5px] shadow-[0_1px_1.5px_rgba(0,0,0,0.1),0_1px_1px_rgba(0,0,0,0.06)]"><img src="../../../assets/icons/consumer-portal/flags/${key}-20.svg" alt="" class="absolute inset-0 size-full max-w-none" /><span aria-hidden="true" class="absolute inset-0 rounded-[1.5px] bg-gradient-to-b from-white/70 to-black/30 mix-blend-overlay ring-1 ring-inset ring-black/10"></span></span>`;
 }
-/* UK SMART Exchange portal (?region=uk, sx-portal-region.js): same selector, token-flow countries, UK selected. */
+/* UK SMART Exchange portal (?region=uk, sx-portal-region.js) and Canada portal (sx-portal-ca/ copies, to fold into
+   ?region=ca): same selector, token-flow countries, own country selected. */
 function isUkPortal() {
-  return !!(window.SXPortalRegion && window.SXPortalRegion.uk);
+  return !!(window.SXPortalRegion && window.SXPortalRegion.uk) || /\/sx-portal-ca\/[^/]*$/.test(window.location.pathname || "");
 }
 const LANG_BTN_CLS =
   "group/lang inline-flex items-center justify-center gap-1 rounded-sm bg-gray-100 px-1.5 py-0.5 text-xs leading-4 font-semibold text-gray-600 hover:bg-gray-200 hover:text-gray-700 aria-expanded:bg-gray-100 focus-visible:outline-none focus-visible:shadow-[0px_1px_2px_rgba(0,0,0,0.05),0px_0px_0px_2px_#fff,0px_0px_0px_4px_#2563eb] dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/15 dark:hover:text-white dark:aria-expanded:bg-white/10 dark:focus-visible:shadow-[0px_0px_0px_2px_#111827,0px_0px_0px_4px_#3b82f6] transition-colors cursor-pointer";

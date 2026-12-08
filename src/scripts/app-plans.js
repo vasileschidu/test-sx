@@ -409,8 +409,9 @@ window.AppPlans = (function () {
   // loaded before this script) the demo case's supplier is the only business,
   // on its own SX plan. Without ?case= nothing changes.
   var DEMO_BUSINESS_ID = "sx-demo";
-  // UK portal pages (portal pages with ?region=uk, sx-portal-region.js) always wear the UK SMART Exchange menu.
-  var IS_UK_PORTAL = !!(window.SXPortalRegion && window.SXPortalRegion.uk);
+  // UK portal: portal pages with ?region=uk (sx-portal-region.js). Canada portal: Alina's sx-portal-ca/ copies
+  // (TODO: fold into ?region=ca like the UK). Both wear the UK SMART Exchange menu.
+  var IS_UK_PORTAL = !!(window.SXPortalRegion && window.SXPortalRegion.uk) || /\/sx-portal-ca\/[^/]*$/.test(window.location.pathname || "");
   var demoCase =
     window.SXDemoCase && window.SXDemoCase.isPortalInstance()
       ? window.SXDemoCase.get()
