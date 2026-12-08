@@ -2,7 +2,7 @@
 title: SMART Enroll — Cross-Border Payments add-on
 type: flow
 status: draft
-last_reviewed: 2026-11-18
+last_reviewed: 2026-12-08
 product: smart-enroll
 area: cross-border
 version: "R1"
@@ -33,10 +33,15 @@ split by foreign currencies."
 
 Order as in Figma (earlier drafts listed Highest first and a Yes/No per activity: DS-026). 5 required answers feed the
 tab progress. Errors: "<Field> is required." on leaving an empty field; "Select Yes or No." (agent-written copy accepted by the product owner 2026-11-25).
+The Figma error frame shows red fields without text — the app keeps the messages (TODO confirm).
+Amounts and the count format **live** while typing (312,321 · money ≤ 2 decimals · count whole), stored without commas —
+the same as every SMART Enroll money field (2026-12-08). Figma shows no follow-up questions for **Yes** (TODO confirm).
 Prototype: `src/scripts/smart-enroll/cross-border.js` (TCDM-5249).
 
 ## FX Provider
-In the Connectors tab, below Bank Account. Figma: [28603:106195](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28603-106195).
+In the Connectors tab, below Bank Account. Figma: [28603:106195](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28603-106195) ·
+section 28603:87018 · menu 28607:78610 · dialogs 28607:79535 (existing) / 28607:80577 (new) / 28607:82675 (view details) ·
+In Progress 28607:81708.
 
 "Choose one or more preferred FX providers…" Provider card (Monex: phone, email) with **Begin Setup** ▾:
 - *Already have an account* → dialog "Link your existing Monex account…" (steps 1–3, Contact Details, disclaimer) →
@@ -48,3 +53,32 @@ In the Connectors tab, below Bank Account. Figma: [28603:106195](https://www.fig
 
 Disclaimer: "Transcard connects you with [provider]… We are not a licensed money transmitter…".
 Not required to submit (same rule as other connectors, D-13).
+
+Open points (TODO confirm): the dialog contact email is monex@company.com in Figma while the card shows support@monexusa.com
+(app follows each frame); the disclaimer keeps Figma's literal "[Monex]" brackets; no "connected / done" state exists in Figma;
+"Invite Someone to Help" is labelled "Invite People" (SMART Enroll rule); Connectors section titles stay 20/28 (shared) vs 24/32 in this frame.
+
+## New-section dot on Connectors (Andrian 2026-12-08)
+Adding Cross-Border to an application whose Connectors tab was already in progress or complete (or already submitted) puts the
+blue sonar dot on **Connectors**, because the FX provider section is new there. Visiting keeps the dot; a choice in the FX
+section (Confirm, or Cancel request) clears it; opening a setup dialog and leaving the tab without a choice shows the amber
+"!". Removing Cross-Border clears it. Every status, including a late add-on after submit, where the FX section stays editable
+while the rest of Connectors is read-only. FX is not required, so it never holds back the Connectors check.
+
+## Demo scenarios (`?crossborder=<key>`)
+- **Transactional scenario** panel (named after its tab, Andrian 2026-12-08), Transactional tab only: "Added after submit"
+  (No / New / Incomplete / Filled; No = part of the original application) and "Transactional" (Empty / Partial / Yes /
+  Missing / Complete). No Quick scenario: the two rows together express every preset (New / Incomplete / Filled = late /
+  late-left / late-ready; No + a Transactional segment = that preset). A segment is selected only when the running preset
+  maps to it. late-left opens Ownership, as in Figma 28598:278194. The URL param stays `?crossborder=`.
+- **FX presets** live in the **Connectors scenario** panel: "FX provider" section (Not started / Setup / In progress + Setup step
+  or View), shown while Cross-Border is added; it combines with the Connectors presets, and "My data" restores both.
+Presets change only Cross-Border data; **My data** restores the session as it was. Non-late presets run in Pending Enrollment
+Data and stay editable (signed in too); "Added after submit" ones run in Pending Approval.
+
+| Group | Key | State |
+|---|---|---|
+| Added after submit | `late` · `late-left` · `late-ready` | add-on added after submit: new / left with errors (opens Ownership) / complete |
+| Transactional | `empty` · `partial` · `missing` · `yes` · `complete` | blank / some answers / errors shown / activities YES / all answered |
+| FX provider (Connectors panel) | `fx-none` · `fx-menu` · `fx-existing` · `fx-new` | Begin Setup / menu open / "existing" dialog / "new" dialog |
+| FX in progress (Connectors panel) | `fx-progress` · `fx-details` | In Progress card / View details dialog |
