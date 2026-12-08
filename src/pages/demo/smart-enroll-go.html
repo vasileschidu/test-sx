@@ -1,0 +1,165 @@
+<!--
+  @file demo/smart-enroll-go.html
+  @description SMART Enroll demo deep links (TCDM-5252), the demo/stp-go.html pattern: with a query it starts a fresh
+    signed-out demo in this tab (drops the se_* sessionStorage keys, picks the demo business so no saved account is
+    restored, sets the add-ons) and replaces itself with the screen; without a query it lists every link.
+    ?to=sign-in | sign-up | app (default) · ?addons=ms | cb | ms,cb | none · every other param goes to application.html
+    as is (status, tab, role, financial, crossborder, connectors, bi, biview, biimg, own, ownview, submit, theme).
+    The saved application of a signed-in account (localStorage) is not touched.
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SMART Enroll demo links</title>
+    <script>
+      (function () {
+        var q = new URLSearchParams(location.search);
+        if (!Array.from(q.keys()).some(function (k) { return k !== "theme"; })) return; // no query (or only ?theme=): show the list below
+        var to = q.get("to") || "app";
+        var addons = (q.get("addons") || "").split(",");
+        q.delete("to");
+        q.delete("addons");
+        try {
+          Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf("se_") === 0) sessionStorage.removeItem(k); });
+          sessionStorage.setItem("se_business_v1", JSON.stringify("biz_brightline"));
+          var a = {};
+          if (addons.indexOf("ms") !== -1) a.merchant = true;
+          if (addons.indexOf("cb") !== -1) a["cross-border"] = true;
+          sessionStorage.setItem("se_addons_v1", JSON.stringify(a));
+        } catch (e) { /* storage off: the screen opens with its defaults */ }
+        var R = "../smart-enroll/";
+        var map = { "sign-in": R + "sign-in.html", "sign-up": R + "sign-up.html?new=1", app: R + "application.html" };
+        var url = map[to] || map.app;
+        var rest = q.toString();
+        if (rest) url += (url.indexOf("?") === -1 ? "?" : "&") + rest;
+        location.replace(url);
+      })();
+    </script>
+    <script src="../../scripts/theme-init.js?v=20261127sys"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @custom-variant dark (&:where(.dark, .dark *));
+    </style>
+    <script src="../../scripts/tailwind-theme.js"></script>
+    <script src="../../scripts/design-tokens.js"></script>
+    <link rel="stylesheet" href="../../styles/cursor.css" />
+  </head>
+  <!-- Layout and rows = the index.html launcher (one card, sticky group headings). -->
+  <body class="min-h-screen bg-gray-100 text-gray-900 antialiased dark:bg-gray-950 dark:text-white">
+    <main class="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
+      <header class="px-1">
+        <h1 class="type-title-page text-default">SMART Enroll demo links</h1>
+        <p class="mt-1 type-description text-tertiary">Each link starts a fresh demo in this tab (your saved application is kept).</p>
+      </header>
+      <nav id="se-go" aria-label="SMART Enroll demo links" class="mt-6 overflow-hidden rounded-lg bg-white shadow-xs ring-1 ring-gray-200 dark:bg-gray-900 dark:shadow-none dark:ring-white/10 [&>section:first-child>h2]:border-t-0"></nav>
+    </main>
+    <script>
+      (function () {
+        // [title, description, query]. Statuses = smart-enroll.json statuses[]; tabs = tabs[] (Financial / Business Plan
+        // need Merchant Services, Transactional needs Cross-Border); presets = the Quick scenario lists of each tab.
+        var groups = [
+          ["Start", [
+            ["Sign in", "Email code or Microsoft, then the application.", "to=sign-in"],
+            ["Speedy Sign up", "New business in 3 steps.", "to=sign-up"],
+            ["Application", "Opens on Pending Enrollment Data, AP/AR only.", "to=app"],
+            ["Application as a contributor", "Can edit, cannot submit.", "role=contributor"],
+          ]],
+          ["Statuses", [
+            ["Not submitted", "Draft, every tab editable.", "status=not-submitted"],
+            ["Pending Enrollment Data", "Compliance needs more information.", "status=pending-enrollment-data"],
+            ["Pending Approval", "Submitted, tabs read-only.", "status=pending-approval"],
+            ["Approved", "Application approved.", "status=approved"],
+            ["Declined", "Application declined.", "status=declined"],
+            ["Suspended", "Application suspended.", "status=suspended"],
+          ]],
+          ["Tabs", [
+            ["Business Information", "", "status=not-submitted&tab=business-information"],
+            ["Ownership", "", "status=not-submitted&tab=ownership"],
+            ["Financial", "Merchant Services add-on.", "status=not-submitted&addons=ms&tab=financial"],
+            ["Business Plan", "Merchant Services add-on.", "status=not-submitted&addons=ms&tab=business-plan"],
+            ["Transactional", "Cross-Border Payments add-on.", "status=not-submitted&addons=cb&tab=transactional"],
+            ["Connectors", "", "status=not-submitted&tab=connectors"],
+            ["Configuration", "", "status=not-submitted&tab=configuration"],
+          ]],
+          ["Add-ons", [
+            ["AP/AR only", "Add Merchant Services or Cross-Border from the left panel.", "status=not-submitted&addons=none"],
+            ["Merchant Services", "", "status=not-submitted&addons=ms"],
+            ["Cross-Border Payments", "", "status=not-submitted&addons=cb"],
+            ["Both add-ons", "", "status=not-submitted&addons=ms,cb"],
+            ["After submission, none added", "Pending Approval: add one, then resubmit.", "status=pending-approval&addons=none"],
+            ["After submission, both added", "Pending Approval: remove one from the panel.", "status=pending-approval&addons=ms,cb"],
+            ["Merchant Services added after submit", "New tabs with the blue dot.", "financial=late"],
+            ["Cross-Border added after submit", "New tab with the blue dot.", "crossborder=late"],
+          ]],
+          ["Business Information", [
+            ["Empty", "", "bi=empty"],
+            ["Partial", "", "bi=partial"],
+            ["Missing fields shown", "", "bi=missing"],
+            ["Complete", "", "bi=complete"],
+            ["UK business", "", "bi=complete.uk"],
+            ["Canada business", "", "bi=complete.ca"],
+            ["DBA Yes", "", "bi=complete.yes"],
+            ["Read-only, with images", "Pending Approval view.", "bi=complete&biview=ro&biimg=on"],
+          ]],
+          ["Ownership", [
+            ["No owners", "", "own=none"],
+            ["Incomplete", "", "own=incomplete"],
+            ["Complete", "", "own=complete"],
+            ["Over 100%", "", "own=two.ind.over"],
+            ["Missing fields", "", "own=two.ind.missing"],
+            ["Mixed countries", "", "own=three.mixed.full.multi.doc"],
+            ["Read-only", "Pending Approval view.", "own=complete&ownview=ro"],
+          ]],
+          ["Financial (Merchant Services)", [
+            ["Processor picker", "", "financial=picker"],
+            ["Own processor form", "", "financial=own"],
+            ["Change processor warning", "", "financial=discard"],
+            ["Prysym USA, every answer Yes", "", "financial=prysym-yes"],
+            ["Missing fields shown", "", "financial=missing"],
+            ["Terms accepted", "", "financial=terms-accepted"],
+            ["Sent to an authorized signer", "", "financial=terms-sent"],
+            ["Complete", "", "financial=complete"],
+          ]],
+          ["Cross-Border Payments", [
+            ["Transactional empty", "", "crossborder=empty"],
+            ["Missing fields shown", "", "crossborder=missing"],
+            ["Transactional complete", "", "crossborder=complete"],
+            ["FX provider not started", "", "crossborder=fx-none"],
+            ["FX: link existing account", "", "crossborder=fx-existing"],
+            ["FX request in progress", "", "crossborder=fx-progress"],
+          ]],
+          ["Connectors", [
+            ["Nothing connected", "", "connectors=none.-.0.-&tab=connectors"],
+            ["ERP + 2 banks", "", "connectors=demo&tab=connectors"],
+            ["ERP + 3 banks", "", "connectors=erp.connected.3.mixed&tab=connectors"],
+            ["API + 3 banks", "", "connectors=api.-.3.mixed&tab=connectors"],
+            ["Batch + 1 bank", "", "connectors=batch.-.1.connected&tab=connectors"],
+          ]],
+          ["Submission", [
+            ["Blockers", "Submit with tabs left to do.", "submit=blocker"],
+            ["Submit, step 1", "", "submit=1.on.none.me"],
+            ["Submit, step 2", "", "submit=2.on.none.me"],
+            ["Sent to an authorized signer", "", "submit=sent"],
+            ["Waiting for signature", "", "submit=waiting"],
+            ["Signed and received", "", "submit=received"],
+          ]],
+        ];
+        var ROW = "group flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400";
+        var H2 = "sticky top-0 z-10 border-y border-gray-200 bg-gray-50 px-4 py-1.5 text-xs/5 font-semibold tracking-wide text-gray-600 uppercase sm:px-5 dark:border-white/10 dark:bg-gray-800 dark:text-gray-300";
+        var CHEVRON = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>';
+        var esc = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); };
+        document.getElementById("se-go").innerHTML = groups.map(function (g, i) {
+          return '<section aria-labelledby="g-' + i + '"><h2 id="g-' + i + '" class="' + H2 + '">' + esc(g[0]) + "</h2>" +
+            '<ul role="list" class="divide-y divide-gray-100 dark:divide-white/5">' + g[1].map(function (r) {
+              var d = r[1] || "?" + r[2];
+              return '<li><a href="smart-enroll-go.html?' + esc(r[2]) + '" class="' + ROW + '"><span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">' +
+                '<span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">' + esc(r[0]) + "</span>" +
+                '<span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400" title="' + esc(d) + '">' + esc(d) + "</span></span>" + CHEVRON + "</a></li>";
+            }).join("") + "</ul></section>";
+        }).join("");
+      })();
+    </script>
+  </body>
+</html>
