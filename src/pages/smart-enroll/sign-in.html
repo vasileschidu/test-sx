@@ -31,7 +31,7 @@
     <script src="../../scripts/data-source.js"></script>
     <script src="../../scripts/onboarding-field.js?v=20261106a" defer></script>
     <script src="../../scripts/smart-enroll/buttons.js?v=20261204lib3" defer></script>
-    <script src="../../scripts/smart-enroll/sign-in.js?v=20261208lift" defer></script>
+    <script src="../../scripts/smart-enroll/sign-in.js?v=20261208demoflow" defer></script>
   </head>
   <body class="h-full font-['Inter'] antialiased">
     <div id="si-page" class="relative isolate flex min-h-full flex-col overflow-hidden">
@@ -69,10 +69,12 @@
         </div>
 
       </main>
+
+      <!-- Prototype only: demo emails (filled by sign-in.js from smart-enroll-sign-in.json). Floating bottom-right from sm; below sm it sits
+           in the page flow under the content, right-aligned, so it never covers a card (Andrian 2026-12-08, like the application's demo bar). -->
+      <div id="si-demo" role="region" aria-label="Demo controls" class="fixed right-4 bottom-4 z-20 max-sm:static max-sm:mx-4 max-sm:mb-4 max-sm:self-end"></div>
     </div>
 
-    <!-- Prototype only: demo emails, floating bottom-right like the application's demo bar (filled by sign-in.js from smart-enroll-sign-in.json). -->
-    <div id="si-demo" role="region" aria-label="Demo controls" class="fixed right-4 bottom-4 z-20"></div>
 
     <!-- Top alert (locked account, invalid code): Figma 28682:82192 / 28682:81210 -->
     <div id="si-alert" class="pointer-events-none fixed inset-x-0 top-4 z-40 flex justify-center px-4"></div>
