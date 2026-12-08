@@ -181,6 +181,8 @@
     $("[data-sx-method]").textContent = methodText(c);
     // Canada EFT: the bank details (masked) under Payment method.
     var methodRow = $("[data-sx-method]").parentElement;
+    // Canada Instant Virtual Card: the card itself is the payment method, so no "Payment method" row.
+    if (isVCard()) methodRow.hidden = true;
     bankRows().forEach(function (r) {
       var el = methodRow.cloneNode(true);
       el.querySelector("dt").textContent = r[0];
