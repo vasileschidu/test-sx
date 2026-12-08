@@ -126,7 +126,15 @@ window.SXRegion = (function () {
   }
   // SMART Exchange portal (dashboard/, TCDM-5296): US and UK only for now; Canada (TCDM-5287 to 5291) shows the US
   // portal until its rules are built. The tab keeps its region for the token flows.
-  if (window.location.pathname.indexOf("/dashboard/") !== -1 && region !== "uk") region = "us";
+  // Menu pages shared by several products (Intelligence, AP/AR Payments): the region comes from the link only
+  // (?region=uk|ca, added by the UK / Canada portal menus below), never from the tab, so SMART Hub keeps its own menu there.
+  var CA_SHELL_PAGES = { "insights.html": true, "ap-ar-payments.html": true };
+  var onDashboard = window.location.pathname.indexOf("/dashboard/") !== -1;
+  var pageFile = window.location.pathname.split("/").pop();
+  if (onDashboard && CA_SHELL_PAGES[pageFile]) region = asked === "uk" || asked === "ca" ? asked : "us";
+  else if (onDashboard && region !== "uk") region = "us";
+  // True on every page of the Canada portal: its copies and the shared menu pages above.
+  api.caPortal = region === "ca" && (/\/sx-portal-ca\//.test(window.location.pathname) || (onDashboard && !!CA_SHELL_PAGES[pageFile]));
   api.config = CONFIG[region] || CONFIG.us;
   if (!REGIONS[region]) return api;
 
@@ -450,30 +458,36 @@ window.SXRegion = (function () {
     return api.formatPhone("+44" + d.replace(/^0+/, ""));
   };
 
-  // SMART Exchange portal Canada: its pages live in sx-portal-ca/ (the UK moved to ?region=uk, TCDM-5296) but the sidebar links
-  // (relative to <base> = dashboard/) point at the US pages. Links to a page that has a Canada copy go to the copy.
-  var UK_PORTAL_PAGES = { "supplier-portal.html": true, "payment-preferences.html": true, "my-company-profile.html": true, "user-management.html": true, "user-profile.html": true };
-  var PORTAL_FOLDER = (/\/sx-portal-(ca)\/[^/]*$/.exec(location.pathname) || [])[1];
-  if (PORTAL_FOLDER) {
-    document.addEventListener(
-      "click",
-      function (e) {
-        var link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
-        if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-        var url;
-        try {
-          url = new URL(link.href, location.href);
-        } catch (err) {
-          return;
-        }
-        var file = url.pathname.split("/").pop();
-        if (url.origin !== location.origin || !UK_PORTAL_PAGES[file] || url.pathname.indexOf("/dashboard/") === -1) return;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        location.href = url.pathname.replace("/dashboard/", "/sx-portal-" + PORTAL_FOLDER + "/") + url.search + url.hash;
-      },
-      true,
-    );
+  // Links of the UK / Canada SMART Exchange portal stay in that portal (each product is its own world):
+  //  - Canada: its pages live in sx-portal-ca/ (the UK moved to ?region=uk, TCDM-5296) but the sidebar links
+  //    (relative to <base> = dashboard/) point at the US pages; a page with a Canada copy goes to the copy.
+  //  - Menu pages shared with other products (Intelligence, AP/AR Payments) get ?region=uk|ca, because there the
+  //    region comes from the link only (SMART Hub opens the same pages without it).
+  // The link's href is rewritten before the browser follows it, so new-tab / middle clicks keep the portal too.
+  var CA_COPY_PAGES = { "supplier-portal.html": true, "payment-preferences.html": true, "my-company-profile.html": true, "user-management.html": true, "user-profile.html": true };
+  var PORTAL_REGION = api.caPortal ? "ca" : region === "uk" && (onDashboard || /\/sx-portal-uk\//.test(location.pathname)) ? "uk" : null;
+  if (PORTAL_REGION) {
+    var keepPortal = function (e) {
+      var link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (!link) return;
+      var url;
+      try {
+        url = new URL(link.getAttribute("href"), document.baseURI);
+      } catch (err) {
+        return;
+      }
+      var file = url.pathname.split("/").pop();
+      if (url.origin !== location.origin || url.pathname.indexOf("/dashboard/") === -1) return;
+      if (PORTAL_REGION === "ca" && CA_COPY_PAGES[file]) {
+        link.href = url.pathname.replace("/dashboard/", "/sx-portal-ca/") + url.search + url.hash;
+      } else if (CA_SHELL_PAGES[file]) {
+        url.searchParams.set("region", PORTAL_REGION);
+        link.href = url.toString();
+      }
+    };
+    document.addEventListener("pointerdown", keepPortal, true);
+    document.addEventListener("click", keepPortal, true);
+    document.addEventListener("auxclick", keepPortal, true);
   }
 
   }

@@ -411,7 +411,7 @@ window.AppPlans = (function () {
   var DEMO_BUSINESS_ID = "sx-demo";
   // UK portal: portal pages with ?region=uk (sx-portal-region.js). Canada portal: Alina's sx-portal-ca/ copies
   // (TODO: fold into ?region=ca like the UK). Both wear the UK SMART Exchange menu.
-  var IS_UK_PORTAL = !!(window.SXPortalRegion && window.SXPortalRegion.uk) || /\/sx-portal-ca\/[^/]*$/.test(window.location.pathname || "");
+  var IS_UK_PORTAL = !!(window.SXPortalRegion && window.SXPortalRegion.uk) || !!(window.SXRegion && window.SXRegion.caPortal);
   var demoCase =
     window.SXDemoCase && window.SXDemoCase.isPortalInstance()
       ? window.SXDemoCase.get()
