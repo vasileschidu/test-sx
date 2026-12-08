@@ -7,8 +7,7 @@
       "id": "bluesnap",
       "name": "Prysym USA",
       "termsName": "BlueSnap",
-      "_nameComment": "Shown as Prysym USA (Andrian 2026-12-07, Figma 28597:82011 / 86859). termsName: the attestation terms rows in Figma 30243 / 30251 still say BlueSnap. learnMoreHref TODO(confirm): still the BlueSnap site.",
-      "learnMoreHref": "https://www.bluesnap.com/",
+      "_nameComment": "Shown as Prysym USA (Andrian 2026-12-07, Figma 28597:82011 / 86859). termsName: the attestation terms rows in Figma 30243 / 30251 still say BlueSnap. No Learn more link (Andrian 2026-12-08).",
       "benefits": ["High volumes of transactions", "Tokenization and digital wallets", "24/7 customer support"],
       "terms": [
         { "id": "terms", "label": "Terms and Conditions", "href": "https://www.bluesnap.com/terms-and-conditions/" },

@@ -18,8 +18,8 @@ Index: [standard.md](../standard.md).
 ## Payment processor (D-3)
 **2026-12-07 Andrian: recommended provider shown as Prysym USA** (Figma 28597:82011 / 86859; overrides the earlier
 "BlueSnap replaces Prysym USA"). Internal id stays `bluesnap` (stored data). Still "BlueSnap" only where the Figma frames
-draw it: the attestation terms rows "… for BlueSnap." and their BlueSnap document links (30243 / 30251); the Learn more
-link still goes to the BlueSnap site, TODO(confirm). Earlier text: **BlueSnap is the preferred processor** in R1 and replaced Prysym USA
+draw it: the attestation terms rows "… for BlueSnap." and their BlueSnap document links (30243 / 30251).
+**2026-12-08 Andrian: no "Learn more" link** in the Recommended card ("Onboard with our preferred provider, **Prysym USA**." only). Earlier text: **BlueSnap is the preferred processor** in R1 and replaced Prysym USA
 ([old 28582:56003](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28582-56003) is outdated for the default).
 "Use your own payments processor" stays.
 
@@ -45,7 +45,11 @@ errors [28665:78897](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SM
    processor, **Operating Status** (select, "Select Status" placeholder, required; options Active / InActive — Figma only
    shows InActive, the rest TODO(confirm)). Operating Status restored (Andrian 2026-12-07; shown in every frame after
    82011). **Merchant Tax ID # stays removed.**
-   "Date of going live" is **removed** (comment 2025-08-28; still drawn in an error frame — ignore).
+   **"Date of going live"** (Andrian 2026-12-08, back after its removal by the Figma comment of 2025-08-28): date field
+   (MM-DD-YYYY + SEDatePicker calendar, opens on this month, future dates allowed) directly under Operating Status, shown
+   **only when Operating Status = InActive or Start-up**, hidden for Active / no status. **Required whenever shown**
+   ("Date of going live is required."). Switching to Active hides it and drops it from validation and progress; the
+   typed value is kept and comes back with InActive / Start-up.
 2. **Processing Information** (no Invite people widget on this header — Andrian 2026-12-07, although Figma draws one) — regulated activity Y/N → Business or Service License (**multi-file** upload);
    geographic % split (USA, EU, Canada, Mexico, Japan, South Korea, Other); card payments in the last 24 months Y/N →
    Visa / Mastercard / AMEX / Discover per period; data breach Y/N → description; violation notice Y/N;
@@ -56,6 +60,11 @@ errors [28665:78897](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SM
 3. **Merchant Transactional Data & Reserve Calculation** — 12-month volume; 3-year table (Volume, Count, Average, Highest,
    Refund %, Chargeback %); orders in advance Y/N → delayed-payment % (1 week … 12 months); purchase process;
    subscription Y/N → How often? (Monthly … Yearly); T&Cs public Y/N → upload.
+   **Every % field of the tab is 0–100, at most 2 decimals** (Andrian 2026-12-08 — Financial is Vasile's T8 / TCDM-5248, asked
+   by Andrian himself): region split, delayed-payment periods, growth year-on-year, each year's Refund % / Chargeback %,
+   chargeback / refund history. A value above 100 (typed or pasted) is set to 100 and that field shows "Maximum is 100%."
+   (TODO(confirm), not in Figma) until its next edit. **Per field only — no running total and no sum check** across the
+   regions or periods (Andrian: "NU în total 100, dar per input"); completion rule unchanged (at least one region / period).
 4. **Proofing Documents** — Shareholder Register, Bank Account Statement, Financial Statements, Proof of Federal Tax ID / VAT,
    Certificate of Good Standing, Evidence for the Source of Funds, ID for the account signatory, Interim Financials,
    voided check / ABA-DDA letter. TODO(confirm) which are optional (Figma marks some).

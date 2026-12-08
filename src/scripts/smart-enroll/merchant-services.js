@@ -161,12 +161,21 @@
 
   var DEMO_FILE = { name: "resume_back_end_developer.pdf", size: 245760, type: "PDF" };
 
+  /** MM-DD-YYYY date n months after today (demo "Date of going live"). */
+  function monthsAhead(n) {
+    var d = new Date();
+    d = new Date(d.getFullYear(), d.getMonth() + n, 1);
+    var pad = function (x) { return (x < 10 ? "0" : "") + x; };
+    return pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "-" + d.getFullYear();
+  }
+
   function demoFin() {
     var v = {
       parentCompany: "Brightline Holdings", currency: "USD", mcc: cfg.mccCodes[0].value, incorporationDate: "03-15-2012",
       productDescription: "Wholesale supply of packaging and office products to retail chains.",
       revenueSources: "Product sales to retail and wholesale customers.", industry: "Wholesale trade", employees: "48",
       salesVolume: "4,200,000.00", operatingStatus: "inactive", // Figma draws "InActive" in every filled frame
+      goLiveDate: monthsAhead(3), // required while InActive / Start-up (Andrian 2026-12-08)
       regulated: "no", cardPayments: "no", pci: "yes", pciLevel: (cfg.pciLevels[2] || cfg.pciLevels[0]).value,
       volume12: "1,200,000.00", growth: "8.00", advanceOrders: "no",
       purchaseProcess: "Customers order online or through their account manager, pay by card or ACH, and receive goods within 3 to 5 business days.",
@@ -193,6 +202,8 @@
   /** Completed demo statuses: fill both tabs once with valid answers (the shell's restore later drops these keys). */
   function seedDemo() {
     if (!SE.isDemoSeeded || !SE.isDemoSeeded() || !SE.hasAddon(ADDON)) return;
+    // Added after submission (incl. re-added after removing the submitted one, Andrian 2026-12-08): its tabs start empty.
+    if (SE.isAddonPending && SE.isAddonPending(ADDON)) return;
     // Submit scenario "Information" other than Complete: the shell seeded these tabs partly / empty on purpose.
     var info = SE.submitDemoInfo && SE.submitDemoInfo();
     if (info && info !== "complete") return;
@@ -257,7 +268,7 @@
   /** Own processor form with every answer (Figma 28597:86859 layout); Payment Details / industry presets leave their part open. */
   function ownFilled(fin, key) {
     var d = demoFin().v;
-    ["parentCompany", "currency", "mcc", "incorporationDate", "productDescription", "revenueSources", "industry", "employees", "salesVolume", "operatingStatus"]
+    ["parentCompany", "currency", "mcc", "incorporationDate", "productDescription", "revenueSources", "industry", "employees", "salesVolume", "operatingStatus", "goLiveDate"]
       .forEach(function (n) { fin.v[n] = d[n]; });
     var a = SE.getPeople()[0] || {};
     Object.assign(fin.v, {
@@ -303,7 +314,7 @@
     // Figma 28596:58389: the values drawn in the frame ("How often?" still empty), everything uploaded.
     var b = SE.getBusiness() || {};
     Object.assign(v, {
-      parentCompany: b.legalName || b.name || "ABM Industries Incorporated", incorporationDate: "06-01-2011", industry: "Medicine", employees: "80",
+      parentCompany: b.legalName || b.name || "ABM Industries Incorporated", incorporationDate: "06-01-2011", goLiveDate: monthsAhead(3), industry: "Medicine", employees: "80",
       geo_usa: "70", geo_eu: "20", geo_canada: "10",
       chargebackHistory: "0.00", refundHistory: "0.00", averageTicket: "0.00", highestTicket: "0.00", deliveryPeriod: "0.00",
     });
@@ -443,6 +454,7 @@
     function f(n) { req(has(n), "f", n); }
     ["parentCompany", "currency", "incorporationDate", "productDescription", "revenueSources", "industry", "employees", "salesVolume", "operatingStatus"]
       .forEach(f);
+    if (goLiveShown()) f("goLiveDate");
     if (S.fin.selecting) { req(false, "processor"); return out; }
     if (isOwn()) {
       ["ownMcc", "ownMaxMonthly", "ownAccountNumber", "ownMerchantNumber", "ownIndustry", "contactFirst", "contactLast", "contactPhone", "contactEmail"].forEach(f);
@@ -489,8 +501,38 @@
     return out;
   }
 
+  /** "Date of going live" shows (and is required) only for InActive / Start-up (Andrian 2026-12-08); the value stays in
+   *  storage when the status changes but is neither shown nor counted. */
+  var GO_LIVE_STATUSES = "inactive|start-up";
+  function goLiveShown() {
+    return GO_LIVE_STATUSES.split("|").indexOf(String(val("operatingStatus"))) !== -1;
+  }
+
   function requiredFin() {
     return finReqs().map(function (r) { return r.ok; });
+  }
+
+  /* ---------- % fields: each value at most 100 ---------- */
+
+  // Andrian 2026-12-08 ("not in total 100, but per input"): every Financial % input (regions, delayed-payment periods,
+  // growth year-on-year, Refund % / Chargeback % of each year, refund / chargeback history) above 100 (typed or pasted)
+  // is set to 100 and that field shows the error until its next edit to 100 or less. Sums across a group are not checked.
+  var MAX_MSG = "Maximum is 100%."; // TODO(confirm): not drawn in Figma 28582:53700.
+  var overMax = {}; // field name → true while its "Maximum is 100%." shows (view state, not saved)
+
+  /** Per-field max errors on every % input; region / period inputs also carry the group "at least one" error (after a
+   *  Next Step / Submit try); other % inputs keep a required error flagged by renderFinErrors (data-ms-req). */
+  function syncMax(root, missing) {
+    if (!root) return;
+    var ro = SE.isReadOnly(FIN);
+    root.querySelectorAll('input[data-ms-kind="percent"]').forEach(function (i) {
+      var max = !ro && !!overMax[i.getAttribute("data-ms-field")];
+      var group = i.getAttribute("data-ms-group-input");
+      var line = document.getElementById(i.id + "-error");
+      if (max) F().setError(i, true, line, MAX_MSG);
+      else if (group) F().setError(i, !!(missing && missing[group + ":"]), line, "");
+      else if (!i.hasAttribute("data-ms-req")) F().setError(i, false, line, "");
+    });
   }
 
   /* ---------- Financial: required-field errors (show-missing / Submit / edit-save) ---------- */
@@ -546,9 +588,7 @@
       if (r.k === "f") [].concat(r.n).forEach(function (n) { if (!has(n)) flagField(root.querySelector("#ms-" + n), true); });
     });
     ["processor", "geo", "delay", "accountType", "att"].forEach(function (k) { errorText("ms-" + k, missing[k + ":"] ? REQ_GROUP_MSG[k] : ""); });
-    root.querySelectorAll('[data-ms-group-input="geo"], [data-ms-group-input="delay"]').forEach(function (i) {
-      i.setAttribute("aria-invalid", missing[i.getAttribute("data-ms-group-input") + ":"] ? "true" : "false");
-    });
+    syncMax(root, missing);
     if (missing["cards:"]) { cardsTouched = true; syncCards(root); }
     Object.keys(uploads.fin).forEach(function (key) {
       var up = uploads.fin[key];
@@ -639,9 +679,9 @@
     }
     var isDate = opts.type === "date";
     if (isDate) {
-      // R1 Financial: text field "mm-dd-yyyy" (masked like Ownership Date of Birth) + the calendar button that opens
+      // R1 Financial: text field "MM-DD-YYYY" (masked like Ownership Date of Birth) + the calendar button that opens
       // SEDatePicker (Andrian 2026-12-07: every Enroll date field has the picker); the (!) of an error sits left of it.
-      opts.kind = "date"; opts.inputmode = "numeric"; opts.placeholder = "mm-dd-yyyy"; opts.maxlength = 10; opts.type = "text";
+      opts.kind = "date"; opts.inputmode = "numeric"; opts.placeholder = "MM-DD-YYYY"; opts.maxlength = 10; opts.type = "text"; // placeholder as every Enroll date (Andrian 2026-12-08)
       pad += " pr-10 aria-invalid:pr-16";
       suffix = '<button type="button" data-ms-cal aria-label="Open calendar" aria-controls="' + id + '" class="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:focus-visible:outline-blue-400">' +
         ICON.calendar + "</button>" + F().errorIcon("right-10!");
@@ -653,7 +693,7 @@
       '<div class="relative">' + prefix +
       '<input id="' + id + '" name="' + esc(name) + '" data-ms-field="' + esc(name) + '"' + (opts.kind ? ' data-ms-kind="' + opts.kind + '"' : "") + (opts.future ? " data-ms-future" : "") +
       ' type="' + (opts.type || "text") + '"' + (opts.inputmode ? ' inputmode="' + opts.inputmode + '"' : "") +
-      ' value="' + esc(val(name)) + '" autocomplete="' + (opts.autocomplete || "off") + '"' +
+      ' value="' + esc(NUM_KINDS[opts.kind] ? SE.ui.formatNumber(val(name), NUM_KINDS[opts.kind].decimals) : val(name)) + '" autocomplete="' + (opts.autocomplete || "off") + '"' +
       (opts.placeholder ? ' placeholder="' + esc(opts.placeholder) + '"' : "") +
       (opts.maxlength ? ' maxlength="' + opts.maxlength + '"' : "") +
       (opts.disabled ? " disabled" : "") + (opts.group ? ' data-ms-group-input="' + opts.group + '"' : "") +
@@ -881,9 +921,10 @@
     );
   }
 
-  /** Visible only when field === value (data-ms-when). */
+  /** Visible only when field === value (data-ms-when; value may list alternatives "a|b"). */
   function when(field, value, html, extra) {
-    return '<div data-ms-when="' + field + ":" + value + '"' + (val(field) === value || (value === "true" && S.fin.v[field] === true) ? "" : " hidden") +
+    var on = value.split("|").indexOf(String(val(field))) !== -1 || (value === "true" && S.fin.v[field] === true);
+    return '<div data-ms-when="' + field + ":" + value + '"' + (on ? "" : " hidden") +
       ' class="' + (extra || "flex flex-col gap-4") + '">' + html + "</div>";
   }
 
@@ -972,11 +1013,14 @@
       textArea("productDescription", "Give us a short business and/or product line description:", { helper: "Provide a short description of your product line, preferably 1 or 2 sentences." }) +
       textArea("revenueSources", "Describe your revenue of funding sources:", { helper: "Provide a short description of your source of funds, preferably 1 or 2 sentences." }) +
       textField("industry", "Industry") +
-      textField("employees", "Number of Employees", { inputmode: "numeric", kind: "int" }) +
+      textField("employees", "Number of Employees", { inputmode: "numeric", kind: "count" }) +
       textField("salesVolume", "Business Sales Volume/Turnover", { inputmode: "decimal", kind: "money", placeholder: "0.00", suffix: "USD" }) +
       // Operating Status restored (Andrian 2026-12-07; shown in every frame after 28597:82011, right of Sales Volume, no
       // "Optional" → required). Merchant Tax ID # stays removed.
       selectField("operatingStatus", "Operating Status", cfg.operatingStatuses, { placeholder: "Select Status" }) +
+      // Date of going live back (Andrian 2026-12-08, was removed by the Figma comment of 2025-08-28): directly under
+      // Operating Status, only for InActive / Start-up, required, SEDatePicker opening on this month (future dates).
+      when("operatingStatus", GO_LIVE_STATUSES, textField("goLiveDate", "Date of going live", { type: "date", future: true }), "md:col-start-2") +
       "</section>"
     );
   }
@@ -1013,8 +1057,8 @@
       '<span class="absolute -top-3 left-6 ' + BADGE_BLUE.replace("text-xs/4", "text-sm/5").replace("py-0.5", "py-px") + '">Recommended</span>' +
       '<div class="flex flex-col gap-2">' +
       '<h3 class="' + SECTION_TITLE + '">Onboard with our payments processor</h3>' +
-      '<div class="flex flex-col"><p class="type-description text-tertiary">Onboard with our preferred provider, <span class="font-semibold text-default">' + esc(r.name) + "</span>.</p>" +
-      '<a href="' + esc(r.learnMoreHref) + '" target="_blank" rel="noopener noreferrer" class="' + LINK + ' w-fit text-sm">Learn more ' + ICON.arrowRight + '<span class="sr-only"> about ' + esc(r.name) + " (opens in a new tab)</span></a></div>" +
+      // No "Learn more" link (Andrian 2026-12-08 "Scoate learn more").
+      '<p class="type-description text-tertiary">Onboard with our preferred provider, <span class="font-semibold text-default">' + esc(r.name) + "</span>.</p>" +
       "</div>" +
       '<ul role="list" class="flex flex-col gap-2">' +
       r.benefits.map(function (b) { return '<li class="flex items-center gap-2 type-description text-tertiary">' + ICON.check + esc(b) + "</li>"; }).join("") +
@@ -1142,7 +1186,7 @@
     function f(key, label, kind) {
       var o = kind === "money" ? { inputmode: "decimal", kind: "money", placeholder: "0.00", suffix: "USD" }
         : kind === "percent" ? { inputmode: "decimal", kind: "percent", placeholder: "0", prefix: "percent" }
-        : { inputmode: "numeric", kind: "int", placeholder: "0" };
+        : { inputmode: "numeric", kind: "count", placeholder: "0" }; // counts get thousands separators (live, shell liveNumber)
       return textField("y" + y + key, label, o);
     }
     return (
@@ -1392,6 +1436,7 @@
     var target = focusSelector ? root.querySelector(focusSelector) : active ? document.getElementById(active) : null;
     rendering = false;
     if (finTried) renderFinErrors();
+    else syncMax(root);
     if (target) target.focus({ preventScroll: !focusSelector });
   }
 
@@ -1559,13 +1604,17 @@
     root.querySelectorAll("[data-ms-when]").forEach(function (el) {
       var parts = el.getAttribute("data-ms-when").split(":");
       var x = S.fin.v[parts[0]];
-      el.hidden = !(String(x) === parts[1]);
+      el.hidden = parts[1].split("|").indexOf(String(x)) === -1;
     });
   }
 
+  // Amount / count fields format live with the shared SmartEnroll.ui.liveNumber (thousands separators, 2 decimals for money,
+  // caret kept; Andrian 2026-12-08) and are stored plain (no commas). "int" (MCC, ABA, seconds) stays digits only.
+  var NUM_KINDS = { money: { decimals: 2 }, count: { decimals: 0 } };
+
   function clean(kind, raw) {
     var s = String(raw);
-    if (kind === "int") return s.replace(/[^\d]/g, "");
+    if (kind === "int" || kind === "count") return s.replace(/[^\d]/g, "");
     if (kind === "date") {
       var d = s.replace(/\D/g, "").slice(0, 8);
       return d.length > 4 ? d.slice(0, 2) + "-" + d.slice(2, 4) + "-" + d.slice(4) : d.length > 2 ? d.slice(0, 2) + "-" + d.slice(2) : d;
@@ -1574,6 +1623,7 @@
       s = s.replace(/[^\d.]/g, "");
       var i = s.indexOf(".");
       if (i !== -1) s = s.slice(0, i + 1) + s.slice(i + 1).replace(/\./g, "");
+      if (kind === "percent" && i !== -1) s = s.slice(0, i + 3); // 2 decimals at most
       return s;
     }
     return s;
@@ -1585,7 +1635,7 @@
     if (!raw || isNaN(Number(raw))) return;
     var n = Number(raw);
     if (kind === "percent") input.value = String(Math.min(100, n));
-    if (kind === "money") input.value = n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (NUM_KINDS[kind]) input.value = SE.ui.formatNumber(raw, NUM_KINDS[kind].decimals);
   }
 
   function curCode() { return String(val("currency") || "USD"); }
@@ -1662,13 +1712,24 @@
       var name = t.getAttribute && t.getAttribute("data-ms-field");
       if (!name || t.type === "radio" || t.type === "checkbox") return;
       var kind = t.getAttribute("data-ms-kind");
+      if (NUM_KINDS[kind]) {
+        SE.ui.liveNumber(t, NUM_KINDS[kind]);
+        setField(name, SE.ui.plainNumber(t.value), null);
+        return;
+      }
       if (kind) {
         var cleaned = clean(kind, t.value);
         if (cleaned !== t.value.replace(/,/g, "")) t.value = cleaned;
       }
+      if (kind === "percent") {
+        // Over 100 → 100 + "Maximum is 100%." under this field; the next edit to ≤ 100 clears it.
+        if (Number(t.value) > 100) { t.value = "100"; overMax[name] = true; }
+        else delete overMax[name];
+      }
       if (t.id === "ms-contactEmail" && t.getAttribute("aria-invalid") === "true") checkEmail(t);
       if (kind === "date" && t.getAttribute("aria-invalid") === "true") checkDate(t);
       setField(name, t.value, null);
+      if (kind === "percent" && !finTried) syncMax(root);
     });
     root.addEventListener("change", function (e) {
       var t = e.target;
@@ -1694,7 +1755,7 @@
       } else if (t.tagName === "INPUT" || t.tagName === "TEXTAREA") {
         if (t.getAttribute("data-ms-kind")) {
           formatOnBlur(t);
-          S.fin.v[name] = t.value;
+          S.fin.v[name] = NUM_KINDS[t.getAttribute("data-ms-kind")] ? SE.ui.plainNumber(t.value) : t.value;
           save("fin");
         }
       }
@@ -1752,7 +1813,7 @@
     var d = m && new Date(+m[3], +m[1] - 1, +m[2]);
     var real = !!m && d.getMonth() === +m[1] - 1 && d.getDate() === +m[2] && +m[3] > 1900;
     var past = input.id !== "ms-incorporationDate" || (real && d < new Date());
-    var msg = v && !(real && past) ? "Enter a valid date (mm-dd-yyyy)." : ""; // TODO(confirm): copy
+    var msg = v && !(real && past) ? "Enter a valid date (MM-DD-YYYY)." : ""; // TODO(confirm): copy
     F().setError(input, !!msg, document.getElementById(input.id + "-error"), msg);
     return !msg;
   }
