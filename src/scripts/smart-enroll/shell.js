@@ -762,7 +762,7 @@ window.SmartEnroll = (function () {
         : "") +
       // Only one business: the current card's border-b already separates it, so no border-t here (no 2px double line; Andrian 2026-12-07).
       '<div class="flex shrink-0 justify-center ' + (others.length ? "border-t border-gray-200 dark:border-white/10 " : "") + 'p-4"><a href="' + SIGN_UP_URL + '" class="' + window.SEButton("link", "lg") + '">' + PLUS_ICON + "Set Up a New Business</a></div>" +
-      '<div class="shrink-0 border-t border-gray-200 p-4 dark:border-white/10"><button type="button" data-se-sign-out class="' + BTN_SECONDARY_LG + ' w-full justify-center">Sign out</button></div>' +
+      '<div class="shrink-0 border-t border-gray-200 p-4 dark:border-white/10"><button type="button" data-se-sign-out class="' + BTN_SECONDARY_LG + ' w-full justify-center">Sign Out</button></div>' +
       "</el-popover>"
     );
   }
@@ -2240,7 +2240,7 @@ window.SmartEnroll = (function () {
       setStatus("pending-enrollment-data");
     }
     setTabAlert("connectors", action ? {
-      tone: "amber", icon: "warning", title: "Bank account name missing", action: "Add bank account name", // also after submission: compliance needs it (Figma 28619:77297; Andrian 2026-12-07)
+      tone: "amber", icon: "warning", title: "Bank account name missing", action: "Add Bank Account Name", // also after submission: compliance needs it (Figma 28619:77297; Andrian 2026-12-07)
       text: "Your ERP connector is missing the Bank Account Name. SMART Hub is unable to update your information. Please select one from the list.",
     } : null);
   }
@@ -3569,7 +3569,7 @@ window.SmartEnroll = (function () {
         }).join("") + "</fieldset></section>");
     }
     if (subWaiting) {
-      body += G("Signer request", '<button type="button" data-se-sub-cancel class="' + window.SEButton("secondary", "md", "w-full") + '">Cancel request</button>');
+      body += G("Signer request", '<button type="button" data-se-sub-cancel class="' + window.SEButton("secondary", "md", "w-full") + '">Cancel Request</button>');
     }
     var label = cur ? "Submit: " + cur.step.label + " · " + cur.variant.label : "Submit: My data";
     return '<div data-se-sub class="flex flex-col items-end gap-2">' +
@@ -3665,7 +3665,7 @@ window.SmartEnroll = (function () {
       demoHead("Demo status", "Shows the application in a status set by compliance.") +
       '<div class="p-1">' + rows + "</div>" +
       (draft ? "" : '<div class="border-t border-gray-200 bg-gray-50 px-3.5 py-2 dark:border-white/10 dark:bg-white/5">' +
-        '<button type="button" data-se-demo-status="not-submitted" class="cursor-pointer rounded-sm text-xs/4 font-medium text-blue-600 hover:text-blue-700 ' + FOCUS + ' dark:text-blue-400 dark:hover:text-blue-300">Back to before submission</button>' +
+        '<button type="button" data-se-demo-status="not-submitted" class="cursor-pointer rounded-sm text-xs/4 font-medium text-blue-600 hover:text-blue-700 ' + FOCUS + ' dark:text-blue-400 dark:hover:text-blue-300">Back to Before Submission</button>' +
         '<p class="text-xs/4 text-tertiary">' + esc((statusById("not-submitted") || {}).demoHint || "") + "</p></div>") +
       "</el-menu></el-dropdown>"
     );

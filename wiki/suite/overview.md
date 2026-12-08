@@ -22,6 +22,20 @@ code repository.
 | **SMART Disburse** | Token-based flow to **disburse** (send out) a payment without a full portal. | TODO: payee receiving a token | Token flow |
 | **SMART Collect** | Token-based flow to **collect** (request and receive) a payment. | TODO: payer receiving a token | Token flow |
 
+## Opening a product in the prototype (TCDM-5294)
+
+Each launcher link opens one product as its sample business with `?business=<id>` (`app-plans.js`; kept for the tab,
+like picking it in the switcher; an unknown id changes nothing; the STP `?case=` instance is unchanged):
+
+| Link | Business (`?business=`) | Switcher label |
+|---|---|---|
+| SMART Exchange portal | `abm-corp` (ABM Corp) | SMART Exchange |
+| SMART Hub, Bills & Payables | `big-kahuna-burger` (Big Kahuna Burger Ltd) | SMART Hub |
+| Consumer Portal | `johnny-anderson` (Johnny Anderson) | Consumer Portal |
+| All products (internal) | `transcard` (Transcard) | All products |
+
+SMART Exchange regions add `&region=us|uk` (see `products/smart-exchange/regions.md`).
+
 ## How they fit together
 
 ```mermaid

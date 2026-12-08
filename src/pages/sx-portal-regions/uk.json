@@ -1,0 +1,23 @@
+{
+  "_comment": "British wording for the SMART Exchange portal UK copy (TCDM-5273), applied by src/scripts/sx-region.js?v=20261204sf",
+  "lang": "en-GB",
+  "text": {
+    "ACH": "FPS",
+    "Routing Number": "Sort Code",
+    "Request a Paper Check": "Request an External Check",
+    "Send check to": "Send check to",
+    "Set paper check as default for future payments": "Set external check as default for future payments",
+    "Zip / Postal Code": "Postcode",
+    "City": "City/Town",
+    "Name on Account": "Company Name (Account Holder)",
+    "Pending ACH Settlement": "Pending FPS Settlement",
+    "ACH is processing automatically. Standard ACH processing time is typically 1-2 business days.": "FPS is processing automatically. Standard FPS processing time is typically within a few hours.",
+    "Slowest form of payment (approximately 7-10 days)": "Slowest form of payment (approximately 7-10 days)"
+  },
+  "patterns": [
+    ["^ACH settlement is processing and (.+)$", "FPS settlement is processing and $1"],
+    ["^(.*)\\bACH\\b(.*)$", "$1FPS$2"]
+  ],
+  "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  "dateFormat": "{m} {d}, {y}"
+}

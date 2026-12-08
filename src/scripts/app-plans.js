@@ -25,7 +25,7 @@ window.AppPlans = (function () {
       id: "insights",
       capability: "insights",
       order: 10,
-      nav: { type: "link", label: "Insights", href: "insights.html", icon: "insights" },
+      nav: { type: "link", label: "Intelligence", href: "insights.html", icon: "insights" },
     },
 
     {
@@ -95,8 +95,9 @@ window.AppPlans = (function () {
       nav: { type: "link", label: "Customers", href: "#", icon: "customers" },
     },
 
-    // Under the supplier-portal plan this module is the product itself, so it
-    // is simply "Payments" and its child is promoted alongside it.
+    // SMART Exchange menu (US and UK / Canada portals), as in Figma R3 SMART Exchange (44570:111362) and the
+    // SMART System "Sidebar Navigation/SMART Exchange": Intelligence, AP/AR Payments (Upgrade), SMART Exchange,
+    // Payment Preferences, My Company Profile, Settings, then Help from Transcard. No dividers.
     {
       id: "supplier-portal",
       capability: "supplier-portal",
@@ -109,8 +110,9 @@ window.AppPlans = (function () {
         icon: "smart-exchange",
       },
       byPlan: {
-        "supplier-portal": { nav: { type: "link", label: "Payments" } },
+        "supplier-portal": { dividerBefore: false, nav: { type: "link" } },
         "sx-instance": { dividerBefore: false, nav: { type: "link" } },
+        "sx-uk": { dividerBefore: false, nav: { type: "link" } },
       },
     },
 
@@ -128,6 +130,7 @@ window.AppPlans = (function () {
         "supplier-portal": { parent: null, nav: { type: "link" } },
         // Prod SX menu: Payment Preferences is a top-level link after SMART Exchange.
         "sx-instance": { parent: null, nav: { type: "link" } },
+        "sx-uk": { parent: null, nav: { type: "link" } },
       },
     },
 
@@ -143,7 +146,9 @@ window.AppPlans = (function () {
         icon: "my-company-profile",
       },
       byPlan: {
+        "supplier-portal": { order: 52, dividerBefore: false, nav: { type: "link" } },
         "sx-instance": { order: 52, dividerBefore: false, nav: { type: "link" } },
+        "sx-uk": { order: 52, dividerBefore: false, nav: { type: "link" } },
       },
     },
 
@@ -184,6 +189,20 @@ window.AppPlans = (function () {
             ],
           },
         },
+        // TODO(confirm): Settings' children are not drawn open in R3; US keeps Business Details + User Management.
+        "supplier-portal": { dividerBefore: false },
+        "sx-uk": {
+          dividerBefore: false,
+          nav: {
+            children: [
+              {
+                id: "user-management",
+                label: "User Management",
+                href: "user-management.html",
+              },
+            ],
+          },
+        },
       },
     },
 
@@ -193,7 +212,7 @@ window.AppPlans = (function () {
       id: "cp-insights",
       capability: "consumer",
       order: 80,
-      nav: { type: "link", label: "Insights", href: "#", icon: "insights" },
+      nav: { type: "link", label: "Intelligence", href: "#", icon: "insights" },
     },
     {
       id: "payments-received",
@@ -287,9 +306,10 @@ window.AppPlans = (function () {
       // What "Start free trial" grants. Never transcard-admin — a supplier who
       // upgrades gains AP/AR, it does not become an internal Transcard user.
       upgradeGrants: ["ap-ar", "payables", "receivables"],
+      hideAccountInfo: true, // R3 SMART Exchange: no Account Information block
     },
     // STP walkthrough case instance (supplier-portal.html?case=<id>): the SX
-    // supplier menu as it is in prod (product feedback 2026-11-18) — Insights,
+    // supplier menu as it is in prod (product feedback 2026-11-18) — Intelligence,
     // SMART Exchange, Payment Preferences, My Company Profile, Settings › User
     // Management, then Help from Transcard. No AP/AR upgrade, no Account
     // Information block.
@@ -300,6 +320,17 @@ window.AppPlans = (function () {
       locked: [],
       upgradeGrants: [],
       hideAccountInfo: true,
+    },
+    // UK SMART Exchange portal (dashboard/ pages with ?region=uk, TCDM-5296; Figma SX Token – Regions, SH/Side Menu):
+    // Intelligence, AP/AR Payments (Upgrade), SMART Exchange, Payment Preferences, My Company Profile,
+    // Settings › User Management, Help from Transcard (R3 SMART Exchange). No Account Information.
+    "sx-uk": {
+      label: "SMART Exchange",
+      home: "supplier-portal.html",
+      capabilities: ["core", "insights", "supplier-portal"],
+      locked: ["ap-ar"],
+      upgradeGrants: ["ap-ar"],
+      hideAccountInfo: true, // R3: Help from Transcard, no Account Information block
     },
     "bills-payables": {
       label: "Bills & Payables",
@@ -366,25 +397,25 @@ window.AppPlans = (function () {
     {
       id: "transcard",
       name: "Transcard",
-      view: "Transcard view",
+      view: "All products",
       plan: "full",
     },
     {
       id: "abm-corp",
       name: "ABM Corp",
-      view: "Supplier view",
+      view: "SMART Exchange",
       plan: "supplier-portal",
     },
     {
       id: "big-kahuna-burger",
       name: "Big Kahuna Burger Ltd",
-      view: "Buyer view",
+      view: "SMART Hub",
       plan: "bills-payables",
     },
     {
       id: "johnny-anderson",
       name: "Johnny Anderson",
-      view: "Consumer view",
+      view: "Consumer Portal",
       plan: "consumer-portal",
     },
   ];
@@ -393,6 +424,9 @@ window.AppPlans = (function () {
   // loaded before this script) the demo case's supplier is the only business,
   // on its own SX plan. Without ?case= nothing changes.
   var DEMO_BUSINESS_ID = "sx-demo";
+  // UK portal: portal pages with ?region=uk (sx-portal-region.js). Canada portal: Alina's sx-portal-ca/ copies
+  // (TODO: fold into ?region=ca like the UK). Both wear the UK SMART Exchange menu.
+  var IS_UK_PORTAL = !!(window.SXPortalRegion && window.SXPortalRegion.uk) || !!(window.SXRegion && window.SXRegion.caPortal);
   var demoCase =
     window.SXDemoCase && window.SXDemoCase.isPortalInstance()
       ? window.SXDemoCase.get()
@@ -401,8 +435,8 @@ window.AppPlans = (function () {
     var demoBusiness = {
       id: DEMO_BUSINESS_ID,
       name: (demoCase.supplier && demoCase.supplier.name) || "Demo Supplier",
-      view: "Supplier view",
-      plan: "sx-instance",
+      view: "SMART Exchange",
+      plan: IS_UK_PORTAL ? "sx-uk" : "sx-instance",
     };
     BUSINESSES.length = 0;
     BUSINESSES.push(demoBusiness);
@@ -413,12 +447,23 @@ window.AppPlans = (function () {
     });
   }
 
+  if (IS_UK_PORTAL && !demoCase) {
+    BUSINESSES.length = 0;
+    BUSINESSES.push({
+      id: "abm-corp-uk",
+      name: "ABM Corp",
+      view: "SMART Exchange",
+      plan: "sx-uk",
+    });
+  }
+
   // SMART Enroll hand-off: "Go to SMART Hub" on Select Platform (smart-enroll/sign-in.js)
   // saves the approved business the user signed in with ({id, name}) in this tab and
   // makes it the active one, so Hub shows the same business (e.g. Northwind). It gets
-  // every customer module (no Transcard Only) and opens on Insights (Andrian, 2026-11-27). Without the key nothing changes.
+  // every customer module (no Transcard Only) and opens on Intelligence (insights.html; Andrian, 2026-11-27). Without the key nothing changes.
   var ENROLL_KEY = "app-enroll-business";
-  if (!demoCase) {
+  // Not on the UK / Canada portals: they show only their own business.
+  if (!demoCase && !IS_UK_PORTAL) {
     try {
       var enrolled = JSON.parse(sessionStorage.getItem(ENROLL_KEY) || "null");
       if (enrolled && enrolled.id && enrolled.name) {
@@ -440,6 +485,17 @@ window.AppPlans = (function () {
   var activeBusinessId = (function () {
     // The instance never touches the tab's saved view.
     if (demoCase) return DEMO_BUSINESS_ID;
+    // Deep link (TCDM-5294): ?business=<id> (transcard, abm-corp, big-kahuna-burger, johnny-anderson) opens that
+    // business and keeps it for the tab, like picking it in the switcher. An unknown id changes nothing.
+    try {
+      var asked = new URLSearchParams(window.location.search).get("business");
+      for (var b = 0; asked && b < BUSINESSES.length; b += 1) {
+        if (BUSINESSES[b].id === asked) {
+          sessionStorage.setItem(SESSION_KEY, asked);
+          return asked;
+        }
+      }
+    } catch (error) {}
     try {
       var saved = sessionStorage.getItem(SESSION_KEY);
       for (var i = 0; i < BUSINESSES.length; i += 1)

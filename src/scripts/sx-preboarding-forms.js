@@ -22,7 +22,19 @@
     "Is only necessary if you are operating your business under a name different from your legal, given name (for sole proprietors) or your formally registered entity name (for LLCs/ Corporations).";
   var ADDRESS_TIP = "Enter the address most associated with your business.";
 
+  // Region setting (TCDM-5267): Canada swaps the US states for Province / Territory.
+  var RC = window.SXRegion && window.SXRegion.config;
+  var CA = !!(window.SXRegion && window.SXRegion.region === "ca");
+
   function loadStates() {
+    if (CA) {
+      P.setStateNames(RC.address.provinces);
+      return Promise.resolve(
+        Object.keys(RC.address.provinces).map(function (code) {
+          return { value: code, label: RC.address.provinces[code] };
+        }),
+      );
+    }
     return window.OBModal.loadJson("../../data/sd-virtual-card.json", ["stateCodes"]).then(function (data) {
       var codes = (data && data.stateCodes) || {};
       P.setStateNames(codes);
@@ -58,14 +70,14 @@
   function addressFields(prefix, a, states, labels) {
     a = a || {};
     return (
-      P.selectField(prefix + "-country", "Country", [P.countryOption(labels.country)], "US") +
+      P.selectField(prefix + "-country", "Country", [CA ? P.countryOption(RC.country, RC.code, RC.flag) : P.countryOption(labels.country)], CA ? RC.code : "US", CA ? { disabled: true } : undefined) +
       P.textField(prefix + "-line1", "Address Line 1", a.line1 || "", { autocomplete: "address-line1" }) +
       P.textField(prefix + "-line2", "Address Line 2", a.line2 || "", { autocomplete: "address-line2", optional: true }) +
       P.textField(prefix + "-line3", "Address Line 3", a.line3 || "", { autocomplete: "address-line3", optional: true }) +
       P.textField(prefix + "-city", "City", a.city || "", { autocomplete: "address-level2" }) +
       '<div class="grid grid-cols-2 gap-4">' +
       P.selectField(prefix + "-state", labels.state, states, a.state || "", { placeholder: "Select" }) +
-      P.textField(prefix + "-zip", labels.zip, a.zip || "", { autocomplete: "postal-code", inputmode: "numeric", maxLength: 10 }) +
+      P.textField(prefix + "-zip", labels.zip, a.zip || "", { autocomplete: "postal-code", inputmode: CA ? "text" : "numeric", maxLength: CA ? RC.address.postalMax : 10, placeholder: CA ? RC.address.postalMask : undefined }) +
       "</div>"
     );
   }
@@ -76,7 +88,7 @@
       return el ? el.value.trim() : "";
     };
     return {
-      country: P.selectValue(prefix + "-country") || "US",
+      country: P.selectValue(prefix + "-country") || (CA ? RC.code : "US"),
       line1: v("line1"),
       line2: v("line2"),
       line3: v("line3"),
@@ -93,7 +105,9 @@
     if (!a.city) out.city = "City is required";
     if (!a.state) out.state = labels.state + " is required";
     if (!a.zip) out.zip = labels.zip + " is required";
-    else if (!/^\d{5}(-\d{4})?$/.test(a.zip)) out.zip = "Enter a 5-digit ZIP code";
+    else if (CA) {
+      if (!new RegExp(RC.address.postalRe, "i").test(a.zip)) out.zip = RC.address.postalError;
+    } else if (!/^\d{5}(-\d{4})?$/.test(a.zip)) out.zip = "Enter a 5-digit ZIP code";
     return out;
   }
 
@@ -111,7 +125,26 @@
   P.page("business-details", function (s) {
     var b = P.business(s);
     var form = document.querySelector("[data-pb-business-form]");
-    var STATE_LABELS = { country: "USA", state: "State / Province", zip: "Zip / Postal Code" };
+    var STATE_LABELS = CA
+      ? { country: RC.country, state: RC.address.region, zip: RC.address.postal }
+      : { country: "USA", state: "State / Province", zip: "Zip / Postal Code" };
+    // UK (?region=uk, TCDM-5268): UK address (Postcode, City/Town), +44 phone, Company Registration Number.
+    var U = window.SXUkBusiness && window.SXUkBusiness.isUk() ? window.SXUkBusiness : null;
+    if (U && (!b.address || b.address.country !== "GB")) {
+      b = Object.assign({}, b, {
+        phone: U.SAMPLE.phone,
+        tin: U.SAMPLE.regNumber,
+        address: { country: "GB", line1: U.SAMPLE.line1, line2: U.SAMPLE.line2, line3: U.SAMPLE.line3, city: U.SAMPLE.city, zip: U.SAMPLE.postcode },
+      });
+    }
+    if (CA && (!b.address || b.address.country !== "CA")) {
+      var cs = RC.sample;
+      b = Object.assign({}, b, {
+        phone: cs.phone,
+        tin: cs.businessId,
+        address: { country: "CA", line1: cs.line1, line2: cs.line2, line3: cs.line3, city: cs.city, state: cs.state, zip: cs.zip },
+      });
+    }
     setName(b.name);
     return loadStates().then(function (states) {
       form.innerHTML =
@@ -122,33 +155,96 @@
             P.textField("pb-last", "Last Name", b.contactLast, { autocomplete: "family-name" }) +
             "</div>" +
             P.textField("pb-email", "Email Address", b.email, { type: "email", autocomplete: "email", lead: "envelope" }) +
-            P.textField("pb-phone", "Phone Number", b.phone, {
-              type: "tel",
-              autocomplete: "tel-national",
-              optional: true,
-              lead: "flag",
-            }),
+            (U
+              ? U.phoneField("pb-phone", b.phone).replace("Business Phone Number", "Phone Number")
+              : P.textField("pb-phone", "Phone Number", b.phone, {
+                  type: "tel",
+                  autocomplete: "tel-national",
+                  optional: true,
+                  lead: "flag",
+                  flagFile: CA ? RC.flag : undefined,
+                  placeholder: CA ? RC.phone.placeholder : undefined,
+                })),
         ) +
         section(
           "Business Information",
           P.textField("pb-legal", "Business Legal Name", b.name, { autocomplete: "organization" }) +
             '<div class="flex flex-col gap-2">' +
-            P.textField("pb-dba", "Doing Business As (DBA)", b.dbaSameAsLegal ? b.name : b.dba, {
+            P.textField("pb-dba", U ? "TBC" : "Doing Business As (DBA)", b.dbaSameAsLegal ? b.name : b.dba, {
               tip: DBA_TIP,
               disabled: !!b.dbaSameAsLegal,
             }) +
-            '<div class="rounded-md bg-gray-50 px-3 py-2 dark:bg-white/5"><app-checkbox data-pb-dba-same label="Use Business Legal Name as DBA"' +
+            '<div class="rounded-md bg-gray-50 px-3 py-2 dark:bg-white/5"><app-checkbox data-pb-dba-same label="Use Business Legal Name as ' + (U ? "TBC" : "DBA") + '"' +
             (b.dbaSameAsLegal ? " checked" : "") +
             "></app-checkbox></div>" +
             "</div>" +
-            P.textField("pb-tin", "Taxpayer Identification Number (TIN)", P.digits(b.tin), {
-              optional: true,
-              inputmode: "numeric",
-              maxLength: 9,
-              placeholder: "000000000",
-            }),
+            (U
+              ? // TODO(confirm): Preboarding UK has no Figma; Company Registration Number replaces the TIN.
+                P.textField("pb-tin", "Company Registration Number", b.tin || "", { optional: true, maxLength: 8, placeholder: "00000000" })
+              : P.textField("pb-tin", CA ? RC.businessId.label : "Taxpayer Identification Number (TIN)", P.digits(b.tin), {
+                  optional: true,
+                  inputmode: "numeric",
+                  maxLength: 9,
+                  placeholder: "000000000",
+                })),
         ) +
-        section("Business Address", addressFields("pb-addr", b.address, states, STATE_LABELS), { tip: ADDRESS_TIP });
+        section("Business Address", U ? U.addressFields("pb-addr", Object.assign({}, b.address, { postcode: b.address.zip })) : addressFields("pb-addr", b.address, states, STATE_LABELS), { tip: ADDRESS_TIP });
+      if (U) U.wire("pb-addr", "pb-phone");
+      if (CA) {
+        // (000) 000-0000 and A0A 0A0 while typing.
+        document.getElementById("pb-phone").addEventListener("input", function (e) {
+          var d = P.digits(e.target.value).slice(0, 10);
+          e.target.value = !d ? "" : d.length <= 3 ? "(" + d : d.length <= 6 ? "(" + d.slice(0, 3) + ") " + d.slice(3) : "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6);
+        });
+        document.getElementById("pb-addr-zip").addEventListener("input", function (e) {
+          var r = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+          e.target.value = r.length > 3 ? r.slice(0, 3) + " " + r.slice(3) : r;
+        });
+      }
+      // "This isn't my business" -> confirm -> Update Your Information -> Thank you page (every region; US with State / ZIP Code).
+      var UB = window.SXUkBusiness || null;
+      var notMine = UB && document.querySelector("[data-pb-not-mine]");
+      if (notMine) {
+        notMine.removeAttribute("data-ob-contact");
+        notMine.addEventListener("click", function () {
+          UB.openNotMine({
+            buyerName: s.buyer.name,
+            onUpdate: function () {
+              UB.openUpdate({
+                data: {
+                  name: b.name,
+                  line1: b.address.line1,
+                  line2: b.address.line2,
+                  line3: b.address.line3,
+                  city: b.address.city,
+                  state: b.address.state,
+                  postcode: b.address.zip,
+                  contactFirst: b.contactFirst,
+                  contactLast: b.contactLast,
+                  email: b.email,
+                  phone: b.phoneE164 || b.phone,
+                },
+                buyerName: s.buyer.name,
+                onSave: function (d) {
+                  P.saveState({
+                    business: Object.assign({}, b, {
+                      name: d.name,
+                      contactFirst: d.contactFirst,
+                      contactLast: d.contactLast,
+                      email: d.email,
+                      phone: d.phone,
+                      phoneE164: d.phoneE164,
+                      address: { country: window.SXRegion ? window.SXRegion.config.code : "US", line1: d.line1, line2: d.line2, line3: d.line3, city: d.city, state: d.state || "", zip: d.postcode },
+                    }),
+                    businessUpdated: { at: new Date().toISOString() },
+                  });
+                  P.go("business-updated.html");
+                },
+              });
+            },
+          });
+        });
+      }
 
       var $ = function (id) {
         return document.getElementById(id);
@@ -177,7 +273,7 @@
         "pb-email": "Email Address is required",
         "pb-legal": "Business Legal Name is required",
         // TODO(confirm): Figma doesn't mark DBA optional; the checkbox fills it.
-        "pb-dba": "Doing Business As (DBA) is required",
+        "pb-dba": (U ? "TBC" : "Doing Business As (DBA)") + " is required",
       };
       function check(id) {
         var el = $(id);
@@ -185,8 +281,11 @@
         var msg = "";
         if (REQUIRED[id] && !v) msg = REQUIRED[id];
         else if (id === "pb-email" && !P.isEmail(v)) msg = "Enter a valid email address";
+        else if (id === "pb-phone" && U) msg = U.phone.error(v);
+        else if (id === "pb-phone" && CA && P.digits(v).charAt(0) === "0") msg = "Phone number can’t start with 0"; // TCDM-5280: first digit not 0
         else if (id === "pb-phone" && v && P.digits(v).length !== 10) msg = "Enter a 10-digit phone number";
-        else if (id === "pb-tin" && v && P.digits(v).length !== 9) msg = "Enter the 9-digit TIN";
+        else if (id === "pb-tin" && U) msg = v && !/^[A-Za-z0-9]{8}$/.test(v) ? "Enter the 8-character Company Registration Number" : "";
+        else if (id === "pb-tin" && v && P.digits(v).length !== 9) msg = CA ? RC.businessId.error : "Enter the 9-digit TIN";
         P.fieldError(el, msg);
         return !msg;
       }
@@ -200,7 +299,7 @@
             if ($(id).getAttribute("aria-invalid") === "true") check(id);
           });
         });
-      ["line1", "city", "zip"].forEach(function (key) {
+      (U ? [] : ["line1", "city", "zip"]).forEach(function (key) {
         var el = $("pb-addr-" + key);
         el.addEventListener("blur", function () {
           paintAddressErrors("pb-addr", addressErrors("pb-addr", readAddress("pb-addr"), STATE_LABELS), key);
@@ -218,9 +317,19 @@
         var bad = ids.filter(function (id) {
           return !check(id);
         });
-        var address = readAddress("pb-addr");
-        var addrErr = addressErrors("pb-addr", address, STATE_LABELS);
-        paintAddressErrors("pb-addr", addrErr);
+        var address;
+        var addrErr;
+        if (U) {
+          var ua = U.read("pb-addr");
+          addrErr = U.errors(ua);
+          U.paint("pb-addr", addrErr);
+          // The postcode is saved with the space ("CH4 8SS"): third parties depend on it.
+          address = { country: "GB", line1: ua.line1, line2: ua.line2, line3: ua.line3, city: ua.city, zip: ua.postcode };
+        } else {
+          address = readAddress("pb-addr");
+          addrErr = addressErrors("pb-addr", address, STATE_LABELS);
+          paintAddressErrors("pb-addr", addrErr);
+        }
         var firstBad = bad.length
           ? $(bad[0])
           : Object.keys(addrErr).length
@@ -236,6 +345,7 @@
             contactLast: $("pb-last").value.trim(),
             email: $("pb-email").value.trim(),
             phone: $("pb-phone").value.trim(),
+            phoneE164: U ? U.phone.e164($("pb-phone").value) : CA && P.digits($("pb-phone").value) ? "+1" + P.digits($("pb-phone").value) : "", // (784) 852-7451 -> +17848527451
             name: legal.value.trim(),
             dba: dba.value.trim(),
             dbaSameAsLegal: !!(same && same.checked),
@@ -281,6 +391,58 @@
     var saved = P.getState().bank || {};
     var fieldsEl = document.querySelector("[data-pb-bank]");
     var next = document.querySelector("[data-pb-next]");
+    // UK (?region=uk): sort code / account number + Account validation with CoP (TCDM-5266, sx-uk-bank.js).
+    if (window.SXUkBank && window.SXUkBank.isUk()) {
+      window.SXUkBank.mount({
+        fieldsEl: fieldsEl,
+        nextBtn: next,
+        saved: { holder: saved.holder, type: saved.type, sortCode: saved.sortCode, account: saved.account, isDefault: saved.isDefault },
+        withDefault: true,
+        deferCop: true, // CoP runs on Almost Done
+        paymentHref: "payment-preference.html",
+        onVerified: function (bank) {
+          P.saveState({
+            method: "bank-account",
+            bank: {
+              holder: bank.holder,
+              type: bank.type,
+              sortCode: bank.sortCode,
+              routing: bank.sortCode,
+              account: bank.account,
+              isDefault: bank.isDefault,
+            },
+          });
+          P.go("create-account.html");
+        },
+      });
+      return;
+    }
+    // Canada (?region=ca, TCDM-5270): Company Name, Transit, Institution, Account Number (sx-ca-bank.js).
+    if (window.SXCaBank && window.SXCaBank.isCa()) {
+      window.SXCaBank.mount({
+        fieldsEl: fieldsEl,
+        nextBtn: next,
+        saved: { holder: saved.holder, transit: saved.transit, institution: saved.institution, account: saved.account, isDefault: saved.isDefault },
+        withDefault: true,
+        deferCop: true, // CoP runs on Almost Done
+        paymentHref: "payment-preference.html",
+        onVerified: function (bank) {
+          P.saveState({
+            method: "bank-account",
+            bank: {
+              holder: bank.holder,
+              transit: bank.transit,
+              institution: bank.institution,
+              routing: bank.institution + bank.transit,
+              account: bank.account,
+              isDefault: bank.isDefault,
+            },
+          });
+          P.go("create-account.html");
+        },
+      });
+      return;
+    }
     return window.OBBank.load().then(function (data) {
       if (!data) return;
       var msg = data.messages;
@@ -412,6 +574,36 @@
 
   // ---- Payment Preference → Request a Paper Check ----------------------------
 
+  // Canada: Instant with Virtual Card (TCDM-5283 / 5284). Account Information, read-only from Business Details.
+  P.page("virtual-card", function (s) {
+    var V = window.SXCaVCard;
+    if (!V || !V.isCa()) {
+      window.location.replace("create-account.html");
+      return;
+    }
+    P.saveState({ method: "virtual-card" });
+    var b = P.business(s);
+    var box = document.querySelector("[data-pb-vcard]");
+    var next = document.querySelector("[data-pb-next]");
+    var saved = P.getState().vcard || {};
+    var form = V.mountForm(
+      box,
+      {
+        name: saved.name || b.name,
+        address: saved.address || b.address || {},
+        email: saved.email || b.email,
+        phone: saved.phone || window.SXUkBusiness.phone.mask(b.phone),
+      },
+      next
+    );
+    V.mountPage({ onBank: function () { P.saveState({ method: "bank-account" }); P.go("bank-account.html"); } });
+    next.addEventListener("click", function () {
+      if (next.disabled) return;
+      P.saveState({ vcard: form.read() });
+      P.go("create-account.html");
+    });
+  });
+
   P.page("paper-check", function (s) {
     P.saveState({ method: "check" });
     var b = P.business(s);
@@ -419,6 +611,8 @@
     var box = document.querySelector("[data-pb-check]");
     var next = document.querySelector("[data-pb-next]");
     var LABELS = { country: "United States", state: "State/Province", zip: "Zip/Postal Code" };
+    // UK / Canada (TCDM-5271): the billing address uses the regional fields (sx-uk-business.js).
+    var UB = window.SXUkBusiness && window.SXUkBusiness.isActive() ? window.SXUkBusiness : null;
     return loadStates().then(function (states) {
       document.querySelector("[data-pb-business-address]").innerHTML = P.row(
         "Business Address",
@@ -433,15 +627,17 @@
         '<div data-pb-billing class="flex flex-col gap-4"' +
         (saved.sameAsBusiness ? " hidden" : "") +
         ">" +
-        addressFields("pb-bill", saved.address, states, LABELS) +
+        (UB ? UB.addressFields("pb-bill", saved.address ? Object.assign({}, saved.address, { postcode: saved.address.zip }) : {}) : addressFields("pb-bill", saved.address, states, LABELS)) +
         "</div>";
+      if (UB) UB.wire("pb-bill");
 
       var same = box.querySelector("input[data-pb-same]");
       var fields = box.querySelector("[data-pb-billing]");
       var touched = {};
 
       function errors() {
-        return same && same.checked ? {} : addressErrors("pb-bill", readAddress("pb-bill"), LABELS);
+        if (same && same.checked) return {};
+        return UB ? UB.errors(UB.read("pb-bill")) : addressErrors("pb-bill", readAddress("pb-bill"), LABELS);
       }
       function sync(onlyKey) {
         var errs = errors();
@@ -455,7 +651,11 @@
           fields.hidden = same.checked;
           sync();
         });
-      ["line1", "city", "zip"].forEach(function (key) {
+      if (UB) {
+        fields.addEventListener("input", function () { sync(); });
+        fields.addEventListener("change", function () { sync(); });
+      }
+      (UB ? [] : ["line1", "city", "zip"]).forEach(function (key) {
         var input = document.getElementById("pb-bill-" + key);
         input.addEventListener("input", function () {
           sync(key);
@@ -478,7 +678,15 @@
           method: "check",
           check: {
             sameAsBusiness: !!(same && same.checked),
-            address: same && same.checked ? null : readAddress("pb-bill"),
+            address:
+              same && same.checked
+                ? null
+                : UB
+                  ? (function () {
+                      var a = UB.read("pb-bill");
+                      return { country: window.SXRegion.config.code, line1: a.line1, line2: a.line2, line3: a.line3, city: a.city, state: a.state || "", zip: a.postcode };
+                    })()
+                  : readAddress("pb-bill"),
           },
         });
         P.go("create-account.html");

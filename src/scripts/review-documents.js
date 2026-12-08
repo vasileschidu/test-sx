@@ -230,7 +230,7 @@
           // On mobile a long description is cut to two lines ending "… Show more".
           '<p id="doc-viewer-desc" data-doc-desc class="text-sm leading-5 text-gray-500 dark:text-gray-400">' +
             '<span data-doc-desc-text>' + esc(doc.description) + '</span>' +
-            '<button type="button" data-doc-more hidden aria-expanded="false" aria-controls="doc-viewer-desc" class="ml-0.5 cursor-pointer rounded px-1.5 font-semibold whitespace-nowrap text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">Show more</button>' +
+            '<button type="button" data-doc-more hidden aria-expanded="false" aria-controls="doc-viewer-desc" class="ml-0.5 cursor-pointer rounded px-1.5 font-semibold whitespace-nowrap text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">Show More</button>' +
           '</p>' +
         '</div>';
     }
@@ -268,7 +268,7 @@
 
     /**
      * Mobile: a description longer than two lines is cut to fit them, ending
-     * with "… Show more" on the second line; "Show less" restores the cut.
+     * with "… Show more" on the second line; "Show Less" restores the cut.
      * The link is the design system's Button/Link Secondary (gray-700, semibold).
      */
     function bindMore(backdrop, full) {
@@ -287,7 +287,7 @@
         // Desktop, or short enough for two lines: the whole text, no link.
         if (!mobile.matches || fits()) return;
         more.hidden = false;
-        if (open) return;  // expanded: full text + "Show less"
+        if (open) return;  // expanded: full text + "Show Less"
         // Longest cut (at a word break) that keeps "… Show more" on two lines.
         var words = full.split(' ');
         var lo = 1, hi = words.length - 1, best = 1;
@@ -301,7 +301,7 @@
 
       more.addEventListener('click', function () {
         open = !open;
-        more.textContent = open ? 'Show less' : 'Show more';
+        more.textContent = open ? 'Show Less' : 'Show More';
         more.setAttribute('aria-expanded', open ? 'true' : 'false');
         sync();
       });
@@ -322,17 +322,7 @@
       });
     }
 
-    function openViewer(index) {
-      // Full height with a 16px gap on every side (same as the SX viewer and the terms dialogs).
-      var backdrop = window.OBModal.open(viewerMarkup(index), 'doc-viewer-title', {
-        bare: true,
-        header: viewerHeader(index),
-        footer: viewerFooter(index),
-        panelClass: 'relative flex h-[calc(100dvh-2rem)] w-full max-w-[1048px] flex-col overflow-hidden rounded-lg bg-white dark:bg-gray-900 shadow-lg ring-1 ring-black/5 dark:ring-white/10'
-      });
-      var frame = backdrop.querySelector('[data-ob-modal-frame]');
-      frame.classList.remove('px-4', 'py-6');
-      frame.classList.add('p-4');
+    function bindViewer(backdrop, index) {
       backdrop.querySelector('[data-doc-next]').addEventListener('click', function () {
         markReviewed(docs[index]);
         if (index < docs.length - 1) openViewer(index + 1);
@@ -345,6 +335,28 @@
       prev.addEventListener('click', function () {
         if (index > 0) openViewer(index - 1);
       });
+    }
+
+    function openViewer(index) {
+      // Previous / Next: the dialog stays in place, only its header, document and footer change.
+      var open = document.querySelector('[data-ob-modal-dialog][aria-labelledby="doc-viewer-title"]');
+      var swapped = open && window.OBModal.swap && window.OBModal.swap({
+        header: viewerHeader(index),
+        body: viewerMarkup(index),
+        footer: viewerFooter(index)
+      });
+      if (swapped) { bindViewer(swapped, index); return; }
+      // Full height with a 16px gap on every side (same as the SX viewer and the terms dialogs).
+      var backdrop = window.OBModal.open(viewerMarkup(index), 'doc-viewer-title', {
+        bare: true,
+        header: viewerHeader(index),
+        footer: viewerFooter(index),
+        panelClass: 'relative flex h-[calc(100dvh-2rem)] w-full max-w-[1048px] flex-col overflow-hidden rounded-lg bg-white dark:bg-gray-900 shadow-lg ring-1 ring-black/5 dark:ring-white/10'
+      });
+      var frame = backdrop.querySelector('[data-ob-modal-frame]');
+      frame.classList.remove('px-4', 'py-6');
+      frame.classList.add('p-4');
+      bindViewer(backdrop, index);
     }
 
     listEl.addEventListener('click', function (event) {

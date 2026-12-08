@@ -20,6 +20,9 @@
   var PHOTO_MAX_SIDE = 256;
   var PHOTO_TYPES = ["image/png", "image/jpeg"];
 
+  // UK (SMART Exchange portal UK, TCDM-5277): phone as "+44 4567 894523", watermark "+44 0000 000000".
+  var UK = !!(window.SXRegion && window.SXRegion.regionalPhone); // UK (+44) or Canada (+1) portal
+
   var FIELDS = [
     { key: "email", label: "Email", readOnly: true },
     { key: "firstName", label: "First Name", required: true, autocomplete: "given-name" },
@@ -85,14 +88,20 @@
 
   // ── Profile Information rows ──
 
+  // UK: a stored +1 sample number shows as a +44 number (TCDM-5277).
+  function phoneOf(field, u) {
+    var v = u[field.key];
+    return UK && field.key === "phone" ? window.SXRegion.localPhone(v) : v;
+  }
+
   function displayValue(field, u) {
-    var value = u[field.key];
+    var value = phoneOf(field, u);
     return value ? esc(value) : "-";
   }
 
   function viewRow(field, u) {
     // An empty optional field reads "Add Phone Number" instead of "-" + "Update".
-    var empty = !u[field.key];
+    var empty = !phoneOf(field, u);
     var update =
       !field.readOnly && canEdit()
         ? '<button type="button" data-up-update="' +
@@ -114,7 +123,7 @@
       (empty && update
         ? "<span></span>"
         : '<span class="min-w-0 truncate type-body-large text-secondary" title="' +
-          esc(u[field.key] || "") +
+          esc(phoneOf(field, u) || "") +
           '">' +
           displayValue(field, u) +
           "</span>") +
@@ -146,8 +155,10 @@
       '" autocomplete="' +
       (field.autocomplete || "off") +
       '" value="' +
-      esc(u[field.key] || "") +
-      '" aria-invalid="false" aria-describedby="' +
+      esc(phoneOf(field, u) || "") +
+      '"' +
+      (UK && field.key === "phone" ? ' placeholder="' + window.SXRegion.phoneWatermark + '" maxlength="15"' : "") +
+      ' aria-invalid="false" aria-describedby="' +
       id +
       '-error"' +
       (field.required ? " required" : "") +
@@ -208,6 +219,9 @@
 
   function validate(field, value) {
     if (field.required && !value) return field.label + " is Required";
+    if (UK && field.key === "phone" && value) {
+      return window.SXRegion.phoneRe.test(value) ? "" : window.SXRegion.config.phone.error;
+    }
     if (field.key === "phone" && value) {
       var digits = value.replace(/\D/g, "");
       if (!/^\+?[0-9\s().-]+$/.test(value) || digits.length < 7 || digits.length > 15)
@@ -331,6 +345,7 @@
     });
     rows.addEventListener("input", function (event) {
       var input = event.target.closest("[data-up-input]");
+      if (UK && input && input.getAttribute("data-up-input") === "phone") input.value = window.SXRegion.formatPhone(input.value);
       // Clear the error as soon as the field is fixed.
       if (input && input.getAttribute("aria-invalid") === "true") {
         var field = FIELDS.filter(function (f) {

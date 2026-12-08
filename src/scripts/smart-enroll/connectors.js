@@ -610,7 +610,7 @@ window.SmartEnrollConnectors = (function () {
       // Badge in a flex box: no inline line-box slack, the row stays 52.
       '<td class="' + TD + '"><div class="flex">' + statusBadge(state.erp.status) + "</div></td>" +
       '<td class="py-0 pr-4 pl-0 text-right align-middle sm:pr-0">' + rowMenu("Open options for " + state.erp.email, [
-        { action: "erp-refresh", label: "Refresh connection", icon: ICON.refresh },
+        { action: "erp-refresh", label: "Refresh Connection", icon: ICON.refresh },
         { action: "erp-details", label: "View Details", icon: ICON.sliders },
         { action: "erp-disconnect", label: "Disconnect", icon: ICON.unlink },
       ]) + "</td></tr>" +
@@ -1059,7 +1059,7 @@ window.SmartEnrollConnectors = (function () {
         panelClass: panel("max-w-170"),
         footer: '<div class="flex flex-wrap gap-3 px-6 pt-4 pb-6">' +
           (info
-            ? '<button type="button" data-ob-modal-close class="' + BTN.primaryMd + '">Got it</button>'
+            ? '<button type="button" data-ob-modal-close class="' + BTN.primaryMd + '">Got It</button>'
             : '<button type="button" data-sec-ok class="' + BTN.primaryMd + '">Continue</button><button type="button" data-ob-modal-close class="' + SECONDARY_MD_LIB + '">Cancel</button>') +
           "</div>",
       }
@@ -1196,11 +1196,11 @@ window.SmartEnrollConnectors = (function () {
   var DEMO_FAIL = "fail";
 
   // SE 120:45848. Second button is the "Button text" placeholder in SE.
-  // TODO(confirm): support number ([TranscardNumber]) and the button label ("Try again").
+  // TODO(confirm): support number ([TranscardNumber]) and the button label ("Try Again").
   function erpFailed() {
     centered({
       id: "sec-erp-failed-title", tone: "danger", title: "Failed Connection",
-      text: "Call our support team at [TranscardNumber] for further assistance.", ok: "Try again",
+      text: "Call our support team at [TranscardNumber] for further assistance.", ok: "Try Again",
       okPrimary: true,
       onOk: function () { erpWizard(2); },
     });
@@ -1618,7 +1618,7 @@ window.SmartEnrollConnectors = (function () {
       {
         footer:
           '<div class="flex flex-col border-t border-gray-200 px-6 py-5 dark:border-white/10">' +
-          '<button type="button" data-ob-modal-close class="' + BTN.primaryXl + ' w-full">Got it</button></div>',
+          '<button type="button" data-ob-modal-close class="' + BTN.primaryXl + ' w-full">Got It</button></div>',
       }
     );
   }

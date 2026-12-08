@@ -11,7 +11,7 @@
  * documentScroll (SMART Exchange): the grey box hugs the whole text and the
  * dialog body scrolls it like a page, with a white fade and a centred round
  * "scroll down" button until the end is reached. Off by default.
- * scrollToEnd (SMART Disburse): the button goes straight to the end instead of a page at a time.
+ * the scroll-down button always goes straight to the end (scrollToEnd is kept for old callers, no effect).
  *
  * Acceptance is kept in the onboarding session under `stateKey`.
  */
@@ -63,6 +63,9 @@ window.OBConsents = (function () {
     }).join('');
   }
 
+  var HEADER_CLOSE = '<button type="button" data-ob-modal-close class="inline-flex cursor-pointer items-center justify-center rounded-md p-1.5 hover:bg-gray-100 dark:hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
+      '<span class="sr-only">Close</span><img src="' + ASSETS + 'icon-x-mark-mini.svg" alt="" width="20" height="20" class="size-5"></button>';
+
   function openReview(index) {
     var a = agreements[index];
     // Title bar and button bar stay put; the text box between them scrolls.
@@ -89,28 +92,30 @@ window.OBConsents = (function () {
             text +
           '</div>' +
         '</div>';
-    var backdrop = window.OBModal.open(
-      body,
-      'vcs-review-title',
-      {
+    var header = '<div class="flex shrink-0 items-center justify-between gap-2 border-b border-gray-200 dark:border-white/10 px-6 py-4">' +
+      '<h2 id="vcs-review-title" class="text-base leading-6 text-gray-900 dark:text-white">Review and agree</h2>' +
+      HEADER_CLOSE +
+      '</div>';
+    var footer = '<div class="flex items-center gap-2.5 border-t border-gray-200 dark:border-white/10 px-6 py-5">' +
+      '<div class="flex flex-1 items-center gap-2.5" aria-label="' + (index + 1) + ' of ' + agreements.length + '">' + dots(index) + '</div>' +
+      '<button type="button" data-ob-modal-close class="' + window.OBModal.SECONDARY_BUTTON_MD + '">Cancel</button>' +
+      '<button type="button" data-vcs-accept disabled class="' + window.OBModal.PRIMARY_BUTTON_MD + '">Accept</button>' +
+      '</div>';
+    // Next agreement: the dialog stays in place, only its text, dots and buttons change (OBModal.swap).
+    var openDialog = document.querySelector('[data-ob-modal-dialog][aria-labelledby="vcs-review-title"]');
+    var backdrop = openDialog && window.OBModal.swap && window.OBModal.swap({ header: header, body: body, footer: footer });
+    if (!backdrop) {
+      backdrop = window.OBModal.open(body, 'vcs-review-title', {
         bare: true,
-        header: '<div class="flex shrink-0 items-center justify-between gap-2 border-b border-gray-200 dark:border-white/10 px-6 py-4">' +
-          '<h2 id="vcs-review-title" class="text-base leading-6 text-gray-900 dark:text-white">Review and agree</h2>' +
-          '<button type="button" data-ob-modal-close class="inline-flex cursor-pointer items-center justify-center rounded-md p-1.5 hover:bg-gray-100 dark:hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
-            '<span class="sr-only">Close</span><img src="' + ASSETS + 'icon-x-mark-mini.svg" alt="" width="20" height="20" class="size-5"></button>' +
-        '</div>',
-        footer: '<div class="flex items-center gap-2.5 border-t border-gray-200 dark:border-white/10 px-6 py-5">' +
-          '<div class="flex flex-1 items-center gap-2.5" aria-label="' + (index + 1) + ' of ' + agreements.length + '">' + dots(index) + '</div>' +
-          '<button type="button" data-ob-modal-close class="' + window.OBModal.SECONDARY_BUTTON_MD + '">Cancel</button>' +
-          '<button type="button" data-vcs-accept disabled class="' + window.OBModal.PRIMARY_BUTTON_MD + '">Accept</button>' +
-        '</div>',
+        header: header,
+        footer: footer,
         // Full height with a 16px gap on every side (same as the document viewer).
         panelClass: 'relative flex h-[calc(100dvh-2rem)] w-full max-w-[1048px] flex-col overflow-hidden rounded-lg bg-white dark:bg-gray-900 shadow-lg ring-1 ring-black/5 dark:ring-white/10'
-      }
-    );
-    var frame = backdrop.querySelector('[data-ob-modal-frame]');
-    frame.classList.remove('px-4', 'py-6');
-    frame.classList.add('p-4');
+      });
+      var frame = backdrop.querySelector('[data-ob-modal-frame]');
+      frame.classList.remove('px-4', 'py-6');
+      frame.classList.add('p-4');
+    }
 
     var scroller = backdrop.querySelector('[data-vcs-scroll]');
     var accept = backdrop.querySelector('[data-vcs-accept]');
@@ -125,9 +130,8 @@ window.OBConsents = (function () {
       }
     }
     if (more) more.addEventListener('click', function () {
-      // A page at a time, like the scroll cue on Google's terms.
-      if (opts.scrollToEnd) scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
-      else scroller.scrollBy({ top: scroller.clientHeight * 0.8, behavior: 'smooth' });
+      // One click goes to the end of the document, in every terms dialog.
+      scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
     });
     scroller.addEventListener('scroll', checkEnd);
     // The dialog shrinks to a short text (it has a max height, not a fixed one).

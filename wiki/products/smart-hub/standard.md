@@ -22,7 +22,7 @@ business sees depends on its plan (`bills-payables` or `full`).
 
 | Module | Capability | Page | Documented |
 |---|---|---|---|
-| Insights | `insights` | — (placeholder link) | — |
+| Intelligence | `insights` | — (placeholder link) | — |
 | AP/AR Payments | `ap-ar` | `ap-ar-payments.html` (upgrade page when locked) | TODO |
 | **Bills/Payables** | `payables` | `bills-and-payables.html` → `payables-pay.html` | **Yes, below** |
 | Vendors | `payables` | `vendors.html`, `vendor-profile.html` | TODO |
@@ -158,5 +158,5 @@ TODO: document the steps and rules in detail.
 
 ## Known limitations
 
-- AR modules (Invoices/Receivables, Customers), Insights and Card Manager are placeholders.
+- AR modules (Invoices/Receivables, Customers), Intelligence and Card Manager are placeholders.
 - Prototype data and state live in the browser (see above).

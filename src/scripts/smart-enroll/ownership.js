@@ -543,7 +543,7 @@
       detailsHtml("individual") + detailsHtml("legal") +
       (view.readOnly ? "" :
         '<div class="flex items-center gap-2">' +
-        '<button type="submit" data-own-save class="' + BTN_PRIMARY + '"' + (saved ? " disabled" : "") + ">" + (saved ? "Save changes" : "Save") + "</button>" +
+        '<button type="submit" data-own-save class="' + BTN_PRIMARY + '"' + (saved ? " disabled" : "") + ">" + (saved ? "Save Changes" : "Save") + "</button>" +
         '<button type="button" data-own-cancel="' + id + '" class="' + BTN_CANCEL + '">Cancel</button></div>') +
       "</form>"
     );

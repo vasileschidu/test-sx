@@ -429,8 +429,8 @@
       row("Name on Card", esc(card.holder.name)) +
       row("Card Name", esc(card.name)) +
       row("Number", "•••• " + esc(card.last4), "data-cm-number") +
-      row("CVC2", "•••", "data-cm-cvc") +
-      row("Expires", esc(mmyyyy(card.expires))) +
+      row(window.CardNetwork.codeLabel(card.network || card.number, "2"), "•••", "data-cm-cvc") +
+      row("Valid Thru", esc(mmyyyy(card.expires))) +
       row("Address", esc(card.holder.address)) +
       '<div class="grid grid-cols-2 gap-6 self-stretch pt-2"><span></span>' +
       '<button type="button" data-cm-reveal aria-pressed="false" class="w-fit text-sm/5 ' + LINK_BTN + '">' +

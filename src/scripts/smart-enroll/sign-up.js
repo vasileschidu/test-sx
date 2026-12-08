@@ -451,9 +451,9 @@ window.SmartEnrollSignUp = (function () {
       matchesFor(state.business.legalName).map(matchHtml).join("") +
       "</fieldset>" +
       // TODO(confirm): Figma shows no state for Next Step without a pick; the prototype asks for one.
-      '<p id="su-match-error" role="alert" class="hidden ' + window.OBField.ERROR_TEXT + '">Select your business, or choose “My business is not listed”</p>' +
+      '<p id="su-match-error" role="alert" class="hidden ' + window.OBField.ERROR_TEXT + '">Select your business, or choose “My Business Is Not Listed”</p>' +
       '<div class="flex flex-col gap-3 pt-5 sm:flex-row sm:items-center sm:gap-6">' +
-      '<button type="button" data-su-no-match class="' + BTN_SECONDARY_MD + ' self-start">My business is not listed</button>' +
+      '<button type="button" data-su-no-match class="' + BTN_SECONDARY_MD + ' self-start">My Business Is Not Listed</button>' +
       '<p class="flex items-start gap-2">' + ICON.info("size-5 shrink-0 text-gray-400 dark:text-gray-500") +
       '<span class="type-body text-secondary">Manual procedure may extend processing time</span></p>' +
       "</div>" +

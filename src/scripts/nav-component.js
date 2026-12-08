@@ -23,7 +23,7 @@ const APP_NAV_DATA = [
   {
     type: "link",
     id: "insights",
-    label: "Insights",
+    label: "Intelligence",
     href: "insights.html",
     icon: "insights",
   },
@@ -574,7 +574,10 @@ ${buildNavTrailing(item, isDesktopCollapsed)}
 function buildNavBadge(item, isDesktopCollapsed) {
   if (!item || !item.badge || isDesktopCollapsed) return "";
   // Design-system badge (blue), not a button-like chip.
-  return `<span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs/4 font-medium border border-blue-200 bg-blue-100 text-blue-800 dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-400 ml-auto shrink-0">${item.badge}</span>`;
+  const badge = `<span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs/4 font-medium border border-blue-200 bg-blue-100 text-blue-800 dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-400 ml-auto shrink-0">${item.badge}</span>`;
+  // UK menu (Figma): the Upgrade badge is followed by a chevron-down.
+  if (!item.trailingChevron) return badge;
+  return `<span class="ml-auto flex shrink-0 items-center gap-3">${badge}${SVG_CHEVRON_DOWN_TPL.replace("{ROT}", "text-gray-400 dark:text-gray-500")}</span>`;
 }
 
 function buildNavLinkArrow(
@@ -845,21 +848,32 @@ function buildConsumerHelpBlock(id, isDesktopCollapsed) {
 }
 
 /* Consumer Portal language selector (Figma "SD Versioning" 15644:38783). Popover lives in sidebar.js. */
-const LANG_FLAG_US =
-  '<span class="relative inline-block h-3 w-4 shrink-0 overflow-hidden rounded-[1.5px] shadow-[0_1px_1.5px_rgba(0,0,0,0.1),0_1px_1px_rgba(0,0,0,0.06)]"><img src="../../../assets/icons/consumer-portal/flags/us-20.svg" alt="" class="absolute inset-0 size-full max-w-none" /><span aria-hidden="true" class="absolute inset-0 rounded-[1.5px] bg-gradient-to-b from-white/70 to-black/30 mix-blend-overlay ring-1 ring-inset ring-black/10"></span></span>';
+function langFlag(key) {
+  return `<span class="relative inline-block h-3 w-4 shrink-0 overflow-hidden rounded-[1.5px] shadow-[0_1px_1.5px_rgba(0,0,0,0.1),0_1px_1px_rgba(0,0,0,0.06)]"><img src="../../../assets/icons/consumer-portal/flags/${key}-20.svg" alt="" class="absolute inset-0 size-full max-w-none" /><span aria-hidden="true" class="absolute inset-0 rounded-[1.5px] bg-gradient-to-b from-white/70 to-black/30 mix-blend-overlay ring-1 ring-inset ring-black/10"></span></span>`;
+}
+/* UK SMART Exchange portal (?region=uk, sx-portal-region.js) and Canada portal (sx-portal-ca/ copies, to fold into
+   ?region=ca): same selector, token-flow countries, own country selected. */
+function isUkPortal() {
+  return !!(window.SXPortalRegion && window.SXPortalRegion.uk) || !!(window.SXRegion && window.SXRegion.caPortal);
+}
 const LANG_BTN_CLS =
   "group/lang inline-flex items-center justify-center gap-1 rounded-sm bg-gray-100 px-1.5 py-0.5 text-xs leading-4 font-semibold text-gray-600 hover:bg-gray-200 hover:text-gray-700 aria-expanded:bg-gray-100 focus-visible:outline-none focus-visible:shadow-[0px_1px_2px_rgba(0,0,0,0.05),0px_0px_0px_2px_#fff,0px_0px_0px_4px_#2563eb] dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/15 dark:hover:text-white dark:aria-expanded:bg-white/10 dark:focus-visible:shadow-[0px_0px_0px_2px_#111827,0px_0px_0px_4px_#3b82f6] transition-colors cursor-pointer";
 /* Label + chevron follow the live rail state (<html data-sidebar-collapsed>, set by sidebar.js),
    not only the state at first render, so collapsing after load leaves just the flag. */
 function buildConsumerLanguage() {
+  /* UK portal: the token flows' language dropdown (onboarding-sidebar.js, OBSidebar), same footer spot. */
+  if (isUkPortal()) {
+    if (!window.OBSidebar) return "";
+    return `<div class="flex w-full justify-center lg:in-[[data-sidebar-collapsed=true]]:hidden">${window.OBSidebar.language("light")}</div>`;
+  }
   const railHidden = "lg:in-[[data-sidebar-collapsed=true]]:hidden";
   const chevron =
     `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="${railHidden} size-4 shrink-0 text-gray-500 transition-transform group-aria-expanded/lang:rotate-180 dark:text-gray-400"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>`;
-  return `<div class="flex w-full justify-center"><button type="button" data-lang-trigger aria-haspopup="true" aria-expanded="false" aria-label="Language" class="${LANG_BTN_CLS}"><span data-lang-flag class="inline-flex size-4 items-center justify-center">${LANG_FLAG_US}</span><span data-lang-label class="${railHidden}">English</span>${chevron}</button></div>`;
+  return `<div class="flex w-full justify-center"><button type="button" data-lang-trigger aria-haspopup="true" aria-expanded="false" aria-label="Language" class="${LANG_BTN_CLS}"><span data-lang-flag class="inline-flex size-4 items-center justify-center">${langFlag("us")}</span><span data-lang-label class="${railHidden}">English</span>${chevron}</button></div>`;
 }
 
 function buildConsumerFooter(id, isDesktopCollapsed) {
-  return `<div class="flex w-full flex-col gap-1">${activeBrand() === "consumer-portal" ? buildConsumerLanguage() : ""}${buildConsumerFooterCore(id, isDesktopCollapsed)}</div>`;
+  return `<div class="flex w-full flex-col gap-1">${activeBrand() === "consumer-portal" || isUkPortal() ? buildConsumerLanguage() : ""}${buildConsumerFooterCore(id, isDesktopCollapsed)}</div>`;
 }
 
 function buildConsumerFooterCore(id, isDesktopCollapsed) {
@@ -1037,6 +1051,7 @@ class AppNav extends HTMLElement {
 
     this.innerHTML = this._buildHTML(activeId, expand, routerMode, collapsed);
     this._attachEventListeners();
+    if (isUkPortal() && window.OBSidebar) window.OBSidebar.bind(this);
     this._refreshThemeLogos = this._refreshThemeLogos.bind(this);
     this._onLiveCounts = this._onLiveCounts.bind(this);
     window.addEventListener("app-theme-change", this._refreshThemeLogos);

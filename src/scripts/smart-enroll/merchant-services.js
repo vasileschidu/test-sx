@@ -1474,7 +1474,7 @@
     );
   }
 
-  var BP_WIZARD = "../../scripts/smart-enroll/business-plan-wizard.js?v=20261207bpcomp1";
+  var BP_WIZARD = "../../scripts/smart-enroll/business-plan-wizard.js?v=20261208pr1";
   var bpWizardLoading = null;
 
   function loadBpWizard() {

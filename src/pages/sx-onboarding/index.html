@@ -4,7 +4,7 @@
     file 9DRzbyv7FDCDYFYN5ZGuwZ). Opened from the STP case launcher
     (SXDemoCase.urls().enrol, ?case=<id>). Same shell as the SMART Disburse
     welcome (src/pages/onboarding/index.html); values come from the demo case
-    via src/scripts/sx-onboarding.js.
+    via src/scripts/sx-onboarding.js?v=20261208pc
 -->
 <!doctype html>
 <html lang="en" class="h-full">
@@ -16,6 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="../../scripts/theme-init.js?v=20261127sys"></script>
+  <script src="../../scripts/sx-region.js?v=20261208dc"></script>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <style type="text/tailwindcss">
     @custom-variant dark (&:where(.dark, .dark *));
@@ -24,11 +25,11 @@
   <script src="../../scripts/design-tokens.js"></script>
   <script src="../../scripts/data-source.js"></script>
   <script src="../../scripts/sx-demo-case.js?v=20261127rn"></script>
-  <script src="../../scripts/onboarding-transitions.js?v=20261106a"></script>
-  <script src="../../scripts/sx-onboarding.js?v=20261127fu"></script>
-  <script src="../../scripts/onboarding-sidebar.js?v=20261112cmp"></script>
+  <script src="../../scripts/onboarding-transitions.js?v=20261127sb"></script>
+  <script src="../../scripts/sx-onboarding.js?v=20261208pc"></script>
+  <script src="../../scripts/onboarding-sidebar.js?v=20261208pc"></script>
   <script src="../../scripts/onboarding-field.js?v=20261106a"></script>
-  <script src="../../scripts/onboarding-modal.js?v=20261124fix"></script>
+  <script src="../../scripts/onboarding-modal.js?v=20261208pr1"></script>
   <script src="../../scripts/onboarding-decline.js?v=20261110a"></script>
   <script src="../../scripts/onboarding-stepper.js?v=20261104a"></script>
   <link rel="stylesheet" href="../../styles/cursor.css" />
@@ -53,7 +54,7 @@
 
         <!-- Welcome card (SD welcome card) -->
         <section data-ob-tone="dark" aria-labelledby="welcome-name"
-          class="relative flex min-h-[444px] w-full max-w-[548px] flex-1 flex-col overflow-hidden rounded-[32px] bg-[linear-gradient(180deg,#1e326f_0%,#090c38_100%)] shadow-xl md:h-[624px] md:w-[505px] md:flex-none md:rounded-3xl">
+          class="relative flex min-h-[444px] w-full max-w-[548px] flex-1 flex-col overflow-hidden rounded-[32px] bg-[linear-gradient(180deg,#1e326f_0%,#090c38_100%)] shadow-xl md:h-[594px] md:w-[505px] md:flex-none md:rounded-3xl">
 
           <!-- Waves (phone) -->
           <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-[572px] overflow-hidden md:hidden">
@@ -90,9 +91,9 @@
                 </div>
 
                 <button type="button" data-sx-learn
-                  class="flex w-fit cursor-pointer items-center gap-2 rounded-md px-3.5 py-2.5 text-base md:gap-3 md:py-3 md:pr-6 md:pl-0 leading-6 font-medium text-white underline underline-offset-2 hover:text-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                  class="flex w-fit cursor-pointer items-center gap-2 rounded-md px-3.5 py-2.5 text-base md:gap-3 md:py-3 md:pr-6 md:pl-0 leading-6 font-semibold text-white hover:text-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                   <img src="../../assets/onboarding/icon-question-circle.svg" alt="" width="20" height="20" class="size-5">
-                  Learn more
+                  Learn More
                 </button>
               </div>
             </div>
@@ -110,7 +111,7 @@
       </div>
 
       <!-- Footer: on desktop the sidebar carries it -->
-      <footer data-ob-footer class="w-full lg:hidden"></footer>
+      <footer data-ob-footer class="w-full"></footer>
     </div>
   </div>
 

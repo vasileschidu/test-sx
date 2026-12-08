@@ -212,7 +212,7 @@
     'action-required': 'Action Required',
     processing: 'Processing',
     paid: 'Paid',
-    exception: 'Exception',
+    exception: 'Failed', // TCDM-5295
     declined: 'Declined',
   };
 
@@ -354,7 +354,7 @@
 
   var ICON_ACH = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-5 text-gray-500 dark:text-gray-400 shrink-0"><path fill-rule="evenodd" d="M9.674 2.075a.75.75 0 0 1 .652 0l7.25 3.5A.75.75 0 0 1 17 6.957V16.5h.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H3V6.957a.75.75 0 0 1-.576-1.382l7.25-3.5ZM11 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM7.5 9.75a.75.75 0 0 0-1.5 0v5.5a.75.75 0 0 0 1.5 0v-5.5Zm3.25 0a.75.75 0 0 0-1.5 0v5.5a.75.75 0 0 0 1.5 0v-5.5Zm3.25 0a.75.75 0 0 0-1.5 0v5.5a.75.75 0 0 0 1.5 0v-5.5Z" clip-rule="evenodd" /></svg>';
 
-  var ICON_VISA = '<svg class="size-5 shrink-0 rounded-md" height="20" width="20" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><g fill="none" fill-rule="evenodd"><path d="M0 0h32v32H0z" fill="#00579f"></path><g fill="#fff" fill-rule="nonzero"><path d="M13.823 19.876H11.8l1.265-7.736h2.023zm7.334-7.546a5.036 5.036 0 0 0-1.814-.33c-1.998 0-3.405 1.053-3.414 2.56-.016 1.11 1.007 1.728 1.773 2.098.783.379 1.05.626 1.05.963-.009.518-.633.757-1.216.757-.808 0-1.24-.123-1.898-.411l-.267-.124-.283 1.737c.475.213 1.349.403 2.257.411 2.123 0 3.505-1.037 3.521-2.641.008-.881-.532-1.556-1.698-2.107-.708-.354-1.141-.593-1.141-.955.008-.33.366-.667 1.165-.667a3.471 3.471 0 0 1 1.507.297l.183.082zm2.69 4.806.807-2.165c-.008.017.167-.452.266-.74l.142.666s.383 1.852.466 2.239h-1.682zm2.497-4.996h-1.565c-.483 0-.85.14-1.058.642l-3.005 7.094h2.123l.425-1.16h2.597c.059.271.242 1.16.242 1.16h1.873zm-16.234 0-1.982 5.275-.216-1.07c-.366-1.234-1.515-2.575-2.797-3.242l1.815 6.765h2.14l3.18-7.728z"></path><path d="M6.289 12.14H3.033L3 12.297c2.54.641 4.221 2.189 4.912 4.049l-.708-3.556c-.116-.494-.474-.633-.915-.65z"></path></g></g></svg>';
+  var ICON_VISA = '<span role="img" aria-label="Visa" class="relative block h-4 w-6 shrink-0 overflow-hidden rounded-[2px] bg-[linear-gradient(17deg,#222357_14%,#254AA5_88%)]"><svg class="absolute top-[32.56%] left-[12.5%] block h-[36.04%] w-[75%] max-w-none" viewBox="0 0 17.9996 5.76744" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M9.30897 1.84382C9.2987 2.64721 10.0305 3.09556 10.5818 3.36211C11.1483 3.63562 11.3385 3.811 11.3364 4.05555C11.3321 4.42989 10.8845 4.59508 10.4656 4.60151C9.73488 4.61277 9.31005 4.40576 8.97224 4.24916L8.70902 5.4714C9.04791 5.62639 9.67543 5.76154 10.3262 5.76744C11.8536 5.76744 12.853 5.01929 12.8584 3.85926C12.8644 2.3871 10.8061 2.30558 10.8202 1.64753C10.8251 1.44803 11.0169 1.23511 11.4374 1.18095C11.6455 1.1536 12.2201 1.13268 12.8714 1.43033L13.127 0.247774C12.7768 0.121205 12.3266 -8.9407e-08 11.7661 -8.9407e-08C10.3283 -8.9407e-08 9.31708 0.758338 9.30897 1.84382ZM15.5836 0.101898C15.3047 0.101898 15.0696 0.263326 14.9647 0.5111L12.7827 5.68056H14.3091L14.6129 4.84768H16.4781L16.6543 5.68056H17.9996L16.8257 0.101898H15.5836ZM15.7971 1.60892L16.2376 3.70373H15.0312L15.7971 1.60892ZM7.45831 0.101898L6.25517 5.68056H7.70964L8.91225 0.101898H7.45831ZM5.3066 0.101898L3.79266 3.89895L3.18028 0.670383C3.1084 0.309985 2.82464 0.101898 2.50953 0.101898H0.0345918L0 0.263863C0.508067 0.373269 1.08532 0.549714 1.43502 0.738494C1.64906 0.8538 1.71013 0.954626 1.7804 1.22868L2.9403 5.68056H4.47747L6.83404 0.101898H5.3066Z" fill="white"/></svg></span>';
 
   var ICON_SORT = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path class="opacity-70" fill-rule="evenodd" d="M10.53 3.47a.75.75 0 0 0-1.06 0L6.22 6.72a.75.75 0 1 0 1.06 1.06L10 5.06l2.72 2.72a.75.75 0 1 0 1.06-1.06l-3.25-3.25Z" clip-rule="evenodd" /><path class="opacity-70" fill-rule="evenodd" d="M6.22 13.28a.75.75 0 0 1 1.06 0L10 15.94l2.72-2.66a.75.75 0 1 1 1.06 1.06l-3.25 3.19a.75.75 0 0 1-1.06 0l-3.25-3.19a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>';
   var ICON_SORT_ASC = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path transform="translate(10 5.6) scale(1.2) translate(-10 -5.6)" fill-rule="evenodd" d="M10.53 3.47a.75.75 0 0 0-1.06 0L6.22 6.72a.75.75 0 1 0 1.06 1.06L10 5.06l2.72 2.72a.75.75 0 1 0 1.06-1.06l-3.25-3.25Z" clip-rule="evenodd" /><path class="opacity-40" fill-rule="evenodd" d="M6.22 13.28a.75.75 0 0 1 1.06 0L10 15.94l2.72-2.66a.75.75 0 1 1 1.06 1.06l-3.25 3.19a.75.75 0 0 1-1.06 0l-3.25-3.19a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>';
@@ -1166,7 +1166,7 @@
     return !!(entry && isPendingLikeStatus(entry.status) && (requiresDocumentReview(entry) || requiresSignature(entry)));
   }
 
-  // Tabs that surface the inline "Mark as paid" action. Manual-review rows now live
+  // Tabs that surface the inline "Mark as Paid" action. Manual-review rows now live
   // only on 'action-required'; 'pending' stays listed so the Get Paid panel opened
   // from a deep link still offers the action. Paid and Exceptions stay read-only.
   function activeTabShowsManualActions() {
@@ -1396,7 +1396,7 @@
   // Figma "Icon20/Solid/Receipt": used for paper-check payments.
   var ICON_CHECK_RECEIPT = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 text-gray-500 dark:text-gray-400 shrink-0"><path fill-rule="evenodd" d="M4 2.5A1.5 1.5 0 0 1 5.5 1h9A1.5 1.5 0 0 1 16 2.5V18l-2.25-1.5L11.5 18l-1.5-1.5L8.5 18l-2.25-1.5L4 18V2.5ZM7 6a.75.75 0 0 1 .75-.75h4.5a.75.75 0 0 1 0 1.5h-4.5A.75.75 0 0 1 7 6Zm.75 2.75a.75.75 0 0 0 0 1.5h4.5a.75.75 0 0 0 0-1.5h-4.5Z" clip-rule="evenodd"/></svg>';
 
-  var CONSUMER_MASTERCARD_FLAG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16" viewBox="0 0 24 16" aria-hidden="true" class="shrink-0"><rect width="24" height="16" rx="4" fill="#01326f"/><circle cx="9.6" cy="8" r="4.4" fill="#eb001b"/><circle cx="14.4" cy="8" r="4.4" fill="#f79e1b"/><path d="M12 4.6a4.4 4.4 0 0 1 0 6.8 4.4 4.4 0 0 1 0-6.8Z" fill="#ff5f00"/></svg>';
+  var CONSUMER_MASTERCARD_FLAG = '<span role="img" aria-label="Mastercard" class="relative block h-4 w-6 shrink-0 overflow-hidden rounded-[2px] bg-[#01326f]"><svg class="absolute top-[18.6%] left-[15.63%] block h-[62.8%] w-[68.24%] max-w-none" viewBox="0 0 16.3802 10.0465" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M10.4043 1.07422H5.97512V8.97237H10.4043V1.07422Z" fill="#FF5F00"/><path d="M6.25634 5.02454C6.25553 4.26378 6.42917 3.51281 6.76414 2.82849C7.0991 2.14418 7.5866 1.54447 8.18971 1.07476C7.44296 0.492439 6.54615 0.130329 5.6018 0.029814C4.65745 -0.0707008 3.70365 0.0944357 2.84941 0.50635C1.99517 0.918264 1.27496 1.56034 0.771083 2.35919C0.267207 3.15804 0 4.08143 0 5.02384C0 5.96624 0.267207 6.88964 0.771083 7.68849C1.27496 8.48734 1.99517 9.12941 2.84941 9.54132C3.70365 9.95324 4.65745 10.1184 5.6018 10.0179C6.54615 9.91734 7.44296 9.55523 8.18971 8.97291C7.58678 8.50335 7.0994 7.90386 6.76444 7.21981C6.42949 6.53575 6.25574 5.78506 6.25634 5.02454V5.02454Z" fill="#EB001B"/><path d="M16.3802 5.02395C16.3801 5.96643 16.1129 6.88988 15.6089 7.68876C15.1049 8.48764 14.3846 9.1297 13.5303 9.54155C12.6759 9.95341 11.722 10.1184 10.7776 10.0178C9.83322 9.91712 8.93641 9.55484 8.18971 8.97233C8.7924 8.50236 9.27965 7.9027 9.61469 7.21861C9.94973 6.53451 10.1238 5.78385 10.1238 5.02326C10.1238 4.26266 9.94973 3.512 9.61469 2.82791C9.27965 2.14381 8.7924 1.54416 8.18971 1.07418C8.93641 0.491677 9.83322 0.12939 10.7776 0.0287313C11.722 -0.0719277 12.6759 0.0931024 13.5303 0.504958C14.3846 0.916814 15.1049 1.55888 15.6089 2.35775C16.1129 3.15663 16.3801 4.08008 16.3802 5.02256V5.02395Z" fill="#F79E1B"/></svg></span>';
 
   function renderCellValue(col, entry) {
     switch (col.type) {
@@ -1498,7 +1498,7 @@
       return '<span class="text-sm font-medium text-gray-900 dark:text-white">' + escapeHtml(METHOD_TYPE_LABELS.smart_exchange) + '</span>';
     }
     if (entry.methodType === 'smart_exchange' && entry.status !== 'paid') {
-      return '<span class="text-sm text-gray-400 dark:text-gray-500" title="No payment method selected">' +
+      return '<span class="text-sm text-gray-400 dark:text-gray-500" data-tooltip="No payment method selected">' +
         '<span aria-hidden="true">&mdash;</span>' +
         '<span class="sr-only">No payment method selected</span>' +
       '</span>';
@@ -1520,10 +1520,12 @@
 
   var CONSUMER_PAID_CHECK_ICON = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-3.5 shrink-0 text-green-500"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd"/></svg>';
 
+  var PROCESSING_TOOLTIP = 'ACH is processing automatically. Standard ACH processing time is typically 1-2 business days.';
+
   function renderStatus(status) {
     if (IS_CONSUMER_TABLE) {
       var consumerClasses = CONSUMER_STATUS_STYLES[status] || CONSUMER_STATUS_STYLES.pending;
-      return '<span' + (status === 'processing' ? ' data-processing-tooltip="true"' : '') +
+      return '<span' + (status === 'processing' ? ' tabindex="0" data-tooltip="' + PROCESSING_TOOLTIP + '"' : '') +
         ' class="inline-flex items-center gap-0.5 rounded-[4px] border py-0.5 ' + (status === 'pending' || status === 'paid' || status === 'exception' || status === 'declined' ? 'pr-2 pl-1' : 'px-2') + ' text-sm/5 font-medium whitespace-nowrap ' + consumerClasses + '">' +
         (status === 'pending' ? CONSUMER_PENDING_CLOCK_ICON : status === 'paid' ? CONSUMER_PAID_CHECK_ICON : (status === 'exception' || status === 'declined') ? CONSUMER_EXCEPTION_ICON : '') +
         escapeHtml(getStatusLabel(status)) +
@@ -1531,7 +1533,7 @@
     }
     var badgeClasses = STATUS_STYLES[status] || STATUS_STYLES.pending;
     if (status === 'processing') {
-      return '<span data-processing-tooltip="true" class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs/4 font-medium border cursor-default ' + badgeClasses + '">' +
+      return '<span tabindex="0" data-tooltip="' + PROCESSING_TOOLTIP + '" class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs/4 font-medium border cursor-default ' + badgeClasses + '">' +
         escapeHtml(getStatusLabel(status)) +
       '</span>';
     }
@@ -1581,10 +1583,10 @@
 
   function renderActionMenu(entry, includeDecline, includeCardDetails) {
     var itemsHtml =
-      '<a href="#" ' + (IS_CONSUMER_TABLE ? 'data-consumer-view-details' : 'data-get-paid-invoice') + '="' + escapeHtml(entry.invoice) + '" class="block cursor-pointer px-3 py-1.5 text-left text-sm whitespace-nowrap text-gray-700 focus:bg-gray-100 focus:text-gray-900 focus:outline-hidden dark:text-gray-300 dark:focus:bg-white/5 dark:focus:text-white">View details</a>';
+      '<a href="#" ' + (IS_CONSUMER_TABLE ? 'data-consumer-view-details' : 'data-get-paid-invoice') + '="' + escapeHtml(entry.invoice) + '" class="block cursor-pointer px-3 py-1.5 text-left text-sm whitespace-nowrap text-gray-700 focus:bg-gray-100 focus:text-gray-900 focus:outline-hidden dark:text-gray-300 dark:focus:bg-white/5 dark:focus:text-white">View Details</a>';
     if (includeCardDetails) {
       itemsHtml +=
-        '<a href="#" data-view-card-invoice="' + escapeHtml(entry.invoice) + '" class="block cursor-pointer px-3 py-1.5 text-sm whitespace-nowrap text-gray-700 focus:bg-gray-100 focus:text-gray-900 focus:outline-hidden dark:text-gray-300 dark:focus:bg-white/5 dark:focus:text-white">View card details</a>';
+        '<a href="#" data-view-card-invoice="' + escapeHtml(entry.invoice) + '" class="block cursor-pointer px-3 py-1.5 text-sm whitespace-nowrap text-gray-700 focus:bg-gray-100 focus:text-gray-900 focus:outline-hidden dark:text-gray-300 dark:focus:bg-white/5 dark:focus:text-white">View Card Details</a>';
     }
     if (includeDecline) {
       itemsHtml +=
@@ -1609,7 +1611,7 @@
       // Consumer Portal: the primary action only — no three-dot menu.
       if (requiresGetPaidAction(entry) || (entry.status === 'pending' && entry.methodType === 'smart_exchange')) {
         return '<div class="inline-flex items-center justify-end gap-2">' +
-          '<button type="button" data-get-paid-invoice="' + escapeHtml(entry.invoice) + '" class="cursor-pointer rounded-md bg-blue-600 px-2 py-1 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">Get paid</button>' +
+          '<button type="button" data-get-paid-invoice="' + escapeHtml(entry.invoice) + '" class="cursor-pointer rounded-md bg-blue-600 px-2 py-1 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">Get Paid</button>' +
         '</div>';
       }
       if (entry.status === 'paid') return renderActionMenu(entry, false);
@@ -1617,14 +1619,14 @@
     }
     if (requiresGetPaidAction(entry) || (entry.status === 'pending' && entry.methodType === 'smart_exchange')) {
       return '<div class="inline-flex items-center justify-end gap-2">' +
-        '<button type="button" data-get-paid-invoice="' + escapeHtml(entry.invoice) + '" class="cursor-pointer rounded-md bg-blue-600 px-2 py-1 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-500">Get paid</button>' +
+        '<button type="button" data-get-paid-invoice="' + escapeHtml(entry.invoice) + '" class="cursor-pointer rounded-md bg-blue-600 px-2 py-1 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-500">Get Paid</button>' +
         renderActionMenu(entry, true) +
       '</div>';
     }
 
     if (activeTabShowsManualActions() && isPendingManualReviewEntry(entry)) {
       return '<div class="inline-flex items-center justify-end gap-2">' +
-        '<button type="button" data-mark-paid-invoice="' + escapeHtml(entry.invoice) + '" class="cursor-pointer rounded-md bg-white px-2 py-1 text-sm font-semibold text-gray-700 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/10 dark:text-gray-300 dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20 dark:hover:text-white">Mark as paid</button>' +
+        '<button type="button" data-mark-paid-invoice="' + escapeHtml(entry.invoice) + '" class="cursor-pointer rounded-md bg-white px-2 py-1 text-sm font-semibold text-gray-700 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/10 dark:text-gray-300 dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20 dark:hover:text-white">Mark as Paid</button>' +
         renderActionMenu(entry, false, true) +
       '</div>';
     }
@@ -1727,9 +1729,6 @@
           '<span class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs/4 font-medium border ' + statusClass + '">' +
             escapeHtml(getStatusLabel(displayStatus)) +
           '</span>' +
-          (declineReason
-            ? '<div class="max-w-2xl rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300"><span class="font-medium">Decline reason:</span> ' + escapeHtml(declineReason) + '</div>'
-            : '') +
         '</div>' +
       '</div>'
     );
@@ -1955,6 +1954,7 @@
       cardHolderName: cardHolderName,
       cardHolderAddress: cardHolderAddress,
       cardType: paymentInfo.cardType || payerCardInfo.cardType || 'Visa',
+      network: window.CardNetwork.of(paymentInfo.cardType || payerCardInfo.cardType || fullCardNumber),
       maskedCardNumber: maskedCardNumber,
       fullCardNumber: fullCardNumber,
       expiryFull: expiryFull,
@@ -2041,12 +2041,6 @@
           '</div>' +
         '</div>';
       var achRows = achCardHtml;
-      if (status === 'exception' || status === 'declined') {
-        achRows +=
-          '<div class="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-            escapeHtml(getExceptionContextMessage(entry)) +
-          '</div>';
-      }
       return {
         key: (status === 'exception' || status === 'declined') ? 'exception_ach' : 'ach',
         typeLabel: 'ACH',
@@ -2094,14 +2088,14 @@
               '</button>' +
             '</div>' +
             '<div class="grid grid-cols-2 gap-4 self-stretch">' +
-              '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">Expires</span>' +
+              '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">Valid Thru</span>' +
               '<button type="button" data-copy-id="' + expiryCopyId + '" data-copy-enabled="false" data-card-copy-control="true" class="copy-btn -ml-1 inline-flex w-fit items-center gap-1.5 rounded-md px-1.5 py-0.5 text-gray-700 dark:text-gray-300 pointer-events-none">' +
                 '<span id="' + expiryCopyId + '" data-mask-field="card-expiry" data-masked="' + escapeHtml(cardDetails.expiryFull) + '" data-revealed="' + escapeHtml(cardDetails.expiryFull) + '" class="text-sm font-normal">' + escapeHtml(cardDetails.expiryFull) + '</span>' +
                 '<span data-copy-icon="true" class="hidden">' + ICON_COPY + '</span>' +
               '</button>' +
             '</div>' +
             '<div class="grid grid-cols-2 gap-4 self-stretch">' +
-              '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">CVC2</span>' +
+              '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">' + window.CardNetwork.codeLabel(cardDetails.network, '2') + '</span>' +
               '<button type="button" data-copy-id="' + cvcCopyId + '" data-copy-enabled="false" data-card-copy-control="true" class="copy-btn -ml-1 inline-flex w-fit items-center gap-1.5 rounded-md px-1.5 py-0.5 text-gray-700 dark:text-gray-300 pointer-events-none">' +
                 '<span id="' + cvcCopyId + '" data-mask-field="card-cvc" data-masked="' + escapeHtml(cardDetails.maskedCvc) + '" data-revealed="' + escapeHtml(cardDetails.cvcValue) + '" class="text-sm font-normal">' + escapeHtml(cardDetails.maskedCvc) + '</span>' +
                 '<span data-copy-icon="true" class="hidden">' + ICON_COPY + '</span>' +
@@ -2117,12 +2111,6 @@
             '</div>' +
           '</div>' +
         '</div>';
-      if (status === 'exception' || status === 'declined') {
-        cardRows +=
-          '<div class="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-            escapeHtml(getExceptionContextMessage(entry)) +
-          '</div>';
-      }
       return {
         key: (status === 'exception' || status === 'declined') ? 'exception_card' : 'card',
         typeLabel: 'Card',
@@ -2157,10 +2145,7 @@
         typeLabel: METHOD_TYPE_LABELS.smart_exchange,
         titleLabel: 'No Payment Method Selected',
         revealKind: '',
-        rowsHtml:
-          '<div class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-            escapeHtml(getExceptionContextMessage(entry)) +
-          '</div>',
+        rowsHtml: '', // TCDM-5295: the title only, no red box
       };
     }
 
@@ -2229,8 +2214,9 @@
         row('Cardholder Address', getSafeMultilineValue(c.cardHolderAddress)) +
         row('Type', CONSUMER_MASTERCARD_FLAG) +
         copyRow('Card Number', id1, c.maskedCardNumber, c.fullCardNumber, 'data-mask-field="card-number"', 'data-card-copy-control') +
-        copyRow('Expires', id2, c.expiryFull, c.expiryFull, 'data-mask-field="card-expiry"', 'data-card-copy-control') +
-        copyRow('CVC2', id3, c.maskedCvc, c.cvcValue, 'data-mask-field="card-cvc"', 'data-card-copy-control') +
+        copyRow('Valid Thru', id2, c.expiryFull, c.expiryFull, 'data-mask-field="card-expiry"', 'data-card-copy-control') +
+        // Type row shows the Mastercard flag, so the code label follows it.
+        copyRow(window.CardNetwork.codeLabel('mastercard', '2'), id3, c.maskedCvc, c.cvcValue, 'data-mask-field="card-cvc"', 'data-card-copy-control') +
         revealRow('data-card-reveal-toggle', 'data-card-reveal-text');
     } else if (f.kind === 'ach') {
       var a1 = 'sx-payment-copy-' + (++paymentInfoCopyIdCounter);
@@ -3751,7 +3737,7 @@
         counts[key] = (counts[key] || 0) + 1;
       });
       var statusOrder = ['pending', 'processing', 'paid', 'exception', 'declined'];
-      var statusLabels = { pending: 'Pending', processing: 'Processing', paid: 'Paid', exception: 'Exception', declined: 'Declined' };
+      var statusLabels = { pending: 'Pending', processing: 'Processing', paid: 'Paid', exception: 'Failed', declined: 'Declined' };
       var rows = statusOrder
         .filter(function (key) { return counts[key] > 0; })
         .map(function (key) {
@@ -3941,7 +3927,7 @@
         return '' +
           '<span class="relative inline-flex max-w-[360px] items-stretch overflow-hidden rounded-md bg-gray-50 text-xs font-medium text-gray-600 dark:bg-white/10 dark:text-gray-300">' +
           '  <span class="inline-flex shrink-0 items-center bg-gray-100 px-2 py-1 font-medium text-gray-900 dark:bg-white/15 dark:text-white">' + escapeHtml(byLabel) + '</span>' +
-          '  <button type="button" data-filter-tag-open="' + escapeHtml(tag.type) + '" title="' + escapeHtml(tag.label + ': ' + tag.value) + '"' +
+          '  <button type="button" data-filter-tag-open="' + escapeHtml(tag.type) + '" data-tooltip="' + escapeHtml(tag.label + ': ' + tag.value) + '"' +
           '    class="inline-flex min-w-0 items-center border-l border-gray-300 bg-white px-2 py-1 text-left hover:bg-gray-100 dark:border-gray-500/40 dark:bg-white/5 dark:hover:bg-white/15 cursor-pointer">' +
           '    <span class="truncate font-medium text-gray-900 dark:text-white">' + escapeHtml(tag.value) + '</span>' +
           '  </button>' +
@@ -5001,11 +4987,11 @@
           '<div class="flex items-start justify-between gap-4">' +
             '<div class="min-w-0">' +
               '<p class="text-sm font-semibold leading-5 text-gray-900 dark:text-gray-100">Reveal Card Details</p>' +
-              '<p class="mt-1 text-sm font-normal leading-5 text-gray-600 dark:text-gray-300">Open <span class="font-medium text-gray-900 dark:text-gray-100">View details</span> to verify this payment card information and continue setup.</p>' +
+              '<p class="mt-1 text-sm font-normal leading-5 text-gray-600 dark:text-gray-300">Open <span class="font-medium text-gray-900 dark:text-gray-100">View Details</span> to verify this payment card information and continue setup.</p>' +
             '</div>' +
           '</div>' +
           '<div class="mt-4 flex items-center justify-end gap-2">' +
-            '<button type="button" data-guide-tooltip-skip class="inline-flex items-center rounded-md px-2 py-1 text-sm font-semibold text-gray-700 hover:bg-gray-900/10 dark:text-gray-300 dark:hover:bg-gray-900/10">Skip for now</button>' +
+            '<button type="button" data-guide-tooltip-skip class="inline-flex items-center rounded-md px-2 py-1 text-sm font-semibold text-gray-700 hover:bg-gray-900/10 dark:text-gray-300 dark:hover:bg-gray-900/10">Skip for Now</button>' +
             '<button type="button" data-guide-tooltip-next class="rounded bg-blue-600 px-2 py-1 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">Next</button>' +
           '</div>' +
         '</div>';
@@ -5028,7 +5014,7 @@
           '</div>' +
         '</div>' +
         '<div class="mt-4 flex items-center justify-end gap-2">' +
-          '<button type="button" data-guide-tooltip-skip class="inline-flex items-center rounded-md px-2 py-1 text-sm font-semibold text-gray-700 hover:bg-gray-900/10 dark:text-gray-300 dark:hover:bg-gray-900/10">Skip for now</button>' +
+          '<button type="button" data-guide-tooltip-skip class="inline-flex items-center rounded-md px-2 py-1 text-sm font-semibold text-gray-700 hover:bg-gray-900/10 dark:text-gray-300 dark:hover:bg-gray-900/10">Skip for Now</button>' +
           '<button type="button" data-guide-tooltip-next class="rounded bg-blue-600 px-2 py-1 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">Next</button>' +
         '</div>' +
       '</div>';
@@ -5840,7 +5826,10 @@
     if (vcFullNumberEl) vcFullNumberEl.textContent = displayCardNumber;
     if (vcFullExpiryEl) vcFullExpiryEl.textContent = expiryFull;
     if (vcCvcEl) vcCvcEl.textContent = cvcValue;
-    if (vcCvvPillEl) vcCvvPillEl.textContent = 'CVV : ' + cvcValue;
+    if (vcCvvPillEl) vcCvvPillEl.textContent = window.CardNetwork.codeLabel(cardDetails.network) + ' : ' + cvcValue;
+    document.querySelectorAll('[data-vc-code-label]').forEach(function (el) {
+      el.textContent = window.CardNetwork.codeLabel(cardDetails.network, '2');
+    });
 
     var footer = document.getElementById('gp-card-details-footer');
     var markPaidBtn = document.getElementById('gp-card-mark-paid-btn');
@@ -5936,8 +5925,10 @@
     updateGetPaidConfirmSummary();
 
     var submitBtn = document.getElementById('gp-submit-btn');
+    var step0Done = !isGetPaidSecurityPending(_activeGetPaidEntry);
+    setGetPaidStepBadge(0, step0Done);
     if (submitBtn) {
-      var canSubmit = step1Done && step2Done && step3Done && step4Done;
+      var canSubmit = step0Done && step1Done && step2Done && step3Done && step4Done;
       submitBtn.disabled = !canSubmit;
       submitBtn.setAttribute('aria-disabled', canSubmit ? 'false' : 'true');
     }
@@ -6067,9 +6058,12 @@
       signatureStep.classList.toggle('hidden', !signatureRequired);
       signatureStep.classList.toggle(stepDisplayClass, signatureRequired);
     }
-    var step3DisplayNum = 1 + (docRequired ? 1 : 0) + (signatureRequired ? 1 : 0);
-    setGetPaidStepDisplayNumber(1, 1);
-    setGetPaidStepDisplayNumber(2, docRequired ? 2 : 1);
+    // The Security Question (step 0) comes first when it is asked, so the rest count on from 2.
+    var first = requiresSecurityQuestion(entry) ? 2 : 1;
+    var step3DisplayNum = first + (docRequired ? 1 : 0) + (signatureRequired ? 1 : 0);
+    setGetPaidStepDisplayNumber(0, 1);
+    setGetPaidStepDisplayNumber(1, first);
+    setGetPaidStepDisplayNumber(2, docRequired ? first + 1 : first);
     setGetPaidStepDisplayNumber(3, step3DisplayNum);
     setGetPaidStepDisplayNumber(4, step3DisplayNum + 1);
     var confirmStep = document.getElementById('gp-confirm-step');
@@ -6077,6 +6071,168 @@
       confirmStep.classList.toggle('hidden', !SPEEDBUMP_ENABLED);
       confirmStep.classList.toggle(stepDisplayClass, SPEEDBUMP_ENABLED);
     }
+  }
+
+  // ── Get Paid: Security Question (TCDM-5302 item 1) ──
+  // TODO(confirm): placeholder until the client answers, no Figma yet. Title, copy, the fallback
+  // question, 3 attempts, the lock text and the demo rule (any non-empty answer except "wrong",
+  // case-insensitive) are all ours. Asked on every open until verified; verified + failed
+  // attempts are kept per invoice for this tab only (sessionStorage).
+  var GP_SECURITY_STORE_KEY = 'consumer-gp-security-v1';
+  var GP_SECURITY_MAX_ATTEMPTS = 3;
+  var GP_SECURITY_BUTTON_CLASS =
+    'cursor-pointer rounded-md bg-blue-600 px-2.5 py-1.5 text-sm leading-5 font-semibold whitespace-nowrap text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-500 dark:disabled:hover:bg-blue-500';
+
+  function readGetPaidSecurityStore() {
+    try {
+      return JSON.parse(window.sessionStorage.getItem(GP_SECURITY_STORE_KEY) || '{}') || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function getGetPaidSecurityState(invoice) {
+    var saved = readGetPaidSecurityStore()[String(invoice || '')] || {};
+    return { verified: saved.verified === true, failed: Math.max(0, Number(saved.failed) || 0) };
+  }
+
+  function saveGetPaidSecurityState(invoice, state) {
+    var store = readGetPaidSecurityStore();
+    store[String(invoice || '')] = { verified: !!state.verified, failed: state.failed || 0 };
+    try {
+      window.sessionStorage.setItem(GP_SECURITY_STORE_KEY, JSON.stringify(store));
+    } catch (e) { /* storage off: the step is asked again next time */ }
+  }
+
+  // Same rows that get the "Get Paid" button: the payee still has something to do.
+  function requiresSecurityQuestion(entry) {
+    if (!IS_CONSUMER_TABLE || !entry || entry.status === 'paid' || entry.status === 'declined') return false;
+    return requiresGetPaidAction(entry) || (entry.status === 'pending' && entry.methodType === 'smart_exchange');
+  }
+
+  function isGetPaidSecurityPending(entry) {
+    return requiresSecurityQuestion(entry) && !getGetPaidSecurityState(entry.invoice).verified;
+  }
+
+  function getPaidSecurityAttemptsText(left) {
+    return "That answer doesn't match. You have " + left + (left === 1 ? ' attempt' : ' attempts') + ' left.';
+  }
+
+  // Later steps stay visible but can't be used until the question is answered.
+  function syncGetPaidSecurityLock(entry) {
+    var step = document.getElementById('gp-security-step');
+    if (!step || !step.parentElement) return;
+    var locked = isGetPaidSecurityPending(entry);
+    Array.prototype.forEach.call(step.parentElement.children, function (row) {
+      if (row === step) return;
+      row.classList.toggle('opacity-40', locked);
+      row.toggleAttribute('inert', locked);
+    });
+  }
+
+  function buildGetPaidSecurityForm(entry, state) {
+    var F = window.OBField;
+    var payer = entry.vendorEntry || '';
+    var question = (entry.details && entry.details.securityQuestion) || ('What is your account number with ' + payer + '?');
+    var locked = state.failed >= GP_SECURITY_MAX_ATTEMPTS;
+    return (
+      '<form id="gp-security-form" novalidate class="flex w-full max-w-lg flex-col">' +
+        '<p class="type-body text-secondary">Answer the security question set by ' + escapeHtml(payer) + ' to continue.</p>' +
+        (locked
+          ? '<div role="alert" class="mt-4 flex gap-3 rounded-md bg-red-50 p-4 dark:bg-red-500/10 dark:outline dark:outline-red-500/20">' +
+              '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-red-400">' +
+                '<path fill-rule="evenodd" clip-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM8.28 7.22a.75.75 0 0 0-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 1 0 1.06 1.06L10 11.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L11.06 10l1.72-1.72a.75.75 0 0 0-1.06-1.06L10 8.94 8.28 7.22Z" />' +
+              '</svg>' +
+              '<p class="type-body text-red-800 dark:text-red-200">Too many failed attempts. Contact ' + escapeHtml(payer) + ' to get paid.</p>' +
+            '</div>'
+          : '') +
+        '<p id="gp-security-question" class="mt-4 type-title-small text-default">' + escapeHtml(question) + '</p>' +
+        '<div class="mt-2 flex w-full flex-col gap-1">' +
+          '<label for="gp-security-answer" class="' + F.LABEL + '">Answer</label>' +
+          '<div class="relative">' +
+            '<input id="gp-security-answer" type="text" autocomplete="off" aria-invalid="false"' +
+              ' aria-describedby="gp-security-question gp-security-answer-error"' + (locked ? ' disabled' : '') +
+              ' class="' + F.INPUT + '">' +
+            F.errorIcon() +
+          '</div>' +
+          '<p id="gp-security-answer-error" class="hidden ' + F.ERROR_TEXT + '"></p>' +
+        '</div>' +
+        '<div class="mt-4">' +
+          '<button type="submit" id="gp-security-verify"' + (locked ? ' disabled' : '') + ' class="' + GP_SECURITY_BUTTON_CLASS + '">Verify</button>' +
+        '</div>' +
+      '</form>'
+    );
+  }
+
+  // One-line summary once verified: the panel's "Signed" pill with "Verified".
+  var GP_SECURITY_VERIFIED_HTML =
+    '<span role="status" class="inline-flex items-center justify-center gap-1 rounded-md bg-emerald-50 px-2.5 py-1.5 text-sm font-semibold text-emerald-900 dark:bg-emerald-400/10 dark:text-emerald-300">' +
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4.5 text-emerald-500">' +
+        '<path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />' +
+      '</svg>' +
+      'Verified' +
+    '</span>';
+
+  function renderGetPaidSecurityStep(entry) {
+    var step = document.getElementById('gp-security-step');
+    var content = document.getElementById('gp-security-content');
+    if (!step || !content) return;
+    var asked = requiresSecurityQuestion(entry) && !!window.OBField;
+    step.classList.toggle('hidden', !asked);
+    step.classList.toggle('sm:flex', asked);
+    if (!asked) {
+      content.innerHTML = '';
+      syncGetPaidSecurityLock(null);
+      return;
+    }
+    var state = getGetPaidSecurityState(entry.invoice);
+    content.innerHTML = state.verified ? GP_SECURITY_VERIFIED_HTML : buildGetPaidSecurityForm(entry, state);
+    syncGetPaidSecurityLock(entry);
+  }
+
+  function verifyGetPaidSecurityAnswer() {
+    var entry = _activeGetPaidEntry;
+    var input = document.getElementById('gp-security-answer');
+    var helper = document.getElementById('gp-security-answer-error');
+    if (!entry || !input || input.disabled) return;
+    var answer = String(input.value || '').trim();
+    if (!answer) {
+      // TODO(confirm): empty answer does not use up an attempt.
+      window.OBField.setError(input, true, helper, 'Enter your answer.');
+      input.focus();
+      return;
+    }
+    var state = getGetPaidSecurityState(entry.invoice);
+    if (answer.toLowerCase() === 'wrong') {
+      state.failed += 1;
+      saveGetPaidSecurityState(entry.invoice, state);
+      if (state.failed >= GP_SECURITY_MAX_ATTEMPTS) {
+        renderGetPaidSecurityStep(entry); // locked: red alert, input + Verify disabled
+        return;
+      }
+      window.OBField.setError(input, true, helper, getPaidSecurityAttemptsText(GP_SECURITY_MAX_ATTEMPTS - state.failed));
+      input.select();
+      return;
+    }
+    state.verified = true;
+    saveGetPaidSecurityState(entry.invoice, state);
+    renderGetPaidSecurityStep(entry);
+    updateGetPaidStepStates();
+  }
+
+  function initGetPaidSecurityStep() {
+    var content = document.getElementById('gp-security-content');
+    if (!content) return;
+    content.addEventListener('submit', function (e) {
+      if (!e.target.closest('#gp-security-form')) return;
+      e.preventDefault();
+      verifyGetPaidSecurityAnswer();
+    });
+    // Typing clears the error, like the other OBField forms.
+    content.addEventListener('input', function (e) {
+      if (e.target.id !== 'gp-security-answer') return;
+      window.OBField.setError(e.target, false, document.getElementById('gp-security-answer-error'), '');
+    });
   }
 
   function setGetPaidMethodSelection(value, entry, displayLabel) {
@@ -6464,7 +6620,7 @@
       return;
     }
     if (entry.status === 'exception') {
-      badge.textContent = 'Exception';
+      badge.textContent = 'Failed';
       badge.className = 'inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs/4 font-medium border border-red-200 bg-red-100 text-red-800 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-400';
       return;
     }
@@ -6551,6 +6707,7 @@
     syncGetPaidHeaderStatus(entry);
 
     syncGetPaidRequirementSections(entry);
+    renderGetPaidSecurityStep(entry);
     if (attachEl) attachEl.innerHTML = buildGetPaidAttachments(getEntryAttachments(entry));
     if (activityEl) activityEl.innerHTML = buildGetPaidActivityLog(entry);
     var receivableEl = document.getElementById('gp-receivable-content');
@@ -7654,6 +7811,8 @@
   }
 
   function initGetPaidPanel() {
+    initGetPaidSecurityStep();
+
     // Edit modals
     initEditBankModal();
     initAddBankModal();
@@ -8092,7 +8251,7 @@
       });
     }
 
-    // "Get paid" button clicks (delegated — buttons are rendered dynamically)
+    // "Get Paid" button clicks (delegated — buttons are rendered dynamically)
     document.addEventListener('click', function (e) {
       var viewDetailsLink = e.target.closest('[data-view-details-invoice]');
       if (viewDetailsLink) {
@@ -8390,7 +8549,7 @@
     setMode('draw');
   }
 
-  // ── Consumer "View details" modal (Figma: Modal - Confirmation) ──
+  // ── Consumer "View Details" modal (Figma: Modal - Confirmation) ──
 
   function getViewDetailsTransactionId(entry) {
     // Deterministic 20-char reference derived from the invoice (no id exists in the data).
@@ -8597,7 +8756,6 @@
     initCardDetailsDialogGuards();
     initTableRefreshButton();
     initTableSearchInput();
-    initProcessingStatusTooltip();
     var shouldOpenActionGuide = shouldShowActionColumnGuide();
     if (shouldOpenActionGuide) removeGuideUrlParam();
 

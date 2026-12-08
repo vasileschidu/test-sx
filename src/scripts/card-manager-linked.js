@@ -126,7 +126,7 @@
     var pp = window.PPComponents;
     if (pp && typeof pp.getCardBrandLogoMarkup === "function") {
       // Same as the SMART Cards list: shared 24x16 flag clipped to a 4px radius.
-      return '<span class="inline-flex shrink-0 overflow-hidden rounded">' + pp.getCardBrandLogoMarkup(networkKey(card)) + "</span>";
+      return '<span class="inline-flex shrink-0 overflow-hidden rounded-[2px]">' + pp.getCardBrandLogoMarkup(networkKey(card)) + "</span>";
     }
     return "";
   }

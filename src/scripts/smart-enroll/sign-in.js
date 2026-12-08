@@ -312,8 +312,8 @@
       "</div>" +
       '<div id="si-email-warning" class="hidden"></div>' +
       '<div class="flex flex-col gap-6">' +
-      '<button id="si-email-submit" type="submit" class="' + PRIMARY + '">Sign in</button>' +
-      '<p class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 type-body text-secondary">Don’t have an account? <a href="' + ENROLL_URL + '" class="' + LINK + '">Enroll now</a></p>' +
+      '<button id="si-email-submit" type="submit" class="' + PRIMARY + '">Sign In</button>' +
+      '<p class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 type-body text-secondary">Don’t have an account? <a href="' + ENROLL_URL + '" class="' + LINK + '">Enroll Now</a></p>' +
       "</div></form></section>",
     );
     var form = $("si-email-form");
@@ -346,7 +346,7 @@
       F.setError(input, false, $("si-email-error"), "");
       var account = accountFor(email);
       if (account.unknown) {
-        setWarning("Your email address does not exist in our records, please click on the ‘Enroll now’.");
+        setWarning("Your email address does not exist in our records, please click on the ‘Enroll Now’.");
         return;
       }
       session.email = email;
@@ -513,7 +513,7 @@
       '<span class="flex min-w-0 flex-col"><span class="truncate type-body text-default">' + esc(name) + '</span><span class="truncate type-caption text-secondary">' + esc(session.email) + '</span><span class="type-caption text-tertiary">Signed in</span></span></button></li>' +
       '<li><button type="button" data-si-ms-other class="' + ROW + '">' +
       '<span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-full bg-gray-200 text-gray-700 dark:bg-white/10 dark:text-gray-300">' + ICON.plusLarge + "</span>" +
-      '<span class="type-body text-default">Use another account</span></button></li></ul></section>';
+      '<span class="type-body text-default">Use Another Account</span></button></li></ul></section>';
     el.setAttribute("data-open", "");
     clearAlert();
     // Microsoft's own screen: the SMART page underneath is hidden, not just covered.

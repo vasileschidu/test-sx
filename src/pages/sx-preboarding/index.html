@@ -3,7 +3,7 @@
   @description SMART Exchange Preboarding (TCDM-5263), welcome (Figma 38223:36208, m 38223:36325;
     Learn More 38223:36261 / 36350). Token flow, new user. Same card as
     sx-onboarding/index.html; no payment, so the notice is the enrolment text.
-    Logic: src/scripts/sx-preboarding.js (page "welcome").
+    Logic: src/scripts/sx-preboarding.js?v=20261208pc"welcome").
 -->
 <!doctype html>
 <html lang="en" class="h-full">
@@ -15,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="../../scripts/theme-init.js?v=20261127sys"></script>
+  <script src="../../scripts/sx-region.js?v=20261208dc"></script>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <style type="text/tailwindcss">
     @custom-variant dark (&:where(.dark, .dark *));
@@ -22,11 +23,11 @@
   <script src="../../scripts/tailwind-theme.js"></script>
   <script src="../../scripts/design-tokens.js"></script>
   <script src="../../scripts/data-source.js"></script>
-  <script src="../../scripts/onboarding-transitions.js?v=20261106a"></script>
-  <script src="../../scripts/sx-preboarding.js?v=20261127pb"></script>
-  <script src="../../scripts/onboarding-sidebar.js?v=20261112cmp"></script>
+  <script src="../../scripts/onboarding-transitions.js?v=20261127sb"></script>
+  <script src="../../scripts/sx-preboarding.js?v=20261208pc"></script>
+  <script src="../../scripts/onboarding-sidebar.js?v=20261208pc"></script>
   <script src="../../scripts/onboarding-field.js?v=20261106a"></script>
-  <script src="../../scripts/onboarding-modal.js?v=20261124fix"></script>
+  <script src="../../scripts/onboarding-modal.js?v=20261208pr1"></script>
   <script src="../../scripts/onboarding-stepper.js?v=20261104a"></script>
   <link rel="stylesheet" href="../../styles/cursor.css" />
 </head>
@@ -47,7 +48,7 @@
 
         <div class="flex w-full flex-col items-center gap-6">
         <section data-ob-tone="dark" aria-labelledby="welcome-name"
-          class="relative flex min-h-[444px] w-full max-w-[548px] flex-1 flex-col overflow-hidden rounded-[32px] bg-[linear-gradient(180deg,#1e326f_0%,#090c38_100%)] shadow-xl md:h-[624px] md:w-[505px] md:flex-none md:rounded-3xl">
+          class="relative flex min-h-[444px] w-full max-w-[548px] flex-1 flex-col overflow-hidden rounded-[32px] bg-[linear-gradient(180deg,#1e326f_0%,#090c38_100%)] shadow-xl md:h-[594px] md:w-[505px] md:flex-none md:rounded-3xl">
 
           <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-[572px] overflow-hidden md:hidden">
             <img src="../../assets/onboarding/wave-m-1.svg" alt="" width="151.643" height="151.643" class="absolute top-[calc(50%+218px)] left-[-20.82px] max-w-none -translate-y-1/2 opacity-60">
@@ -75,15 +76,15 @@
                   <div class="flex min-w-0 flex-1 flex-col gap-2">
                     <img src="../../assets/onboarding/icon-bell-dot.svg" alt="" width="20" height="22" class="-mt-0.5 h-[22px] w-5">
                     <p class="text-sm leading-5 text-white">
-                      Enrolling in the new process is <span class="font-semibold">fast and easy</span>. We just need to confirm that we have all the right information. It takes less than 5 minutes!
+                      Enrolling in the new process is <span class="font-semibold md:font-normal">fast and easy</span>. We just need to confirm that we have all the right information. It takes less than 5 minutes!
                     </p>
                   </div>
                 </div>
 
                 <button type="button" data-pb-learn
-                  class="flex w-fit cursor-pointer items-center gap-2 rounded-md px-3.5 py-2.5 text-base md:gap-3 md:py-3 md:pr-6 md:pl-0 leading-6 font-medium text-white underline underline-offset-2 hover:text-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                  class="flex w-fit cursor-pointer items-center gap-2 rounded-md px-3.5 py-2.5 text-base md:gap-3 md:py-3 md:pr-6 md:pl-0 leading-6 font-semibold text-white hover:text-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                   <img src="../../assets/onboarding/icon-question-circle.svg" alt="" width="20" height="20" class="size-5">
-                  Learn more
+                  Learn More
                 </button>
               </div>
             </div>
@@ -98,14 +99,14 @@
           </div>
         </section>
 
-        <!-- TODO(confirm): Figma shows this on desktop only; no SMART Exchange sign-in page in the prototype, so it opens the portal. -->
-        <p class="type-description text-secondary">Already have an account?
-          <a href="../dashboard/supplier-portal.html" class="rounded-sm font-semibold text-blue-600 hover:text-blue-700 hover:underline dark:text-blue-400 dark:hover:text-blue-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">Sign in</a>
+        <!-- Figma shows this on desktop only (mobile Welcome 38223:36325 has none), so it is hidden below lg. TODO(confirm): no SMART Exchange sign-in page in the prototype, so it opens the portal. -->
+        <p class="type-description text-secondary hidden lg:block">Already have an account?
+          <a href="../dashboard/supplier-portal.html" class="rounded-sm font-semibold text-blue-600 hover:text-blue-700 hover:underline dark:text-blue-400 dark:hover:text-blue-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">Sign In</a>
         </p>
         </div>
       </div>
 
-      <footer data-ob-footer class="w-full lg:hidden"></footer>
+      <footer data-ob-footer class="w-full"></footer>
     </div>
   </div>
 

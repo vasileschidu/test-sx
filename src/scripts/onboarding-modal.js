@@ -16,8 +16,9 @@
  *         300ms ease-out while the panel fades in and slides up 1rem (mobile) /
  *         scales from 95% (sm+); leaving takes 200ms ease-in. close() restores
  *         focus + scroll at once and clears `current` at once; the node only
- *         lingers (pointer-events-none) for the 200ms leave. open() during a
- *         leave removes the old node instantly and only animates the panel.
+ *         lingers (pointer-events-none) for the 200ms leave. open() while one is
+ *         open or leaving (dialog to dialog) crossfades: the old one fades out
+ *         under the new panel, the backdrop stays at full strength.
  *         prefers-reduced-motion: no transition, instant removal.
  *   blur  (default on /pages/onboarding/, the SMART Disburse flow, per its Figma)
  *         – bg-black/75 + 5px blur, no motion, removed instantly.
@@ -45,8 +46,29 @@ window.OBModal = (function () {
 
   // Flat backdrop + panel motion = Tailwind Plus el-dialog (Decline Payment, Opt in). The data-closed /
   // data-enter / data-leave attributes are toggled by open() / close() below.
-  var SCRIM_CLASS = 'fixed inset-0 bg-gray-900/75 transition-opacity motion-reduce:transition-none data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in';
-  var PANEL_MOTION = ' transform transition-all motion-reduce:transition-none data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:data-closed:translate-y-0 sm:data-closed:scale-95';
+  // The motion lives in static CSS (injected once, below), not in Tailwind utilities: the Tailwind CDN builds
+  // utilities for JS-inserted markup asynchronously, so on the very first open the closed state did not exist yet
+  // and the dialog flashed fully visible before it animated. Timings = el-dialog: enter 300ms ease-out, leave 200ms ease-in.
+  var SCRIM_CLASS = 'ob-m-scrim';
+  var PANEL_MOTION = ' ob-m-panel';
+  (function injectMotionCss() {
+    if (document.getElementById('ob-modal-motion')) return;
+    var css =
+      '.ob-m-scrim{position:fixed;inset:0;background-color:rgb(17 24 39 / .75);transition-property:opacity;transition-timing-function:cubic-bezier(0,0,.2,1)}' +
+      '.ob-m-scrim[data-closed]{opacity:0}' +
+      '.ob-m-scrim[data-enter]{transition-duration:300ms;transition-timing-function:cubic-bezier(0,0,.2,1)}' +
+      '.ob-m-scrim[data-leave]{transition-duration:200ms;transition-timing-function:cubic-bezier(.4,0,1,1)}' +
+      '.ob-m-panel{transition-property:opacity,transform;transition-timing-function:cubic-bezier(0,0,.2,1)}' +
+      '.ob-m-panel[data-closed]{opacity:0;transform:translateY(1rem)}' +
+      '@media (min-width:640px){.ob-m-panel[data-closed]{transform:scale(.95)}}' +
+      '.ob-m-panel[data-enter]{transition-duration:300ms;transition-timing-function:cubic-bezier(0,0,.2,1)}' +
+      '.ob-m-panel[data-leave]{transition-duration:200ms;transition-timing-function:cubic-bezier(.4,0,1,1)}' +
+      '@media (prefers-reduced-motion:reduce){.ob-m-scrim,.ob-m-panel{transition:none}}';
+    var el = document.createElement('style');
+    el.id = 'ob-modal-motion';
+    el.textContent = css;
+    document.head.appendChild(el);
+  })();
 
   // Primary (filled) buttons have no shadow at all; only bordered secondaries keep shadow-xs.
   var BUTTON_BASE = 'flex h-14 w-full cursor-pointer items-center justify-center rounded-md px-[25px] py-4 text-base leading-6 font-medium focus-visible:outline-2 focus-visible:outline-offset-2';
@@ -265,7 +287,8 @@ window.OBModal = (function () {
       close(true);
     }
     if (!stacked) lastFocus = document.activeElement; // as before: after close() put focus back
-    if (leaving) removeLeaving();
+    // Flat: the old dialog keeps fading out under the new one (crossfade, the backdrop never dips).
+    if (leaving && blur) removeLeaving();
     var panelClass = opts.panelClass || 'relative flex w-full max-w-[512px] flex-col rounded-lg bg-white dark:bg-gray-900 shadow-xl';
     var wrap = document.createElement('div');
     wrap.innerHTML =
@@ -278,7 +301,7 @@ window.OBModal = (function () {
           '<div class="flex h-14 shrink-0 ' + (blur ? 'items-end' : 'items-start justify-end') + ' px-4 pt-4">' +
             closeButton('data-ob-modal-close', '', blur) +
           '</div>') +
-          (opts.header || '') +
+          (opts.header ? '<div data-ob-modal-header class="contents">' + opts.header + '</div>' : '') +
           '<div data-ob-modal-body class="flex min-h-0 flex-auto flex-col">' + body + '</div>' +
           (opts.footer ? '<div data-ob-modal-footer class="flex shrink-0 flex-col">' + opts.footer + '</div>' : '') +
         '</div>' +
@@ -353,6 +376,28 @@ window.OBModal = (function () {
     return backdrop;
   }
 
+  /**
+   * Swaps the content of the open dialog in place (multi-step dialogs such as the document
+   * viewer's Previous / Next): same panel, backdrop and focus trap, no close and re-open, so
+   * nothing flashes or re-animates. parts: { header, body, footer, labelledBy } (HTML strings;
+   * a missing part is left as it is). Returns the backdrop, or null when no dialog is open.
+   */
+  function swap(parts) {
+    if (!current) return null;
+    parts = parts || {};
+    var dialog = current.dialog;
+    var header = dialog.querySelector('[data-ob-modal-header]');
+    var body = dialog.querySelector('[data-ob-modal-body]');
+    var footer = dialog.querySelector('[data-ob-modal-footer]');
+    if (parts.header != null && header) header.innerHTML = parts.header;
+    if (parts.body != null && body) { body.innerHTML = parts.body; body.scrollTop = 0; }
+    if (parts.footer != null && footer) footer.innerHTML = parts.footer;
+    if (parts.labelledBy) dialog.setAttribute('aria-labelledby', parts.labelledBy);
+    // The control that was clicked is gone: keep focus inside the dialog.
+    if (!dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
+    return current.backdrop;
+  }
+
   function reducedMotion() {
     return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
@@ -385,6 +430,11 @@ window.OBModal = (function () {
       leaving = closing.backdrop;
       leaving.classList.add('pointer-events-none');
       leaving.setAttribute('aria-hidden', 'true');
+      // A dead node must not answer id / data-ob-modal lookups meant for the dialog that replaces it.
+      [leaving].concat([].slice.call(leaving.querySelectorAll('*'))).forEach(function (el) {
+        el.removeAttribute('id');
+        [].slice.call(el.attributes).forEach(function (a) { if (a.name.indexOf('data-ob-modal') === 0) el.removeAttribute(a.name); });
+      });
       [closing.scrim, closing.dialog].forEach(function (el) {
         el.removeAttribute('data-enter');
         el.setAttribute('data-leave', '');
@@ -439,6 +489,7 @@ window.OBModal = (function () {
     copyButton: copyButton,
     closeButton: closeButton,
     open: open,
+    swap: swap,
     close: close,
     revealField: revealField
   };

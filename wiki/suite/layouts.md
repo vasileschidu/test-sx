@@ -16,7 +16,7 @@ Follow them. This page covers layout only.
 
 ## 1. Portal: Hub, Exchange, Consumer Portal
 
-**One shared shell.** Hub, Exchange ("Supplier Portal" in the code) and Consumer Portal are the same
+**One shared shell.** Hub, Exchange (`supplier-portal` in the code) and Consumer Portal are the same
 application shell. The business's **plan** decides which modules appear (`src/scripts/app-plans.js`):
 
 | Plan | Product it represents | Home page |
