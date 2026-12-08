@@ -88,6 +88,9 @@ window.SXRegion = (function () {
   } catch (e) {
     region = REGIONS[asked] ? asked : "us";
   }
+  // The STP walkthrough demo case (?case=<id>, sx-demo-case.js) is a US case: it always runs in the US flow and portal,
+  // whatever region the tab remembers from a UK / Canada showcase (the tab's region is left as it is).
+  if (params.has("case")) region = "us";
   // Canada: a random Canadian address for the supplier and another for the payer, picked once per tab so
   // every page of the flow shows the same ones (no US sample address in the Canadian flows).
   var CA_ADDRESSES = [
