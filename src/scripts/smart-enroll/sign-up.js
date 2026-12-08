@@ -547,11 +547,9 @@ window.SmartEnrollSignUp = (function () {
     state.step = step;
     save();
     if (step === 2) renderStep2();
-    // The Search results demo widget belongs to Step 2 only (Andrian 2026-11-30); on phones the page keeps room under it.
+    // The Search results demo widget belongs to Step 2 only (Andrian 2026-11-30); below sm it sits in the page flow (sign-up.html), no padding needed.
     var demo = document.getElementById("su-demo");
     if (demo) demo.hidden = step !== 2;
-    var main = document.getElementById("su-main");
-    if (main) main.classList.toggle("pb-16", step === 2);
     if (step === 3) renderStep3();
     [1, 2, 3].forEach(function (i) { refs.steps[i].hidden = i !== step; });
     renderBullets();
