@@ -35,7 +35,7 @@
     <script src="../../scripts/checkbox-component.js"></script>
     <script src="../../scripts/shared.js?v=20261208td3" defer></script>
     <script src="../../scripts/smart-enroll/buttons.js?v=20261204lib3" defer></script>
-    <script src="../../scripts/smart-enroll/sign-up.js?v=20261208t12" defer></script>
+    <script src="../../scripts/smart-enroll/sign-up.js?v=20261208demoflow" defer></script>
   </head>
   <body class="min-h-full font-['Inter'] antialiased">
     <!-- Top Menu (Figma 96px: logo · "Not sure where to start?" · Contact Us) -->
@@ -71,7 +71,8 @@
         </form>
       </div>
     </main>
-    <!-- Demo widget (prototype only): Step 2 search results scenario, rendered by sign-up.js -->
-    <div id="su-demo" hidden data-toast-avoid role="region" aria-label="Demo controls" class="fixed right-4 bottom-4 z-20"></div>
+    <!-- Demo widget (prototype only): Step 2 search results scenario, rendered by sign-up.js. Floating bottom-right from sm; below sm it sits
+         in the page flow under the content, right-aligned, so it never covers a control (Andrian 2026-12-08). -->
+    <div id="su-demo" hidden data-toast-avoid role="region" aria-label="Demo controls" class="fixed right-4 bottom-4 z-20 max-sm:static max-sm:flex max-sm:justify-end max-sm:px-4 max-sm:pb-4"></div>
   </body>
 </html>
