@@ -161,8 +161,19 @@
     };
   }
 
+  /** Payment methods per region (TCDM-5267): US = Card; UK = FPS (bank) + External Check; Canada = EFT (bank) + External Check + Virtual Card. */
+  function methodsOffered() {
+    var region = (window.SXRegion && window.SXRegion.region) || "us";
+    return { us: ["card"], uk: ["bank-account", "check"], ca: ["virtual-card", "bank-account", "check"] }[region] || ["card"];
+  }
+
+  /**
+   * The saved method. The state is per tab, not per region: a method picked in another region (Card in the US, then
+   * ?region=uk) doesn't exist here, so it counts as not chosen. "later" is valid everywhere.
+   */
   function method() {
-    return String(getState().method || "");
+    var m = String(getState().method || "");
+    return m === "later" || methodsOffered().indexOf(m) !== -1 ? m : "";
   }
 
   // ---- Navigation -----------------------------------------------------------
@@ -573,7 +584,7 @@
   function writePortalDefault(s) {
     var st = getState();
     var b = business(s);
-    var m = st.method || "later";
+    var m = method() || "later";
     var record = { business: { name: b.name }, method: m, completedAt: new Date().toISOString() };
     var slot = "";
     if (m === "card") slot = "payers-card";
@@ -823,9 +834,7 @@
   var METHOD_PAGE = { card: "accept-card.html", "bank-account": "bank-account.html", check: "paper-check.html", "virtual-card": "virtual-card.html" };
 
   page("payment-preference", function () {
-    // Payment methods per region (TCDM-5267): US = Card; UK = FPS (bank) + External Check; Canada = EFT (bank) +
-    // External Check + Virtual Card (no payer-card option).
-    var offered = { us: ["card"], uk: ["bank-account", "check"], ca: ["virtual-card", "bank-account", "check"] }[(window.SXRegion && window.SXRegion.region) || "us"];
+    var offered = methodsOffered();
     ["card", "bank-account", "check", "virtual-card"].forEach(function (v) {
       var r = document.querySelector('input[name="pb-method"][value="' + v + '"]');
       if (r && r.closest("label") && offered.indexOf(v) === -1) r.closest("label").hidden = true;
@@ -1097,7 +1106,7 @@
   page("summary", function (s) {
     var st = getState();
     var b = business(s);
-    var m = st.method || "later";
+    var m = method() || "later";
     // Canada Virtual Card (TCDM-5284): Business Details and Primary Contact show what was entered on Account Information.
     if (m === "virtual-card" && st.vcard && window.SXCaVCard && window.SXCaVCard.isCa())
       b = Object.assign({}, b, { name: st.vcard.name, address: Object.assign({ country: "CA" }, st.vcard.address), email: st.vcard.email, phone: st.vcard.phone });
