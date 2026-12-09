@@ -940,7 +940,7 @@
       "      </span>" +
       "    </div>" +
       // UK portal (Figma SH/Side Menu has no Business Details): no link in the card.
-      ((window.SXPortalRegion && window.SXPortalRegion.uk) || !!(window.SXRegion && window.SXRegion.caPortal)
+      (window.SXPortalRegion && window.SXPortalRegion.intl
         ? ""
         : '    <a href="business-details.html" class="' + secondaryBtn + '">Business Details</a>') +
       "  </div>" +
@@ -1236,7 +1236,7 @@
       if (!host || host.dataset.rendered) return;
       host.dataset.rendered = "true";
       // UK SMART Exchange portal: no card payments, so no Automated Card Processing banner.
-      if ((window.SXPortalRegion && window.SXPortalRegion.uk) || !!(window.SXRegion && window.SXRegion.caPortal)) {
+      if (window.SXPortalRegion && window.SXPortalRegion.intl) {
         host.hidden = true;
         return;
       }
