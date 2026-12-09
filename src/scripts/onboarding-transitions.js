@@ -36,8 +36,7 @@
   // SMART Disburse US steps (src/pages/onboarding/: the Default Flow and
   // Multi-Party) change instantly: no fade-out of the old page, no fade-in of
   // the new one. The simulated loading (skeletons) still runs inside the page.
-  // Other flows that load this script (the UK claim demo in src/pages/sd-uk/)
-  // keep the cross-fade.
+  // Other flows that load this script keep the cross-fade.
   // The SMART Exchange Preboarding and Onboarding-with-payment flows follow the
   // same rule (no cross-fade between pages) and use the same menu, so they get
   // its placeholders below too (SX adds its 48px side padding).
