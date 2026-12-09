@@ -35,12 +35,42 @@
 
   // Figma has no SX final screen for bank / check: same labels as the SMART Disburse
   // receipts (OBFlow METHOD_LABELS in onboarding-flow.js).
-  var METHOD_LABEL = { "bank-account": "Bank Transfer - ACH", check: "Check" };
+  // UK (TCDM-5270): the bank transfer is FPS, not ACH.
+  var UK = !!(window.SXUkBank && window.SXUkBank.isUk());
+  var CA = !!(window.SXCaBank && window.SXCaBank.isCa()); // Canada (TCDM-5270): EFT, not ACH
+  var METHOD_LABEL = { "bank-account": UK ? "Bank Transfer - FPS" : CA ? "Bank Transfer - EFT" : "Bank Transfer - ACH", check: "Check", "virtual-card": "Virtual Card" };
+
+
+  /** UK FPS (TCDM-5272): "Bank account **** 5643", the account number masked to its last 4 digits. */
+  function ukBankText() {
+    var st = X.getState && X.getState();
+    var acct = st && st.bank ? String(st.bank.account || "").replace(/\D/g, "") : "";
+    return UK && X.paymentMethod() === "bank-account" && acct ? "Bank account **** " + acct.slice(-4) : "";
+  }
+
+  /** UK and Canada bank account on the confirmation page (Figma R3 26820:53729): "Bank account \u2022\u2022\u2022\u2022 5615", the last 4 digits only. */
+  function bankAccountText() {
+    var st = X.getState && X.getState();
+    var acct = st && st.bank ? String(st.bank.account || "").replace(/\D/g, "") : "";
+    return (UK || CA) && X.paymentMethod() === "bank-account" && acct ? "Bank account \u2022\u2022\u2022\u2022 " + acct.slice(-4) : "";
+  }
 
   function methodText(c) {
+    var bank = bankAccountText();
+    if (bank) return bank;
     var label = METHOD_LABEL[X.paymentMethod()];
     if (label) return label;
     return (c.payment.cardBrand || "Visa") + " •••• " + String(c.payment.cardNumber || "").replace(/\D/g, "").slice(-4);
+  }
+
+  /** Canada EFT (TCDM-5281): masked bank rows for the confirmation page and the receipt. */
+  function bankRows() {
+    var st = X.getState && X.getState();
+    return CA && X.paymentMethod() === "bank-account" && st && st.bank ? window.SXCaBank.fields(st.bank, { mask: true }) : [];
+  }
+
+  function isVCard() {
+    return !!(window.SXCaVCard && window.SXCaVCard.isCa() && X.paymentMethod() === "virtual-card");
   }
 
   function download(c) {
@@ -53,19 +83,85 @@
       "Transaction ID: " + txid(c),
       "Payment date: " + X.longDate(c.payment.dateInitiated),
       "Payment method: " +
-        (METHOD_LABEL[X.paymentMethod()] ||
+        (ukBankText() ||
+          METHOD_LABEL[X.paymentMethod()] ||
           (c.payment.cardBrand || "Visa") + " ending in " + String(c.payment.cardNumber).slice(-4)),
     ];
-    var blob = new Blob([lines.join("\n") + "\n"], { type: "text/plain" });
+    bankRows().forEach(function (r) {
+      lines.push(r[0] + ": " + r[1]);
+    });
+    // Canada Virtual Card (TCDM-5285): the receipt carries the Trademark Disclaimer.
+    if (isVCard()) window.SXCaVCard.receiptLines().forEach(function (l) { lines.push(l); });
+    var name = "payment-" + c.payment.invoice;
+    // Canada (TCDM-5285 / 5286): the receipt is a PDF (jsPDF from the CDN, as the table export); the text file
+    // stays as the fallback when the library cannot load (offline) and for the other regions.
+    if (CA) {
+      loadJsPdf(function (ok) {
+        if (ok) savePdf(lines, name + ".pdf");
+        else saveBlob(new Blob([lines.join("\n") + "\n"], { type: "text/plain" }), name + ".txt");
+      });
+      return;
+    }
+    saveBlob(new Blob([lines.join("\n") + "\n"], { type: "text/plain" }), name + ".txt");
+  }
+
+  function saveBlob(blob, fileName) {
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "payment-" + c.payment.invoice + ".txt";
+    a.download = fileName;
     document.body.appendChild(a);
     a.click();
     window.setTimeout(function () {
       URL.revokeObjectURL(a.href);
       a.remove();
     }, 0);
+  }
+
+  var JSPDF_SRC = "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js";
+  function loadJsPdf(done) {
+    if (window.jspdf && window.jspdf.jsPDF) return done(true);
+    var s = document.createElement("script");
+    s.src = JSPDF_SRC;
+    s.onload = function () { done(!!(window.jspdf && window.jspdf.jsPDF)); };
+    s.onerror = function () { done(false); };
+    document.head.appendChild(s);
+  }
+
+  /** First line = title, the others are "Label: value" lines (the Trademark Disclaimer wraps). */
+  function savePdf(lines, fileName) {
+    var doc = new window.jspdf.jsPDF({ unit: "pt", format: "a4" });
+    var left = 56;
+    var width = 595 - left * 2;
+    var y = 72;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(18);
+    doc.text(lines[0], left, y);
+    y += 14;
+    doc.setDrawColor(209, 213, 219);
+    doc.line(left, y, left + width, y);
+    y += 26;
+    doc.setFontSize(11);
+    lines.slice(1).forEach(function (line) {
+      var i = line.indexOf(": ");
+      var label = i > 0 ? line.slice(0, i + 1) : "";
+      var value = i > 0 ? line.slice(i + 2) : line;
+      doc.setFont("helvetica", "bold");
+      if (label) doc.text(label, left, y);
+      doc.setFont("helvetica", "normal");
+      // The Trademark Disclaimer is a long paragraph: wrap it under its title.
+      if (value.length > 70) {
+        y += 16;
+        doc.splitTextToSize(value, width).forEach(function (part) {
+          doc.text(part, left, y);
+          y += 15;
+        });
+        y += 6;
+      } else {
+        doc.text(value, left + 130, y);
+        y += 22;
+      }
+    });
+    doc.save(fileName);
   }
 
   X.page("complete", function (c) {
@@ -90,7 +186,28 @@
     $("[data-sx-txid]").title = txid(c);
     $("[data-sx-date]").textContent = X.longDate(c.payment.dateInitiated);
     $("[data-sx-method]").textContent = methodText(c);
-    $("[data-sx-card-section]").hidden = !isCard;
+    // UK and Canada bank account: the one row "Bank account \u2022\u2022\u2022\u2022 5615" (Figma R3 26820:53729); the masked bank rows stay on the receipt.
+    var methodRow = $("[data-sx-method]").parentElement;
+    // Canada Instant Virtual Card: the card itself is the payment method, so no "Payment method" row.
+    if (isVCard()) methodRow.hidden = true;
+    // Canada Virtual Card (TCDM-5285 / 5286): same top container as the other card payments (mini card +
+    // Reveal Card Details, Figma "12. Main Content - MC Send Final"); the reveal dialog is the one below.
+    // The Trademark Disclaimer is in the reveal dialog; the Visa marks become Mastercard (the CA card art).
+    var vcard = isVCard();
+    $("[data-sx-card-section]").hidden = !isCard && !vcard;
+    if (vcard) {
+      var mc = '<img src="../../assets/onboarding/vc-mastercard.svg" alt="Mastercard" width="24" height="15" class="block h-[15px] w-6 shrink-0">';
+      document.querySelectorAll('[data-sx-card-section] [aria-label="Visa"], #sx-card-details-dialog [aria-label="Visa"]').forEach(function (v) {
+        v.outerHTML = mc;
+      });
+      // Figma chip: logo on top, number under it.
+      var chip = $("[data-sx-card-section] .flex-col-reverse");
+      if (chip) { chip.classList.remove("flex-col-reverse"); chip.classList.add("flex-col", "justify-between"); }
+      // Reveal dialog as Figma "Modal/VC" (shared with the Get Paid dialog).
+      window.SXCaVCard.styleRevealDialog(document.getElementById("sx-card-details-dialog"));
+      var demo = $("[data-sx-process]");
+      if (demo) demo.hidden = true;
+    }
     var username = (c.enrol.account && c.enrol.account.username) || c.supplier.email;
     var userEl = $("[data-sx-username]");
     userEl.textContent = username;
@@ -105,12 +222,20 @@
     vc("card-number").textContent = "•••• " + last4;
     vc("expiry").textContent = shortExpiry(c.payment.expires);
     vc("name").textContent = c.payer.name;
-    vc("pending-amount").textContent = amount + " " + (c.payment.currency || "USD");
+    // Canada: the amount already carries "CAD" (X.money).
+    vc("pending-amount").textContent = new RegExp(" " + X.currency(c.payment.currency) + "$").test(amount) ? amount : amount + " " + X.currency(c.payment.currency);
     vc("holder-name").textContent = c.payer.name;
     vc("card-address").textContent = c.payer.address;
     vc("full-number").textContent = digits.replace(/(\d{4})(?=\d)/g, "$1 ");
     vc("full-expiry").textContent = c.payment.expires;
     vc("cvc2").textContent = c.payment.cvc;
+    // Security-code label follows the payer card's network (Visa → CVV, Mastercard → CVC).
+    var network = vcard ? "mastercard" : window.CardNetwork.of(c.payment.cardBrand || digits);
+    vc("code-label").textContent = window.CardNetwork.codeLabel(network, "2");
+    vc("cvv-pill").textContent = window.CardNetwork.codeLabel(network) + " : •••";
+    document.querySelectorAll("[data-sx-code-label]").forEach(function (slot) {
+      slot.setAttribute("data-label", window.CardNetwork.codeLabel(network, "2"));
+    });
 
     // "How can you use the payer's card?" opens and closes.
     var howBtn = $("[data-sx-how-toggle]");

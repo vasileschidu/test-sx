@@ -505,7 +505,7 @@
         '<p class="type-description text-tertiary">Required fields are left uncompleted. Please make sure to complete all required inputs. We will guide you on what\'s missing.</p></div></div>' +
         blockerArt() +
         "</div>";
-      var blockerFoot = '<div class="flex flex-col px-6 py-5"><button type="button" data-sub-go="' + esc(list[0].id) + '" class="' + BTN.primaryXl + ' w-full">I understand</button></div>';
+      var blockerFoot = '<div class="flex flex-col px-6 py-5"><button type="button" data-sub-go="' + esc(list[0].id) + '" class="' + BTN.primaryXl + ' w-full">I Understand</button></div>';
       // Submit scenario switch (demo): the dialog on screen stays the same node, only its content and size change.
       var live = liveDialog();
       if (live) {

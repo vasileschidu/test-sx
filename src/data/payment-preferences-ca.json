@@ -1,0 +1,282 @@
+{
+  "customers": [
+    {
+      "id": "rawlings-roofing-ltd",
+      "name": "Rawlings Roofing Inc.",
+      "vendorEntries": [
+        "Rawlings Roof"
+      ]
+    },
+    {
+      "id": "blueprint-architects-ltd",
+      "name": "Blueprint Architects Inc.",
+      "vendorEntries": [
+        "Blueprint Arch"
+      ]
+    },
+    {
+      "id": "northstar-logistics-ltd",
+      "name": "Northstar Logistics Inc.",
+      "vendorEntries": [
+        "Northstar"
+      ]
+    },
+    {
+      "id": "horizon-inc",
+      "name": "Horizon Inc",
+      "vendorEntries": [
+        "Horizon"
+      ]
+    },
+    {
+      "id": "pacific-office-rentals-uk",
+      "name": "Pacific Office Rentals UK",
+      "vendorEntries": [
+        "Pacific Office"
+      ]
+    },
+    {
+      "id": "mason-field-services-ltd",
+      "name": "Mason Field Services Inc.",
+      "vendorEntries": [
+        "Mason Field"
+      ]
+    },
+    {
+      "id": "atlas-brand-studio-ltd",
+      "name": "Atlas Brand Studio Inc.",
+      "vendorEntries": [
+        "Atlas Brand"
+      ]
+    },
+    {
+      "id": "greenscape-gardens-ltd",
+      "name": "Greenscape Gardens Inc.",
+      "vendorEntries": [
+        "GreenScape"
+      ]
+    },
+    {
+      "id": "technova-solutions-ltd",
+      "name": "TechNova Solutions Inc.",
+      "vendorEntries": [
+        "TechNova"
+      ]
+    },
+    {
+      "id": "clearview-windows-ltd",
+      "name": "ClearView Windows Inc.",
+      "vendorEntries": [
+        "ClearView"
+      ]
+    },
+    {
+      "id": "steelcore-manufacturing-ltd",
+      "name": "SteelCore Manufacturing Inc.",
+      "vendorEntries": [
+        "SteelCore"
+      ]
+    },
+    {
+      "id": "maplewood-services-ltd",
+      "name": "Maplewood Services Inc.",
+      "vendorEntries": [
+        "Maplewood"
+      ]
+    },
+    {
+      "id": "apex-builders-group-ltd",
+      "name": "Apex Builders Group Inc.",
+      "vendorEntries": [
+        "Apex Build"
+      ]
+    },
+    {
+      "id": "quickprint-express-ltd",
+      "name": "QuickPrint Express Inc.",
+      "vendorEntries": [
+        "QuickPrint"
+      ]
+    },
+    {
+      "id": "soltec-energy-ltd",
+      "name": "SolTec Energy Inc.",
+      "vendorEntries": [
+        "SolTec"
+      ]
+    },
+    {
+      "id": "northgate-logistics-ltd",
+      "name": "Northgate Logistics Inc.",
+      "vendorEntries": [
+        "Northgate"
+      ]
+    },
+    {
+      "id": "pixelforge-design-studio-ltd",
+      "name": "PixelForge Design Studio Inc.",
+      "vendorEntries": [
+        "PixelForge"
+      ]
+    },
+    {
+      "id": "ironclad-security-ltd",
+      "name": "IronClad Security Inc.",
+      "vendorEntries": [
+        "IronClad"
+      ]
+    },
+    {
+      "id": "freshbrew-coffee-co-ltd",
+      "name": "FreshBrew Coffee Co Inc.",
+      "vendorEntries": [
+        "FreshBrew"
+      ]
+    },
+    {
+      "id": "voltedge-electrical-ltd",
+      "name": "VoltEdge Electrical Inc.",
+      "vendorEntries": [
+        "VoltEdge"
+      ]
+    },
+    {
+      "id": "coralnet-it-solutions-ltd",
+      "name": "CoralNet IT Solutions Inc.",
+      "vendorEntries": [
+        "CoralNet"
+      ]
+    },
+    {
+      "id": "summit-hr-consulting-ltd",
+      "name": "Summit HR Consulting Inc.",
+      "vendorEntries": [
+        "Summit HR"
+      ]
+    },
+    {
+      "id": "titan-infrastructure-ltd",
+      "name": "Titan Infrastructure Inc.",
+      "vendorEntries": [
+        "Titan Infra"
+      ]
+    },
+    {
+      "id": "brightsign-media-ltd",
+      "name": "BrightSign Media Inc.",
+      "vendorEntries": [
+        "BrightSign"
+      ]
+    },
+    {
+      "id": "kensington-tech-ltd",
+      "name": "Kensington Tech Inc.",
+      "vendorEntries": [
+        "Kensington Tech"
+      ]
+    },
+    {
+      "id": "cardiff-ventures-ltd",
+      "name": "Cardiff Ventures Inc.",
+      "vendorEntries": [
+        "Cardiff Vent."
+      ]
+    },
+    {
+      "id": "marlow-industries-ltd",
+      "name": "Marlow Industries Inc.",
+      "vendorEntries": [
+        "Marlow Ind."
+      ]
+    },
+    {
+      "id": "zerocarbon-solutions-ltd",
+      "name": "ZeroCarbon Solutions Inc.",
+      "vendorEntries": [
+        "ZeroCarbon"
+      ]
+    },
+    {
+      "id": "orion-technology-group-ltd",
+      "name": "Orion Technology Group Inc.",
+      "vendorEntries": [
+        "Orion Tech"
+      ]
+    },
+    {
+      "id": "flowtrack-analytics-ltd",
+      "name": "FlowTrack Analytics Inc.",
+      "vendorEntries": [
+        "FlowTrack"
+      ]
+    },
+    {
+      "id": "dynaxpro-ltd",
+      "name": "DynaxPro Inc.",
+      "vendorEntries": [
+        "DynaxPro"
+      ]
+    },
+    {
+      "id": "westcargo-freight-ltd",
+      "name": "WestCargo Freight Inc.",
+      "vendorEntries": [
+        "WestCargo"
+      ]
+    }
+  ],
+  "bankAccounts": [
+    {
+      "id": "rbc-4521",
+      "displayName": "RBC Royal Bank Account",
+      "name": "Pinnacle Group",
+      "bankName": "RBC Royal Bank",
+      "maskedAccount": "••••5615",
+      "accountNumber": "1234567",
+      "maskedRouting": "•••••345",
+      "routingNumber": "00312345",
+      "institutionNumber": "003",
+      "transitNumber": "12345",
+      "accountType": "Business",
+      "address": "200 Bay St\nToronto, Ontario M5J 2J2\nCanada",
+      "last4": "5615",
+      "currency": "CAD",
+      "validationStatus": "verified"
+    },
+    {
+      "id": "td-9034",
+      "displayName": "TD Canada Trust Account",
+      "name": "Pinnacle Group",
+      "bankName": "TD Canada Trust",
+      "maskedAccount": "••••9034",
+      "accountNumber": "7654321",
+      "maskedRouting": "•••••890",
+      "routingNumber": "00467890",
+      "institutionNumber": "004",
+      "transitNumber": "67890",
+      "accountType": "Business",
+      "address": "66 Wellington St W\nToronto, Ontario M5K 1A2\nCanada",
+      "last4": "9034",
+      "currency": "CAD",
+      "validationStatus": "verified"
+    }
+  ],
+  "checkAddresses": [
+    {
+      "id": "addr-toronto",
+      "displayName": "Toronto Office",
+      "name": "Pinnacle Group",
+      "cityState": "Toronto, ON",
+      "summary": "123 King St W, Suite 1010, Toronto Ontario M5H 1J9",
+      "address": "123 King St W\nSuite 1010\nToronto, Ontario M5H 1J9\nCanada"
+    },
+    {
+      "id": "addr-vancouver",
+      "displayName": "Vancouver Office",
+      "name": "Pinnacle Group",
+      "cityState": "Vancouver, BC",
+      "summary": "350 Burrard St, Suite 1500, Vancouver British Columbia V6C 2G8",
+      "address": "350 Burrard St\nSuite 1500\nVancouver, British Columbia V6C 2G8\nCanada"
+    }
+  ]
+}

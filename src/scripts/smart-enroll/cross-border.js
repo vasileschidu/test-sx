@@ -54,7 +54,7 @@ window.SmartEnrollCrossBorder = (function () {
   // Buttons = SMART System library via SEButton (buttons.js, DS-087).
   var BTN_PRIMARY_MD = window.SEButton("primary", "md");
   var BTN_SECONDARY_MD = window.SEButton("secondary", "md"); // open = white, as Figma 28607:78610
-  // Secondary md with red label (Figma "Cancel request").
+  // Secondary md with red label (Figma "Cancel Request").
   var BTN_SECONDARY_DANGER_MD =
     "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 text-sm font-semibold text-red-600 shadow-xs inset-ring inset-ring-gray-300 hover:bg-red-50 " +
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:bg-white/10 dark:text-red-400 dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-red-400/10 dark:focus-visible:outline-red-400";
@@ -364,7 +364,7 @@ window.SmartEnrollCrossBorder = (function () {
         '<el-dropdown class="inline-block">' +
         '<button type="button" data-sxb-options="' + p.id + '"' + (readOnly() ? " disabled" : "") + ' class="' + BTN_ICON + '"><span class="sr-only">Open options for ' + esc(p.name) + "</span>" + svg(P.dotsH, "size-4") + "</button>" +
         '<el-menu anchor="bottom end" popover class="' + MENU + ' w-40.5">' +
-        '<button type="button" data-sxb="details" data-sxb-id="' + p.id + '" class="' + MENU_ITEM + '">View details</button>' +
+        '<button type="button" data-sxb="details" data-sxb-id="' + p.id + '" class="' + MENU_ITEM + '">View Details</button>' +
         '<button type="button" data-sxb="cancel" data-sxb-id="' + p.id + '" class="' + MENU_ITEM_DANGER + '">Cancel<span class="sr-only"> ' + esc(p.name) + " request</span></button>" +
         "</el-menu></el-dropdown></div>";
     } else {
@@ -373,8 +373,8 @@ window.SmartEnrollCrossBorder = (function () {
         '<button type="button" data-sxb-begin="' + p.id + '"' + (readOnly() ? " disabled" : "") + ' class="' + BTN_SECONDARY_MD + '">Begin Setup<span class="sr-only"> with ' + esc(p.name) + "</span>" +
         svg(P.chevronDown, "size-4.5 text-gray-400 dark:text-gray-500", true) + "</button>" +
         '<el-menu anchor="bottom end" popover class="' + MENU + ' w-57.5">' +
-        '<button type="button" data-sxb="existing" data-sxb-id="' + p.id + '" class="' + MENU_ITEM + '">Already have an account</button>' +
-        '<button type="button" data-sxb="new" data-sxb-id="' + p.id + '" class="' + MENU_ITEM + '">Don\'t have an account</button>' +
+        '<button type="button" data-sxb="existing" data-sxb-id="' + p.id + '" class="' + MENU_ITEM + '">Already Have an Account</button>' +
+        '<button type="button" data-sxb="new" data-sxb-id="' + p.id + '" class="' + MENU_ITEM + '">Don\'t Have an Account</button>' +
         "</el-menu></el-dropdown>";
     }
     return (
@@ -474,7 +474,7 @@ window.SmartEnrollCrossBorder = (function () {
         "</div>";
     }
     var footer = details
-      ? '<button type="button" data-sxb-cancel-request class="' + BTN_SECONDARY_DANGER_MD + '">Cancel request</button>'
+      ? '<button type="button" data-sxb-cancel-request class="' + BTN_SECONDARY_DANGER_MD + '">Cancel Request</button>'
       : '<button type="button" data-ob-modal-close class="' + BTN_SECONDARY_MD + '">Cancel</button>' +
         '<button type="button" data-sxb-confirm class="' + BTN_PRIMARY_MD + '">Confirm</button>';
     var backdrop = M().open(

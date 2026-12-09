@@ -343,7 +343,7 @@
         setResult(
           $("token-verify-result"),
           "info",
-          'Token detected in the URL. Click "Verify token" to complete the test.',
+          'Token detected in the URL. Click "Verify Token" to complete the test.',
         );
       }
     }

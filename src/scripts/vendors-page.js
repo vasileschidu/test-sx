@@ -131,7 +131,7 @@
       title: "Send Link Request",
       text: "By accepting this request, you and your vendor will be linked enabling faster transactions and supply chain financing (if available).",
       ok: "Send",
-      cancel: "Go back",
+      cancel: "Go Back",
       danger: false,
     },
     reject: {
@@ -139,7 +139,7 @@
       title: "Reject Link Request?",
       text: "By rejecting this request, the link will be unsuccessful. For re-initiation, you will need to send a link request.",
       ok: "Reject",
-      cancel: "Go back",
+      cancel: "Go Back",
       danger: true,
     },
     unlink: {

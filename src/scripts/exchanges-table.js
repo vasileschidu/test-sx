@@ -221,7 +221,7 @@
     "action-required": "Action Required",
     processing: "Processing",
     paid: "Paid",
-    exception: "Exception",
+    exception: "Failed", // TCDM-5295: the tab is Exceptions, a failed payment's status is Failed
     declined: "Declined",
   };
 
@@ -240,6 +240,10 @@
     STATUS_LABELS["action-required"] = "Pending Your Action";
   }
   Object.assign(METHOD_TYPE_LABELS, PAGE_CONFIG.methodLabels || {});
+  // External Check as its own method (UK portal, TCDM-5274). Off elsewhere: the US page
+  // keeps treating a requested check as the "ach" type, so it is unchanged.
+  var HAS_CHECK_METHOD = PAGE_CONFIG.checkMethod === true;
+  if (HAS_CHECK_METHOD && !METHOD_TYPE_LABELS.check) METHOD_TYPE_LABELS.check = "Check";
 
   var CLASS_NAMES = {
     tbody: "bg-white dark:bg-gray-900",
@@ -366,11 +370,14 @@
 
   // ── SVG Icons ──
 
+  // Check icon of the Consumer Portal's Get paid payment method dropdown ("I want a check").
+  var ICON_CHECK_RECEIPT =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-500 dark:text-gray-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M3 4C3 2.89543 3.89543 2 5 2H15C16.1046 2 17 2.89543 17 4V18L13.5 16L10 18L6.5 16L3 18V4ZM6 6C6 5.44772 6.44772 5 7 5H13C13.5523 5 14 5.44772 14 6C14 6.55228 13.5523 7 13 7H7C6.44772 7 6 6.55228 6 6ZM6 10C6 9.44772 6.44772 9 7 9H13C13.5523 9 14 9.44772 14 10C14 10.5523 13.5523 11 13 11H7C6.44772 11 6 10.5523 6 10Z"/></svg>';
   var ICON_ACH =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-5 text-gray-500 dark:text-gray-400 shrink-0"><path fill-rule="evenodd" d="M9.674 2.075a.75.75 0 0 1 .652 0l7.25 3.5A.75.75 0 0 1 17 6.957V16.5h.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H3V6.957a.75.75 0 0 1-.576-1.382l7.25-3.5ZM11 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM7.5 9.75a.75.75 0 0 0-1.5 0v5.5a.75.75 0 0 0 1.5 0v-5.5Zm3.25 0a.75.75 0 0 0-1.5 0v5.5a.75.75 0 0 0 1.5 0v-5.5Zm3.25 0a.75.75 0 0 0-1.5 0v5.5a.75.75 0 0 0 1.5 0v-5.5Z" clip-rule="evenodd" /></svg>';
 
   var ICON_VISA =
-    '<svg class="size-5 shrink-0 rounded-md" height="20" width="20" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><g fill="none" fill-rule="evenodd"><path d="M0 0h32v32H0z" fill="#00579f"></path><g fill="#fff" fill-rule="nonzero"><path d="M13.823 19.876H11.8l1.265-7.736h2.023zm7.334-7.546a5.036 5.036 0 0 0-1.814-.33c-1.998 0-3.405 1.053-3.414 2.56-.016 1.11 1.007 1.728 1.773 2.098.783.379 1.05.626 1.05.963-.009.518-.633.757-1.216.757-.808 0-1.24-.123-1.898-.411l-.267-.124-.283 1.737c.475.213 1.349.403 2.257.411 2.123 0 3.505-1.037 3.521-2.641.008-.881-.532-1.556-1.698-2.107-.708-.354-1.141-.593-1.141-.955.008-.33.366-.667 1.165-.667a3.471 3.471 0 0 1 1.507.297l.183.082zm2.69 4.806.807-2.165c-.008.017.167-.452.266-.74l.142.666s.383 1.852.466 2.239h-1.682zm2.497-4.996h-1.565c-.483 0-.85.14-1.058.642l-3.005 7.094h2.123l.425-1.16h2.597c.059.271.242 1.16.242 1.16h1.873zm-16.234 0-1.982 5.275-.216-1.07c-.366-1.234-1.515-2.575-2.797-3.242l1.815 6.765h2.14l3.18-7.728z"></path><path d="M6.289 12.14H3.033L3 12.297c2.54.641 4.221 2.189 4.912 4.049l-.708-3.556c-.116-.494-.474-.633-.915-.65z"></path></g></g></svg>';
+    '<span role="img" aria-label="Visa" class="relative block h-4 w-6 shrink-0 overflow-hidden rounded-[2px] bg-[linear-gradient(17deg,#222357_14%,#254AA5_88%)]"><svg class="absolute top-[32.56%] left-[12.5%] block h-[36.04%] w-[75%] max-w-none" viewBox="0 0 17.9996 5.76744" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M9.30897 1.84382C9.2987 2.64721 10.0305 3.09556 10.5818 3.36211C11.1483 3.63562 11.3385 3.811 11.3364 4.05555C11.3321 4.42989 10.8845 4.59508 10.4656 4.60151C9.73488 4.61277 9.31005 4.40576 8.97224 4.24916L8.70902 5.4714C9.04791 5.62639 9.67543 5.76154 10.3262 5.76744C11.8536 5.76744 12.853 5.01929 12.8584 3.85926C12.8644 2.3871 10.8061 2.30558 10.8202 1.64753C10.8251 1.44803 11.0169 1.23511 11.4374 1.18095C11.6455 1.1536 12.2201 1.13268 12.8714 1.43033L13.127 0.247774C12.7768 0.121205 12.3266 -8.9407e-08 11.7661 -8.9407e-08C10.3283 -8.9407e-08 9.31708 0.758338 9.30897 1.84382ZM15.5836 0.101898C15.3047 0.101898 15.0696 0.263326 14.9647 0.5111L12.7827 5.68056H14.3091L14.6129 4.84768H16.4781L16.6543 5.68056H17.9996L16.8257 0.101898H15.5836ZM15.7971 1.60892L16.2376 3.70373H15.0312L15.7971 1.60892ZM7.45831 0.101898L6.25517 5.68056H7.70964L8.91225 0.101898H7.45831ZM5.3066 0.101898L3.79266 3.89895L3.18028 0.670383C3.1084 0.309985 2.82464 0.101898 2.50953 0.101898H0.0345918L0 0.263863C0.508067 0.373269 1.08532 0.549714 1.43502 0.738494C1.64906 0.8538 1.71013 0.954626 1.7804 1.22868L2.9403 5.68056H4.47747L6.83404 0.101898H5.3066Z" fill="white"/></svg></span>';
 
   var ICON_SORT =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path class="opacity-70" fill-rule="evenodd" d="M10.53 3.47a.75.75 0 0 0-1.06 0L6.22 6.72a.75.75 0 1 0 1.06 1.06L10 5.06l2.72 2.72a.75.75 0 1 0 1.06-1.06l-3.25-3.25Z" clip-rule="evenodd" /><path class="opacity-70" fill-rule="evenodd" d="M6.22 13.28a.75.75 0 0 1 1.06 0L10 15.94l2.72-2.66a.75.75 0 1 1 1.06 1.06l-3.25 3.19a.75.75 0 0 1-1.06 0l-3.25-3.19a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>';
@@ -412,13 +419,19 @@
       .replace(/'/g, "&#39;");
   }
 
+  // Page currency (UK portal, TCDM-5273: "GBP"): shown for every payable instead of the data's USD.
+  var PAGE_CURRENCY = typeof PAGE_CONFIG.currency === "string" ? PAGE_CONFIG.currency : "";
+  var CURRENCY_SYMBOLS = { GBP: "£", CAD: "$", USD: "$" };
+
   function formatCurrency(amount, currency) {
     try {
-      return Number(amount).toLocaleString("en-US", {
+      var out = Number(amount).toLocaleString("en-US", {
         style: "currency",
         currency: currency,
         minimumFractionDigits: 2,
       });
+      // Canada shows "$" like the US (no "CA$" prefix)
+      return currency === "CAD" ? out.replace("CA$", "$") : out;
     } catch (err) {
       return "$" + Number(amount || 0).toFixed(2);
     }
@@ -594,7 +607,7 @@
 
   function formatAmountBound(value) {
     if (value === "") return "Any";
-    return "$" + Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (CURRENCY_SYMBOLS[PAGE_CURRENCY] || "$") + Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   var FILTER_CATEGORY_COLUMNS = {
@@ -1259,7 +1272,8 @@
     if (
       methodType === "card" ||
       methodType === "ach" ||
-      methodType === "smart_exchange"
+      methodType === "smart_exchange" ||
+      (HAS_CHECK_METHOD && methodType === "check")
     )
       return methodType;
 
@@ -1273,6 +1287,7 @@
       .trim()
       .toLowerCase();
     if (infoType === "card" || infoType === "ach") return infoType;
+    if (HAS_CHECK_METHOD && infoType === "check") return "check";
     if (infoType === "smartexchange" || infoType === "smart_exchange")
       return "smart_exchange";
 
@@ -1281,6 +1296,7 @@
       .toLowerCase();
     if (method === "card") return "card";
     if (method === "ach" || method === "bank account") return "ach";
+    if (HAS_CHECK_METHOD && method.indexOf("check") !== -1) return "check";
     if (method === "smart exchange") return "smart_exchange";
     return "smart_exchange";
   }
@@ -1443,7 +1459,7 @@
     );
   }
 
-  // Tabs that surface the inline "Mark as paid" action. Manual-review rows now live
+  // Tabs that surface the inline "Mark as Paid" action. Manual-review rows now live
   // only on 'action-required'; 'pending' stays listed so the Get Paid panel opened
   // from a deep link still offers the action. Paid and Exceptions stay read-only.
   function activeTabShowsManualActions() {
@@ -1558,7 +1574,7 @@
     var methodType = normalizeMethodTypeValue(entry);
     var normalized = {
       amount: Number(entry.amount) || 0,
-      currency: typeof entry.currency === "string" ? entry.currency : "USD",
+      currency: PAGE_CURRENCY || (typeof entry.currency === "string" ? entry.currency : "USD"),
       vendorEntry:
         typeof entry.vendorEntry === "string" ? entry.vendorEntry : "",
       invoice: typeof entry.invoice === "string" ? entry.invoice : "",
@@ -1619,13 +1635,13 @@
     var html = "";
     if (col.key === "dateInitiated") {
       html +=
-        '<span class="inline-flex size-5 shrink-0 items-center justify-center" title="The date the payment was initiated by your customer to you.">' +
+        '<span class="inline-flex size-5 shrink-0 items-center justify-center" tabindex="0" data-tooltip="The date the payment was initiated by your customer to you.">' +
         tableIcon("info-14.svg", 14, 14) +
         "</span>";
     }
     if (col.type === "paymentMethod") {
       html +=
-        '<span class="inline-flex size-5 shrink-0 items-center justify-center" title="How this payment is sent.">' +
+        '<span class="inline-flex size-5 shrink-0 items-center justify-center" tabindex="0" data-tooltip="How this payment is sent.">' +
         tableIcon("info-14.svg", 14, 14) +
         "</span>";
     }
@@ -1835,7 +1851,7 @@
       );
     }
     return (
-      '<span class="inline-flex h-4 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[1.2px] bg-[linear-gradient(17deg,#222357_14%,#254AA5_88%)]">' +
+      '<span class="inline-flex h-4 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[2px] bg-[linear-gradient(17deg,#222357_14%,#254AA5_88%)]">' +
       tableIcon("brand-mark.svg", 18, 6) +
       "</span>"
     );
@@ -1861,6 +1877,16 @@
         ).slice(-4) ||
         getDigits(info && info.accountNumber).slice(-4) ||
         getDigits(ending).slice(-4);
+      // UK portal, Paid and Exceptions: bank icon + last 4 digits of the bank account (TCDM-5274).
+      if (IS_SUPPLIER_PORTAL && HAS_CHECK_METHOD && achLast4 && /^(paid|exception|declined)$/.test(String(entry.status || ""))) {
+        return (
+          '<span class="flex h-full items-center gap-1.5 leading-5">' +
+          ICON_ACH +
+          '<span class="truncate text-sm font-medium text-gray-900 dark:text-white">' +
+          escapeHtml(achLast4) +
+          "</span></span>"
+        );
+      }
       if (IS_SUPPLIER_PORTAL) return paymentBrandMark("ach");
       return (
         '<span class="inline-flex items-center ' +
@@ -1871,6 +1897,18 @@
         escapeHtml(achLast4 || "") +
         "</span>" +
         "</span>"
+      );
+    }
+
+    if (HAS_CHECK_METHOD && entry.methodType === "check") {
+      // Check icon + last 4 digits of the check number (TCDM-5274).
+      var checkLast4 = getDigits(info && info.checkNumber).slice(-4);
+      return (
+        '<span class="flex h-full items-center gap-1.5 leading-5">' +
+        ICON_CHECK_RECEIPT +
+        '<span class="truncate text-sm font-medium text-gray-900 dark:text-white">' +
+        escapeHtml(checkLast4 || METHOD_TYPE_LABELS.check) +
+        "</span></span>"
       );
     }
 
@@ -1935,7 +1973,7 @@
     }
     if (entry.methodType === "smart_exchange" && entry.status !== "paid") {
       return (
-        '<span class="text-sm text-gray-400 dark:text-gray-500" title="No payment method selected">' +
+        '<span class="text-sm text-gray-400 dark:text-gray-500" data-tooltip="No payment method selected">' +
         '<span aria-hidden="true">&mdash;</span>' +
         '<span class="sr-only">No payment method selected</span>' +
         "</span>"
@@ -1960,12 +1998,21 @@
         declined: "border-red-200 bg-red-100 text-red-800 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-400",
       };
       var withClock = status === "pending" || status === "action-required";
+      // Figma R3 27080:95041 / 27080:88095 (TCDM-5295, every region): Paid and Failed get a left icon
+      // (check-circle, exclamation-circle); Paid's border is green/300.
+      var withFailed = status === "exception";
+      var withPaid = status === "paid";
+      var withIcon = withClock || withFailed || withPaid;
+      var badgeCls = supplierBadge[status] || supplierBadge.pending;
+      if (withPaid) badgeCls = badgeCls.replace("border-emerald-200", "border-emerald-300");
       return (
         '<span class="inline-flex items-center justify-center whitespace-nowrap rounded border text-sm/5 font-medium ' +
-        (withClock ? "gap-0.5 py-0.5 pr-2 pl-1 " : "gap-1 px-2 py-0.5 ") +
-        (supplierBadge[status] || supplierBadge.pending) +
+        (withIcon ? "gap-0.5 py-0.5 pr-2 pl-1 " : "gap-1 px-2 py-0.5 ") +
+        badgeCls +
         '">' +
         (withClock ? tableIcon("clock-14.svg", 14, 14) : "") +
+        (withFailed ? tableIcon("exclamation-circle-14.svg", 14, 14) : "") +
+        (withPaid ? tableIcon("check-circle-14.svg", 14, 14) : "") +
         escapeHtml(getStatusLabel(status)) +
         "</span>"
       );
@@ -1973,7 +2020,7 @@
     var badgeClasses = STATUS_STYLES[status] || STATUS_STYLES.pending;
     if (status === "processing") {
       return (
-        '<span data-processing-tooltip="true" class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs/4 font-medium border cursor-default ' +
+        '<span tabindex="0" data-tooltip="ACH is processing automatically. Standard ACH processing time is typically 1-2 business days." class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs/4 font-medium border cursor-default ' +
         badgeClasses +
         '">' +
         escapeHtml(getStatusLabel(status)) +
@@ -2038,12 +2085,12 @@
     var itemsHtml =
       '<a href="#" data-get-paid-invoice="' +
       escapeHtml(entry.invoice) +
-      '" class="block cursor-pointer px-3 py-1.5 text-sm whitespace-nowrap text-gray-700 focus:bg-gray-100 focus:text-gray-900 focus:outline-hidden dark:text-gray-300 dark:focus:bg-white/5 dark:focus:text-white">View details</a>';
+      '" class="block cursor-pointer px-3 py-1.5 text-sm whitespace-nowrap text-gray-700 focus:bg-gray-100 focus:text-gray-900 focus:outline-hidden dark:text-gray-300 dark:focus:bg-white/5 dark:focus:text-white">View Details</a>';
     if (includeCardDetails) {
       itemsHtml +=
         '<a href="#" data-view-card-invoice="' +
         escapeHtml(entry.invoice) +
-        '" class="block cursor-pointer px-3 py-1.5 text-sm whitespace-nowrap text-gray-700 focus:bg-gray-100 focus:text-gray-900 focus:outline-hidden dark:text-gray-300 dark:focus:bg-white/5 dark:focus:text-white">View card details</a>';
+        '" class="block cursor-pointer px-3 py-1.5 text-sm whitespace-nowrap text-gray-700 focus:bg-gray-100 focus:text-gray-900 focus:outline-hidden dark:text-gray-300 dark:focus:bg-white/5 dark:focus:text-white">View Card Details</a>';
     }
     if (includeDecline) {
       itemsHtml +=
@@ -2082,14 +2129,14 @@
         return (
           '<button type="button" data-get-paid-invoice="' +
           escapeHtml(entry.invoice) +
-          '" class="cursor-pointer rounded bg-blue-600 px-2 py-1 text-sm leading-5 font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-500">Get paid</button>'
+          '" class="cursor-pointer rounded bg-blue-600 px-2 py-1 text-sm leading-5 font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-500">Get Paid</button>'
         );
       }
       return (
         '<div class="inline-flex items-center justify-end gap-2">' +
         '<button type="button" data-get-paid-invoice="' +
         escapeHtml(entry.invoice) +
-        '" class="cursor-pointer rounded-md bg-blue-600 px-2 py-1 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-500">Get paid</button>' +
+        '" class="cursor-pointer rounded-md bg-blue-600 px-2 py-1 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-500">Get Paid</button>' +
         renderActionMenu(entry, true) +
         "</div>"
       );
@@ -2100,7 +2147,7 @@
         '<div class="inline-flex items-center justify-end gap-2">' +
         '<button type="button" data-mark-paid-invoice="' +
         escapeHtml(entry.invoice) +
-        '" class="cursor-pointer rounded-md bg-white px-2 py-1 text-sm font-semibold text-gray-700 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/10 dark:text-gray-300 dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20 dark:hover:text-white">Mark as paid</button>' +
+        '" class="cursor-pointer rounded-md bg-white px-2 py-1 text-sm font-semibold text-gray-700 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/10 dark:text-gray-300 dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20 dark:hover:text-white">Mark as Paid</button>' +
         renderActionMenu(entry, false, true) +
         "</div>"
       );
@@ -2242,11 +2289,6 @@
           '">' +
           escapeHtml(getStatusLabel(displayStatus)) +
           "</span>") +
-      (declineReason
-        ? '<div class="max-w-2xl rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300"><span class="font-medium">Decline reason:</span> ' +
-          escapeHtml(declineReason) +
-          "</div>"
-        : "") +
       "</div>" +
       "</div>"
     );
@@ -2455,6 +2497,12 @@
     return next;
   }
 
+  // TCDM-5295: no red failure box in the expanded row (not in Figma); the reason is in the Failure Reason
+  // column and the Activity Log.
+  function exceptionBannerHtml() {
+    return "";
+  }
+
   function getExceptionContextMessage(entry) {
     if (entry && entry.status === "declined") {
       var declineReason = getDeclineReason(entry);
@@ -2559,6 +2607,9 @@
       cardHolderName: cardHolderName,
       cardHolderAddress: cardHolderAddress,
       cardType: paymentInfo.cardType || payerCardInfo.cardType || "Visa",
+      network: window.CardNetwork.of(
+        paymentInfo.cardType || payerCardInfo.cardType || fullCardNumber,
+      ),
       maskedCardNumber: maskedCardNumber,
       fullCardNumber: fullCardNumber,
       expiryFull: expiryFull,
@@ -2582,7 +2633,7 @@
         revealKind: "",
         rowsHtml:
           '<div class="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300">' +
-          "No payment method selected yet. Click 'Get paid' to choose how you want to be paid." +
+          "No payment method selected yet. Click 'Get Paid' to choose how you want to be paid." +
           "</div>",
       };
     }
@@ -2708,10 +2759,7 @@
         "</div>";
       var achRows = achCardHtml;
       if (status === "exception" || status === "declined") {
-        achRows +=
-          '<div class="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-          escapeHtml(getExceptionContextMessage(entry)) +
-          "</div>";
+        achRows += exceptionBannerHtml(entry);
       }
       return {
         key:
@@ -2722,6 +2770,34 @@
         titleLabel: "",
         revealKind: "",
         rawCardHtml: achRows,
+      };
+    }
+
+    if (HAS_CHECK_METHOD && methodType === "check") {
+      var checkPayee = getSafeTextValue(
+        (info && (info.payeeName || info.accountHolder)) ||
+          (payee && (payee.name || payee.legalName)),
+      );
+      var checkAddress = getSafeMultilineValue(
+        (info && info.address) || (payee && payee.address),
+      );
+      var checkRows =
+        buildPaymentInfoRow("Payee", checkPayee, false) +
+        buildPaymentInfoRow("Mailed to", checkAddress, false) +
+        buildPaymentInfoRow(
+          "Check Number",
+          getSafeTextValue(info && info.checkNumber),
+          false,
+        );
+      if (status === "exception" || status === "declined") {
+        checkRows += exceptionBannerHtml(entry);
+      }
+      return {
+        key: status === "exception" || status === "declined" ? "exception_check" : "check",
+        typeLabel: METHOD_TYPE_LABELS.check,
+        titleLabel: "Check Details",
+        revealKind: "",
+        rowsHtml: checkRows,
       };
     }
 
@@ -2776,7 +2852,7 @@
         "</button>" +
         "</div>" +
         '<div class="grid grid-cols-2 gap-4 self-stretch">' +
-        '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">Expires</span>' +
+        '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">Valid Thru</span>' +
         '<button type="button" data-copy-id="' +
         expiryCopyId +
         '" data-copy-enabled="false" data-card-copy-control="true" class="copy-btn -ml-1 inline-flex w-fit items-center gap-1.5 rounded-md px-1.5 py-0.5 text-gray-700 dark:text-gray-300 pointer-events-none">' +
@@ -2795,7 +2871,9 @@
         "</button>" +
         "</div>" +
         '<div class="grid grid-cols-2 gap-4 self-stretch">' +
-        '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">CVC2</span>' +
+        '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">' +
+        window.CardNetwork.codeLabel(cardDetails.network, "2") +
+        "</span>" +
         '<button type="button" data-copy-id="' +
         cvcCopyId +
         '" data-copy-enabled="false" data-card-copy-control="true" class="copy-btn -ml-1 inline-flex w-fit items-center gap-1.5 rounded-md px-1.5 py-0.5 text-gray-700 dark:text-gray-300 pointer-events-none">' +
@@ -2828,10 +2906,7 @@
         "</div>" +
         "</div>";
       if (status === "exception" || status === "declined") {
-        cardRows +=
-          '<div class="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-          escapeHtml(getExceptionContextMessage(entry)) +
-          "</div>";
+        cardRows += exceptionBannerHtml(entry);
       }
       return {
         key:
@@ -2851,10 +2926,7 @@
         typeLabel: METHOD_TYPE_LABELS.smart_exchange,
         titleLabel: "No Payment Method Selected",
         revealKind: "",
-        rowsHtml:
-          '<div class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">' +
-          escapeHtml(getExceptionContextMessage(entry)) +
-          "</div>",
+        rowsHtml: "", // TCDM-5295: the title only, no red box
       };
     }
 
@@ -3162,9 +3234,13 @@
         : 'Payment for invoice <span class="font-medium text-blue-600 dark:text-blue-400">#' +
           invoice +
           "</span> has an exception and needs review.";
+      // The failure message from the log (e.g. "payment failed — payment declined") is stated here (TCDM-5295).
+      if (!reason && !declined && failedLogEntry && failedLogEntry.type === "failed" && failedLogEntry.action) {
+        reason = String(failedLogEntry.action);
+      }
       if (reason) {
         exceptionDescription +=
-          '<span class="mt-1 block text-gray-700 dark:text-gray-300">Reason: ' +
+          ' <span class="text-gray-700 dark:text-gray-300">Reason: ' +
           escapeHtml(reason) +
           "</span>";
       }
@@ -4872,7 +4948,7 @@
         pending: "Pending",
         processing: "Processing",
         paid: "Paid",
-        exception: "Exception",
+        exception: "Failed",
         declined: "Declined",
       };
       var rows = statusOrder
@@ -4906,7 +4982,7 @@
         if (!key) return;
         counts[key] = (counts[key] || 0) + 1;
       });
-      var methodOrder = ["card", "ach", "smart_exchange"];
+      var methodOrder = ["card", "ach", "check", "smart_exchange"];
       var rows = methodOrder
         .filter(function (key) {
           return counts[key] > 0;
@@ -6387,12 +6463,12 @@
     var howContent = document.getElementById("gp-card-how-content");
     var howToggle = document.getElementById("gp-card-how-toggle");
     if (howContent) {
-      howContent.classList.add("hidden");
-      howContent.classList.remove("flex");
+      howContent.classList.remove("hidden");
+      howContent.classList.add("flex");
     }
     if (howToggle) {
       var howIcon = howToggle.querySelector("[data-collapse-icon]");
-      if (howIcon) howIcon.classList.remove("rotate-180");
+      if (howIcon) howIcon.classList.add("rotate-180");
     }
     _activeGetPaidEntry = entry;
     populateGetPaidCardModal(entry);
@@ -6429,7 +6505,7 @@
         '<p class="text-sm font-semibold leading-5 text-gray-900 dark:text-gray-100">Use This Card in Your Terminal</p>' +
         '<p class="mt-1 text-sm font-normal leading-5 text-gray-600 dark:text-gray-300">Take these card details and run the payment through your terminal like a regular card charge.' +
         (demoInstance
-          ? ' Then use <span class="font-medium text-gray-900 dark:text-gray-100">Mark as paid</span> on this payment.'
+          ? ' Then use <span class="font-medium text-gray-900 dark:text-gray-100">Mark as Paid</span> on this payment.'
           : "") +
         "</p>" +
         "</div>" +
@@ -6477,11 +6553,11 @@
         '<div class="flex items-start justify-between gap-4">' +
         '<div class="min-w-0">' +
         '<p class="text-sm font-semibold leading-5 text-gray-900 dark:text-gray-100">Reveal Card Details</p>' +
-        '<p class="mt-1 text-sm font-normal leading-5 text-gray-600 dark:text-gray-300">Open <span class="font-medium text-gray-900 dark:text-gray-100">View details</span> to verify this payment card information and continue setup.</p>' +
+        '<p class="mt-1 text-sm font-normal leading-5 text-gray-600 dark:text-gray-300">Open <span class="font-medium text-gray-900 dark:text-gray-100">View Details</span> to verify this payment card information and continue setup.</p>' +
         "</div>" +
         "</div>" +
         '<div class="mt-4 flex items-center justify-end gap-2">' +
-        '<button type="button" data-guide-tooltip-skip class="inline-flex items-center rounded-md px-2 py-1 text-sm font-semibold text-gray-700 hover:bg-gray-900/10 dark:text-gray-300 dark:hover:bg-gray-900/10">Skip for now</button>' +
+        '<button type="button" data-guide-tooltip-skip class="inline-flex items-center rounded-md px-2 py-1 text-sm font-semibold text-gray-700 hover:bg-gray-900/10 dark:text-gray-300 dark:hover:bg-gray-900/10">Skip for Now</button>' +
         '<button type="button" data-guide-tooltip-next class="rounded bg-blue-600 px-2 py-1 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">Next</button>' +
         "</div>" +
         "</div>";
@@ -6510,7 +6586,7 @@
       "</div>" +
       "</div>" +
       '<div class="mt-4 flex items-center justify-end gap-2">' +
-      '<button type="button" data-guide-tooltip-skip class="inline-flex items-center rounded-md px-2 py-1 text-sm font-semibold text-gray-700 hover:bg-gray-900/10 dark:text-gray-300 dark:hover:bg-gray-900/10">Skip for now</button>' +
+      '<button type="button" data-guide-tooltip-skip class="inline-flex items-center rounded-md px-2 py-1 text-sm font-semibold text-gray-700 hover:bg-gray-900/10 dark:text-gray-300 dark:hover:bg-gray-900/10">Skip for Now</button>' +
       '<button type="button" data-guide-tooltip-next class="rounded bg-blue-600 px-2 py-1 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">Next</button>' +
       "</div>" +
       "</div>";
@@ -7380,6 +7456,7 @@
         columns: columns,
         entries: entries,
         myBusiness: payload.myBusiness || null,
+        customers: Array.isArray(payload.customers) ? payload.customers : [],
       };
     });
   }
@@ -7498,7 +7575,27 @@
     if (vcFullNumberEl) vcFullNumberEl.textContent = displayCardNumber;
     if (vcFullExpiryEl) vcFullExpiryEl.textContent = expiryFull;
     if (vcCvcEl) vcCvcEl.textContent = cvcValue;
-    if (vcCvvPillEl) vcCvvPillEl.textContent = "CVV : " + cvcValue;
+    if (vcCvvPillEl)
+      vcCvvPillEl.textContent =
+        window.CardNetwork.codeLabel(cardDetails.network) + " : " + cvcValue;
+    document.querySelectorAll("[data-vc-code-label]").forEach(function (el) {
+      el.textContent = window.CardNetwork.codeLabel(cardDetails.network, "2");
+    });
+
+    // Canada: the format of the SX onboarding Complete page reveal dialog (Figma "Modal/VC"); the card (Visa) and the details of this payment stay.
+    if (window.SXCaVCard && window.SXCaVCard.isCa()) {
+      window.SXCaVCard.styleRevealDialog(document.getElementById("gp-card-details-dialog"), { keepContent: true });
+    }
+    // Copy buttons: the shared OBModal one (icon, hover chip, "Copy" / "Copied"), as on the SX onboarding Complete page.
+    if (window.OBModal && window.OBModal.copyButton) {
+      document.querySelectorAll("[data-gp-copy-slot]").forEach(function (slot) {
+        var src = document.getElementById(slot.getAttribute("data-gp-copy-slot"));
+        var label = slot.hasAttribute("data-vc-code-copy") && window.CardNetwork
+          ? window.CardNetwork.codeLabel(cardDetails.network, "2")
+          : slot.getAttribute("data-label");
+        slot.innerHTML = window.OBModal.copyButton(label, src ? String(src.textContent || "").trim() : "");
+      });
+    }
 
     var footer = document.getElementById("gp-card-details-footer");
     var markPaidBtn = document.getElementById("gp-card-mark-paid-btn");
@@ -7522,12 +7619,12 @@
       var howContent = document.getElementById("gp-card-how-content");
       var howToggle = document.getElementById("gp-card-how-toggle");
       if (howContent) {
-        howContent.classList.add("hidden");
-        howContent.classList.remove("flex");
+        howContent.classList.remove("hidden");
+        howContent.classList.add("flex");
       }
       if (howToggle) {
         var howIcon = howToggle.querySelector("[data-collapse-icon]");
-        if (howIcon) howIcon.classList.remove("rotate-180");
+        if (howIcon) howIcon.classList.add("rotate-180");
       }
       if (_activeGetPaidEntry) populateGetPaidCardModal(_activeGetPaidEntry);
     });
@@ -7669,6 +7766,8 @@
       "paper-check": "Check",
     };
     methodEl.textContent = methodLabels[paymentValue] || "—";
+    // UK: Bank Transfer shows its currency (TCDM-5273, TODO(confirm) exact wording).
+    if ((PAGE_CURRENCY === "GBP" || PAGE_CURRENCY === "CAD") && paymentValue === "bank-account") methodEl.textContent += " (" + PAGE_CURRENCY + ")";
     destinationEl.textContent =
       getConfirmSummaryDestination(paymentValue) || "—";
   }
@@ -7781,7 +7880,7 @@
     });
     var selectedContent = sel.querySelector("el-selectedcontent");
     var labelMap = {
-      "payers-card": "Quick Pay",
+      "payers-card": payersCardLabel(),
       "bank-account": "Bank Account",
       "paper-check": "Request a Paper Check",
     };
@@ -7804,6 +7903,14 @@
           escapeHtml(label) +
           "</span>" +
           "</span>";
+      } else if (value === "paper-check") {
+        // Same check icon as the option in the list.
+        selectedContent.innerHTML =
+          '<span class="flex min-w-0 items-center gap-2"><span class="shrink-0 text-gray-400 dark:text-gray-500">' +
+          '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M3 4C3 2.89543 3.89543 2 5 2H15C16.1046 2 17 2.89543 17 4V18L13.5 16L10 18L6.5 16L3 18V4ZM6 6C6 5.44772 6.44772 5 7 5H13C13.5523 5 14 5.44772 14 6C14 6.55228 13.5523 7 13 7H7C6.44772 7 6 6.55228 6 6ZM6 10C6 9.44772 6.44772 9 7 9H13C13.5523 9 14 9.44772 14 10C14 10.5523 13.5523 11 13 11H7C6.44772 11 6 10.5523 6 10Z"/></svg>' +
+          '</span><span class="truncate font-medium text-gray-900 dark:text-white">' +
+          escapeHtml(label) +
+          "</span></span>";
       } else {
         selectedContent.innerHTML =
           '<span class="truncate font-medium text-gray-900 dark:text-white">' +
@@ -7815,6 +7922,12 @@
   }
 
   function getPaidGetPaidMethodValue(entry) {
+    var value = getPaidGetPaidMethodValueRaw(entry);
+    // UK has no payer's-card method (no Accept Payer's Card in Get Paid).
+    return PAGE_CONFIG.region === "uk" && value === "payers-card" ? "bank-account" : value;
+  }
+
+  function getPaidGetPaidMethodValueRaw(entry) {
     var methodType = String((entry && entry.methodType) || "").toLowerCase();
     var paymentMethod = String(
       (entry && entry.paymentMethod) || "",
@@ -7837,6 +7950,11 @@
     return "payers-card";
   }
 
+  // Canada calls the payer's-card method "Instant Virtual Card"; the US keeps "Accept Payer's Card".
+  function payersCardLabel() {
+    return PAGE_CONFIG.region === "ca" ? "Instant Virtual Card" : "Accept Payer's Card";
+  }
+
   function getPaidGetPaidMethodLabel(entry, paymentValue) {
     var methodType = String((entry && entry.methodType) || "").toLowerCase();
     var paymentMethod = String((entry && entry.paymentMethod) || "");
@@ -7844,11 +7962,11 @@
       methodType === "smart_exchange" ||
       paymentMethod.toLowerCase().indexOf("smart exchange") !== -1
     ) {
-      return "Quick Pay";
+      return payersCardLabel();
     }
     if (paymentValue === "bank-account") return "Bank Account";
     if (paymentValue === "paper-check") return "Request a Paper Check";
-    return "Quick Pay";
+    return payersCardLabel();
   }
 
   function getManualPendingGetPaidMethodLabel(paymentValue) {
@@ -8260,7 +8378,7 @@
       return;
     }
     if (entry.status === "exception") {
-      setGetPaidHeaderBadge(badge, "Exception", "red", false);
+      setGetPaidHeaderBadge(badge, "Failed", "red", false);
       return;
     }
     if (entry.status === "processing") {
@@ -8568,6 +8686,7 @@
   }
 
   function updatePaymentMethodDetails(value, entry) {
+    if (PAGE_CONFIG.region === "uk" && value === "payers-card") value = "bank-account";
     var wrapper = document.getElementById("gp-payment-method-details");
     var cardPanel = document.getElementById("gp-pmc-payers-card");
     var bankPanel = document.getElementById("gp-pmc-bank-account");
@@ -9117,6 +9236,321 @@
     });
   }
 
+  // ── UK Add / Edit Bank Account in Get paid (TCDM-5275 / 5276) ──
+  // The modals are the Consumer Portal's (same markup). UK fields: Sort Code (6 digits, 00-00-00), 8-digit
+  // Account Number, City/Town, Postcode, no State, Country fixed to United Kingdom. No Consumer account validation.
+  function initBankModals() {
+    var UK = PAGE_CONFIG.region === "uk";
+    var CA = PAGE_CONFIG.region === "ca"; // Canada (TCDM-5290): Transit (5) + Institution (3) + Account (7-12), Canadian address
+    var byId = function (id) { return document.getElementById(id); };
+    var digits = function (v, max) { return String(v || "").replace(/\D/g, "").slice(0, max); };
+    var sortCode = function (v) { return digits(v, 6).replace(/(\d{2})(?=\d)/g, "$1-"); };
+    var ROUTING_LEN = UK ? 6 : CA ? 5 : 9;
+    var ACCOUNT_LEN = UK ? 8 : CA ? 12 : 17;
+    var fmtRouting = function (v) { return UK ? sortCode(v) : CA ? digits(v, 8).slice(-5) : digits(v, 9); };
+    var CA_PROVINCES = ["Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Nova Scotia", "Northwest Territories", "Nunavut", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan", "Yukon"];
+    var CA_POSTAL_RE = /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$/i;
+    var caPostal = function (v) { var r = String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6); return r.length > 3 ? r.slice(0, 3) + " " + r.slice(3) : r; };
+    var US_STATES = { AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut", DE: "Delaware", DC: "District of Columbia", FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming" };
+    var stateCode = function (name) { return Object.keys(US_STATES).filter(function (k) { return US_STATES[k] === name; })[0] || name; };
+
+    function part(prefix) {
+      var p = {
+        dialog: byId("gp-" + prefix + "-bank-dialog"),
+        save: byId("gp-" + prefix + "-bank-save"),
+        name: byId("gp-" + prefix + "-bank-name"),
+        routing: byId("gp-" + prefix + "-bank-routing"),
+        account: byId("gp-" + prefix + "-bank-account"),
+        confirm: byId("gp-" + prefix + "-bank-confirm"),
+        nickname: byId("gp-" + prefix + "-bank-nickname"),
+        country: byId("gp-" + prefix + "-bank-country"),
+        flag: byId("gp-" + prefix + "-bank-country-flag"),
+        line1: byId("gp-" + prefix + "-bank-line1"),
+        line2: byId("gp-" + prefix + "-bank-line2"),
+        line3: byId("gp-" + prefix + "-bank-line3"),
+        city: byId("gp-" + prefix + "-bank-city"),
+        state: byId("gp-" + prefix + "-bank-state"),
+        zip: byId("gp-" + prefix + "-bank-zip"),
+        isDefault: byId("gp-" + prefix + "-bank-default"),
+      };
+      if (!p.dialog || !p.save || !p.zip || !p.state) return null;
+      if (UK) {
+        // No State / Province: hide its field, the postcode takes the row.
+        var stateField = p.state.closest(".flex-col");
+        if (stateField) stateField.classList.add("hidden");
+        if (stateField && stateField.parentElement) stateField.parentElement.classList.replace("grid-cols-2", "grid-cols-1");
+        // Country fixed to United Kingdom: flag, greyed out, no chevron.
+        p.country.value = "gb";
+        p.country.disabled = true;
+        p.country.classList.remove("bg-white", "text-gray-900", "dark:bg-white/5", "dark:text-white");
+        p.country.classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/10", "dark:text-gray-400");
+        var chevron = p.country.parentElement && p.country.parentElement.querySelector("svg");
+        if (chevron) { chevron.classList.remove("text-gray-500", "dark:text-gray-400"); chevron.classList.add("text-gray-400", "dark:text-gray-500"); }
+        p.flag.className = p.flag.className.replace(/fi-\w+/, "fi-gb");
+        p.name.placeholder = "Company Name";
+        p.routing.maxLength = 8;
+        p.routing.placeholder = "00-00-00";
+        [p.account, p.confirm].forEach(function (input) { input.maxLength = 8; input.placeholder = "00000000"; });
+        p.zip.maxLength = 8;
+        p.zip.placeholder = "SW1A 1AA";
+        p.routing.addEventListener("input", function () { p.routing.value = sortCode(p.routing.value); });
+        [p.account, p.confirm].forEach(function (input) {
+          input.addEventListener("input", function () { input.value = digits(input.value, 8); });
+        });
+        p.zip.addEventListener("input", function () {
+          p.zip.value = formatUkPostcode(p.zip.value);
+          p.zip.setAttribute("aria-invalid", "false");
+        });
+      } else if (CA) {
+        // Transit Number (5) + Institution Number (3): the routing field becomes the transit, a copy after it takes the institution.
+        var routingLabel = p.routing.parentElement.querySelector("label");
+        if (routingLabel) routingLabel.textContent = "Transit Number";
+        var institutionWrap = p.routing.parentElement.cloneNode(true);
+        var institutionLabel = institutionWrap.querySelector("label");
+        p.institution = institutionWrap.querySelector("input");
+        p.institution.id = "gp-" + prefix + "-bank-institution";
+        p.institution.value = "";
+        institutionLabel.setAttribute("for", p.institution.id);
+        institutionLabel.textContent = "Institution Number";
+        p.routing.parentElement.after(institutionWrap);
+        p.routing.maxLength = 5; p.routing.placeholder = "00000";
+        p.institution.maxLength = 3; p.institution.placeholder = "000";
+        p.name.placeholder = "Company Name";
+        [p.account, p.confirm].forEach(function (input) { input.maxLength = 12; input.placeholder = "000000000000"; });
+        [p.routing, p.institution, p.account, p.confirm].forEach(function (input) {
+          var max = input === p.routing ? 5 : input === p.institution ? 3 : 12;
+          input.addEventListener("input", function () { input.value = digits(input.value, max); });
+        });
+        // Country fixed to Canada, Province / Territory select, Postal Code A0A 0A0.
+        p.country.value = "ca";
+        p.country.disabled = true;
+        p.country.classList.remove("bg-white", "text-gray-900", "dark:bg-white/5", "dark:text-white");
+        p.country.classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/10", "dark:text-gray-400");
+        var caChevron = p.country.parentElement && p.country.parentElement.querySelector("svg");
+        if (caChevron) { caChevron.classList.remove("text-gray-500", "dark:text-gray-400"); caChevron.classList.add("text-gray-400", "dark:text-gray-500"); }
+        p.flag.className = p.flag.className.replace(/fi-\w+/, "fi-ca");
+        p.state.innerHTML = '<option value="">Select</option>' + CA_PROVINCES.map(function (n) { return '<option value="' + n + '">' + n + "</option>"; }).join("");
+        var stateLabel = p.state.closest(".flex-col") && p.state.closest(".flex-col").querySelector("label");
+        if (stateLabel) stateLabel.textContent = "Province / Territory";
+        var zipLabel = p.zip.closest(".flex-col") && p.zip.closest(".flex-col").querySelector("label");
+        if (zipLabel) zipLabel.textContent = "Postal Code";
+        p.zip.maxLength = 7;
+        p.zip.placeholder = "A0A 0A0";
+        p.zip.addEventListener("input", function () { p.zip.value = caPostal(p.zip.value); p.zip.setAttribute("aria-invalid", "false"); });
+      } else {
+      p.routing.maxLength = 9;
+      [p.account, p.confirm].forEach(function (input) {
+        input.maxLength = ACCOUNT_LEN;
+        input.addEventListener("input", function () { input.value = digits(input.value, ACCOUNT_LEN); });
+      });
+      p.routing.addEventListener("input", function () { p.routing.value = digits(p.routing.value, 9); });
+      p.zip.maxLength = 10;
+      p.zip.addEventListener("input", function () { p.zip.setAttribute("aria-invalid", "false"); });
+      }
+      return p;
+    }
+
+    function buildAddress(p) {
+      if (CA) {
+        var caCity = [p.city.value.trim(), [p.state.value, p.zip.value.trim()].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+        return [p.line1.value, p.line2.value, p.line3.value]
+          .map(function (l) { return l.trim(); })
+          .filter(Boolean)
+          .concat(caCity ? [caCity] : [], ["Canada"])
+          .join("\n");
+      }
+      if (!UK) {
+        var usCity = [p.city.value.trim(), [stateCode(p.state.value), p.zip.value.trim()].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+        return [p.line1.value, p.line2.value, p.line3.value]
+          .map(function (l) { return l.trim(); })
+          .filter(Boolean)
+          .concat(usCity ? [usCity] : [], ["US"])
+          .join("\n");
+      }
+      var cityLine = [p.city.value.trim(), p.zip.value.trim()].filter(Boolean).join(" ");
+      return [p.line1.value, p.line2.value, p.line3.value]
+        .map(function (l) { return l.trim(); })
+        .filter(Boolean)
+        .concat(cityLine ? [cityLine] : [], ["United Kingdom"])
+        .join("\n");
+    }
+
+    // "14 Westbourne Grove\nSuite 1010\nLondon W2 5RH\nUnited Kingdom" -> lines, city, postcode.
+    function fillAddress(p, text) {
+      if (CA) {
+        var cl = String(text || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+        if (cl.length > 2 && /^Canada$/i.test(cl[cl.length - 1])) cl.pop();
+        var cc = cl.length > 1 ? cl.pop() : "";
+        var cm = cc.match(/^(.+?),\s*(.+?)\s+([A-Z]\d[A-Z] ?\d[A-Z]\d)$/i);
+        p.line1.value = cl[0] || "";
+        p.line2.value = cl[1] || "";
+        p.line3.value = cl[2] || "";
+        p.city.value = cm ? cm[1] : cc;
+        p.state.value = cm && CA_PROVINCES.indexOf(cm[2]) !== -1 ? cm[2] : "";
+        p.zip.value = cm ? caPostal(cm[3]) : "";
+        p.zip.setAttribute("aria-invalid", "false");
+        return;
+      }
+      if (!UK) {
+        var ul = String(text || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+        if (ul.length > 2 && /^(US|USA|United States)$/i.test(ul[ul.length - 1])) ul.pop();
+        var uc = ul.length > 1 ? ul.pop() : "";
+        var um = uc.match(/^(.+?),\s*([A-Z]{2})\s+(\S+)$/);
+        p.line1.value = ul[0] || "";
+        p.line2.value = ul[1] || "";
+        p.line3.value = ul[2] || "";
+        p.city.value = um ? um[1] : uc;
+        p.state.value = um ? US_STATES[um[2]] || "" : "";
+        p.zip.value = um ? um[3] : "";
+        p.zip.setAttribute("aria-invalid", "false");
+        return;
+      }
+      var lines = String(text || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+      if (lines.length > 2 && /^(UK|United Kingdom)$/i.test(lines[lines.length - 1])) lines.pop();
+      var cityLine = lines.length > 1 ? lines.pop() : "";
+      var m = cityLine.match(/^(.+?)\s+([A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2})$/);
+      p.line1.value = lines[0] || "";
+      p.line2.value = lines[1] || "";
+      p.line3.value = lines[2] || "";
+      p.city.value = m ? m[1] : cityLine;
+      p.zip.value = m ? formatUkPostcode(m[2]) : "";
+      p.zip.setAttribute("aria-invalid", "false");
+    }
+
+    function formValues(p) {
+      if (CA) {
+        var cName = (p.name.value || "").trim();
+        var cTransit = digits(p.routing.value, 5);
+        var cInst = digits(p.institution.value, 3);
+        var cAcc = digits(p.account.value, 12);
+        var cConf = digits(p.confirm.value, 12);
+        if (!cName || cTransit.length !== 5 || cInst.length !== 3 || cAcc.length < 7 || cAcc !== cConf) return null;
+        if (!p.line1.value.trim() || !p.city.value.trim() || !p.state.value) return null;
+        var postalOk = CA_POSTAL_RE.test(p.zip.value.trim());
+        p.zip.setAttribute("aria-invalid", postalOk ? "false" : "true");
+        if (!postalOk) return null;
+        return { name: cName, routing: cInst + cTransit, account: cAcc, nickname: (p.nickname.value || "").trim() };
+      }
+      var name = (p.name.value || "").trim();
+      var routing = digits(p.routing.value, ROUTING_LEN);
+      var account = digits(p.account.value, ACCOUNT_LEN);
+      var confirm = digits(p.confirm.value, ACCOUNT_LEN);
+      if (!name || routing.length !== ROUTING_LEN || account !== confirm) return null;
+      if (UK ? account.length !== 8 : account.length < 4) return null;
+      if (!p.line1.value.trim() || !p.city.value.trim()) return null;
+      if (!UK) {
+        if (!p.state.value || !/^\d{5}(-\d{4})?$/.test(p.zip.value.trim())) {
+          p.zip.setAttribute("aria-invalid", /^\d{5}(-\d{4})?$/.test(p.zip.value.trim()) ? "false" : "true");
+          return null;
+        }
+      } else if (!UK_POSTCODE_RE.test(p.zip.value.trim())) {
+        p.zip.setAttribute("aria-invalid", "true");
+        return null;
+      }
+      return { name: name, routing: routing, account: account, nickname: (p.nickname.value || "").trim() };
+    }
+
+    function applyValues(p, account, values) {
+      var last4 = values.account.slice(-4);
+      account.name = values.name;
+      account.displayName = values.nickname || values.name;
+      account.last4 = last4;
+      account.accountNumber = values.account;
+      account.maskedAccount = (UK || CA ? "••••" : "•••••••••••••") + last4;
+      account.routingNumber = values.routing;
+      account.maskedRouting = UK ? "••-••-" + values.routing.slice(-2) : CA ? "•••••" + values.routing.slice(-3) : "•••••" + values.routing.slice(-4);
+      if (CA) { account.institutionNumber = values.routing.slice(0, 3); account.transitNumber = values.routing.slice(-5); }
+      account.address = buildAddress(p);
+      account.isDefault = !!(p.isDefault && p.isDefault.checked);
+      account.validationStatus = "verified";
+    }
+
+    function selectAccount(id, attempt) {
+      var sel = byId("gp-bank-account-select");
+      var opt = sel && sel.querySelector('el-option[value="' + id + '"]');
+      if (opt) opt.click();
+      var selected = sel && sel.querySelector('el-option[aria-selected="true"]');
+      if ((!selected || selected.getAttribute("value") !== id) && (attempt || 0) < 10) {
+        setTimeout(function () { selectAccount(id, (attempt || 0) + 1); }, 100);
+      }
+    }
+
+    // Edit: the pencil next to the selected bank account.
+    var edit = part("edit");
+    var editBtn = byId("gp-edit-bank-btn");
+    if (edit && editBtn) {
+      var editingId = null;
+      editBtn.addEventListener("click", function () {
+        var sel = byId("gp-bank-account-select");
+        var selectedOpt = sel && sel.querySelector('el-option[aria-selected="true"]');
+        var bankId = selectedOpt && selectedOpt.getAttribute("value");
+        var accounts = (_myBusiness && _myBusiness.bankAccounts) || [];
+        var account = accounts.filter(function (a) { return a.id === bankId; })[0];
+        if (!account) return;
+        editingId = account.id;
+        edit.name.value = account.name || "";
+        edit.routing.value = fmtRouting(account.routingNumber);
+        if (CA && edit.institution) edit.institution.value = digits(account.routingNumber, 8).slice(0, 3);
+        edit.account.value = digits(account.accountNumber, ACCOUNT_LEN);
+        edit.confirm.value = edit.account.value;
+        edit.nickname.value = account.displayName || "";
+        fillAddress(edit, account.address);
+        if (edit.isDefault) edit.isDefault.checked = !!account.isDefault;
+        edit.dialog.showModal();
+      });
+      edit.save.addEventListener("click", function () {
+        var values = formValues(edit);
+        if (!values) return;
+        var accounts = (_myBusiness && _myBusiness.bankAccounts) || [];
+        var account = accounts.filter(function (a) { return a.id === editingId; })[0];
+        if (!account) return;
+        applyValues(edit, account, values);
+        edit.dialog.close();
+        initBankAccountSelector();
+        selectAccount(account.id);
+      });
+    }
+
+    // Add: "Add Bank Account" at the bottom of the bank account dropdown.
+    var add = part("add");
+    var sel = byId("gp-bank-account-select");
+    var addBtn = sel && sel.querySelector("[data-gp-add-bank-account]");
+    if (add && addBtn) {
+      addBtn.addEventListener("click", function () {
+        var optionsEl = sel.querySelector("el-options");
+        try { if (optionsEl && optionsEl.hidePopover) optionsEl.hidePopover(); } catch (e) { /* already closed */ }
+        var index = ((_myBusiness && _myBusiness.bankAccounts) || []).length + 1;
+        add.name.value = UK || CA ? "Pinnacle Group" : "Nexus Financial Group";
+        add.routing.value = UK ? "20-42-35" : CA ? "12345" : "121000248";
+        if (CA && add.institution) add.institution.value = "003";
+        add.account.value = UK ? String(40000000 + index).slice(-8) : CA ? String(5000000 + index) : String(400000000000 + index).slice(-12);
+        add.confirm.value = add.account.value;
+        add.nickname.value = "My Bank Account " + index;
+        add.line1.value = UK ? "14 Westbourne Grove" : CA ? "123 King St W" : "1200 Market Street";
+        add.line2.value = "";
+        add.line3.value = "";
+        add.city.value = UK ? "London" : CA ? "Toronto" : "San Francisco";
+        if (CA) add.state.value = "Ontario";
+        else if (!UK) add.state.value = "California";
+        add.zip.value = UK ? "W2 5RH" : CA ? "M5H 1J9" : "94102";
+        add.zip.setAttribute("aria-invalid", "false");
+        if (add.isDefault) add.isDefault.checked = false;
+        add.dialog.showModal();
+      });
+      add.save.addEventListener("click", function () {
+        var values = formValues(add);
+        if (!values) return;
+        var account = { id: "new-" + Date.now().toString(36), bankName: "" };
+        applyValues(add, account, values);
+        if (!_myBusiness.bankAccounts) _myBusiness.bankAccounts = [];
+        _myBusiness.bankAccounts.push(account);
+        add.dialog.close();
+        initBankAccountSelector();
+        selectAccount(account.id);
+      });
+    }
+  }
+
   function initEditCheckModal() {
     var btn = document.getElementById("gp-edit-check-btn");
     if (!btn) return;
@@ -9146,11 +9580,26 @@
       var city = cityStateMatch ? cityStateMatch[1] : cityStateLine;
       var state = cityStateMatch ? cityStateMatch[2] : "";
       var zip = cityStateMatch ? cityStateMatch[3] : "";
+      // UK: "London W2 5RH" is city + postcode (no state).
+      var ukMatch = !cityStateMatch && cityStateLine.match(/^(.+?)\s+([A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2})$/);
+      if (ukMatch) {
+        city = ukMatch[1];
+        zip = ukMatch[2];
+      }
+
+      // Canada: "Toronto, Ontario M5H 1J9" is city, province (full name) and postal code.
+      var caMatch = PAGE_CONFIG.region === "ca" && cityStateLine.match(/^(.+?),\s*(.+?)\s+([A-Z]\d[A-Z] ?\d[A-Z]\d)$/i);
+      if (caMatch) {
+        city = caMatch[1];
+        state = caMatch[2];
+        zip = caMatch[3];
+      }
 
       var setVal = function (id, val) {
         var el = document.getElementById(id);
         if (el) el.value = val || "";
       };
+      if (PAGE_CONFIG.region === "ca") setupCaCheckAddressDialog(document.getElementById("gp-edit-check-dialog"));
       setVal("gp-edit-check-nickname", addr.displayName);
       setVal("gp-edit-check-line1", line1);
       setVal("gp-edit-check-line2", line2);
@@ -9159,8 +9608,117 @@
       setVal("gp-edit-check-zip", zip);
 
       var dialog = document.getElementById("gp-edit-check-dialog");
+      if (PAGE_CONFIG.region === "uk") setupUkCheckAddressDialog(dialog);
       if (dialog && typeof dialog.showModal === "function") dialog.showModal();
     });
+  }
+
+  // UK address (TCDM-5276): Postcode `SW1A 1AA` (mask, validation, kept with the space), Country fixed to
+  // United Kingdom (flag, greyed out). The State field is already hidden in the UK page.
+  var UK_POSTCODE_RE = /^[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2}$/;
+  function formatUkPostcode(value) {
+    var raw = String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 7);
+    return raw.length > 3 ? raw.slice(0, raw.length - 3) + " " + raw.slice(-3) : raw;
+  }
+  function setupUkCheckAddressDialog(dialog) {
+    var zip = document.getElementById("gp-edit-check-zip");
+    var country = document.getElementById("gp-edit-check-country");
+    var flag = document.getElementById("gp-edit-check-country-flag");
+    if (zip) {
+      zip.value = formatUkPostcode(zip.value);
+      zip.setAttribute("aria-invalid", "false");
+      zip.placeholder = "SW1A 1AA";
+      zip.maxLength = 8;
+    }
+    if (country) {
+      country.value = "gb";
+      country.disabled = true;
+      country.classList.remove("bg-white", "text-gray-900", "dark:bg-white/5", "dark:text-white");
+      country.classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/10", "dark:text-gray-400");
+      var chevron = country.parentElement && country.parentElement.querySelector("svg");
+      if (chevron) { chevron.classList.remove("text-gray-500", "dark:text-gray-400"); chevron.classList.add("text-gray-400", "dark:text-gray-500"); }
+    }
+    if (flag) flag.className = flag.className.replace(/fi-\w+/, "fi-gb");
+    if (!dialog || dialog.getAttribute("data-uk-address") === "1") return;
+    dialog.setAttribute("data-uk-address", "1");
+    zip.addEventListener("input", function () {
+      zip.value = formatUkPostcode(zip.value);
+      zip.setAttribute("aria-invalid", "false");
+    });
+    var update = dialog.querySelector('button.bg-blue-600[command="close"]');
+    if (update)
+      update.addEventListener(
+        "click",
+        function (e) {
+          if (UK_POSTCODE_RE.test(zip.value.trim())) return;
+          zip.setAttribute("aria-invalid", "true");
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        },
+        true,
+      );
+  }
+
+  // Canada address (TCDM-5290): Province / Territory select (full names), Postal Code `A0A 0A0` (mask, validation),
+  // Country fixed to Canada (flag, greyed out). The State field is un-hidden in the Canada page.
+  var CA_CHECK_PROVINCES = ["Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Nova Scotia", "Northwest Territories", "Nunavut", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan", "Yukon"];
+  var CA_CHECK_POSTAL_RE = /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$/i;
+  function formatCaPostal(value) {
+    var raw = String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+    return raw.length > 3 ? raw.slice(0, 3) + " " + raw.slice(3) : raw;
+  }
+  function setupCaCheckAddressDialog(dialog) {
+    var zip = document.getElementById("gp-edit-check-zip");
+    var country = document.getElementById("gp-edit-check-country");
+    var flag = document.getElementById("gp-edit-check-country-flag");
+    var state = document.getElementById("gp-edit-check-state");
+    var provinceOptions = '<option value="">Select</option>' + CA_CHECK_PROVINCES.map(function (n) { return '<option value="' + n + '">' + n + "</option>"; }).join("");
+    if (state && state.tagName === "SELECT") {
+      state.innerHTML = provinceOptions; // the dialog's State/Province dropdown (US states) becomes the province list
+    } else if (state && state.tagName === "INPUT") {
+      var select = document.createElement("select");
+      select.id = state.id;
+      select.className = state.className + " appearance-none pr-8";
+      select.innerHTML = provinceOptions;
+      state.parentNode.replaceChild(select, state);
+    }
+    var stateLabel = document.querySelector('label[for="gp-edit-check-state"]');
+    if (stateLabel) stateLabel.textContent = "Province / Territory";
+    var zipLabel = document.querySelector('label[for="gp-edit-check-zip"]');
+    if (zipLabel) zipLabel.textContent = "Postal Code";
+    if (zip) {
+      zip.value = formatCaPostal(zip.value);
+      zip.setAttribute("aria-invalid", "false");
+      zip.placeholder = "A0A 0A0";
+      zip.maxLength = 7;
+    }
+    if (country) {
+      country.value = "ca";
+      country.disabled = true;
+      country.classList.remove("bg-white", "text-gray-900", "dark:bg-white/5", "dark:text-white");
+      country.classList.add("cursor-not-allowed", "bg-gray-50", "text-gray-500", "dark:bg-white/10", "dark:text-gray-400");
+      var chevron = country.parentElement && country.parentElement.querySelector("svg");
+      if (chevron) { chevron.classList.remove("text-gray-500", "dark:text-gray-400"); chevron.classList.add("text-gray-400", "dark:text-gray-500"); }
+    }
+    if (flag) flag.className = flag.className.replace(/fi-\w+/, "fi-ca");
+    if (!dialog || dialog.getAttribute("data-ca-address") === "1") return;
+    dialog.setAttribute("data-ca-address", "1");
+    zip.addEventListener("input", function () {
+      zip.value = formatCaPostal(zip.value);
+      zip.setAttribute("aria-invalid", "false");
+    });
+    var update = dialog.querySelector('button.bg-blue-600[command="close"]');
+    if (update)
+      update.addEventListener(
+        "click",
+        function (e) {
+          if (CA_CHECK_POSTAL_RE.test(zip.value.trim())) return;
+          zip.setAttribute("aria-invalid", "true");
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        },
+        true,
+      );
   }
 
   function initPaymentMethodDetails(entry) {
@@ -9232,7 +9790,7 @@
 
   function initGetPaidPanel() {
     // Edit modals
-    initEditBankModal();
+    initBankModals();
     initEditCheckModal();
 
     // Back button
@@ -9369,13 +9927,20 @@
           dateEl.textContent = formatDate(_activeGetPaidEntry.dateInitiated);
         if (methodEl)
           methodEl.textContent = methodLabels[paymentValue] || paymentValue;
+        // UK / Canada: one row, "Bank account •••• 5615" (same as the onboarding Complete page, Figma Regions file).
+        var singleBankRow = (PAGE_CURRENCY === "GBP" || PAGE_CURRENCY === "CAD") && paymentValue === "bank-account";
         if (cardLast4El) cardLast4El.textContent = cardLast4 || "0000";
 
         // Show card section only for payer's card
         if (cardSectionEl) {
           var showCard = paymentValue === "payers-card";
           cardSectionEl.classList.toggle("hidden", !showCard);
-          cardSectionEl.classList.toggle("inline-flex", showCard);
+          // R3 "Modal - Confirmation": the card is the payment method, so no "Payment method" row for it.
+          var methodRowEl = document.getElementById("gp-submit-method-row");
+          if (methodRowEl) {
+            methodRowEl.classList.toggle("hidden", showCard);
+            methodRowEl.classList.toggle("grid", !showCard);
+          }
         }
 
         // Bank account row
@@ -9397,8 +9962,14 @@
               }
             }
             bankNameEl.textContent = bankAccount ? bankAccount.displayName : "";
-            bankRowEl.classList.remove("hidden");
-            bankRowEl.classList.add("grid");
+            if (singleBankRow) {
+              if (methodEl && bankAccount && bankAccount.last4) methodEl.textContent = "Bank account \u2022\u2022\u2022\u2022 " + bankAccount.last4;
+              bankRowEl.classList.add("hidden");
+              bankRowEl.classList.remove("grid");
+            } else {
+              bankRowEl.classList.remove("hidden");
+              bankRowEl.classList.add("grid");
+            }
           } else {
             bankRowEl.classList.add("hidden");
             bankRowEl.classList.remove("grid");
@@ -9436,7 +10007,11 @@
           _activeGetPaidEntry.methodType || "",
         ).toLowerCase();
         var selectedMethodType =
-          paymentValue === "payers-card" ? "card" : "ach";
+          paymentValue === "payers-card"
+            ? "card"
+            : HAS_CHECK_METHOD && paymentValue === "paper-check"
+              ? "check"
+              : "ach";
         if (
           originalMethodType === "smart_exchange" &&
           paymentValue === "payers-card"
@@ -9805,7 +10380,7 @@
       });
     }
 
-    // "Get paid" button clicks (delegated — buttons are rendered dynamically)
+    // "Get Paid" button clicks (delegated — buttons are rendered dynamically)
     document.addEventListener("click", function (e) {
       var viewDetailsLink = e.target.closest("[data-view-details-invoice]");
       if (viewDetailsLink) {
@@ -9914,8 +10489,8 @@
         );
         markReadBtn.textContent = isDeclined ? "Close" : "I have read";
         markReadBtn.className = isDeclined
-          ? "inline-flex items-center gap-x-2 rounded-md bg-white px-3.5 py-2.5 text-sm font-semibold text-gray-700 shadow-xs ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-white/5 dark:text-white dark:ring-white/10 dark:hover:bg-white/10 cursor-pointer"
-          : "inline-flex items-center gap-x-2 rounded-md bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 cursor-pointer";
+          ? "inline-flex cursor-pointer items-center justify-center rounded-md bg-white px-2.5 py-1.5 text-sm font-semibold text-gray-700 shadow-xs ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-white/5 dark:text-white dark:ring-white/10 dark:hover:bg-white/10"
+          : "inline-flex cursor-pointer items-center justify-center rounded-md bg-blue-600 px-2.5 py-1.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600";
       }
     });
 
@@ -10321,7 +10896,6 @@
     initCardDetailsDialogGuards();
     initTableRefreshButton();
     initTableSearchInput();
-    initProcessingStatusTooltip();
     var shouldOpenActionGuide = shouldShowActionColumnGuide();
     if (shouldOpenActionGuide) removeGuideUrlParam();
 
@@ -10405,7 +10979,12 @@
           );
         }
         if (!_myBusiness.id) _myBusiness.id = "my-business";
-        _customers = Array.isArray(customers) ? customers : [];
+        _customers =
+          Array.isArray(customers) && customers.length
+            ? customers
+            : (result.customers || []) // a page with its own dataset carries its customers (UK portal)
+                .map(normalizeCustomer)
+                .filter(Boolean);
         paginationState.sourceEntries = entries;
         updateTabBadges(entries);
         var initialFilteredEntries = getVisibleEntriesForActiveTab();

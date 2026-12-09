@@ -2,38 +2,43 @@
   var PAGE_CONFIGS = {
     "supplier-portal.html": {
       scripts: [
+        "/src/scripts/card-network.js?v=20261203cvv",
         "/src/scripts/table-ui.js?v=20261113es3",
         "/src/scripts/table-skeleton.js",
         "/src/scripts/date-range-calendar.js?v=20261116m2",
         "/src/scripts/column-filter.js?v=20261120cf11",
-        "/src/scripts/exchanges-table.js?v=20261123mrg",
+        "/src/scripts/onboarding-modal.js?v=20261204sf",
+        "/src/scripts/sx-ca-vcard.js?v=20261208cn",
+        "/src/scripts/exchanges-table.js?v=20261208co",
       ],
       init: "initSmartExchangePage",
     },
     "bills-and-payables.html": {
       scripts: [
+        "/src/scripts/card-network.js?v=20261203cvv",
         "/src/scripts/date-range-calendar.js?v=20261116m2",
         "/src/scripts/column-filter.js?v=20261120cf11",
-        "/src/scripts/bills-payables-table.js?v=20261120cf11",
+        "/src/scripts/bills-payables-table.js?v=20261208ca",
       ],
       init: "initBillsPayablesTable",
     },
     "payment-preferences.html": {
-      scripts: ["/src/scripts/payment-preferences-components.js?v=20261113mf"],
+      scripts: ["/src/scripts/card-network.js?v=20261203cvv", "/src/scripts/payment-preferences-components.js?v=20261208ca"],
       reloadScripts: [
         "/src/scripts/payment-preferences-tabs.js",
-        "/src/scripts/pages/payment-preferences-page.js",
+        "/src/scripts/pages/payment-preferences-page.js?v=20261208ci",
       ],
       init: null,
     },
     "vendors.html": {
-      scripts: ["/src/scripts/vendors-data.js", "/src/scripts/vendors-page.js?v=20261120cf12"],
+      scripts: ["/src/scripts/vendors-data.js", "/src/scripts/vendors-page.js?v=20261203tc"],
       init: "initVendorsPage",
     },
     "vendor-profile.html": {
       scripts: [
+        "/src/scripts/card-network.js?v=20261203cvv",
         "/src/scripts/vendors-data.js",
-        "/src/scripts/vendor-profile-page.js",
+        "/src/scripts/vendor-profile-page.js?v=20261208pc",
       ],
       init: "initVendorProfilePage",
     },
@@ -50,25 +55,28 @@
     },
     "consumer-payments-received.html": {
       scripts: [
+        "/src/scripts/card-network.js?v=20261203cvv",
         "/src/scripts/table-skeleton.js",
         "/src/scripts/date-range-calendar.js?v=20261116m2",
         "/src/scripts/column-filter.js?v=20261120cf11",
-        "/src/scripts/consumer-exchanges-table.js?v=20261123mrg",
+        "/src/scripts/onboarding-field.js?v=20261204sf",
+        "/src/scripts/consumer-exchanges-table.js?v=20261208ca",
       ],
       init: "initConsumerExchangesPage",
     },
     "consumer-my-cards.html": {
       scripts: [
-        "/src/scripts/payment-preferences-components.js?v=20261113mf",
-        "/src/scripts/consumer-my-cards.js",
+        "/src/scripts/card-network.js?v=20261203cvv",
+        "/src/scripts/payment-preferences-components.js?v=20261208ca",
+        "/src/scripts/consumer-my-cards.js?v=20261208ca",
       ],
       init: "initConsumerMyCards",
     },
     "consumer-payment-preferences.html": {
-      scripts: ["/src/scripts/payment-preferences-components.js?v=20261113mf"],
+      scripts: ["/src/scripts/card-network.js?v=20261203cvv", "/src/scripts/payment-preferences-components.js?v=20261208ca"],
       reloadScripts: [
         "/src/scripts/payment-preferences-tabs.js",
-        "/src/scripts/pages/payment-preferences-page.js",
+        "/src/scripts/pages/payment-preferences-page.js?v=20261208ci",
       ],
       init: null,
     },
@@ -135,6 +143,10 @@
     }
 
     if (!isDashboardPageUrl(url)) return false;
+    // Another folder (e.g. dashboard/ <-> sx-portal-ca/, which has its own <base>): full page load, so relative
+    // links and the region keep working.
+    var folder = function (p) { return (p || "").replace(/[^/]*$/, ""); };
+    if (folder(url.pathname) !== folder(window.location.pathname)) return false;
     return isSupportedPageFile(getPageFile(url));
   }
 

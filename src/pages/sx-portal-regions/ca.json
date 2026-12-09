@@ -1,0 +1,21 @@
+{
+  "_comment": "Canadian wording for the SMART Exchange portal Canada version (TCDM-5287, 5288, 5290, 5291: the dashboard pages with ?region=ca), applied by src/scripts/sx-region.js (English). Matches the Canada token flows: EFT (bank), External Check, Transit / Institution Number, Province / Territory, Postal Code. TODO(confirm) wording of the EFT processing notes and of Card vs Virtual Card.",
+  "lang": "en-CA",
+  "text": {
+    "Accept Payer's Card": "Instant Virtual Card",
+    "ACH": "EFT",
+    "Request a Paper Check": "Request an External Check",
+    "Set paper check as default for future payments": "Set external check as default for future payments",
+    "Zip / Postal Code": "Postal Code",
+    "State / Province": "Province / Territory",
+    "Name on Account": "Company Name (Account Holder)",
+    "Pending ACH Settlement": "Pending EFT Settlement",
+    "ACH is processing automatically. Standard ACH processing time is typically 1-2 business days.": "EFT is processing automatically. Standard EFT processing time is typically 1-2 business days."
+  },
+  "patterns": [
+    ["^ACH settlement is processing and (.+)$", "EFT settlement is processing and $1"],
+    ["^(.*)\\bACH\\b(.*)$", "$1EFT$2"]
+  ],
+  "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  "dateFormat": "{m} {d}, {y}"
+}

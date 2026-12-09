@@ -187,7 +187,7 @@
       "displayName": "TechNova Solutions LLC",
       "legalName": "TechNova Solutions LLC",
       "status": "exception",
-      "statusLabel": "Exception",
+      "statusLabel": "Failed",
       "onboardingStatus": "completed",
       "onboardingStatusLabel": "Onboarding Complete",
       "verificationStatus": "verified",

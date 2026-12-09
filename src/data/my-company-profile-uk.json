@@ -1,0 +1,33 @@
+{
+  "id": "my-business",
+  "legalName": "Pinnacle Group",
+  "businessPhone": "+44 2079 460958",
+  "businessEmail": "accounts@pinnaclegroup.co.uk",
+  "legalAddress": {
+    "nickname": "Headquarters",
+    "line1": "14 Westbourne Grove",
+    "line2": "Suite 1010",
+    "city": "London",
+    "state": "",
+    "postalCode": "W2 5RH",
+    "countryCode": "gb",
+    "country": "United Kingdom"
+  },
+  "mailingAddress": {
+    "name": "Pinnacle Group",
+    "address": "14 Westbourne Grove\nSuite 1010\nLondon W2 5RH\nUnited Kingdom"
+  },
+  "businessStructure": "Private Limited Company (Ltd)",
+  "organizationIdType": "CRN",
+  "organizationIdLabel": "Company Registration Number (CRN)",
+  "organizationIdValue": "01234567",
+  "website": "",
+  "stockSymbol": "",
+  "dbaEnabled": true,
+  "dbaName": "Pinnacle Trading",
+  "contact": {
+    "name": "Johnny Anderson",
+    "email": "j.anderson@pinnaclegroup.co.uk",
+    "phone": "+44 7741 875498"
+  }
+}

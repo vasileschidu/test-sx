@@ -1,9 +1,11 @@
 <!--
   @file index.html
   @description GitHub Pages entry point: compact launcher, one card, one sticky-heading group per product —
-    SMART Exchange (Supplier Portal, onboarding with payment, preboarding, STP walkthrough), SMART Enroll
+    SMART Exchange (one folder, a sub-folder per country: United States, United Kingdom, Canada, each with its portal and
+    the onboarding-with-payment and preboarding token flows; plus the STP walkthrough), SMART Enroll
     (sign in, speedy sign up, application, demo links), SMART Disburse (onboarding flow, all flows) and
-    More (Consumer Portal, SMART Suite Wiki). Follows the system theme unless one was chosen (theme-init.js).
+    SMART Hub (Bills & Payables as the buyer), More (Consumer Portal, SMART Suite Wiki, All products = the Transcard view).
+    Product links open their business with ?business=<id> (TCDM-5294). Follows the system theme unless one was chosen (theme-init.js).
 -->
 <!doctype html>
 <html lang="en">
@@ -11,13 +13,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>test-sx</title>
-    <script src="src/scripts/theme-init.js?v=20261127sys"></script>
+    <script src="src/scripts/theme-init.js?v=20261209uk"></script>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <style type="text/tailwindcss">
       @custom-variant dark (&:where(.dark, .dark *));
     </style>
     <script src="src/scripts/tailwind-theme.js"></script>
     <script src="src/scripts/design-tokens.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.3.2/css/flag-icons.min.css" />
     <link rel="stylesheet" href="src/styles/cursor.css" />
   </head>
   <body class="min-h-screen bg-gray-100 text-gray-900 antialiased dark:bg-gray-950 dark:text-white">
@@ -30,46 +33,141 @@
       <nav aria-label="Prototypes" class="mt-6 overflow-hidden rounded-lg bg-white shadow-xs ring-1 ring-gray-200 dark:bg-gray-900 dark:shadow-none dark:ring-white/10 [&>section:first-child>h2]:border-t-0">
         <section aria-labelledby="g-sx">
           <h2 id="g-sx" class="sticky top-0 z-10 border-y border-gray-200 bg-gray-50 px-4 py-1.5 text-xs/5 font-semibold tracking-wide text-gray-600 uppercase sm:px-5 dark:border-white/10 dark:bg-gray-800 dark:text-gray-300">SMART Exchange</h2>
+          <details open class="group/folder border-b border-gray-100 dark:border-white/5">
+            <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm/6 font-semibold text-gray-900 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 dark:text-white dark:hover:bg-white/5 dark:focus-visible:outline-blue-400 [&::-webkit-details-marker]:hidden">
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 transition-transform group-open/folder:rotate-90 dark:text-gray-500"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+              <span class="fi fi-us shrink-0 rounded-sm" aria-hidden="true"></span>
+              United States
+            </summary>
+            <ul role="list" class="divide-y divide-gray-100 dark:divide-white/5">
+              <li>
+                <a href="src/pages/dashboard/supplier-portal.html?business=abm-corp&amp;region=us" class="group flex items-center gap-3 px-4 py-2.5 pl-9 sm:pl-10 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 pl-9 sm:pl-10 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
+                  <span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
+                    <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">SMART Exchange</span>
+                    <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">Portal as ABM Corp.</span>
+                  </span>
+                  <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+                </a>
+              </li>
+              <li>
+                <a href="src/pages/sx-onboarding/index.html?region=us" class="group flex items-center gap-3 px-4 py-2.5 pl-9 sm:pl-10 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 pl-9 sm:pl-10 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
+                  <span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
+                    <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">Onboarding with payment</span>
+                    <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">Sample payment, opened from the Hub email.</span>
+                  </span>
+                  <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+                </a>
+              </li>
+              <li>
+                <a href="src/pages/sx-preboarding/index.html?region=us" class="group flex items-center gap-3 px-4 py-2.5 pl-9 sm:pl-10 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 pl-9 sm:pl-10 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
+                  <span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
+                    <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">Preboarding</span>
+                    <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">No payment: confirm the business, pick how to get paid, create an account.</span>
+                  </span>
+                  <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+                </a>
+              </li>
+            </ul>
+          </details>
+          <details open class="group/folder border-b border-gray-100 dark:border-white/5">
+            <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm/6 font-semibold text-gray-900 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 dark:text-white dark:hover:bg-white/5 dark:focus-visible:outline-blue-400 [&::-webkit-details-marker]:hidden">
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 transition-transform group-open/folder:rotate-90 dark:text-gray-500"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+              <span class="fi fi-gb shrink-0 rounded-sm" aria-hidden="true"></span>
+              United Kingdom
+            </summary>
+            <ul role="list" class="divide-y divide-gray-100 dark:divide-white/5">
+              <li>
+                <a href="src/pages/dashboard/supplier-portal.html?region=uk" class="group flex items-center gap-3 px-4 py-2.5 pl-9 sm:pl-10 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 pl-9 sm:pl-10 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
+                  <span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
+                    <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">SMART Exchange</span>
+                    <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">GBP portal. Both token flows end here.</span>
+                  </span>
+                  <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+                </a>
+              </li>
+              <li>
+                <a href="src/pages/sx-onboarding/index.html?region=uk" class="group flex items-center gap-3 px-4 py-2.5 pl-9 sm:pl-10 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 pl-9 sm:pl-10 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
+                  <span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
+                    <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">Onboarding with payment</span>
+                    <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">Sample payment, opened from the Hub email.</span>
+                  </span>
+                  <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+                </a>
+              </li>
+              <li>
+                <a href="src/pages/sx-preboarding/index.html?region=uk" class="group flex items-center gap-3 px-4 py-2.5 pl-9 sm:pl-10 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 pl-9 sm:pl-10 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
+                  <span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
+                    <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">Preboarding</span>
+                    <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">No payment: confirm the business, pick how to get paid, create an account.</span>
+                  </span>
+                  <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+                </a>
+              </li>
+            </ul>
+          </details>
+          <details open class="group/folder border-b border-gray-100 dark:border-white/5">
+            <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm/6 font-semibold text-gray-900 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 dark:text-white dark:hover:bg-white/5 dark:focus-visible:outline-blue-400 [&::-webkit-details-marker]:hidden">
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 transition-transform group-open/folder:rotate-90 dark:text-gray-500"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+              <span class="fi fi-ca shrink-0 rounded-sm" aria-hidden="true"></span>
+              Canada
+            </summary>
+            <ul role="list" class="divide-y divide-gray-100 dark:divide-white/5">
+              <li>
+                <a href="src/pages/dashboard/supplier-portal.html?region=ca" class="group flex items-center gap-3 px-4 py-2.5 pl-9 sm:pl-10 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 pl-9 sm:pl-10 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
+                  <span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
+                    <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">SMART Exchange</span>
+                    <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">CAD portal (EFT, Card, External Check). Both token flows end here.</span>
+                  </span>
+                  <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+                </a>
+              </li>
+              <li>
+                <a href="src/pages/sx-onboarding/index.html?region=ca" class="group flex items-center gap-3 px-4 py-2.5 pl-9 sm:pl-10 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 pl-9 sm:pl-10 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
+                  <span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
+                    <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">Onboarding with payment</span>
+                    <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">Sample payment, opened from the Hub email. English and French.</span>
+                  </span>
+                  <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+                </a>
+              </li>
+              <li>
+                <a href="src/pages/sx-preboarding/index.html?region=ca" class="group flex items-center gap-3 px-4 py-2.5 pl-9 sm:pl-10 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 pl-9 sm:pl-10 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
+                  <span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
+                    <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">Preboarding</span>
+                    <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">No payment: confirm the business, pick how to get paid, create an account.</span>
+                  </span>
+                  <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+                </a>
+              </li>
+            </ul>
+          </details>
+          <ul role="list">
+              <li>
+                <a href="src/pages/demo/stp-case.html" class="group flex items-center gap-3 px-4 py-2.5  hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5  dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
+                  <span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
+                    <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">STP walkthrough</span>
+                    <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">Create a demo case, enrol with it, open its portal.</span>
+                  </span>
+                  <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+                </a>
+              </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="g-hub">
+          <h2 id="g-hub" class="sticky top-0 z-10 border-y border-gray-200 bg-gray-50 px-4 py-1.5 text-xs/5 font-semibold tracking-wide text-gray-600 uppercase sm:px-5 dark:border-white/10 dark:bg-gray-800 dark:text-gray-300">SMART Hub</h2>
           <ul role="list" class="divide-y divide-gray-100 dark:divide-white/5">
             <li>
-              <a href="src/pages/dashboard/supplier-portal.html" class="group flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
+              <a href="src/pages/dashboard/bills-and-payables.html?business=big-kahuna-burger" class="group flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
                 <span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
-                  <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">Supplier Portal</span>
-                  <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">SMART Exchange portal for suppliers.</span>
-                </span>
-                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
-              </a>
-            </li>
-            <li>
-              <a href="src/pages/sx-onboarding/index.html" class="group flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
-                <span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
-                  <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">Onboarding with payment</span>
-                  <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">Sample payment, opened from the Hub email.</span>
-                </span>
-                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
-              </a>
-            </li>
-            <li>
-              <a href="src/pages/sx-preboarding/index.html" class="group flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
-                <span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
-                  <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">Preboarding</span>
-                  <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">No payment: confirm the business, pick how to get paid, create an account.</span>
-                </span>
-                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
-              </a>
-            </li>
-            <li>
-              <a href="src/pages/demo/stp-case.html" class="group flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
-                <span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
-                  <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">STP walkthrough</span>
-                  <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">Create a demo case, enrol with it, open its portal.</span>
+                  <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">Bills &amp; Payables</span>
+                  <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">As Big Kahuna Burger Ltd.</span>
                 </span>
                 <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
               </a>
             </li>
           </ul>
         </section>
-
         <section aria-labelledby="g-se">
           <h2 id="g-se" class="sticky top-0 z-10 border-y border-gray-200 bg-gray-50 px-4 py-1.5 text-xs/5 font-semibold tracking-wide text-gray-600 uppercase sm:px-5 dark:border-white/10 dark:bg-gray-800 dark:text-gray-300">SMART Enroll</h2>
           <ul role="list" class="divide-y divide-gray-100 dark:divide-white/5">
@@ -140,7 +238,7 @@
           <h2 id="g-more" class="sticky top-0 z-10 border-y border-gray-200 bg-gray-50 px-4 py-1.5 text-xs/5 font-semibold tracking-wide text-gray-600 uppercase sm:px-5 dark:border-white/10 dark:bg-gray-800 dark:text-gray-300">More</h2>
           <ul role="list" class="divide-y divide-gray-100 dark:divide-white/5">
             <li>
-              <a href="src/pages/dashboard/consumer-payments-received.html" class="group flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
+              <a href="src/pages/dashboard/consumer-payments-received.html?business=johnny-anderson" class="group flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
                 <span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
                   <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">Consumer Portal</span>
                   <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">Payments a person or business has received.</span>
@@ -153,6 +251,15 @@
                 <span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
                   <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">SMART Suite Wiki</span>
                   <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">Products, versions, client variants, design system.</span>
+                </span>
+                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+              </a>
+            </li>
+            <li>
+              <a href="src/pages/dashboard/supplier-portal.html?business=transcard&amp;region=us" class="group flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-5 dark:hover:bg-white/5 dark:focus-visible:outline-blue-400">
+                <span class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
+                  <span class="block shrink-0 text-sm/6 font-semibold text-gray-900 dark:text-white">All products (Transcard)</span>
+                  <span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">Internal view, every product.</span>
                 </span>
                 <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
               </a>

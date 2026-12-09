@@ -17,7 +17,7 @@
  * Needs on the page: onboarding-modal.js, onboarding-field.js, card-manager.js, Tailwind Plus
  * Elements.
  *
- * Rules: Card number (13-19 digits, Luhn), Expiry (MM / YY, not in the past) and CVC (3-4
+ * Rules: Card number (13-19 digits, Luhn), Valid Thru (MM / YY, not in the past) and CVC/CVV (3-4
  * digits) are required. The "More info" block is optional; once Name on Card is filled,
  * Country, Address Line 1, City, State and ZIP Code become required (Address Line 2 stays
  * optional) (BR-9). Errors show on submit, then on blur.
@@ -174,7 +174,7 @@
     );
   }
 
-  // Flag pattern of the Consumer language selector (nav-component.js LANG_FLAG_US): 16x12, 1.5px radius, shadow, gloss, ring.
+  // Flag pattern of the Consumer language selector (nav-component.js langFlag): 16x12, 1.5px radius, shadow, gloss, ring.
   var FLAG_FILES = { "United States": "us-20.svg", Canada: "ca-20.svg", Mexico: "mx-20.svg", "United Kingdom": "gb-20.svg" };
 
   function flagUrl(file) {
@@ -220,7 +220,7 @@
         'name="lcf1" inputmode="numeric" autocomplete="one-time-code" maxlength="23" placeholder="0000 0000 0000 0000"',
         { icon: ICON_CARD }) +
       '<div class="grid grid-cols-2 gap-6">' +
-      textField(ids.expiry, "Expiry", 'name="lcf2" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="MM / YY"') +
+      textField(ids.expiry, "Valid Thru", 'name="lcf2" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="MM / YY"') +
       textField(ids.cvc, "CVC", 'name="lcf3" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="CVC"') +
       "</div>" +
       // Optional block ("More info" disclosure), collapsed by default. TODO(confirm)
@@ -378,10 +378,20 @@
       }
       return "";
     }
+    /* Security-code label follows the typed number: Visa → CVV, otherwise CVC (CardNetwork). */
+    var cvcLabel = backdrop.querySelector('label[for="' + ids.cvc + '"]');
+    function codeLabel() {
+      return window.CardNetwork.codeLabel(digitsOf(number.input.value));
+    }
+    function syncCodeLabel() {
+      var text = codeLabel();
+      if (cvcLabel && cvcLabel.textContent !== text) cvcLabel.textContent = text;
+      cvc.input.setAttribute("placeholder", text);
+    }
     function cvcError() {
       var d = digitsOf(cvc.input.value);
-      if (!d) return "Enter the CVC";
-      if (d.length < 3) return "Enter a valid CVC";
+      if (!d) return "Enter the " + codeLabel();
+      if (d.length < 3) return "Enter a valid " + codeLabel();
       return "";
     }
     function addressRequired() {
@@ -431,6 +441,7 @@
     number.input.addEventListener("input", function () {
       reformat(number.input, formatNumber);
       show(number, "");
+      syncCodeLabel();
     });
     expiry.input.addEventListener("input", function (event) {
       var deleting = event.inputType && event.inputType.indexOf("delete") === 0;

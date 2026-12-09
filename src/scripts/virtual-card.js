@@ -10,7 +10,7 @@
  *     phone "+1 (555) 000-0000", 5-digit ZIP.
  *   - Next validates everything ("… is required", allowed characters, formats);
  *     after that, fields re-check as they change. Valid → virtual-card-summary.html.
- *   - "How this works" opens the sample Virtual Card dialog (onboarding-vc-how.js).
+ *   - "How This Works" opens the sample Virtual Card dialog (onboarding-vc-how.js).
  *
  * The Bank Account flow's "Review Account Information" (Figma node
  * 19555:47201) is the same form with other groups: <form data-vc-variant="bank">

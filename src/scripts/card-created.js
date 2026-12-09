@@ -14,13 +14,13 @@
  *     page with the payment amount card in place of the Virtual Card and the
  *     bank details at the top of the receipt. The check flow's "Check Request
  *     Submitted!" (node 20325:93858, check-submitted.html,
- *     data-cc-variant="check") lists the check request, adds "How this works"
+ *     data-cc-variant="check") lists the check request, adds "How This Works"
  *     and has Finish / Download Receipt / Share Receipt: Share sends the PDF
  *     to the device's share sheet, or opens the "Get your receipt" email
  *     dialog where files can't be shared. The debit card flow's version
  *     (debit-submitted.html, data-cc-variant="debit") starts the receipt with
  *     the card.
- *   - Trademark Disclaimer toggles its text; "How to use this card" opens the
+ *   - Trademark Disclaimer toggles its text; "How to Use This Card" opens the
  *     sample Virtual Card dialog (onboarding-vc-how.js).
  *   - The download saves "Card Created!" + card + receipt as a PDF file
  *     (html-to-image + jsPDF, loaded on first use); Finish and Close leaves
@@ -343,7 +343,7 @@
     });
   }
 
-  // ---- "How this works" (check) ---------------------------------------------
+  // ---- "How This Works" (check) ---------------------------------------------
 
   function openCheckHow(how) {
     var M = window.OBModal;
@@ -516,7 +516,7 @@
     $('[data-cc-download]').addEventListener('click', function () { openReceipt(data, vcData); });
     $('[data-cc-finish]').addEventListener('click', function () { window.OBGo(data.finishUrl); });
 
-    // Check flow: Share Receipt and "How this works".
+    // Check flow: Share Receipt and "How This Works".
     var shareBtn = $('[data-cc-share]');
     if (shareBtn) {
       shareBtn.addEventListener('click', function () {

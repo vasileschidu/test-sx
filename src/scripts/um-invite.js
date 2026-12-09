@@ -22,6 +22,9 @@
 window.UMInvite = (function () {
   "use strict";
 
+  // UK (TCDM-5277): phone as "+44 4567 894523", watermark "+44 0000 000000".
+  var UK = !!(window.SXRegion && window.SXRegion.regionalPhone); // UK (+44) or Canada (+1) portal
+
   var DEFAULT_MESSAGE = "Hi, please help me with setting up the company profile for SMART Hub.";
   var esc = function (v) {
     return window.UMUi.escapeHtml(v);
@@ -135,7 +138,7 @@ window.UMInvite = (function () {
             "pl-10 read-only:bg-gray-50 read-only:text-gray-500 dark:read-only:bg-white/10 dark:read-only:text-gray-400",
           ),
       ) +
-      field("umi-phone", "Phone Number", ICON_PHONE + input("umi-phone", 'type="tel" autocomplete="off" placeholder="+1 555 000 0000"', "pl-10"), {
+      field("umi-phone", "Phone Number", ICON_PHONE + input("umi-phone", 'type="tel" autocomplete="off" placeholder="' + (UK ? window.SXRegion.phoneWatermark + '" maxlength="15' : "+1 555 000 0000") + '"', "pl-10"), {
         hint: "Optional",
       }) +
       "</div>" +
@@ -389,6 +392,9 @@ window.UMInvite = (function () {
       if (taken === "invited") return "An invitation was already sent to this email";
       return "";
     }
+    if (id === "umi-phone" && value && UK) {
+      return window.SXRegion.phoneRe.test(value) ? "" : window.SXRegion.config.phone.error;
+    }
     if (id === "umi-phone" && value) {
       var digits = value.replace(/\D/g, "");
       if (!/^\+?[0-9\s().-]+$/.test(value) || digits.length < 7 || digits.length > 15)
@@ -509,7 +515,7 @@ window.UMInvite = (function () {
       reset(user.email);
       document.getElementById("umi-first").value = user.firstName || "";
       document.getElementById("umi-last").value = user.lastName || "";
-      document.getElementById("umi-phone").value = user.phone || "";
+      document.getElementById("umi-phone").value = (UK ? window.SXRegion.localPhone(user.phone) : user.phone) || "";
       (user.roleIds || []).forEach(function (id) {
         var box = document.querySelector('[data-umi-role="' + id + '"]');
         if (box) {
@@ -669,6 +675,7 @@ window.UMInvite = (function () {
         if (el.value.trim() || el.getAttribute("aria-invalid") === "true") setFieldError(id, messageFor(id));
       });
       el.addEventListener("input", function () {
+        if (UK && id === "umi-phone") el.value = window.SXRegion.formatPhone(el.value);
         if (el.getAttribute("aria-invalid") === "true") setFieldError(id, messageFor(id));
       });
     });

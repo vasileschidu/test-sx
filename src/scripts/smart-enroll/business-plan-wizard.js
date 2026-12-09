@@ -335,8 +335,8 @@
         textArea("productWhy", "Why do your customers like your product more than others?", "h-31") +
         "</div>" +
         sectionHeader("Key Business Roles") +
-        people("owner", "Current ownership structure", st.owners, "Add another owner") +
-        people("role", "Other key roles for your business", st.roles, "Add another role")
+        people("owner", "Current ownership structure", st.owners, "Add Another Owner") +
+        people("role", "Other key roles for your business", st.roles, "Add Another Role")
       );
     }
     if (n === 2) {
@@ -347,7 +347,7 @@
         selectField("onlineRange", "Estimated online sales", c.salesRanges || [], "Select a range") +
         "</div>" +
         sectionHeader("Key Expenses") +
-        items("expense", "What are your business expenses?", "(Add up to 5 key expenses for your business)", st.expenses, "Add Another expense", 5)
+        items("expense", "What are your business expenses?", "(Add up to 5 key expenses for your business)", st.expenses, "Add Another Expense", 5)
       );
     }
     if (n === 3) {
@@ -374,7 +374,7 @@
     return (
       tiles("tactics", "What are your key marketing tactics?", "(select all that apply)", TACTICS, "@lg:grid-cols-2 @lg:gap-6 @3xl:grid-cols-3 @6xl:grid-cols-6") +
       // Figma 164:97834 / 1473:740214 both read "Add Another expense" here (TODO(confirm)).
-      items("marketing", "What are the other types of marketing you might use?", "", st.marketing, "Add Another expense")
+      items("marketing", "What are the other types of marketing you might use?", "", st.marketing, "Add Another Expense")
     );
   }
 
@@ -525,8 +525,8 @@
   /* ---------- item dialogs (stacked over the wizard) ---------- */
 
   var KINDS = {
-    owner: { list: "owners", add: "Add another owner", edit: "Edit structure", icon: "add-user-duotone", fields: [["name", "Name", "Gary Widget"], ["share", "Share of Ownership", "50%"]] },
-    role: { list: "roles", add: "Add another role", edit: "Edit role", icon: "add-user-duotone", fields: [["name", "Name", "Gary Widget"], ["role", "Role", "Lead Fabricator"]] },
+    owner: { list: "owners", add: "Add Another Owner", edit: "Edit structure", icon: "add-user-duotone", fields: [["name", "Name", "Gary Widget"], ["share", "Share of Ownership", "50%"]] },
+    role: { list: "roles", add: "Add Another Role", edit: "Edit role", icon: "add-user-duotone", fields: [["name", "Name", "Gary Widget"], ["role", "Role", "Lead Fabricator"]] },
     expense: { list: "expenses", title: "What are your business expenses?", short: "Business expenses", icon: "wallet-duotone" },
     competitor: { list: "competitors", title: "Who are your competitors?", short: "Competitors", icon: "file-duotone" },
     marketing: { list: "marketing", title: "What are the other types of marketing you might use?", short: "Other marketing", icon: "file-duotone" },

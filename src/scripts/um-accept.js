@@ -291,8 +291,8 @@
       '<div class="flex gap-2.5">' + boxes + "</div>" +
       '<p id="ua-code-error" class="hidden ' + F.ERROR_TEXT + '"></p></fieldset>' +
       '</div><div class="flex flex-col items-center gap-4">' +
-      '<button id="ua-code-submit" type="submit" class="' + PRIMARY + '">Sign in</button>' +
-      '<button id="ua-resend" type="button" class="w-fit px-3.5 py-2.5 text-base/6 ' + LINK + '">Resend code</button>' +
+      '<button id="ua-code-submit" type="submit" class="' + PRIMARY + '">Sign In</button>' +
+      '<button id="ua-resend" type="button" class="w-fit px-3.5 py-2.5 text-base/6 ' + LINK + '">Resend Code</button>' +
       '<p id="ua-resent" role="status" class="hidden text-center text-xs/4 text-gray-500 dark:text-gray-400"></p>' +
       "</div></form>",
     );
