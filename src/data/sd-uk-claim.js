@@ -85,6 +85,6 @@ window.OB_FLOW_STEPS = [
   { id: 'review', label: 'Review Documents', href: 'review.html' },
   { id: 'sign', label: 'Provide Signature', href: 'sign.html' },
   { id: 'payment', label: 'Receive Payment', href: 'payment.html',
-    alsoMatches: ['card', 'card-summary', 'bank', 'bank-billing', 'bank-summary'] },
-  { id: 'complete', label: 'Complete', href: '#', alsoMatches: ['card-done', 'bank-done'] }
+    alsoMatches: ['bank', 'bank-billing', 'bank-summary'] },
+  { id: 'complete', label: 'Complete', href: '#', alsoMatches: ['bank-done'] }
 ];

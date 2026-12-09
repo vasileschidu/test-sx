@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="../../styles/checkbox.css" />
   <script src="../../scripts/checkbox-component.js"></script>
 </head>
-<!-- SMART Disburse UK · 6. Choose payment method — virtual card or bank account -->
+<!-- SMART Disburse UK · 6. Choose payment method — bank account only (Figma 🇬🇧 UK Expansion › Flows, node 10169:11853) -->
 <body data-uk-step="4" data-uk-back="sign.html" class="min-h-screen bg-[#1e326f] font-['Inter'] antialiased">
   <div class="flex min-h-screen w-full flex-col bg-[#1e326f]">
     <div data-uk-header></div>
@@ -44,17 +44,10 @@
       <div class="flex flex-col gap-4">
         <p class="text-base leading-6 font-semibold text-gray-900 dark:text-white">Choose your payment method:</p>
         <div class="flex flex-col gap-2">
-          <a href="card.html" class="flex w-full cursor-pointer items-center gap-4 rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 p-3 text-left hover:border-gray-300 dark:hover:border-white/10 hover:bg-gray-50 dark:hover:bg-white/10">
-            <span class="flex min-w-px flex-1 items-center gap-3">
-              <span class="flex size-8 shrink-0 items-center justify-center rounded-md bg-gray-50 dark:bg-white/5 p-2"><img alt="" src="../../assets/sd-uk/icon-card-sparkle.svg" class="size-6 max-w-none"></span>
-              <span class="flex flex-col"><span class="text-sm leading-5 font-semibold text-gray-900 dark:text-white">Instant Virtual Card</span><span class="text-xs leading-4 text-gray-500 dark:text-gray-400">Funds expected instantly</span></span>
-            </span>
-            <img alt="" src="../../assets/sd-uk/icon-chevron-right.svg" class="size-5">
-          </a>
           <a href="bank.html" class="flex w-full cursor-pointer items-center gap-4 rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 p-3 text-left hover:border-gray-300 dark:hover:border-white/10 hover:bg-gray-50 dark:hover:bg-white/10">
             <span class="flex min-w-px flex-1 items-center gap-3">
               <span class="flex size-8 shrink-0 items-center justify-center rounded-md bg-gray-50 dark:bg-white/5 p-2"><img alt="" src="../../assets/sd-uk/icon-bank.svg" class="size-6 max-w-none"></span>
-              <span class="flex flex-col"><span class="text-sm leading-5 font-semibold text-gray-900 dark:text-white">Send to my Bank Account</span><span class="text-xs leading-4 text-gray-500 dark:text-gray-400">Expected from instantly up to 3 days</span></span>
+              <span class="flex flex-col"><span class="text-sm leading-5 font-semibold text-gray-900 dark:text-white">Send to my Bank Account</span><span class="text-xs leading-4 text-gray-500 dark:text-gray-400">Funds expected instantly</span></span>
             </span>
             <img alt="" src="../../assets/sd-uk/icon-chevron-right.svg" class="size-5">
           </a>
@@ -80,8 +73,8 @@
       document.querySelectorAll('[data-info]').forEach(function (b) {
         b.addEventListener('click', function () { var i = info[b.getAttribute('data-info')]; SDUK.infoModal(i[0], i[1]); });
       });
-      document.querySelectorAll('a[href="card.html"], a[href="bank.html"]').forEach(function (a) {
-        a.addEventListener('click', function (e) { e.preventDefault(); SDUK.saveState({ method: a.getAttribute('href') === 'card.html' ? 'card' : 'bank' }); SDUK.go(a.getAttribute('href')); });
+      document.querySelectorAll('a[href="bank.html"]').forEach(function (a) {
+        a.addEventListener('click', function (e) { e.preventDefault(); SDUK.saveState({ method: 'bank' }); SDUK.go(a.getAttribute('href')); });
       });
     });
   </script>
