@@ -26,18 +26,19 @@
   var initGeneration = 0;
 
   var list = { search: '', activeOnly: false, senders: new Set(), statuses: new Set(), expanded: false, filterOpen: false };
-  // Card transactions are split in two tables (TCDM-5300, Anna's review): Pending only, and
-  // Settled / Declined (+ Refunded). Each table keeps its own search, filter, sort and page.
+  // Card transactions are split in two tabs (TCDM-5300, Anna's review; tabs like the Payables
+  // table per Cristian's QA): Pending only, and Settled / Declined (+ Refunded). Each tab keeps
+  // its own search, filter, sort and page.
   var TX_TABLES = {
-    pending: { title: 'Pending Transactions', statuses: ['Pending'], filter: false, empty: 'No pending transactions' },
-    posted: { title: 'Settled and Declined Transactions', statuses: ['Settled', 'Declined', 'Refunded'], filter: true, empty: 'No transactions match' }
+    pending: { title: 'Pending Transactions', tab: 'Pending', statuses: ['Pending'], filter: false, empty: 'No pending transactions' },
+    posted: { title: 'Settled and Declined Transactions', tab: 'Settled / Declined', statuses: ['Settled', 'Declined', 'Refunded'], filter: true, empty: 'No transactions match' }
   };
   var TX_TABLE_KEYS = ['pending', 'posted'];
   function newTxTable(pageSize) {
     return { search: '', statuses: new Set(), sortKey: 'dateTime', sortDir: 'desc', page: 1, pageSize: pageSize || 10, filterOpen: false };
   }
   function newDetail(cardId) {
-    return { cardId: cardId, revealed: false, open: new Set(), tables: { pending: newTxTable(), posted: newTxTable() } };
+    return { cardId: cardId, revealed: false, open: new Set(), activeTx: 'pending', tables: { pending: newTxTable(), posted: newTxTable() } };
   }
   var detail = newDetail(null);
 
@@ -612,7 +613,30 @@
       (st.statuses.size ? '<div class="flex justify-end border-t border-gray-200 p-2 dark:border-white/10"><button type="button" data-mc-table="' + key + '" data-mc-tx-filter-clear class="cursor-pointer rounded-md px-2 py-1 text-sm font-semibold text-blue-600 hover:bg-blue-600/10 dark:text-blue-400 dark:hover:bg-blue-400/10">Clear</button></div>' : '');
   }
 
-  // One table block: title + count, search, filter (posted only), table.
+  // Tab strip = the Payables / Payments Received status tabs (pills with a count badge on sm+,
+  // a native select on phones).
+  function txTabs(c, active) {
+    var options = '', tabs = '';
+    TX_TABLE_KEYS.forEach(function (k) {
+      var on = k === active;
+      var n = txBase(c, k).length;
+      options += '<option value="' + k + '"' + (on ? ' selected' : '') + '>' + TX_TABLES[k].tab + '</option>';
+      tabs += '<button type="button" role="tab" data-mc-tx-tab="' + k + '" aria-selected="' + on + '"' + (on ? ' aria-current="page"' : '') +
+        ' class="inline-flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm/5 font-medium ' +
+        (on ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200') + '">' +
+        '<span>' + TX_TABLES[k].tab + '</span>' +
+        '<span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs/4 font-medium border ' +
+        (on ? 'border-blue-200 bg-blue-100 text-blue-800 dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-400' : 'border-gray-200 bg-gray-100 text-gray-800 dark:border-white/15 dark:bg-white/10 dark:text-gray-300') +
+        '">' + n + '</span></button>';
+    });
+    return '<div class="grid grid-cols-1 sm:hidden">' +
+        '<select aria-label="Select a tab" data-mc-tx-tab-select class="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 dark:bg-gray-800/50 dark:text-gray-100 dark:outline-white/10 dark:*:bg-gray-800 dark:focus:outline-indigo-500">' + options + '</select>' +
+        '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end fill-gray-500 dark:fill-gray-400"><path d="M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" fill-rule="evenodd" /></svg>' +
+      '</div>' +
+      '<nav aria-label="Transaction tabs" role="tablist" class="hidden items-center gap-6 sm:flex">' + tabs + '</nav>';
+  }
+
+  // The active tab: tab strip, search, filter (Settled / Declined only), table.
   function txBlock(c, key) {
     var st = txTable(key);
     var cfg = TX_TABLES[key];
@@ -629,8 +653,7 @@
       : '';
     return '<div id="mc-tx-block-' + key + '" class="flex flex-col gap-3">' +
         '<div class="flex flex-col gap-3 sm:flex-row sm:items-center">' +
-          '<h3 class="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">' + cfg.title +
-            '<span class="inline-flex items-center rounded-full border border-gray-200 bg-gray-100 px-2 py-0.5 text-xs/4 font-medium text-gray-800 dark:border-white/15 dark:bg-white/10 dark:text-gray-300">' + count + '</span></h3>' +
+          txTabs(c, key) +
           (search || filter ? '<div class="flex gap-3 sm:ml-auto">' + search + filter + '</div>' : '') +
         '</div>' +
         '<div id="mc-tx-' + key + '">' + txSection(c, key) + '</div>' +
@@ -660,8 +683,7 @@
           '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-gray-400"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" clip-rule="evenodd" /></svg>' +
           '<p>For dispute request you can contact: <a href="tel:8008903128" class="font-medium text-gray-900 hover:underline dark:text-white">800-890-3128</a> or <a href="mailto:dispute-ticket@transcard.com" class="font-medium text-gray-900 hover:underline dark:text-white">dispute-ticket@transcard.com</a></p>' +
         '</div>' +
-        txBlock(c, 'pending') +
-        txBlock(c, 'posted') +
+        '<div id="mc-tx-panel">' + txBlock(c, detail.activeTx) + '</div>' +
       '</div>';
   }
 
@@ -691,6 +713,16 @@
     var c = findCard(detail.cardId);
     var el = $('mc-tx-block-' + key);
     if (c && el) el.outerHTML = txBlock(c, key);
+  }
+
+  function showTxTab(key, focusTab) {
+    var c = findCard(detail.cardId);
+    var panel = $('mc-tx-panel');
+    if (!c || !panel || !TX_TABLES[key]) return;
+    TX_TABLE_KEYS.forEach(function (k) { txTable(k).filterOpen = false; });
+    detail.activeTx = key;
+    panel.innerHTML = txBlock(c, key);
+    if (focusTab) { var b = panel.querySelector('[data-mc-tx-tab="' + key + '"]'); if (b) b.focus(); }
   }
 
   // ════════════════════════════ ROUTING ════════════════════════════
@@ -804,6 +836,8 @@
         openDisputeDialog(c);
         return;
       }
+      var txTab = t.closest('[data-mc-tx-tab]');
+      if (txTab) { showTxTab(txTab.getAttribute('data-mc-tx-tab'), true); return; }
       var tableEl = t.closest('[data-mc-table]');
       var key = tableEl ? tableEl.getAttribute('data-mc-table') : '';
       var st = key ? txTable(key) : null;
@@ -864,6 +898,7 @@
         if (t.checked) list.statuses.add(st); else list.statuses.delete(st);
         renderList(); setListFilterOpen(true); return;
       }
+      if (t.hasAttribute('data-mc-tx-tab-select')) { showTxTab(t.value, false); return; }
       if (t.hasAttribute('data-mc-tx-status')) {
         var fk = t.getAttribute('data-mc-table');
         var ts = t.getAttribute('data-mc-tx-status');
