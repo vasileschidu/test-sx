@@ -1,0 +1,85 @@
+<!--
+  @file sx-sign-in/index.html
+  @description SMART Exchange sign in experience, scenarios 1 and 2 (?scenario=2, or the Scenario dropdown): email, then email (read-only) + password,
+    error alert above the fields when the sign-in fails, Go back to edit the email, then the portal.
+    Figma R3 SMART Exchange 9DRzbyv7FDCDYFYN5ZGuwZ, section "Sign In" 27062:76588:
+    "1. Email" 47248:193067, "2. Email + Password" 27062:76636, "3. Error" 47248:193253.
+    Logic: src/scripts/sx-sign-in.js (demo account in the "?" help, no real auth).
+    TODO(confirm): "4. OTP" 47255:193504 (one-time passcode) is not built yet.
+-->
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in · SMART Exchange</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="../../scripts/theme-init.js?v=20261127sys"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @custom-variant dark (&:where(.dark, .dark *));
+    app-checkbox label:hover input[type="checkbox"]:not(:checked):not(:indeterminate):not(:disabled) { border-color: var(--color-gray-400); }
+    .dark app-checkbox label:hover input[type="checkbox"]:not(:checked):not(:indeterminate):not(:disabled) { border-color: rgb(255 255 255 / 0.4); }
+  </style>
+  <script src="../../scripts/tailwind-theme.js"></script>
+  <script src="../../scripts/design-tokens.js"></script>
+  <script src="../../scripts/onboarding-field.js?v=20261106a"></script>
+  <script src="../../scripts/checkbox-component.js"></script>
+  <script src="../../scripts/sx-sign-in.js?v=20261209su" defer></script>
+  <link rel="stylesheet" href="../../styles/cursor.css" />
+  <link rel="stylesheet" href="../../styles/checkbox.css" />
+</head>
+<body class="min-h-full bg-white font-['Inter'] antialiased dark:bg-gray-950">
+  <div class="flex min-h-screen flex-col items-center px-4">
+    <main class="flex w-full max-w-100 flex-1 flex-col justify-center gap-15 py-10">
+      <!-- Logo/SMART Hub (Figma 7235:87460, 195 × 48) -->
+      <img src="../../../assets/img/smart-hub-old.svg" width="195" height="48" alt="SMART Hub" class="h-12 w-auto self-start dark:hidden">
+      <img src="../../../assets/img/smart-hub-dark-old.svg" width="195" height="48" alt="SMART Hub" class="hidden h-12 w-auto self-start dark:block">
+
+      <div id="si-view" class="flex flex-col gap-9"></div>
+
+      <a href="#" data-si-help class="self-start rounded-full text-sm/5 font-medium text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-400">Get help signing in</a>
+    </main>
+
+    <!-- Footer/Powered by Transcard (same markup as smart-enroll/sign-in.html) -->
+    <footer class="flex w-full max-w-100 items-center gap-3 py-7">
+      <div class="flex items-center gap-1">
+        <img src="../../../assets/icons/consumer-portal/shield.svg" alt="" class="size-4.5">
+        <span class="text-xs/4 font-medium text-gray-800 dark:text-gray-300">Powered by</span>
+        <img src="../../../assets/icons/consumer-portal/transcard.svg" alt="Transcard" class="w-16 dark:invert">
+      </div>
+      <div class="flex items-center gap-2 text-xs/4 font-medium text-gray-700 dark:text-gray-400">
+        <span class="cursor-pointer rounded-sm hover:text-gray-900 dark:hover:text-white">Terms of Use</span>
+        <span aria-hidden="true">•</span>
+        <span class="cursor-pointer rounded-sm hover:text-gray-900 dark:hover:text-white">Privacy Policy</span>
+      </div>
+    </footer>
+
+  </div>
+
+    <!-- Prototype only: scenario switch and demo account help (bottom-right). -->
+  <div class="fixed right-4 bottom-4 z-10 flex flex-col items-end gap-2 sm:right-6 sm:bottom-6">
+    <div id="si-demo" role="dialog" aria-label="Demo account" class="hidden w-64 rounded-lg bg-gray-900 p-3 text-sm/5 text-gray-100 shadow-xs dark:bg-gray-950 dark:ring-1 dark:ring-white/10">
+      <p class="mb-2 font-semibold text-white" data-si-demo-title>Use this for demo purpose:</p>
+      <div data-si-demo-account><p>Email: <span class="font-semibold text-white" data-si-demo-email></span></p>
+      <p>Password: <span class="font-semibold text-white" data-si-demo-password></span></p></div>
+      <p class="mt-2" data-si-demo-note>Any other email or password shows the error. After sign in, any 6 digit code works.</p>
+    </div>
+    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 rounded-lg bg-white p-2 pl-3 text-xs/4 shadow-lg ring-1 ring-gray-900/10 dark:bg-gray-900 dark:ring-white/10">
+      <label for="si-scenario" class="shrink-0 font-medium text-gray-600 dark:text-gray-400">Scenario</label>
+      <select id="si-scenario" class="min-w-0 rounded-md bg-white py-1 pr-7 pl-2 text-xs/4 text-gray-900 outline-1 -outline-offset-1 outline-gray-300 hover:outline-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 dark:bg-gray-900 dark:text-white dark:outline-white/10 dark:hover:outline-white/20 dark:focus:outline-blue-500">
+        <option value="1">1. Account exists</option>
+        <option value="2">2. No existing account</option>
+      </select>
+    </div>
+    <button type="button" id="si-demo-btn" aria-expanded="false" aria-controls="si-demo" class="flex size-10 cursor-pointer items-center justify-center rounded-full bg-white text-gray-500 shadow-xs ring-1 ring-gray-300 hover:bg-gray-50 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/10 dark:text-gray-300 dark:ring-white/10 dark:hover:bg-white/20 dark:hover:text-white dark:focus-visible:outline-blue-400">
+      <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM8.94 6.94a.75.75 0 1 1-1.061-1.061 3 3 0 1 1 2.871 5.026v.345a.75.75 0 0 1-1.5 0v-.5c0-.72.57-1.172 1.081-1.287A1.5 1.5 0 1 0 8.94 6.94ZM10 15a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"/></svg>
+      <span class="sr-only">Demo account</span>
+    </button>
+    </div>
+  </div>
+</body>
+</html>
