@@ -158,18 +158,12 @@
   ];
 
   function isSx() {
-    return /\/pages\/sx-(onboarding|preboarding|portal-ca)\//.test(location.pathname) || isPortal();
+    return /\/pages\/sx-(onboarding|preboarding)\//.test(location.pathname) || isPortal();
   }
 
-  /** Canada portal: Alina's sx-portal-ca/ copies (TODO: fold into ?region=ca like the UK). */
-  var CA_PORTAL_PAGES = { 'supplier-portal.html': 1, 'payment-preferences.html': 1, 'my-company-profile.html': 1, 'user-management.html': 1, 'user-profile.html': 1 };
-  function isCaPortal() {
-    return !!(window.SXRegion && window.SXRegion.caPortal);
-  }
-
-  /** UK (?region=uk) and Canada SMART Exchange portal: the same dropdown in the sidebar footer. */
+  /** UK / Canada SMART Exchange portal (?region=uk|ca): the same dropdown in the sidebar footer; United States switches to ?region=us. */
   function isPortal() {
-    return !!(window.SXPortalRegion && window.SXPortalRegion.uk) || isCaPortal();
+    return !!(window.SXPortalRegion && window.SXPortalRegion.intl);
   }
 
   function countries() {
@@ -222,24 +216,10 @@
         var now = (window.SXRegion && window.SXRegion.region) || 'us';
         var nowLang = (window.SXRegion && window.SXRegion.language) || 'en';
         setOpen(false);
-        if (isPortal()) {
-          var page = location.pathname.split('/').pop() || 'supplier-portal.html';
-          if (isCaPortal()) {
-            // Canada portal -> the same page of the one portal in the US / UK.
-            if (picked === 'us' || picked === 'uk') {
-              location.href = location.pathname.replace(/\/sx-portal-ca\/[^/]*$/, '/dashboard/' + page) + '?region=' + picked;
-              return;
-            }
-          } else if (picked === 'ca' && code !== 'fr') {
-            // UK portal -> the same page of the Canada portal (English only): its copy, or the shared menu page.
-            if (CA_PORTAL_PAGES[page]) location.href = location.pathname.replace(/\/dashboard\/[^/]*$/, '/sx-portal-ca/' + page);
-            else location.href = location.pathname + '?region=ca';
-            return;
-          }
-          if (isCaPortal() || (picked !== 'us' && picked !== 'uk')) {
-            toggle.focus();
-            return;
-          }
+        if (isPortal() && code === 'fr') {
+          // The portal is English only (UK and Canada); Fran\u00e7ais can't be picked there.
+          toggle.focus();
+          return;
         }
         if (picked && (picked !== now || (code && code !== nowLang)) && isSx()) {
           var url = new URL(location.href);

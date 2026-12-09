@@ -1,6 +1,6 @@
 /**
  * sx-portal-ca-profile.js
- * Canada My Company Profile (TCDM-5291), loaded by sx-portal-ca/my-company-profile.html between shared.js and the
+ * Canada My Company Profile (TCDM-5291), loaded by dashboard/my-company-profile.html (only with ?region=ca) between shared.js and the
  * page script: the Canada profile data, the business structure / organization id lists (as in SMART Enroll),
  * the +1 (000) 000-0000 phone format (Main Business Phone, Primary Contact Phone), and the Canadian address
  * (City, Province / Territory select, Postal Code A0A 0A0, Country fixed to Canada). The page script and the
@@ -9,6 +9,8 @@
  */
 (function () {
   "use strict";
+
+  if (!(window.SXPortalRegion && window.SXPortalRegion.ca)) return;
 
   // The profile the page loads (shared.js getMyCompanyProfile).
   if (typeof MY_COMPANY_PROFILE_PATHS !== "undefined") {

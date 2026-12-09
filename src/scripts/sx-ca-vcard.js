@@ -353,6 +353,73 @@ window.SXCaVCard = (function () {
     return [{ id: "vcard-terms", name: title, title: title, body: body }].concat(agreements);
   }
 
+  // ---- Reveal Card Details dialog (Figma "Modal/VC") -------------------------------
+
+  var MC_MARK = '<img src="' + ASSETS + 'vc-mastercard.svg" alt="Mastercard" width="24" height="15" class="block h-[15px] w-6 shrink-0">';
+
+  /** The small card chip ("Reveal Card Details" strip): Visa mark becomes Mastercard, logo on top, number under it. */
+  function styleCardChip(section) {
+    if (!section) return;
+    section.querySelectorAll('[aria-label="Visa"]').forEach(function (v) { v.outerHTML = MC_MARK; });
+    var chip = section.querySelector(".flex-col-reverse");
+    if (chip) { chip.classList.remove("flex-col-reverse"); chip.classList.add("flex-col", "justify-between"); }
+  }
+
+  /**
+   * The Canada reveal dialog, shared by the SX onboarding Complete page (#sx-card-details-dialog) and the Get Paid
+   * dialog (#gp-card-details-dialog): Mastercard art, Trademark Disclaimer under the card, gray-50 bordered boxes
+   * (rounded-lg), "Expires" / "Expiration Date" wording, info blocks with a semibold heading and small grey text.
+   * Idempotent. Call it before the copy buttons are rendered (the "Expires" label is read from the slot).
+   */
+  function styleRevealDialog(dlg, opts) {
+    if (!dlg || dlg.__vcStyled) return;
+    dlg.__vcStyled = true;
+    // keepContent: only the format (boxes, type sizes); the card art, wording and info stay as the page has them.
+    var content = !(opts && opts.keepContent);
+    if (content) {
+      dlg.querySelectorAll('[aria-label="Visa"]').forEach(function (v) { v.outerHTML = MC_MARK; });
+      var tm = document.createElement("div");
+      tm.className = "flex justify-center";
+      tm.innerHTML = disclaimerHtml();
+      var art = dlg.querySelector(".h-\\[200px\\]");
+      if (art) art.insertAdjacentElement("afterend", tm);
+      bind(tm);
+    }
+    var BOX = "overflow-hidden rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/5";
+    var details = dlg.querySelector('[id$="card-copy-details-section"]');
+    if (details) {
+      details.className = "flex flex-col gap-2 self-stretch " + BOX;
+      details.querySelectorAll("span.text-sm.font-normal").forEach(function (v) {
+        v.classList.add("text-gray-700", "dark:text-gray-300");
+      });
+    }
+    dlg.querySelectorAll(".w-full.rounded-md.bg-gray-100").forEach(function (b) {
+      b.className = "w-full " + BOX;
+      b.setAttribute("data-sx-info", "");
+    });
+    dlg.querySelectorAll('[data-sx-info] > p, [data-sx-info] > div p, [data-sx-how-toggle] span, [id$="card-how-toggle"] span').forEach(function (el) {
+      if (el.matches('[data-sx-how-toggle] span, [id$="card-how-toggle"] span') || el.classList.contains("font-medium")) el.className = "text-sm leading-5 font-semibold text-gray-900 dark:text-white";
+      else { el.classList.remove("text-sm", "leading-6", "text-gray-700", "dark:text-gray-300"); el.classList.add("text-xs", "leading-4", "text-gray-500", "dark:text-gray-400"); }
+    });
+    dlg.querySelectorAll("[data-sx-info] span.font-semibold").forEach(function (b) {
+      if (!b.closest('[data-sx-how-toggle], [id$="card-how-toggle"]')) { b.classList.remove("font-semibold"); b.classList.add("font-medium"); }
+    });
+    dlg.querySelectorAll("[data-sx-info] > p.mt-1").forEach(function (q) { q.classList.remove("mt-1"); q.classList.add("mt-2"); });
+    dlg.querySelectorAll("[data-sx-info] ul").forEach(function (u) { u.className = "list-disc pl-5 text-xs leading-4 text-gray-500 dark:text-gray-400"; });
+    dlg.querySelectorAll('[id$="card-how-content"]').forEach(function (u) { u.classList.remove("text-sm", "leading-6", "text-gray-700", "dark:text-gray-300"); });
+    if (!content) return;
+    dlg.querySelectorAll("p").forEach(function (pp) {
+      if (/^Valid\s*Thru$/i.test(pp.textContent.trim())) pp.innerHTML = "Expiration<br>Date";
+    });
+    var expSlot = dlg.querySelector('[data-sx-copy-slot="full-expiry"], [data-gp-copy-slot$="full-expiry"]');
+    if (expSlot) expSlot.setAttribute("data-label", "Expires");
+    dlg.querySelectorAll("span").forEach(function (sp) { if (sp.textContent.trim() === "Valid Thru") sp.textContent = "Expires"; });
+    var cardMc = dlg.querySelector(".h-\\[200px\\] img[alt='Mastercard']");
+    if (cardMc) cardMc.className = "block h-8 w-[52px] shrink-0";
+    var typeMc = dlg.querySelector('[id$="card-copy-details-section"] img[alt=\'Mastercard\']');
+    if (typeMc) typeMc.outerHTML = '<span class="inline-flex h-4 w-6 items-center justify-center rounded-[2px] bg-[#0b2a5b]"><img src="' + ASSETS + 'vc-mastercard.svg" alt="Mastercard" class="block h-2.5 w-4"></span>';
+  }
+
   return {
     isCa: isCa,
     t: t,
@@ -366,6 +433,8 @@ window.SXCaVCard = (function () {
     disclaimerHtml: disclaimerHtml,
     receiptLines: receiptLines,
     bind: bind,
+    styleRevealDialog: styleRevealDialog,
+    styleCardChip: styleCardChip,
     METHOD_LABEL: "Virtual Card",
   };
 })();
