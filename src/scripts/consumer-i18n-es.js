@@ -235,12 +235,14 @@
     "Try a different search or clear the filter.": "Pruebe otra búsqueda o borre el filtro.",
     "For dispute request you can contact:": "Para solicitar una disputa, puede comunicarse con:",
     /* ---- Get Paid: Confirm Identity (TCDM-5302) ---- */
+    "We have notified your customer. If you have any questions, please contact": "Hemos notificado a su cliente. Si tiene alguna pregunta, comuníquese con",
+    "by emailing": "por correo electrónico a",
     "Answer": "Respuesta",
     "Verified": "Verificada",
     "Confirm Identity": "Confirmar identidad",
     "Provide Identity": "Proporcionar identidad",
     "Identified": "Identidad confirmada",
-    "Let’s make sure it’s you!": "¡Asegurémonos de que es usted!",
+    "Let's make sure it's you!": "¡Asegurémonos de que es usted!",
     "Please confirm the following.": "Confirme lo siguiente.",
     "Invoice Number": "Número de factura",
     "Your Vendor ID": "Su ID de proveedor",
@@ -676,7 +678,6 @@
       var tr = function (t) { return api.lookup(t) || t; };
       return [
         [/^At least one of the submitted answer\(s\) is invalid\. You have (\d+) out of (\d+) attempts remaining\. Please try again\.$/, "Al menos una de las respuestas enviadas no es válida. Le quedan $1 de $2 intentos. Inténtelo de nuevo."],
-        [/^We have notified your customer\. If you have any questions, please contact (.+?)(?: by emailing (.+))?\.$/, function (m, p, e) { return "Hemos notificado a su cliente. Si tiene alguna pregunta, comuníquese con " + p + (e ? " por correo electrónico a " + e : "") + "."; }],
         [/^Exported (\d+) rows? as (.+)\.$/, function (m, n, f) { return n + (+n > 1 ? " filas exportadas" : " fila exportada") + " como " + f + "."; }],
         [/^Couldn['’]t export as (.+)\. Check your connection and try again\.$/, "No se pudo exportar como $1. Compruebe su conexión e inténtelo de nuevo."],
         [/^(\d+) Payments$/, function (m, n) { return n + (+n > 1 ? " pagos" : " pago"); }],
