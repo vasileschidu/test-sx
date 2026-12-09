@@ -24,7 +24,7 @@ footer Terms of Use • Privacy Policy.
 | 2 | Enter the 6 digit code | [28437:29823](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28437-29823) | "A one-time passcode has been sent to <email>". Six boxes, **Submit**, **Resend Code**. |
 | 2b | Pick an account (Microsoft) | [28437:30146](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28437-30146) | Only for accounts linked to Microsoft (D-7), instead of the code. |
 | 3 | Choose a Business | [28456:32053](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28456-32053) | Only when the user belongs to more than one business (D-8). Search, list (initials avatar, name, ID, who invited them), **Set Up a New Business** → Speedy Sign up, **Sign Out**. |
-| 4 | Select Platform | [28437:30376](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28437-30376) | Only when the chosen business is **Approved** (D-8). "Hi <first name>, For edits to your enrollment please select SMART Enroll. To begin managing your payments, select SMART Hub:" Two cards: **SMART Enroll** "Onboarding portal for SMART Suite access" → *Go to Onboarding Portal*; **SMART Hub** "Portal to initiate and manage payments" → *Go to SMART Hub*. |
+| 4 | Select Platform | [28437:30376](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28437-30376) | Only when the chosen business is **Approved** (D-8). "Hi <first name>, For edits to your enrollment please select SMART Enroll. To begin managing your payments, select SMART Hub:" Two cards: **SMART Enroll** "Onboarding portal for SMART Suite access" → *Go to Onboarding Portal*; **SMART Hub** "Portal to initiate and manage payments" → *Go to SMART Hub*. Card hover = gentle lift (2px up, slightly larger shadow, arrow nudges up-right, gray border kept, no blue; decision Andrian 2026-12-08). |
 | — | Loading | [28465:1005](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28465-1005) | Full-page spinner between steps. |
 
 Otherwise the user lands on the [application](application-shell.md) at the first incomplete tab.
@@ -52,6 +52,7 @@ Page: `src/pages/smart-enroll/sign-in.html` (script `src/scripts/smart-enroll/si
 
 | Email | What happens |
 |---|---|
+| an email used in Enroll now / Sign up | the businesses it signed up (saved in this browser, 2026-12-01): one → application (Pending Enrollment Data), two or more → Choose a Business; a demo email adds them before its own |
 | any other email | one Not submitted business → application |
 | `multi@smart-enroll.demo` | 5 businesses → Choose a Business; Northwind (Approved) → Select Platform, the others → application with their status |
 | `approved@smart-enroll.demo` | one Approved business → Select Platform |

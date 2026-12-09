@@ -39,3 +39,5 @@ Read fully before every job. Keep under ~12k tokens; detail goes to `proto-engin
 - `sessionStorage` is per tab: SD flow state only survives navigation in the same tab (tests too).
 - Merges: most conflicts are one `<script>` line in every page `<head>` — resolve once with a script.
 - Giant table scripts: `grep -n "function <name>"` then read that range only.
+
+- **Never `git stash`** in this repo (shared working tree, parallel agents): to compare with HEAD use `git show HEAD:<file>` into the scratchpad or a `git worktree`. (Repeat offence 2026-12-08.)

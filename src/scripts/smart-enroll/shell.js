@@ -12,33 +12,41 @@
  * showGlobalTopToast), @tailwindplus/elements (business switcher, demo status select). The tabs load their own helpers
  * (e.g. file-upload.js for Business Information).
  * Demo status switcher: floating bar bottom-right (#se-demo-bar, prototype only); ?status=<id> too.
+ * Connectors demo pill in the same bar (Connectors tab only): ?connectors=<key>, session only, "My data" restores.
  * Card heading: tab.cardTitle || tab.title (smart-enroll.json); the tab strip and prev/next always use tab.title.
  *
  * API (window.SmartEnroll) — for the tab tasks (T2+):
  *   ready                      Promise → data (the JSON)
+ *   events: show-missing {tabId} — the user came back to a tab left incomplete; the tab flags its missing fields.
  *   registerTab(id, renderer)  renderer = fn(el, ctx) or { render(el, ctx) }; ctx = { tabId, readOnly, status,
  *                              data, addons }. Called once when the tab is first shown (and again via rerender(id)).
  *                              The body is wrapped in a <fieldset> that is `disabled` while read-only.
  *   rerender(id)
+ *   tabBody(id)                the tab's [data-se-body] (mounted if needed); Submit Step 2 lends it to its accordion and back.
  *   setProgress(id, { required, filled, error })   per-tab counts → progress % + tab icon (✓ / in progress / empty;
  *                              error: true → Figma Tab "Error" amber exclamation, e.g. after a blocked submit)
- *   setTabAlert(tabId, { tone: 'amber'|'red'|'blue'|'green', title, text }) / clearTabAlert(tabId)
- *                              Info Box above the tab strip while that tab is active (SE 6017:347689). Connectors' Action
- *                              Required banks raise it from the `smart-enroll:connectors-change` event (no hook needed in connectors.js).
+ *   setTabAlert(tabId, { tone: 'amber'|'red'|'blue'|'green', title, text, icon: 'warning'?, action: label? }) / clearTabAlert(tabId)
+ *                              Info Box above the tab card while that tab is active (R1 28619:77297); `action` adds a Secondary
+ *                              sm button on the right that emits `tab-alert-action` {tabId}. Connectors' Action Required banks
+ *                              raise it from the `smart-enroll:connectors-change` event.
  *   getProgress()              { percent, required, filled, tabs: { id: { required, filled, state } } }
- *   getStatus() / setStatus(id) / isReadOnly()
+ *   getStatus() / setStatus(id, { submitted }) / isReadOnly()   (submitted: Submit → Confirm, in place, own data kept)
+ *   isReadOnly(tabId?) / getEditing()   "Update My Details" edit mode of one read-only tab: isReadOnly() and that tab's
+ *                              ctx.readOnly are false while it lasts (status unchanged); getEditing() = its tab id or null.
  *   getAddons() / hasAddon(id) / addAddon(id) / removeAddon(id, { confirm: false })
  *   getTabs() (visible) / getActiveTab() / goToTab(id) / next() / prev()
  *   on(name, fn) → off()       events on document as `smart-enroll:<name>` CustomEvents:
  *     tab-change {tabId, previous} · progress {percent,…} · status-change {status, previous, readOnly} ·
- *     readonly-change {readOnly} · addon-change {addon, added, tabs} · addon-discard {addon, tabs} ·
+ *     readonly-change {readOnly, editing?} · edit-save {tabId} (cancelable: preventDefault = the tab's own form is invalid) · addon-change {addon, added, tabs} · addon-discard {addon, tabs} ·
  *     business-change {business} · invite {source = the data-se-invite value} (cancelable; invite.js handles it) · submit {} (cancelable: preventDefault = handled)
- *   getPeople() / addPerson({ id, name, role, initials, color, photo })   people shown as top-bar avatars (+ card header);
+ *   getPeople() / addPerson({ id, name, role, initials, color, photo }) / removePerson(id) / updatePerson(id, patch)   people shown as top-bar avatars (+ card header);
  *                              addPerson re-renders them (no duplicate ids). Invite people itself is invite.js (T10).
  *   getRole() / setRole(id)    "applicant" (default) | "contributor" — demo viewer, also ?role=contributor (kept for the tab).
  *                              A contributor fills and edits tabs but cannot submit: Next Step on the last tab is
  *                              aria-disabled with the tooltip "Only the applicant can submit this application" and next() does nothing.
- *   storageKey(tabId)          sessionStorage key a tab should keep its values in; dropped on add-on discard.
+ *   storageKey(tabId)          sessionStorage key a tab should keep its values in; dropped on add-on discard. Signed in
+ *                              (se_account_v1 email), the shell mirrors it to localStorage se_app_v1 per email + business
+ *                              ("saved application" below), so it survives a closed tab; tabs keep using sessionStorage.
  *   ui.yesNo({ name, value, attrs, labels }) / ui.choicePill({ name, value, text, checked, attrs }) / ui.CHOICE
  *                              shared YES / NO pill (Figma SE Buttons-Toggle 4929:491507), used by every tab.
  */
@@ -47,7 +55,7 @@ window.SmartEnroll = (function () {
 
   var DATA_PATH = "../../data/smart-enroll.json";
   var ROOT = "../../";
-  var KEY = { status: "se_status_v1", addons: "se_addons_v1", business: "se_business_v1", role: "se_role_v1" };
+  var KEY = { status: "se_status_v1", addons: "se_addons_v1", business: "se_business_v1", role: "se_role_v1", left: "se_left_tabs_v1", submitted: "se_submitted_v1", changes: "se_changes_v1", newsec: "se_new_sections_v1" };
   var CONTRIBUTOR_REASON = "Only the applicant can submit this application";
   var LG = window.matchMedia("(min-width: 1024px)");
 
@@ -59,9 +67,11 @@ window.SmartEnroll = (function () {
     businessId: null,
     activeTab: null,
     progress: {},
+    editing: null, // edit mode of a read-only tab ("Update My Details"): { tab, snap, paused }
   };
   var renderers = {};
   var mounted = {};
+  var bodies = {}; // tabId → its [data-se-body]; Submit Step 2 can lend it to an accordion (tabBody), so the panel may not hold it
   var refs = {};
   var resolveReady;
   var ready = new Promise(function (resolve) { resolveReady = resolve; });
@@ -70,20 +80,15 @@ window.SmartEnroll = (function () {
 
   var FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
   // Secondary lg (40px, Figma Button/Secondary Size=lg).
-  var BTN_SECONDARY_LG =
-    "inline-flex cursor-pointer items-center gap-2 rounded-md bg-white px-3 py-2 text-base font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 aria-expanded:bg-gray-50 " + FOCUS +
-    " dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20 dark:aria-expanded:bg-white/20";
+  // Buttons = SMART System library via SEButton (buttons.js, DS-087).
+  var BTN_SECONDARY_LG = window.SEButton("secondary", "lg", "aria-expanded:bg-gray-50 dark:aria-expanded:bg-white/20").replace("justify-center ", "");
   // Secondary / primary / danger xl (44px) for dialogs.
-  var BTN_SECONDARY_XL =
-    "inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-white px-3.5 py-2.5 text-base font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 " + FOCUS +
-    " dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
-  var BTN_DANGER_XL =
-    "inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-red-600 px-3.5 py-2.5 text-base font-semibold text-white shadow-xs hover:bg-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:bg-red-500 dark:shadow-none dark:hover:bg-red-400 dark:focus-visible:outline-red-400";
+  var BTN_SECONDARY_XL = window.SEButton("secondary", "xl", "w-full");
+  var BTN_DANGER_XL = window.SEButton("danger", "xl", "w-full");
   // Link primary (Add / Invite actions).
   var LINK = "inline-flex cursor-pointer items-center gap-1.5 rounded-sm font-semibold text-blue-600 hover:text-blue-700 transition-colors " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
   // Previous / next tab in the card footer: Figma Footer "Move between tabs" = Button/Link Secondary (no fill at rest).
-  var BTN_NAV =
-    "-mx-2.5 inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1.5 type-button text-gray-700 hover:bg-gray-100 hover:text-gray-900 " + FOCUS + " dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white";
+  var BTN_NAV = window.SEButton("linkSecondary", "md", "-mx-2.5");
   // Underline tabs (Card details page, card-manager-details.js).
   var TAB_BASE =
     "inline-flex h-10.5 shrink-0 cursor-pointer items-center gap-2 border-b-2 px-1 py-2.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
@@ -109,6 +114,8 @@ window.SmartEnroll = (function () {
   var STATUS_TONE = {
     amber: { box: "bg-amber-50 dark:bg-amber-400/10", title: "text-amber-800 dark:text-amber-200", text: "text-amber-700 dark:text-amber-300", icon: "text-amber-500 dark:text-amber-400" },
     blue: { box: "bg-blue-50 dark:bg-blue-400/10", title: "text-blue-800 dark:text-blue-200", text: "text-blue-700 dark:text-blue-300", icon: "text-blue-400 dark:text-blue-300" },
+    // Figma [R1] Application Progress 28370:15445 "Approved" Info Box: emerald-50 / emerald-800 / emerald-700.
+    emerald: { box: "bg-emerald-50 dark:bg-emerald-400/10", title: "text-emerald-800 dark:text-emerald-200", text: "text-emerald-700 dark:text-emerald-300", icon: "text-emerald-500 dark:text-emerald-400" },
     green: { box: "bg-green-50 dark:bg-green-400/10", title: "text-green-800 dark:text-green-200", text: "text-green-700 dark:text-green-300", icon: "text-green-500 dark:text-green-400" },
     red: { box: "bg-red-50 dark:bg-red-400/10", title: "text-red-800 dark:text-red-200", text: "text-red-700 dark:text-red-300", icon: "text-red-500 dark:text-red-400" },
   };
@@ -119,11 +126,12 @@ window.SmartEnroll = (function () {
     // Figma "Actions" Small: 18px icon in a p-0.5 rounded-md box (info bubbles, remove add-on).
     // Figma SE "Icon24/Duotone/Info-circle" 18px (Info Bubbles): 30% disc + solid i, currentColor.
     info: '<svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true" class="size-4.5"><path opacity="0.3" d="M9 16.5a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15Z" /><path d="M9.75 8.25a.75.75 0 0 0-1.5 0V12a.75.75 0 0 0 1.5 0V8.25ZM9.75 6a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z" /></svg>',
-    userPlus: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path d="M10 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM1.615 16.428a1.224 1.224 0 0 1-.569-1.175 6.002 6.002 0 0 1 11.908 0c.058.467-.172.92-.57 1.174A9.953 9.953 0 0 1 7 18a9.953 9.953 0 0 1-5.385-1.572ZM16.25 5.75a.75.75 0 0 0-1.5 0v2h-2a.75.75 0 0 0 0 1.5h2v2a.75.75 0 0 0 1.5 0v-2h2a.75.75 0 0 0 0-1.5h-2v-2Z" /></svg>',
+    userPlus: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 text-blue-500 dark:text-blue-400"><path d="M8 9C9.65685 9 11 7.65685 11 6C11 4.34315 9.65685 3 8 3C6.34315 3 5 4.34315 5 6C5 7.65685 6.34315 9 8 9Z" /><path d="M8 11C11.3137 11 14 13.6863 14 17H2C2 13.6863 4.68629 11 8 11Z" /><path d="M16 7C16 6.44772 15.5523 6 15 6C14.4477 6 14 6.44772 14 7V8H13C12.4477 8 12 8.44771 12 9C12 9.55228 12.4477 10 13 10H14V11C14 11.5523 14.4477 12 15 12C15.5523 12 16 11.5523 16 11V10H17C17.5523 10 18 9.55228 18 9C18 8.44772 17.5523 8 17 8H16V7Z" /></svg>',
     briefcase: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-blue-600 dark:text-blue-400"><path fill-rule="evenodd" d="M6 3.75A2.75 2.75 0 0 1 8.75 1h2.5A2.75 2.75 0 0 1 14 3.75v.443c.572.055 1.14.122 1.706.2C17.053 4.582 18 5.75 18 7.07v3.469c0 1.126-.694 2.191-1.83 2.54-1.952.599-4.024.921-6.17.921s-4.219-.322-6.17-.921C2.694 12.73 2 11.665 2 10.539V7.07c0-1.321.947-2.489 2.294-2.676A41.047 41.047 0 0 1 6 4.193V3.75Zm6.5 0v.325a41.622 41.622 0 0 0-5 0V3.75c0-.69.56-1.25 1.25-1.25h2.5c.69 0 1.25.56 1.25 1.25ZM10 10a1 1 0 0 0-1 1v.01a1 1 0 0 0 1 1h.01a1 1 0 0 0 1-1V11a1 1 0 0 0-1-1H10Z" clip-rule="evenodd" /><path d="M3 15.055v-.684c.126.053.255.1.39.142 2.092.642 4.313.987 6.61.987 2.297 0 4.518-.345 6.61-.987.135-.041.264-.089.39-.142v.684c0 1.347-.985 2.53-2.363 2.686a41.454 41.454 0 0 1-9.274 0C3.985 17.585 3 16.402 3 15.055Z" /></svg>',
     selector: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z" /></svg>',
     check: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="ml-auto size-4 shrink-0 text-blue-600 dark:text-blue-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" /></svg>',
     checkCircle: function (cls) { return '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" /></svg>'; },
+    warningMini: function (cls) { return '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" /></svg>'; },
     exclamationCircle: function (cls) { return '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" /></svg>'; },
     xCircle: function (cls) { return '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="' + cls + '"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM8.28 7.22a.75.75 0 0 0-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 1 0 1.06 1.06L10 11.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L11.06 10l1.72-1.72a.75.75 0 0 0-1.06-1.06L10 8.94 8.28 7.22Z" /></svg>'; },
     // Figma SE "Icon20/Solid/Clock" (Sticked add-on rows, Pending Approval status box + tab icon), currentColor.
@@ -179,8 +187,9 @@ window.SmartEnroll = (function () {
     return function () { document.removeEventListener("smart-enroll:" + name, handler); };
   }
 
-  function toast(message, tone) {
-    if (typeof window.showGlobalTopToast === "function") window.showGlobalTopToast(message, { tone: tone || "success" });
+  function toast(message, tone, duration, description) {
+    if (typeof window.showGlobalTopToast === "function")
+      window.showGlobalTopToast(message, { tone: tone || "success", duration: duration, description: description });
   }
 
   function statusById(id) {
@@ -204,15 +213,16 @@ window.SmartEnroll = (function () {
    * p-0.5 rounded-md, hover gray-100 box). Figma Focus draws a 2px blue border; code keeps the shared outline (DS-038). `align: 'end'` anchors the bubble to
    * the icon's right edge so icons at the right of a narrow panel never push it off-screen.
    */
-  function infoTip(id, label, text, align) {
+  // narrow: inside the left panel (scrolls, clips): 256px wide and opens ABOVE the icon so the panel edge never cuts it.
+  function infoTip(id, label, text, align, narrow) {
     var pos = align === "end"
       ? "right-0 -mr-1 before:right-1.5"
       : "left-1/2 -translate-x-2/5 before:left-2/5 before:-translate-x-1/2";
     return (
       '<span class="group/info relative inline-flex shrink-0 items-center justify-center">' +
-      '<span tabindex="0" role="button" aria-describedby="' + esc(id) + '" class="inline-flex cursor-help rounded-md p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:text-gray-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:focus-visible:text-gray-300 dark:focus-visible:outline-blue-400">' +
+      '<span tabindex="0" role="button" aria-describedby="' + esc(id) + '" class="inline-flex cursor-help rounded-md p-0.5 text-gray-400 hover:text-gray-900 focus-visible:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:text-white dark:focus-visible:text-white dark:focus-visible:outline-blue-400">' +
       '<span class="sr-only">' + esc(label) + "</span>" + ICON.info + "</span>" +
-      '<span id="' + esc(id) + '" role="tooltip" class="pointer-events-none invisible absolute top-full z-30 mt-3 w-max max-w-64 sm:max-w-[343px] rounded-lg bg-gray-900 p-3 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-xs transition-opacity duration-150 group-hover/info:visible group-hover/info:opacity-100 group-has-focus-visible/info:visible group-has-focus-visible/info:opacity-100 before:absolute before:-top-1 before:size-3 before:rotate-45 before:rounded-[2px] before:bg-inherit dark:bg-gray-950 dark:ring-1 dark:ring-white/10 ' + pos + '">' +
+      '<span id="' + esc(id) + '" role="tooltip" class="pointer-events-none invisible absolute z-30 w-max max-w-64 ' + (narrow ? "bottom-full mb-3 before:-bottom-1 " : "top-full mt-3 before:-top-1 sm:max-w-[343px] ") + 'rounded-lg bg-gray-900 p-3 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-xs transition-opacity duration-150 group-hover/info:visible group-hover/info:opacity-100 group-has-focus-visible/info:visible group-has-focus-visible/info:opacity-100 before:absolute before:size-3 before:rotate-45 before:rounded-[2px] before:bg-inherit dark:bg-gray-950 dark:ring-1 dark:ring-white/10 ' + pos + '">' +
       esc(text) + "</span></span>"
     );
   }
@@ -239,22 +249,33 @@ window.SmartEnroll = (function () {
     "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 " +
     "dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:aria-expanded:bg-white/10 dark:aria-expanded:text-gray-300 dark:aria-expanded:outline-blue-400 dark:focus-visible:outline-blue-400";
 
-  function infoBubble(p) {
-    var id = "se-product-info-" + p.id;
-    var cards = (p.infoCards || []).map(function (c) {
-      return '<div class="flex flex-col gap-2.5 rounded-md bg-gray-800 p-4">' +
-        '<div class="flex items-center gap-2">' +
-        '<img src="' + ROOT + "assets/smart-enroll/" + esc(c.icon) + '.svg?v=20261126se" alt="" width="36" height="36" class="size-9 shrink-0" />' +
-        '<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs/4 font-medium ' + (INFO_BADGE_TONE[c.tone] || INFO_BADGE_TONE.blue) + '">' + esc(c.badge) + "</span></div>" +
-        '<div class="flex flex-col gap-1.5"><p class="type-title-card text-white">' + esc(c.title) + "</p>" +
-        '<p class="type-body text-gray-300">' + esc(c.text) + "</p></div></div>";
-    }).join("");
-    return (
-      '<button type="button" popovertarget="' + id + '" data-se-info-trigger aria-expanded="false" class="' + INFO_TRIGGER + '">' +
-      '<span class="sr-only">About ' + esc(p.name) + "</span>" + ICON.info + "</button>" +
-      '<el-popover id="' + id + '" popover anchor="' + (LG.matches ? "right start" : "bottom end") + '" role="dialog" aria-label="About ' + esc(p.name) + '" ' +
+  // One gray-800 card; the icon + badge row and the title only when the card has them (the SMART Exchange card is text only).
+  function infoCard(c) {
+    var top = c.icon || c.badge
+      ? '<div class="flex items-center gap-2">' +
+        (c.icon ? '<img src="' + ROOT + "assets/smart-enroll/" + esc(c.icon) + '.svg?v=20261126se" alt="" width="36" height="36" class="size-9 shrink-0" />' : "") +
+        (c.badge ? '<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs/4 font-medium ' + (INFO_BADGE_TONE[c.tone] || INFO_BADGE_TONE.blue) + '">' + esc(c.badge) + "</span>" : "") + "</div>"
+      : "";
+    return '<div class="flex flex-col gap-2.5 rounded-md bg-gray-800 p-4">' + top +
+      '<div class="flex flex-col gap-1.5">' + (c.title ? '<p class="type-title-card text-white">' + esc(c.title) + "</p>" : "") +
+      '<p class="type-body text-gray-300">' + esc(c.text) + "</p></div></div>";
+  }
+
+  /** The gray-900 info panel (el-popover, top layer) with one card per item. o = { id, label, cards, anchor }. */
+  function infoPopover(o) {
+    return '<el-popover id="' + esc(o.id) + '" data-se-info-pop popover anchor="' + esc(o.anchor || (LG.matches ? "right start" : "bottom end")) + '" role="dialog" aria-label="' + esc(o.label) + '" ' +
       'class="w-72 max-w-[calc(100vw-2rem)] rounded-lg bg-gray-900 shadow-2xl ring-1 ring-white/10 [--anchor-gap:--spacing(3)] transition transition-discrete data-closed:opacity-0 data-enter:duration-150 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none dark:bg-gray-950">' +
-      '<div class="flex flex-col gap-4 p-4">' + cards + "</div></el-popover>"
+      '<div class="flex flex-col gap-4 p-4">' + (o.cards || []).map(infoCard).join("") + "</div></el-popover>";
+  }
+
+  /** Info bubble of a product (trigger + panel). opts = { id, anchor } (Submit dialog: its own ids, see ui.infoBubble). */
+  function infoBubble(p, opts) {
+    opts = opts || {};
+    var id = opts.id || "se-product-info-" + p.id;
+    return (
+      '<button type="button" popovertarget="' + esc(id) + '" data-se-info-trigger aria-expanded="false" class="' + INFO_TRIGGER + '">' +
+      '<span class="sr-only">About ' + esc(p.name) + "</span>" + ICON.info + "</button>" +
+      infoPopover({ id: id, label: "About " + p.name, cards: p.infoCards || [], anchor: opts.anchor })
     );
   }
 
@@ -269,10 +290,17 @@ window.SmartEnroll = (function () {
     return !(s && s.editable);
   }
 
+  // Tabs the user left with required fields still empty (Andrian 2026-11-30): they turn amber "!" until complete.
+  function leftTabs() {
+    return store("sessionStorage", KEY.left) || {};
+  }
+
   function tabState(id) {
     var p = state.progress[id] || { required: 0, filled: 0 };
     if (p.error) return "error";
     if (p.required > 0 && p.filled >= p.required) return "complete";
+    // demoLeftRo: DEMO ONLY (Andrian 2026-12-08) — a "Missing" preset in a read-only view keeps its "!"; real submitted tabs don't.
+    if (p.required > 0 && leftTabs()[id] && (!isReadOnly() || newTab(id) || demoLeftRo[id])) return "attention"; // new add-on tab left incomplete → "!" (Andrian 2026-12-07)
     if (p.filled > 0) return "progress";
     return "empty";
   }
@@ -287,7 +315,14 @@ window.SmartEnroll = (function () {
       filled += Math.min(p.filled, p.required);
       tabs[t.id] = { required: p.required, filled: p.filled, state: tabState(t.id) };
     });
-    var percent = required ? Math.floor((filled / required) * 100) : 0;
+    // Every visible tab weighs the same, add-on tabs included as soon as they are added (Andrian 2026-11-30; Figma R1
+    // shows 25% = 1 of 4 tabs done). A tab counts filled / required; a tab with nothing required counts as done.
+    var list = visibleTabs();
+    var share = list.reduce(function (sum, t) {
+      var p = state.progress[t.id] || { required: 0, filled: 0 };
+      return sum + (p.required ? Math.min(p.filled, p.required) / p.required : 1);
+    }, 0);
+    var percent = list.length ? Math.floor((share / list.length) * 100) : 0;
     return { percent: percent, required: required, filled: filled, tabs: tabs };
   }
 
@@ -304,10 +339,10 @@ window.SmartEnroll = (function () {
   function avatarHtml(person) {
     var ring = "ring-2 ring-white dark:ring-gray-900";
     if (person.photo) {
-      return '<img src="' + esc(ROOT + person.photo) + '" alt="' + esc(person.name) + '" data-tooltip="' + esc(person.name + " · " + person.role) + '" class="inline-block size-8 rounded-full object-cover ' + ring + '" />';
+      return '<img src="' + esc(ROOT + person.photo) + '" alt="' + esc(person.name) + '" data-tooltip="' + esc(person.role ? person.name + " · " + person.role : person.name) + '" class="inline-block size-8 rounded-full object-cover ' + ring + '" />';
     }
     return (
-      '<span role="img" aria-label="' + esc(person.name) + '" data-tooltip="' + esc(person.name + " · " + person.role) + '" class="inline-flex size-8 items-center justify-center rounded-full ' + esc(person.color || "bg-gray-500") + " type-label-small text-white " + ring + '">' +
+      '<span role="img" aria-label="' + esc(person.name) + '" data-tooltip="' + esc(person.role ? person.name + " · " + person.role : person.name) + '" class="inline-flex size-8 items-center justify-center rounded-full ' + esc(person.color || "bg-gray-500") + " type-label-small text-white " + ring + '">' +
       esc(person.initials || "") + "</span>"
     );
   }
@@ -320,6 +355,19 @@ window.SmartEnroll = (function () {
     renderPeople();
   }
 
+  function updatePerson(id, patch) {
+    if (!id || !state.data || !state.data.people) return;
+    state.data.people = state.data.people.map(function (p) { return p.id === id ? Object.assign({}, p, patch) : p; });
+    renderPeople();
+  }
+
+  function removePerson(id) {
+    if (!id || !state.data || !state.data.people) return;
+    var before = state.data.people.length;
+    state.data.people = state.data.people.filter(function (p) { return p.id !== id; });
+    if (state.data.people.length !== before) renderPeople();
+  }
+
   function setRole(id) {
     state.role = id === "contributor" ? "contributor" : "applicant";
     store("sessionStorage", KEY.role, state.role);
@@ -327,18 +375,337 @@ window.SmartEnroll = (function () {
   }
 
   function renderPeople() {
-    var people = state.data.people || [];
     document.querySelectorAll("[data-se-people]").forEach(function (mount) {
-      var where = mount.getAttribute("data-se-people");
-      var size = where === "top" ? "text-base" : "text-sm";
-      mount.innerHTML =
-        '<span class="flex items-center gap-1">' +
-        '<button type="button" data-se-invite="' + where + '" class="' + LINK + " " + size + '">Invite people ' + ICON.userPlus + "</button>" +
-        infoTip("se-invite-tip-" + where, "About inviting people", (state.data.invite || {}).info, "end") +
-        "</span>" +
-        '<span aria-hidden="true" class="h-8 w-px bg-gray-300 dark:bg-white/15"></span>' +
-        '<span class="flex -space-x-2">' + people.map(avatarHtml).join("") + "</span>";
+      mount.innerHTML = peopleHtml(mount.getAttribute("data-se-people"));
     });
+  }
+
+  /** The tab's page header (card header of application.html: title, description, Invite people + info + divider + avatars),
+   *  cloned from the live one so the markup has one source. Submit Step 2 puts it at the top of an open form accordion
+   *  (Andrian 2026-12-04 screenshots). Its people mount is "sub-<id>" (own tooltip id), refreshed by renderPeople. */
+  function tabHeader(id, level) {
+    var t = tabById(id);
+    var src = refs.title && refs.title.parentNode && refs.title.parentNode.parentNode;
+    if (!t || !src || !state.data) return null;
+    var head = src.cloneNode(true);
+    head.setAttribute("data-se-tab-head", id);
+    var h = document.createElement("h" + (level || 2));
+    h.className = refs.title.className.replace(/\s*focus:outline-hidden/, "");
+    h.textContent = t.cardTitle || t.title;
+    head.querySelector("[data-se-title]").replaceWith(h);
+    var d = head.querySelector("[data-se-description]");
+    d.removeAttribute("data-se-description");
+    d.textContent = t.description || "";
+    var m = head.querySelector("[data-se-people]");
+    m.setAttribute("data-se-people", "sub-" + id);
+    m.innerHTML = peopleHtml("sub-" + id);
+    return head;
+  }
+
+  function peopleHtml(where) {
+    var people = state.data.people || [];
+    // Edit mode of the card header (Andrian 2026-12-07 reference): Invite Someone to Help + Cancel + Save Changes; no info,
+    // divider or avatars.
+    if (where === "card" && state.editing) {
+      return (
+        '<button type="button" data-se-invite="card" class="' + window.SEButton("link", "md", "whitespace-nowrap") + '">Invite People' + ICON.userPlus.replace("size-5", "size-4.5") + "</button>" +
+        '<span class="flex items-center gap-3">' +
+        '<button type="button" data-se-edit-cancel class="' + window.SEButton("secondary", "md", "whitespace-nowrap") + '">Cancel</button>' +
+        '<button type="button" data-se-edit-save disabled class="' + window.SEButton("primary", "md", "whitespace-nowrap") + '">Save Changes</button>' +
+        "</span>"
+      );
+    }
+    // Link Primary md everywhere (same as the Connectors "Invite someone to help")
+    return (
+      '<span class="flex items-center gap-2.5">' +
+      '<button type="button" data-se-invite="' + where + '" class="' + window.SEButton("link", "md") + '">Invite People' + ICON.userPlus.replace("size-5", "size-4.5") + "</button>" +
+      infoTip("se-invite-tip-" + where, "About inviting people", (state.data.invite || {}).info, "end") +
+      "</span>" +
+      '<span aria-hidden="true" class="' + (where === "top" ? "h-11" : "h-8") + ' w-px bg-gray-300 dark:bg-white/15"></span>' +
+      '<span class="flex -space-x-2">' + people.map(avatarHtml).join("") + "</span>" +
+      // Submitted (every read-only status): "Update My Details" (Andrian 2026-12-07 screenshot) = edit mode of this tab.
+      (where === "card" && isReadOnly() && !newTab(state.activeTab) && state.role !== "contributor"
+        ? '<button type="button" data-se-update-details class="' + window.SEButton("secondary", "md", "whitespace-nowrap") + '">' + ICON_PENCIL + "Update My Details</button>"
+        : "")
+    );
+  }
+  // Heroicons 20 solid pencil.
+  var ICON_PENCIL = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4.5 shrink-0 text-gray-500 dark:text-gray-400"><path d="m2.695 14.762-1.262 3.155a.5.5 0 0 0 .65.65l3.155-1.262a4 4 0 0 0 1.343-.886L17.5 5.501a2.121 2.121 0 0 0-3-3L3.58 13.419a4 4 0 0 0-.885 1.343Z" /></svg>';
+
+  /* ---------- edit mode ("Update My Details", Andrian 2026-12-07) ----------
+   * Read-only status, status unchanged: the active tab becomes editable in place (public isReadOnly() / ctx.readOnly false,
+   * its fieldset enabled), the card header swaps to Invite People + Cancel + Save Changes.
+   * - Snapshot of every se_tab_* key on entry (also in sessionStorage EDIT_BACKUP, so a reload mid-edit discards it).
+   * - Signed in: saving to se_app_v1 is paused while editing (closing the tab mid-edit keeps the saved copy).
+   * - Cancel / leaving the tab / picking another business: the snapshot goes back, tabs re-read storage (demo-reload).
+   * - Save Changes: `edit-save` (cancelable; tabs with an inner form commit it, preventDefault = invalid), then the tab's
+   *   required fields (show-missing); complete → edits kept, saving resumes, toast.
+   */
+  var EDIT_BACKUP = "se_edit_backup_v1";
+  // Tabs that show their own required-field errors on show-missing (same set as Submit Step 2 + Configuration's edit-save).
+  var OWN_ERRORS = { "business-information": true, ownership: true, transactional: true, configuration: true, financial: true, "business-plan": true };
+
+  function tabReadOnly(id) {
+    return isReadOnly() && !(state.editing && state.editing.tab === id) && !newTab(id);
+  }
+
+  /** What tab scripts see (SmartEnroll.isReadOnly()): false while a tab is in edit mode; isReadOnly(tabId) per tab. */
+  function publicReadOnly(id) {
+    return id ? tabReadOnly(id) : isReadOnly() && !state.editing && !newTab(state.activeTab);
+  }
+
+  function restoreSnap(snap) {
+    tabStorageKeys().forEach(function (k) { if (!Object.prototype.hasOwnProperty.call(snap, k)) window.sessionStorage.removeItem(k); });
+    Object.keys(snap).forEach(function (k) {
+      if (snap[k] == null) window.sessionStorage.removeItem(k);
+      else if (window.sessionStorage.getItem(k) !== snap[k]) window.sessionStorage.setItem(k, snap[k]);
+    });
+  }
+
+  // Stored value without key-order / null-key noise (a tab may rewrite the same model with its keys in another order, or add
+  // empty keys: Ownership writes draft / edit / openId = null when a form opens).
+  function canon(raw) {
+    if (raw == null) return null;
+    var sort = function (v) {
+      if (Array.isArray(v)) return v.map(sort);
+      if (v && typeof v === "object") { var o = {}; Object.keys(v).sort().forEach(function (k) { if (v[k] !== null) o[k] = sort(v[k]); }); return o; }
+      return v;
+    };
+    try { return JSON.stringify(sort(JSON.parse(raw))); } catch (e) { return raw; }
+  }
+
+  /** Something changed since Update My Details: any se_tab_* value (tabs store as you type / pick / upload), or a value a
+   *  tab keeps unsaved in its form (`edit-dirty` {tabId, dirty}: Configuration sets dirty). Back to the original = clean. */
+  function editDirty(ed) {
+    var keys = tabStorageKeys();
+    Object.keys(ed.snap).forEach(function (k) { if (keys.indexOf(k) === -1) keys.push(k); });
+    if (keys.some(function (k) { return canon(window.sessionStorage.getItem(k)) !== canon(ed.snap[k]); })) return true;
+    return !!emit("edit-dirty", { tabId: ed.tab, dirty: false }).detail.dirty;
+  }
+
+  // Save Changes is disabled until something changed (Andrian 2026-12-07), and again when the values are back to the original.
+  var editSyncQueued = false;
+  function syncEditSave() {
+    editSyncQueued = false;
+    var btn = document.querySelector('[data-se-people="card"] [data-se-edit-save]');
+    if (btn && state.editing) btn.disabled = !editDirty(state.editing);
+  }
+  function queueEditSync() {
+    if (!state.editing || editSyncQueued) return;
+    editSyncQueued = true;
+    setTimeout(syncEditSave, 0); // after the tab's own input / change / click handlers have stored the value
+  }
+
+  /** A reload / new load while a tab was in edit mode: its unsaved edits are dropped (init, before any tab reads storage). */
+  function restoreEditBackup() {
+    var eb = store("sessionStorage", EDIT_BACKUP);
+    if (!eb) return;
+    if (eb.snap) restoreSnap(eb.snap);
+    window.sessionStorage.removeItem(EDIT_BACKUP);
+  }
+
+  function focusEditStart(id) {
+    var panel = document.getElementById("se-panel-" + id);
+    if (!panel) return;
+    var shown = function (el) { return !el.disabled && !el.closest("[hidden], .hidden") && el.getClientRects().length > 0; };
+    var field = [].filter.call(panel.querySelectorAll('input:not([type="hidden"]):not([type="file"]), textarea, select, el-select > button'), shown)[0];
+    if (field) { field.focus(); return; }
+    panel.focus({ preventScroll: true }); // no field shown (e.g. Ownership, owners collapsed): the panel, Tab goes in
+  }
+
+  function enterEdit() {
+    if (state.editing || !isReadOnly() || state.role === "contributor") return;
+    var id = state.activeTab;
+    var snap = {};
+    tabStorageKeys().forEach(function (k) { snap[k] = window.sessionStorage.getItem(k); });
+    var paused = false;
+    try {
+      if (accountEmail() && !window.sessionStorage.getItem(APP_PAUSED)) {
+        if (saveQueued) saveApp();
+        window.sessionStorage.setItem(APP_PAUSED, "1");
+        paused = true;
+      }
+    } catch (e) { /* storage off */ }
+    state.editing = { tab: id, snap: snap, paused: paused };
+    store("sessionStorage", EDIT_BACKUP, { tab: id, snap: snap });
+    renderPeople();
+    applyReadOnly();
+    emit("readonly-change", { readOnly: false, editing: id });
+    mountTab(id, true); // tabs that read ctx.readOnly only at render (Configuration's Save) follow too
+    applyReadOnly();
+    syncEditSave(); // disabled until something changes
+    setTimeout(function () { if (state.editing && state.editing.tab === id) focusEditStart(id); }, 0);
+  }
+
+  /** Leaves edit mode. keep = Save Changes (edits stay), else the snapshot goes back. Returns true when edits were dropped. */
+  function finishEdit(keep, opts) {
+    var ed = state.editing;
+    if (!ed) return false;
+    var dropped = !keep && editDirty(ed);
+    state.editing = null;
+    window.sessionStorage.removeItem(EDIT_BACKUP);
+    if (!keep) restoreSnap(ed.snap);
+    if (ed.paused) window.sessionStorage.removeItem(APP_PAUSED);
+    if (keep) saveApp(); // the edits go to se_app_v1 now (no-op when nothing changed or not signed in)
+    if (opts && opts.silent) return dropped; // setStatus re-renders and emits itself
+    renderPeople();
+    applyReadOnly();
+    if (!keep) {
+      // Same in-place re-read as a Submit scenario (Business Information, Ownership, Configuration, Merchant Services,
+      // Transactional; Connectors through its API).
+      emit("demo-reload", { scenario: null, reason: "edit-cancel" });
+      var c = window.SmartEnrollConnectors;
+      if (c && c.reloadFromStorage) c.reloadFromStorage();
+    }
+    emit("readonly-change", { readOnly: isReadOnly() });
+    if (mounted[ed.tab]) mountTab(ed.tab, true);
+    applyReadOnly();
+    renderTabs();
+    renderProgress();
+    renderFooterNav();
+    if (opts && opts.focus === false) return dropped;
+    var upd = document.querySelector('[data-se-people="card"] [data-se-update-details]');
+    if (upd) upd.focus({ preventScroll: true });
+    return dropped;
+  }
+
+  function cancelEdit() {
+    finishEdit(false);
+  }
+
+  /** Before the user leaves the tab / business: unsaved edits are discarded like Cancel (no confirm in the app to reuse). */
+  function discardEdit() {
+    if (!state.editing) return;
+    // TODO(confirm) text: no Figma for leaving edit mode.
+    if (finishEdit(false, { focus: false })) toast("Your unsaved changes were discarded.", "info");
+  }
+
+  // Changes after submission not submitted yet (Andrian 2026-12-07), per business: { businessId: { edits, addons: { id: true } } }
+  // (an app key, saved with the application). edits = Update My Details saved a real change; addons = add-ons added after
+  // submission (their tabs are editable and show "New", the row keeps the In-progress spinner + remove X). While any is set:
+  // status unchanged, Next Step (not "Everything up to Date") walks the new tabs then opens Submit. Cleared by any status change
+  // (Confirm → Pending Approval, bank reopen). Removing a late add-on drops its mark (status unchanged); removing a submitted
+  // one sends the application back to Pending Enrollment Data instead (discardAddon, Andrian 2026-12-08).
+  function changesRec() {
+    var m = store("sessionStorage", KEY.changes) || {};
+    var r = state.businessId ? m[state.businessId] : null;
+    if (r === true) return { edits: true, addons: {} }; // first version of the mark
+    return { edits: !!(r && r.edits), addons: (r && r.addons) || {} };
+  }
+
+  function writeChanges(r) {
+    var m = store("sessionStorage", KEY.changes) || {};
+    var addons = {};
+    Object.keys(r.addons || {}).forEach(function (k) { if (r.addons[k]) addons[k] = true; });
+    if (r.edits || Object.keys(addons).length) m[state.businessId] = { edits: !!r.edits, addons: addons };
+    else delete m[state.businessId];
+    if (Object.keys(m).length) store("sessionStorage", KEY.changes, m);
+    else window.sessionStorage.removeItem(KEY.changes);
+  }
+
+  function unsubmitted() {
+    var r = changesRec();
+    return r.edits || Object.keys(r.addons).length > 0;
+  }
+
+  /** on = mark the saved edits; false = clear every pending change (edits and new add-ons). */
+  function setUnsubmitted(on) {
+    if (!on) { if (unsubmitted()) writeChanges({ edits: false, addons: {} }); return; }
+    var r = changesRec();
+    if (r.edits) return;
+    r.edits = true;
+    writeChanges(r);
+  }
+
+  function pendingAddon(id) {
+    return !!changesRec().addons[id];
+  }
+
+  function markAddon(id, on) {
+    var r = changesRec();
+    if (!!r.addons[id] === on) return;
+    r.addons[id] = on;
+    writeChanges(r);
+  }
+
+  /** Submitted add-on row (Sticked) that can be removed: read-only status, not a pending late add-on, not a contributor. */
+  function removableSubmitted(p) {
+    return !!(p && p.kind === "addon" && state.addons[p.id] && isReadOnly() && !pendingAddon(p.id) && state.role !== "contributor");
+  }
+
+  /** A tab of an add-on added after submission and not submitted yet: editable, "New" badge. */
+  function newTab(tid) {
+    var a = changesRec().addons;
+    return Object.keys(a).some(function (id) { var p = productById(id); return !!(p && state.addons[id] && (p.tabs || []).indexOf(tid) !== -1); });
+  }
+
+  // New section in a tab the user had already been through (Andrian 2026-12-08: Cross-Border adds "FX provider" to
+  // Connectors → Connectors gets the sonar dot). se_new_sections_v1 = { tabId: "new" | "left" }: "new" = dot until the
+  // user changes something in the section (sectionDone); "left" = they touched it (sectionTouched) and left the tab
+  // without a choice → amber "!" until done. Every status; removing the add-on clears it.
+  // Supply Chain Financing adds "Early Payment Preferences" to Configuration (configuration.js) the same way.
+  var NEW_SECTION_OF = { "cross-border": "connectors", "supply-chain": "configuration" };
+  // Name of the section an add-on adds to that tab (remove dialog "FX provider in Connectors", added toast "a new FX
+  // provider section in Connectors"; the tab script drops it on addon-discard).
+  var NEW_SECTION_NAME = { "cross-border": "FX provider", "supply-chain": "Early Payment Preferences" };
+  function addonSection(id) {
+    var t = NEW_SECTION_OF[id] && tabById(NEW_SECTION_OF[id]);
+    return NEW_SECTION_NAME[id] && t ? NEW_SECTION_NAME[id] + " in " + t.title : "";
+  }
+  /** "A", "A and B", "A, B and C" as toast parts: names { strong }, joiners plain. */
+  function andParts(a) {
+    var out = [];
+    a.forEach(function (name, i) {
+      if (i) out.push(i === a.length - 1 ? " and " : ", ");
+      out.push({ strong: name });
+    });
+    return out;
+  }
+  // Add-on added → two-level toast (Andrian 2026-12-08): title "<Add-on> added", description names where to look, place
+  // names emphasised: "New tabs: Financial and Business Plan" / "New tab: Transactional · New section: FX provider in
+  // Connectors" / "New section: Early Payment Preferences in Configuration". Same text after submission.
+  function addonAddedToast(p) {
+    var tabs = (p.tabs || []).map(function (t) { return (tabById(t) || {}).title; }).filter(Boolean);
+    var sec = NEW_SECTION_NAME[p.id], secTab = NEW_SECTION_OF[p.id] && (tabById(NEW_SECTION_OF[p.id]) || {}).title;
+    var desc = [];
+    if (tabs.length) desc = desc.concat([tabs.length > 1 ? "New tabs: " : "New tab: "], andParts(tabs));
+    if (sec && secTab) desc = desc.concat([(desc.length ? " · " : "") + "New section: ", { strong: sec }, " in ", { strong: secTab }]);
+    return { title: p.name + " added", description: desc };
+  }
+  function newSection(tid) {
+    return (store("sessionStorage", KEY.newsec) || {})[tid] || "";
+  }
+  function setNewSection(tid, v) {
+    var m = store("sessionStorage", KEY.newsec) || {};
+    if ((m[tid] || "") === (v || "")) return;
+    if (v) m[tid] = v; else delete m[tid];
+    if (Object.keys(m).length) store("sessionStorage", KEY.newsec, m);
+    else window.sessionStorage.removeItem(KEY.newsec);
+    renderTabs();
+  }
+  var sectionTouchedIn = {}; // tabId → the user started on the new section this visit
+  function sectionTouched(tid) {
+    if (newSection(tid)) sectionTouchedIn[tid] = true;
+  }
+  function sectionDone(tid) {
+    delete sectionTouchedIn[tid];
+    setNewSection(tid, "");
+  }
+
+  function saveEdit() {
+    var ed = state.editing;
+    if (!ed) return;
+    if (emit("edit-save", { tabId: ed.tab }, true).defaultPrevented) return; // the tab's own form is invalid: errors shown
+    var p = state.progress[ed.tab] || { required: 0, filled: 0 };
+    if (ed.tab !== "connectors" && p.required > 0 && p.filled < p.required) {
+      emit("show-missing", { tabId: ed.tab });
+      // TODO(confirm) text: tabs without their own field errors (Merchant Services) get a toast.
+      if (!OWN_ERRORS[ed.tab]) toast("Fill in the required fields to save your changes.", "error");
+      return;
+    }
+    if (editDirty(ed)) setUnsubmitted(true); // no net change → nothing to submit again
+    finishEdit(true);
+    toast("Your changes have been saved.");
   }
 
   /* ---------- business switcher (Figma Business Change/Action) ---------- */
@@ -348,38 +715,109 @@ window.SmartEnroll = (function () {
     return list.filter(function (b) { return b.id === state.businessId; })[0] || list[0] || { name: "" };
   }
 
+  // Business Change menu (Andrian 2026-11-30 screenshot; same pattern as the Supplier Portal switcher in
+  // topbar-component.js and Sign in "Choose a Business"): current business card (blue initials, name, ID badge, green
+  // check), Search business, the other businesses, Set Up a New Business, Sign out. el-popover (not el-menu) so the
+  // search field gets every key.
+  var ID_BADGE = "inline-flex w-fit shrink-0 items-center rounded-sm border border-gray-200 bg-gray-100 px-2 py-0.5 text-xs/4 font-medium text-gray-800 dark:border-white/15 dark:bg-white/10 dark:text-gray-300";
+  // No native search clear (×) — not in the SMART System (Andrian 2026-11-30).
+  var SEARCH_INPUT =
+    "block w-full appearance-none rounded-md [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none bg-white py-2 pr-3 pl-10 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 " +
+    "focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:focus:outline-blue-500";
+  var SEARCH_ICON = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clip-rule="evenodd" /></svg>';
+  var PLUS_ICON = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z"/></svg>';
+  var SIGN_UP_URL = "sign-up.html?new=1";
+  var SIGN_IN_URL = "sign-in.html";
+
+  function initialsOf(name) {
+    var words = String(name || "").replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
+    return ((words[0] || "")[0] || "").concat((words[1] || "")[0] || "").toUpperCase();
+  }
+
+  function businessMenuHtml(id, current, list) {
+    var others = list.filter(function (b) { return b.id !== current.id; });
+    var rows = others.map(function (b) {
+      return '<li><button type="button" data-se-business-pick="' + esc(b.id) + '" class="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-gray-50 active:bg-gray-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:hover:bg-white/5 dark:active:bg-white/10 dark:focus-visible:outline-blue-400">' +
+        '<span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-full bg-gray-500 text-base text-white">' + esc(initialsOf(b.name)) + "</span>" +
+        '<span class="flex min-w-0 flex-1 flex-col items-start gap-1"><span class="w-full truncate text-sm/5 font-medium text-gray-700 dark:text-gray-200">' + esc(b.name) + "</span>" +
+        // ID • who invited you (same as Sign in "Choose a Business"; Andrian 2026-11-30 screenshot).
+        '<span class="flex w-full min-w-0 items-center gap-2"><span class="' + ID_BADGE + '">ID: ' + esc(b.number || "") + "</span>" +
+        (b.invitedBy ? '<span aria-hidden="true" class="type-caption text-tertiary">•</span><span class="min-w-0 truncate type-caption text-secondary" title="' + esc(b.invitedBy) + '"><span class="sr-only">Invited by </span>' + esc(b.invitedBy) + "</span>" : "") +
+        "</span></span></button></li>";
+    }).join("");
+    return (
+      '<el-popover id="' + id + '" popover anchor="bottom end" role="dialog" aria-label="Choose a Business" ' +
+      'class="flex max-h-[min(44rem,calc(100dvh-6rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg bg-white shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(2)] transition transition-discrete not-open:hidden data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10">' +
+      '<div class="shrink-0 border-b border-gray-200 p-3 dark:border-white/10"><div class="flex items-center gap-3 rounded-lg bg-gray-50 p-4 dark:bg-white/5">' +
+      '<span aria-hidden="true" class="flex size-12 shrink-0 items-center justify-center rounded-full bg-blue-600 text-lg text-white dark:bg-blue-500">' + esc(initialsOf(current.name)) + "</span>" +
+      '<span class="flex min-w-0 flex-1 flex-col items-start gap-1"><span class="w-full truncate text-base/6 font-semibold text-gray-900 dark:text-white">' + esc(current.name) + "</span>" +
+      '<span class="' + ID_BADGE + '">ID: ' + esc(current.number || "") + "</span></span>" +
+      '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 self-start text-green-500 dark:text-green-400"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg>' +
+      '<span class="sr-only">Current business</span></div></div>' +
+      (others.length
+        ? '<div class="shrink-0 border-b border-gray-200 p-4 dark:border-white/10"><div class="relative">' + SEARCH_ICON +
+          '<input type="search" data-se-business-search placeholder="Search business" aria-label="Search business" class="' + SEARCH_INPUT + '" /></div></div>' +
+          '<ul role="list" data-se-business-list class="min-h-0 flex-1 divide-y divide-gray-200 overflow-y-auto dark:divide-white/10">' + rows + "</ul>" +
+          '<p data-se-business-empty role="status" class="hidden px-6 py-6 text-center type-body text-tertiary">No business matches your search.</p>'
+        : "") +
+      // Only one business: the current card's border-b already separates it, so no border-t here (no 2px double line; Andrian 2026-12-07).
+      '<div class="flex shrink-0 justify-center ' + (others.length ? "border-t border-gray-200 dark:border-white/10 " : "") + 'p-4"><a href="' + SIGN_UP_URL + '" class="' + window.SEButton("link", "lg") + '">' + PLUS_ICON + "Set Up a New Business</a></div>" +
+      '<div class="shrink-0 border-t border-gray-200 p-4 dark:border-white/10"><button type="button" data-se-sign-out class="' + BTN_SECONDARY_LG + ' w-full justify-center">Sign Out</button></div>' +
+      "</el-popover>"
+    );
+  }
+
   function renderBusiness() {
     var list = state.data.businesses || [];
     var current = currentBusiness();
     document.querySelectorAll("[data-se-business]").forEach(function (mount) {
       var where = mount.getAttribute("data-se-business");
-      var trigger =
-        '<span class="sr-only">Business: </span>' + ICON.briefcase +
-        '<span class="truncate" title="' + esc(current.name) + '">' + esc(current.name) + "</span>" + ICON.selector;
-      if (list.length < 2) {
-        // D-8: Choose a Business only with 2+ businesses — show the name, no menu.
-        mount.innerHTML = '<span class="inline-flex max-w-full items-center gap-2 type-label-large text-default">' + ICON.briefcase + '<span class="truncate">' + esc(current.name) + "</span></span>";
-        return;
-      }
+      var id = "se-business-menu-" + where;
       mount.innerHTML =
-        '<el-dropdown class="block min-w-0">' +
-        '<button type="button" class="' + BTN_SECONDARY_LG + (where === "drawer" ? " w-full" : " max-w-64 xl:max-w-80") + '">' + trigger + "</button>" +
-        '<el-menu anchor="bottom end" popover class="w-72 rounded-md bg-white shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(2)] dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10 transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none">' +
-        '<p class="px-4 pt-3 pb-1 type-caption text-tertiary">Choose a Business</p>' +
-        '<div class="py-1">' +
-        list.map(function (b) {
-          var active = b.id === current.id;
-          return '<button type="button" data-se-business-pick="' + esc(b.id) + '"' + (active ? ' aria-current="true"' : "") + ' class="' + MENU_ITEM + '">' +
-            '<span class="min-w-0 flex-1 truncate">' + esc(b.name) + "</span>" + (active ? ICON.check : "") + "</button>";
-        }).join("") +
-        "</div></el-menu></el-dropdown>";
+        '<button type="button" popovertarget="' + id + '" aria-expanded="false" class="' + BTN_SECONDARY_LG + (where === "drawer" ? " w-full" : " max-w-64 xl:max-w-80") + '">' +
+        '<span class="sr-only">Business: </span>' + ICON.briefcase +
+        '<span class="truncate" title="' + esc(current.name) + '">' + esc(current.name) + "</span>" + ICON.selector + "</button>" +
+        businessMenuHtml(id, current, list);
     });
+  }
+
+  function filterBusinesses(input) {
+    var pop = input.closest("el-popover");
+    var q = input.value.trim().toLowerCase();
+    var shown = 0;
+    pop.querySelectorAll("[data-se-business-list] li").forEach(function (li) {
+      var match = li.textContent.toLowerCase().indexOf(q) !== -1;
+      li.classList.toggle("hidden", !match);
+      if (match) shown += 1;
+    });
+    var empty = pop.querySelector("[data-se-business-empty]");
+    if (empty) empty.classList.toggle("hidden", shown > 0);
+  }
+
+  function signOut() {
+    store("localStorage", LAST_KEY, null); // a new tab opens the demo again
+    store("sessionStorage", KEY.business, null);
+    store("sessionStorage", "se_account_v1", null);
+    try { window.sessionStorage.removeItem("se_signup_v1"); } catch (e) { /* storage off */ }
+    window.location.href = SIGN_IN_URL;
+  }
+
+  // A business the user created (Sign up, saved on the email) has only its applicant until someone is invited
+  // (Andrian 2026-12-01); the demo businesses keep the demo people (smart-enroll.json). invite.js keeps each saved
+  // business's members apart and re-adds them on business-change.
+  function applyBusinessPeople() {
+    if (!state.basePeople) state.basePeople = (state.data.people || []).slice();
+    state.data.people = currentBusiness().saved ? state.basePeople.slice(0, 1) : state.basePeople.slice();
   }
 
   function pickBusiness(id) {
     if (id === state.businessId) return;
+    discardEdit(); // edit mode of the old business's tab = Cancel
+    if (swapBusiness(id)) return; // signed in: each business keeps its own saved application (reloads)
     state.businessId = id;
     store("sessionStorage", KEY.business, id);
+    applyBusinessPeople();
+    renderPeople();
     renderBusiness();
     var b = currentBusiness();
     toast("Switched to " + b.name + ".");
@@ -395,13 +833,14 @@ window.SmartEnroll = (function () {
     var fill = refs.panel.querySelector("[data-se-progress-fill]");
     var done = state.status === "approved" || p.percent >= 100;
     // Figma State=Approved: green badge with a 14px check circle (pl-1), green bar fill.
-    badge.innerHTML = (done ? ICON.checkCircle("size-3.5 shrink-0 text-green-500 dark:text-green-400") : "") + esc(p.percent + "%");
-    badge.className = BADGE + " " + (done ? BADGE_TONE.green + " pl-1" : BADGE_TONE.blue);
+    badge.innerHTML = (done ? ICON.checkCircle("size-3.5 shrink-0 text-emerald-500 dark:text-emerald-400") : "") + esc(p.percent + "%");
+    // Figma Application Progress badge: fully rounded (r512).
+    badge.className = BADGE.replace("rounded-sm", "rounded-full") + " " + (done ? "border-emerald-200 bg-emerald-100 text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-400/10 dark:text-emerald-400 pl-1" : BADGE_TONE.blue);
     bar.setAttribute("aria-valuenow", String(p.percent));
     bar.setAttribute("aria-valuetext", p.percent + "% · " + p.filled + " of " + p.required + " required fields");
     // Tailwind v4 fraction width (w-37/100), so the bar stays class-only (no inline style).
     fill.className = fill.className.replace(/\bw-(0|full|\d+\/100)\b/g, "").replace(/\s*\b(dark:)?bg-(blue|emerald|green)-\d+\b/g, "").trim() + " " + pctClass(p.percent) +
-      (done ? " bg-green-500 dark:bg-green-400" : " bg-blue-600 dark:bg-blue-500");
+      (done ? " bg-emerald-500 dark:bg-emerald-400" : " bg-blue-600 dark:bg-blue-500");
     emit("progress", p);
   }
 
@@ -418,6 +857,7 @@ window.SmartEnroll = (function () {
     var icon = s.icon === "check" ? ICON.checkCircle(iconCls)
       : s.icon === "exclamation" ? ICON.exclamationCircle(iconCls)
       : s.icon === "x" ? ICON.xCircle(iconCls)
+      : s.icon === "progress" ? ICON.spinner(iconCls) // Figma Icon20/Lined/In Progress (Pending Enrollment Data / Approval)
       : s.icon === "clock" ? ICON.clock(iconCls)
       : s.icon === "clipboard" ? ICON.clipboard(iconCls)
       : ICON.dashed(iconCls);
@@ -432,8 +872,6 @@ window.SmartEnroll = (function () {
 
   // Figma SE (In Progress) Main Menu/Add-ons 4511:377691, row h52 rounded-md. 1px border = p-2.5, 2px border = p-2 (same height).
   var ROW = "flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-white p-2.5 dark:border-white/10 dark:bg-gray-900";
-  // Added=On: 2px blue-600 border + Figma shadow/xl (= Tailwind shadow-xl).
-  var ROW_ON = "flex items-center justify-between gap-2 rounded-md border-2 border-blue-600 bg-white p-2 shadow-xl dark:border-blue-500 dark:bg-gray-900 dark:shadow-none";
   // Figma "Actions" Small (remove add-on): p-0.5 rounded-md, 18px X, gray-400 → hover gray-100 box + gray-500.
   var ACTION_SM =
     "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-500 " + FOCUS +
@@ -448,27 +886,31 @@ window.SmartEnroll = (function () {
    * One add-on row per SE variant:
    *   base (AP/AR) while editable        → Added=On without X (2px blue border, logo, In Progress spinner, info)
    *   add-on added while editable        → Added=On (same + X = remove, confirm modal)
-   *   base / added add-on when read-only → Sticked/Not editable (1px gray border, logo, Clock, info; no plus, no X)
+   *   base / added add-on when read-only → Sticked/Not editable (1px gray border, logo, Clock, info; no plus; X only on a
+   *                                         submitted add-on, not AP/AR or a contributor — Andrian 2026-12-08)
    *   not added                          → Added=Off (dashed plus gray-300, blue label; hover gray-50 bg + blue-500 ring)
    *   soon (Supply Chain Financing, D-10) → disabled Added=Off, no badge, no action
    * Status icon sits right after the label; the info bubble is always the trailing slot (before X).
    */
   function productRow(p) {
     var tip = infoBubble(p);
-    var readOnly = isReadOnly();
+    var readOnly = isReadOnly() && !pendingAddon(p.id); // added after submission: draft look until submitted
     var on = p.kind === "base" || (p.kind === "addon" && state.addons[p.id]);
     if (on) {
       var label = '<span class="min-w-0 truncate type-label text-gray-800 dark:text-gray-100">' + esc(p.name) + "</span>";
+      // Same X on a submitted add-on (Sticked row) — removable after submission (Andrian 2026-12-08), not for a contributor.
+      var remove = p.kind === "addon" && (!readOnly || removableSubmitted(p))
+        ? '<button type="button" data-se-addon-remove="' + esc(p.id) + '" data-tooltip="Remove ' + esc(p.name) + '" class="' + ACTION_SM + '"><span class="sr-only">Remove ' + esc(p.name) + "</span>" + ICON.x + "</button>"
+        : "";
       if (readOnly) {
         return '<li class="' + ROW + '">' +
           '<span class="flex min-w-0 items-center gap-2">' + productLogo(p) + label +
-          ICON.clock("size-4.5 shrink-0 text-blue-500 dark:text-blue-400") + '<span class="sr-only">(' + (p.kind === "base" ? "included" : "added") + ", pending)</span></span>" +
-          '<span class="flex shrink-0 items-center">' + tip + "</span></li>";
+          // No clock after the label once submitted (Andrian 2026-12-04 "Scoate icon albastru").
+          '<span class="sr-only">(' + (p.kind === "base" ? "included" : "added") + ")</span></span>" +
+          '<span class="flex shrink-0 items-center">' + tip + remove + "</span></li>";
       }
-      var remove = p.kind === "addon"
-        ? '<button type="button" data-se-addon-remove="' + esc(p.id) + '" data-tooltip="Remove ' + esc(p.name) + '" class="' + ACTION_SM + '"><span class="sr-only">Remove ' + esc(p.name) + "</span>" + ICON.x + "</button>"
-        : "";
-      return '<li class="' + ROW_ON + '">' +
+      // No blue 2px "focus" border on the added product (Andrian 2026-11-30; Figma R1 Application Progress shows a plain row).
+      return '<li class="' + ROW + '">' +
         '<span class="flex min-w-0 items-center gap-2">' + productLogo(p) + label +
         ICON.spinner("size-4.5 shrink-0 text-blue-500 dark:text-blue-400") + '<span class="sr-only">(' + (p.kind === "base" ? "included" : "added") + ", in progress)</span></span>" +
         '<span class="flex shrink-0 items-center">' + tip + remove + "</span></li>";
@@ -481,7 +923,7 @@ window.SmartEnroll = (function () {
     }
     // Added=Off. Hover (SE): row gray-50, dashed ring + plus blue-500, label stays blue-600. Pressed (not drawn): gray-100.
     return '<li class="' + ROW + ' has-[[data-se-addon-add]:hover:not(:disabled)]:bg-gray-50 has-[[data-se-addon-add]:active:not(:disabled)]:bg-gray-100 dark:has-[[data-se-addon-add]:hover:not(:disabled)]:bg-white/5 dark:has-[[data-se-addon-add]:active:not(:disabled)]:bg-white/10">' +
-      '<button type="button" data-se-addon-add="' + esc(p.id) + '"' + (readOnly ? " disabled" : "") +
+      '<button type="button" data-se-addon-add="' + esc(p.id) + '"' +
       ' class="group/add flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-sm text-left text-blue-600 ' + FOCUS + ' disabled:cursor-not-allowed disabled:text-gray-400 dark:text-blue-400 dark:disabled:text-gray-500">' + ICON.plusDashed +
       '<span class="min-w-0 truncate type-label text-blue-600 group-disabled/add:text-gray-400 dark:text-blue-400 dark:group-disabled/add:text-gray-500"><span class="sr-only">Add </span>' + esc(p.name) + "</span></button>" +
       tip + "</li>";
@@ -503,7 +945,7 @@ window.SmartEnroll = (function () {
       '<div id="se-help-body" hidden class="flex items-center gap-1 pl-7">' +
       '<a href="' + esc(h.href) + '" target="_blank" rel="noopener noreferrer" class="' + LINK + ' text-sm">' + esc(h.linkLabel) +
       '<span class="sr-only"> (opens in a new tab)</span></a>' +
-      infoTip("se-help-tip", "About " + h.linkLabel, h.info, "end") +
+      infoTip("se-help-tip", "About " + h.linkLabel, h.info, "end", true) +
       "</div>";
   }
 
@@ -519,17 +961,28 @@ window.SmartEnroll = (function () {
   var TAB_STATUS = {
     empty: { label: "Not started", text: "No required field filled yet." },
     progress: { label: "In progress", text: "At least one field is filled." },
+    // Left with required fields still empty: amber "!" like Error, but the tooltip still says In progress (Andrian 2026-11-30).
+    attention: { label: "In progress", text: "Some required fields are still empty." },
     error: { label: "Error", text: "Required fields are missing or have a wrong format." },
     complete: { label: "Completed", text: "All required fields are filled in with no format errors." },
     pending: { label: "Pending Approval", text: "Submitted and under review." },
     approved: { label: "Approved", text: "Verified and approved." },
   };
 
+  // A tab not started yet shows the same In progress mark as a started one (Andrian 2026-11-30: no gray dot).
+  function shownTabState(id) {
+    // Pending Approval: a filled tab → green check, not the clock (Andrian 2026-12-04); a tab that still needs action (e.g. a
+    // bank in Action Required, Figma 28619:77297) keeps its real state (Andrian 2026-12-07).
+    if (newSection(id) === "left") return "attention"; // new section touched and left without a choice
+    var s = state.status === "approved" && !newTab(id) ? "approved" : tabState(id);
+    return s === "empty" ? "progress" : s;
+  }
+
   function tabIcon(id) {
-    var s = state.status === "pending-approval" ? "pending" : state.status === "approved" ? "approved" : tabState(id);
+    var s = shownTabState(id);
     var cls = "size-4.5 shrink-0 ";
-    var icon = s === "error" ? ICON.exclamationCircle(cls + "text-amber-500 dark:text-amber-400")
-      : s === "complete" || s === "approved" ? ICON.checkCircle(cls + "text-green-500 dark:text-green-400")
+    var icon = s === "error" || s === "attention" ? ICON.exclamationCircle(cls + "text-amber-500 dark:text-amber-400")
+      : s === "complete" || s === "approved" ? ICON.checkCircle(cls + "text-emerald-500 dark:text-emerald-400") // Figma R1 Tab Menu 29761:29762: #10b981
       : s === "progress" ? ICON.spinner(cls + "text-blue-500 dark:text-blue-400")
       : s === "pending" ? ICON.clock(cls + "text-blue-500 dark:text-blue-400")
       : ICON.dot(cls + "text-gray-400 dark:text-gray-500");
@@ -537,17 +990,108 @@ window.SmartEnroll = (function () {
     var meta = TAB_STATUS[s];
     var counts = p.required > 0 && s !== "pending" && s !== "approved" ? " " + Math.min(p.filled, p.required) + " / " + p.required + " required fields." : "";
     var tip = meta.label + ". " + meta.text + counts;
-    // The tooltip sits on the icon (SE: hover on the status icon); the sr-only text gives the same to screen readers.
-    return '<span data-tooltip="' + esc(tip) + '" class="inline-flex shrink-0">' + icon + '</span><span class="sr-only">(' + esc(tip) + ")</span>";
+    // Hover / keyboard focus shows the tab status tooltip (Andrian 2026-11-30): "In progress 7 / 14", or for a tab with a
+    // checklist (Connectors, Configuration) a card of its items. The sr-only text gives the same to screen readers.
+    return '<span data-se-tabtip="' + esc(id) + '" class="inline-flex shrink-0">' + icon + '</span><span class="sr-only">(' + esc(tip) + ")</span>";
+  }
+
+  // Tab of an add-on added after submission, until it is submitted: pulsing blue dot in place of the status icon (Andrian
+  // 2026-12-07 screenshot, was a "New" badge). 18px like the status icons: blue-500 dot + blue-200 halo that pings.
+  // New add-on tab dot = sonar ripple: steady dot, two rings spreading out one after the other (Andrian 2026-12-07,
+  // after pulse and heartbeat).
+  var NEW_DOT = '<span class="relative inline-flex size-4.5 shrink-0 items-center justify-center" aria-hidden="true">' +
+    '<span class="absolute inline-flex size-2.5 rounded-full ring-2 ring-blue-500 animate-se-ripple motion-reduce:hidden dark:ring-blue-400"></span>' +
+    '<span class="absolute inline-flex size-2.5 rounded-full ring-2 ring-blue-500 animate-se-ripple [animation-delay:0.9s] motion-reduce:hidden dark:ring-blue-400"></span>' +
+    '<span class="relative inline-flex size-2.5 rounded-full bg-blue-500 dark:bg-blue-400"></span></span>' +
+    '<span class="sr-only">(New, not submitted yet)</span>';
+  var NEW_SECTION_DOT = NEW_DOT.replace("(New, not submitted yet)", "(New section added)");
+
+  // The selected tab is always in view (deep link ?tab=configuration on a narrow card opened it off-screen). Only the
+  // strip scrolls, never the page; the fade (w-12) is kept clear of the tab.
+  function revealActiveTab() {
+    var t = refs.tabs;
+    var a = t && t.querySelector('[aria-selected="true"]');
+    if (!a) return;
+    var tr = t.getBoundingClientRect(), ar = a.getBoundingClientRect(), pad = 48;
+    if (ar.left < tr.left + pad) t.scrollLeft -= tr.left + pad - ar.left;
+    else if (ar.right > tr.right - pad) t.scrollLeft += ar.right - (tr.right - pad);
+  }
+  // Adding an add-on marks tabs (its new tabs, the sonar dot on the tab it extends): scroll the strip so the marked tabs
+  // are clear of the fade — all of them when they fit with the open tab; else the open tab wins (+ the rightmost marked
+  // one if both fit), the edge dot hints at the rest (Andrian 2026-12-08). Only the strip scrolls; the selected tab and
+  // focus stay. Smooth, instant with prefers-reduced-motion.
+  function revealTabs(ids) {
+    var t = refs.tabs;
+    if (!t) return;
+    var tr = t.getBoundingClientRect(), pad = 48, rects = [];
+    ids.forEach(function (id) {
+      var b = document.getElementById("se-tab-" + id);
+      if (b) rects.push(b.getBoundingClientRect());
+    });
+    if (!rects.length) return;
+    var act = t.querySelector('[aria-selected="true"]');
+    var ar = act && act.getBoundingClientRect();
+    var span = function (set) {
+      return [Math.min.apply(null, set.map(function (x) { return x.left; })), Math.max.apply(null, set.map(function (x) { return x.right; }))];
+    };
+    var fits = function (lr) { return lr[1] - lr[0] <= tr.width - 2 * pad; };
+    var right = rects.reduce(function (a, x) { return x.right > a.right ? x : a; });
+    var lr = [ar ? rects.concat(ar) : rects, ar ? [ar, right] : [right], ar ? [ar] : [right]].map(span).filter(fits)[0] || span([ar || right]);
+    var l = lr[0], r = lr[1];
+    var d = r > tr.right - pad ? r - (tr.right - pad) : l < tr.left + pad ? l - (tr.left + pad) : 0;
+    if (Math.abs(d) < 1) return;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (t.scrollBy) t.scrollBy({ left: d, behavior: reduce ? "auto" : "smooth" });
+    else t.scrollLeft += d;
+  }
+  // Tab bar overflow hint: a fade on each side that has more tabs (Andrian 2026-12-07; arrows removed 2026-12-08).
+  // A marked tab (blue dot: new add-on tab / new section) hidden on that side → a small blue dot in the fade (2026-12-08).
+  function syncTabEdges() {
+    var t = refs.tabs;
+    if (!t) return;
+    var max = t.scrollWidth - t.clientWidth;
+    var l = document.querySelector('[data-se-tabs-edge="left"]');
+    var r = document.querySelector('[data-se-tabs-edge="right"]');
+    var onL = max > 1 && t.scrollLeft > 1, onR = max > 1 && t.scrollLeft < max - 1;
+    if (l) l.toggleAttribute("data-on", onL);
+    if (r) r.toggleAttribute("data-on", onR);
+    var tr = t.getBoundingClientRect(), pad = 48, hidL = false, hidR = false;
+    Array.prototype.forEach.call(t.querySelectorAll("[data-se-tab-marked]"), function (b) {
+      var br = b.getBoundingClientRect();
+      if (br.left < tr.left + pad) hidL = true;
+      if (br.right > tr.right - pad) hidR = true;
+    });
+    [[l, onL && hidL], [r, onR && hidR]].forEach(function (e) {
+      var dot = e[0] && e[0].querySelector("[data-se-tabs-edge-dot]");
+      if (dot) dot.hidden = !e[1];
+    });
+  }
+  function wireTabScroll() {
+    var t = refs.tabs;
+    if (!t) return;
+    t.addEventListener("scroll", syncTabEdges, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(revealActiveTab); // Inter loads after the first render
+    window.addEventListener("resize", syncTabEdges);
+    if (window.ResizeObserver) new ResizeObserver(syncTabEdges).observe(t);
+    // No arrow buttons (Andrian 2026-12-08: fade only). A mouse wheel scrolls the strip sideways (trackpads already do).
+    t.addEventListener("wheel", function (e) {
+      if (t.scrollWidth <= t.clientWidth + 1 || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      e.preventDefault();
+      t.scrollLeft += e.deltaY;
+    }, { passive: false });
   }
 
   function renderTabs() {
     var tabs = visibleTabs();
     refs.tabs.innerHTML = tabs.map(function (t) {
       var on = t.id === state.activeTab;
-      return '<button type="button" role="tab" id="se-tab-' + esc(t.id) + '" data-se-tab="' + esc(t.id) + '" aria-controls="se-panel-' + esc(t.id) + '" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '" class="' + TAB_BASE + " " + (on ? TAB_ON : TAB_OFF) + '">' +
-        esc(t.title) + tabIcon(t.id) + "</button>";
+      var marked = (newTab(t.id) && !leftTabs()[t.id]) || newSection(t.id) === "new";
+      return '<button type="button" role="tab" id="se-tab-' + esc(t.id) + '" data-se-tab="' + esc(t.id) + '"' + (marked ? " data-se-tab-marked" : "") + ' aria-controls="se-panel-' + esc(t.id) + '" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '" class="' + TAB_BASE + " " + (on ? TAB_ON : TAB_OFF) + '">' +
+        esc(t.title) + (newTab(t.id) && !leftTabs()[t.id] ? NEW_DOT : newSection(t.id) === "new" ? NEW_SECTION_DOT : tabIcon(t.id)) + "</button>";
     }).join("");
+    revealActiveTab();
+    if (window.requestAnimationFrame) requestAnimationFrame(revealActiveTab); // again once the labels / icons have laid out
+    syncTabEdges();
   }
 
   function placeholderRenderer(el, ctx) {
@@ -560,7 +1104,7 @@ window.SmartEnroll = (function () {
   }
 
   function ctxFor(id) {
-    return { tabId: id, readOnly: isReadOnly(), status: state.status, data: state.data, addons: getAddons() };
+    return { tabId: id, readOnly: tabReadOnly(id), status: state.status, data: state.data, addons: getAddons() };
   }
 
   function ensurePanel(id) {
@@ -582,7 +1126,8 @@ window.SmartEnroll = (function () {
   function mountTab(id, force) {
     var panel = ensurePanel(id);
     if (mounted[id] && !force) return;
-    var body = panel.querySelector("[data-se-body]");
+    var body = panel.querySelector("[data-se-body]") || bodies[id];
+    bodies[id] = body;
     var r = renderers[id] || placeholderRenderer;
     var fn = typeof r === "function" ? r : r.render;
     body.innerHTML = "";
@@ -622,29 +1167,57 @@ window.SmartEnroll = (function () {
       : "";
     var last = !next;
     var noSubmit = last && state.role === "contributor";
-    refs.next.disabled = last && isReadOnly();
+    refs.next.disabled = false; // read-only: shown only while a tab needs action, and then it leads there (2026-12-07)
     // aria-disabled (not disabled) so the button stays focusable and the reason tooltip shows on hover and focus.
     refs.next.setAttribute("aria-disabled", String(noSubmit));
     if (noSubmit) refs.next.setAttribute("data-tooltip", CONTRIBUTOR_REASON);
     else refs.next.removeAttribute("data-tooltip");
     refs.next.setAttribute("aria-label", last ? "Next Step: submit the application" : "Next Step: " + next.title);
+    // Submitted (Pending Approval / Approved) with every tab complete: "Everything up to Date" takes Next Step's place
+    // (Andrian 2026-12-04). A tab still needing action (e.g. bank Action Required) keeps Next Step (Andrian 2026-12-07).
+    var done = (state.status === "pending-approval" || state.status === "approved") && !unsubmitted() &&
+      visibleTabs().every(function (t) { return tabState(t.id) === "complete"; });
+    refs.next.hidden = done;
+    var upToDate = document.querySelector("[data-se-uptodate]");
+    if (upToDate) upToDate.hidden = !done;
   }
 
   function applyReadOnly() {
-    var ro = isReadOnly();
-    refs.panels.querySelectorAll("[data-se-fieldset]").forEach(function (fs) { fs.disabled = ro; });
+    refs.panels.querySelectorAll("[data-se-fieldset]").forEach(function (fs) {
+      fs.disabled = tabReadOnly(fs.closest("[role=tabpanel]").id.replace("se-panel-", ""));
+    });
   }
 
   function goToTab(id, opts) {
     if (!visibleTabs().some(function (t) { return t.id === id; })) return false;
+    if (state.editing && state.editing.tab !== id) discardEdit(); // leaving a tab in edit mode = Cancel
+    var wasPublicRO = publicReadOnly();
     var previous = state.activeTab;
+    // The app moving the user (adding an add-on opens its tab) is not the user leaving a tab: no "!" for that (Andrian 2026-12-08).
+    if (previous && previous !== id && !(opts && opts.noLeftMark)) {
+      if (sectionTouchedIn[previous] && newSection(previous) === "new") setNewSection(previous, "left");
+      delete sectionTouchedIn[previous];
+      var pp = state.progress[previous] || { required: 0, filled: 0 };
+      // A new add-on tab (sonar dot) turns "!" only when the user changed something there before leaving; just
+      // looking at it keeps the dot (Andrian 2026-12-07).
+      var untouchedNew = newTab(previous) && state.enterData && state.enterData.tab === previous && state.enterData.raw === window.sessionStorage.getItem("se_tab_" + previous);
+      if (pp.required > 0 && pp.filled < pp.required && !untouchedNew) {
+        var left = leftTabs();
+        left[previous] = true;
+        store("sessionStorage", KEY.left, left);
+      }
+    }
     state.activeTab = id;
+    state.enterData = { tab: id, raw: window.sessionStorage.getItem("se_tab_" + id) }; // what the tab held on entry
     var url = new URL(window.location.href);
     url.searchParams.set("tab", id);
     window.history.replaceState(null, "", url);
     renderTabs();
     renderTabAlert();
     renderActive();
+    renderPeople(); // Update My Details: not on a new add-on tab (editable)
+    // Between a submitted (read-only) tab and a new add-on tab: tab scripts that ask isReadOnly() follow.
+    if (wasPublicRO !== publicReadOnly()) emit("readonly-change", { readOnly: publicReadOnly() });
     if (opts && opts.focusTab) {
       var btn = document.getElementById("se-tab-" + id);
       if (btn) btn.focus();
@@ -652,6 +1225,8 @@ window.SmartEnroll = (function () {
     var tabBtn = document.getElementById("se-tab-" + id);
     if (tabBtn && tabBtn.scrollIntoView) tabBtn.scrollIntoView({ block: "nearest", inline: "nearest" });
     if (previous !== id) emit("tab-change", { tabId: id, previous: previous });
+    // Back on a tab left incomplete (amber "!"): ask it to show what is still missing (Andrian 2026-11-30).
+    if (previous !== id && tabState(id) === "attention") emit("show-missing", { tabId: id });
     return true;
   }
 
@@ -667,8 +1242,41 @@ window.SmartEnroll = (function () {
     return false;
   }
 
+  // Every tab the submission needs is filled (Connectors only warn, D-13 — same rule as submission.js missingTabs()).
+  function readyToSubmit() {
+    return visibleTabs().every(function (t) {
+      if (t.id === "connectors") return true;
+      var p = state.progress[t.id] || { required: 0, filled: 0 };
+      return !p.required || p.filled >= p.required;
+    });
+  }
+
   function next() {
-    if (step(1)) return;
+    // Top-bar Next Step: once everything is filled it opens Submit from any tab instead of walking to the next tab
+    // (Andrian 2026-12-04). Otherwise it steps to the next tab; on the last tab it asks for Submit (blocker if missing).
+    // A contributor cannot submit, so for them it keeps walking the tabs.
+    // Submitted (read-only) with a tab still needing action (Andrian 2026-12-07, e.g. bank Action Required): Next Step goes
+    // to that tab, and on it runs the tab's alert action ("Add bank account name").
+    // Saved changes not submitted yet (Andrian 2026-12-07): Next Step opens Submit (blocker if something is missing).
+    if (isReadOnly() && unsubmitted() && state.role !== "contributor") {
+      // New add-on tabs still incomplete come first (the next one after this tab, else the first other one).
+      var tabs = visibleTabs();
+      var at = tabs.findIndex(function (t) { return t.id === state.activeTab; });
+      var open = tabs.filter(function (t, i) { return t.id !== state.activeTab && newTab(t.id) && tabState(t.id) !== "complete"; });
+      var go = open.filter(function (t) { return tabs.indexOf(t) > at; })[0] || open[0];
+      if (go) { goToTab(go.id); if (refs.main.getBoundingClientRect().top < 0) refs.main.scrollIntoView({ block: "start" }); return; }
+      var ev = emit("submit", { status: state.status, progress: getProgress() }, true);
+      if (!ev.defaultPrevented) toast("Submission opens here in a later release.", "info");
+      return;
+    }
+    if (isReadOnly()) {
+      var todo = visibleTabs().filter(function (t) { return tabState(t.id) !== "complete"; })[0];
+      if (!todo) { step(1); return; } // Declined / Suspended: walks the tabs as before
+      if (todo.id !== state.activeTab) { goToTab(todo.id); return; }
+      if (tabAlerts[todo.id] && tabAlerts[todo.id].action) emit("tab-alert-action", { tabId: todo.id });
+      return;
+    }
+    if ((state.role === "contributor" || !readyToSubmit()) && step(1)) return;
     if (state.role === "contributor") return;
     // Last tab: Submission is T11. Stub event; listeners call preventDefault() when they handle it.
     var event = emit("submit", { status: state.status, progress: getProgress() }, true);
@@ -682,6 +1290,14 @@ window.SmartEnroll = (function () {
   // what the user had before (snapshot in SEED_BACKUP). Financial and Business Plan (Merchant Services add-on) are seeded by
   // merchant-services.js itself (it owns that config), when SmartEnroll.isDemoSeeded() is true.
   var SEED_BACKUP = "se_demo_backup_v1";
+  // Connectors demo pill (?connectors=<key>): { raw } = the Connectors tab value without the demo (see syncConnectorsDemo).
+  var CONN_BACKUP = "se_connectors_demo_backup_v1";
+  // Financial demo panel (?financial=<key>): { fin, addons, left } = the raw values without the demo (see syncFinancialDemo).
+  var FIN_BACKUP = "se_financial_demo_backup_v1";
+  // Cross-Border demo panel (?crossborder=<key>): { session, tx, fx, left, late } = the user's own values (see syncCrossBorderDemo).
+  var CB_BACKUP = "se_crossborder_demo_backup_v1";
+  var BI_BACKUP = "se_bi_demo_backup_v1"; // Business Information scenario (?bi=), same snapshot as FIN_BACKUP
+  var OWN_BACKUP = "se_own_demo_backup_v1"; // Ownership scenario (?own=), same snapshot as BI_BACKUP
   var COMPLETE_STATUSES = { "pending-approval": true, approved: true, declined: true, suspended: true };
   var DEMO_FILE = { name: "resume_back_end_developer.pdf", size: 245760, type: "PDF" };
   var STATE_NAMES = { OR: "Oregon", OH: "Ohio", CT: "Connecticut", CO: "Colorado", TX: "Texas" };
@@ -695,7 +1311,36 @@ window.SmartEnroll = (function () {
     return keys;
   }
 
-  function demoBusinessModel(b) {
+  // A business saved from Sign up keeps its own Country (and address): UK / Canada get values from their own lists
+  // (business-information.js STRUCTURES_UK / _CA, ORG_ID_TYPES_UK / _CA), not the US demo ones (Andrian 2026-12-02).
+  var DEMO_BY_COUNTRY = {
+    GB: { structure: "Private Limited Company (Ltd)", orgIdType: "Company Registration Number (CRN)", orgIdNumber: "09876543" },
+    CA: { structure: "Corporations (C-Corp and S-Corp)", orgIdType: "Business Number", orgIdNumber: "123456789" },
+  };
+
+  function demoCountry(v) {
+    var t = String(v || "").trim().toLowerCase();
+    if (t === "gb" || t === "uk" || t.indexOf("united kingdom") === 0) return "GB";
+    if (t === "ca" || t === "canada") return "CA";
+    return "US";
+  }
+
+  function demoBusinessModel(b, isFirst) {
+    var sp = b.signupPrefill;
+    if (!sp && isFirst) {
+      var su = store("sessionStorage", "se_signup_v1");
+      sp = su && (su.prefill || su.business);
+    }
+    var country = demoCountry(sp && sp.country);
+    if (country !== "US") {
+      var base = demoBusinessModel(Object.assign({}, b, { signupPrefill: null }), false);
+      var c = DEMO_BY_COUNTRY[country];
+      return Object.assign(base, {
+        legalName: sp.legalName || base.legalName, country: country, structure: c.structure, orgIdType: c.orgIdType, orgIdNumber: c.orgIdNumber,
+        address: sp.legalAddress || "", address2: "", city: sp.city || "", zip: sp.zip || "",
+        state: country === "GB" ? "" : sp.state || "", phone: sp.phone || base.phone, email: sp.email || base.email,
+      });
+    }
     var parts = String(b.legalAddress || "").split(",").map(function (x) { return x.trim(); });
     var last = /^([A-Za-z]{2})\s+(\d{5})/.exec(parts[parts.length - 1]) || [];
     var host = String(b.website || "").replace(/^www\./, "");
@@ -703,16 +1348,21 @@ window.SmartEnroll = (function () {
       legalName: b.legalName || b.name, referenceId: "", structure: /LLC/.test(b.structure) ? "Limited Liability Company (LLC)" : "Corporations (C-Corp and S-Corp)",
       stockSymbol: "", address: parts[0] || "", address2: parts.length > 3 ? parts.slice(1, -2).join(", ") : "", city: parts[parts.length - 2] || "",
       zip: last[2] || "", state: STATE_NAMES[last[1]] || "", phone: b.phone || "", email: b.email || "", website: b.website || "",
-      csEmail: "support@" + host, csPhone: b.phone || "", orgIdType: "Business Number", orgIdNumber: b.orgIdNumber || "4723250093",
+      csEmail: "support@" + host, csPhone: b.phone || "", orgIdType: "Tax Identification Number", orgIdNumber: b.orgIdNumber || "4723250093",
       dba: "no", dbaName: "", files: { icon: [], logo: [], dbaStatement: [] }, bannerDismissed: true,
     };
+  }
+
+  function seAccountEmail() {
+    var a = store("sessionStorage", "se_account_v1");
+    return a && a.email ? a.email : "";
   }
 
   function seedCompleteApplication() {
     var d = state.data;
     var write = function (tabId, v) { store("sessionStorage", storageKey(tabId), v); };
     var models = {};
-    (d.businesses || []).forEach(function (b) { models[b.id] = demoBusinessModel(b); });
+    (d.businesses || []).forEach(function (b, i) { models[b.id] = demoBusinessModel(b, i === 0); });
     write("business-information", models);
     var applicant = d.applicant || {};
     write("ownership", {
@@ -725,10 +1375,10 @@ window.SmartEnroll = (function () {
     });
     write("connectors", {
       source: "erp", view: "detail", api: null,
-      erp: { provider: "quickbooks", email: applicant.email || "", status: "connected", validUntil: "11/26/2027" },
+      erp: { provider: "quickbooks", email: seAccountEmail() || applicant.email || "", status: "connected", validUntil: "11/26/2027" },
       banks: [{ id: "ba_demo1", bankId: "bofa", name: "Pacific Coast Bank Checking", holder: ((d.businesses || [])[0] || {}).legalName || "", address: "", country: "United States", state: "OR", zip: "97209", type: "checking", routing: "021000021", account: "000123454821", companyId: "", status: "connected" }],
     });
-    write("configuration", { account: "ba_chk_4821", min: "100.00", max: "50,000.00" });
+    write("configuration", { account: "ba_demo1", min: "100.00", max: "50,000.00" }); // = the demo bank seeded in connectors above
     if (state.addons["cross-border"]) {
       write("transactional", { "estimated-count": "1200", "average-value": "2,500.00", "highest-value": "40,000.00", purpose: "Paying overseas suppliers for inventory.", activities: "no" });
     }
@@ -737,33 +1387,817 @@ window.SmartEnroll = (function () {
   /** Writes (or restores) the tab storage for a status. Returns true when it changed anything. */
   function seedForStatus(id) {
     var backup = store("sessionStorage", SEED_BACKUP);
+    var connKey = storageKey("connectors");
+    var cb = store("sessionStorage", CONN_BACKUP); // Connectors demo active: its backup holds the value without the demo
+    var finKey = storageKey("financial");
+    var fb = store("sessionStorage", FIN_BACKUP); // Financial demo active: same, for the Financial tab
+    var xb = store("sessionStorage", CB_BACKUP); // Cross-Border demo active: same, for Transactional + FX provider
+    var txKey = storageKey("transactional");
+    var fxKey = storageKey("connectors-fx");
+    // Really submitted (Submit → Confirm, KEY.submitted): the tabs hold the user's own complete data — never seed over it.
+    if (!COMPLETE_STATUSES[id]) window.sessionStorage.removeItem(KEY.submitted);
+    else if (store("sessionStorage", KEY.submitted)) return false;
     if (COMPLETE_STATUSES[id]) {
       if (backup) return false;
       var snap = {};
       tabStorageKeys().forEach(function (k) { snap[k] = window.sessionStorage.getItem(k); });
+      if (cb) snap[connKey] = cb.raw; // the user's own Connectors, not the demo state on screen
+      if (fb) { if (fb.fin == null) delete snap[finKey]; else snap[finKey] = fb.fin; }
+      if (xb) {
+        if (xb.tx == null) delete snap[txKey]; else snap[txKey] = xb.tx;
+        if (xb.fx == null) delete snap[fxKey]; else snap[fxKey] = xb.fx;
+      }
       store("sessionStorage", SEED_BACKUP, snap);
       seedCompleteApplication();
+      if (cb) store("sessionStorage", CONN_BACKUP, Object.assign({}, cb, { raw: window.sessionStorage.getItem(connKey) }));
+      if (fb) store("sessionStorage", FIN_BACKUP, Object.assign({}, fb, { fin: window.sessionStorage.getItem(finKey) }));
+      if (xb) store("sessionStorage", CB_BACKUP, Object.assign({}, xb, { tx: window.sessionStorage.getItem(txKey), fx: window.sessionStorage.getItem(fxKey) }));
       return true;
     }
     if (!backup) return false;
+    if (cb) store("sessionStorage", CONN_BACKUP, Object.assign({}, cb, { raw: backup[connKey] == null ? null : backup[connKey] }));
+    if (fb) store("sessionStorage", FIN_BACKUP, Object.assign({}, fb, { fin: backup[finKey] == null ? null : backup[finKey] }));
+    if (xb) store("sessionStorage", CB_BACKUP, Object.assign({}, xb, { tx: backup[txKey] == null ? null : backup[txKey], fx: backup[fxKey] == null ? null : backup[fxKey] }));
     tabStorageKeys().forEach(function (k) { window.sessionStorage.removeItem(k); });
     Object.keys(backup).forEach(function (k) { window.sessionStorage.setItem(k, backup[k]); });
     window.sessionStorage.removeItem(SEED_BACKUP);
     return true;
   }
 
-  /* ---------- tab alert (SE 6017:347689: warning Info Box above the tab strip) ---------- */
+  /* ---------- saved application (per account email + business) ---------- */
+
+  // Andrian 2026-12-03: the application survives closing the tab / a new tab / a server restart. The tabs keep their
+  // sessionStorage contract (storageKey(tabId) etc.); the shell mirrors those keys to localStorage
+  // se_app_v1 { "<email>": { "<businessId>": { "<sessionKey>": "<raw json>" } } }.
+  // - Owner: sessionStorage se_app_owner_v1 { email, business } = whose data this tab holds (set by syncSaved / loadApp).
+  // - Save: every sessionStorage setItem / removeItem of an app key (Storage.prototype wrap) queues one save per task
+  //   (microtask, so the last edit is written before the tab can close); pagehide flushes too.
+  // - Restore: init() → syncSaved() before any tab renders; Business Change → swapBusiness() + reload.
+  // - Demo stays in this tab: a demo-seeded status saves the SEED_BACKUP values (the real ones) and the last real status;
+  //   ?connectors= / ?fx= pause saving (se_app_paused_v1); the next load without them restores the saved data.
+  // - No signed-in email (sessionStorage se_account_v1): session only, as before.
+  var APP_STORE = "se_app_v1";
+  var APP_OWNER = "se_app_owner_v1";
+  var APP_PAUSED = "se_app_paused_v1";
+  var APP_EXTRA_KEYS = [KEY.status, KEY.addons, KEY.role, KEY.left, KEY.submitted, KEY.changes, KEY.newsec, "se_submission_v1"];
+  var saveQueued = false;
+
+  function isAppKey(k) {
+    return !!k && (k.indexOf("se_tab_") === 0 || k.indexOf("se_members_v1") === 0 || APP_EXTRA_KEYS.indexOf(k) !== -1);
+  }
+
+  function appKeys() {
+    var keys = [];
+    for (var i = 0; i < window.sessionStorage.length; i++) {
+      var k = window.sessionStorage.key(i);
+      if (isAppKey(k)) keys.push(k);
+    }
+    return keys;
+  }
+
+  function clearAppKeys() {
+    appKeys().concat(SEED_BACKUP).forEach(function (k) { window.sessionStorage.removeItem(k); });
+  }
+
+  function accountEmail() {
+    var acc = store("sessionStorage", "se_account_v1");
+    return acc && acc.email ? String(acc.email).trim().toLowerCase() : "";
+  }
+
+  function savedRecord(email, businessId) {
+    var all = store("localStorage", APP_STORE) || {};
+    return (all[email] || {})[businessId] || null;
+  }
+
+  function saveApp() {
+    saveQueued = false;
+    try {
+      var owner = store("sessionStorage", APP_OWNER);
+      if (!owner || !owner.email || !owner.business || window.sessionStorage.getItem(APP_PAUSED)) return;
+      var all = store("localStorage", APP_STORE) || {};
+      var prev = (all[owner.email] || {})[owner.business] || {};
+      var rec = {};
+      appKeys().forEach(function (k) { rec[k] = window.sessionStorage.getItem(k); });
+      var backup = store("sessionStorage", SEED_BACKUP);
+      if (backup) {
+        // Demo-seeded status: save the user's own tab values (the backup) and the last real status, not the demo ones.
+        Object.keys(rec).forEach(function (k) { if (k.indexOf("se_tab_") === 0) delete rec[k]; });
+        Object.keys(backup).forEach(function (k) { if (backup[k] != null) rec[k] = backup[k]; });
+        if (prev[KEY.status]) rec[KEY.status] = prev[KEY.status];
+        else delete rec[KEY.status];
+      }
+      // Same values as saved: leave se_app_v1 untouched (sessionStorage key order varies between loads, a rewrite would
+      // only reorder the record — e.g. after a Submit → Connectors hand-over, "My data" must give the same bytes back).
+      var pk = Object.keys(prev), rk = Object.keys(rec);
+      if (pk.length === rk.length && rk.every(function (k) { return prev[k] === rec[k]; })) return;
+      all[owner.email] = all[owner.email] || {};
+      all[owner.email][owner.business] = rec;
+      if (store("localStorage", APP_STORE, all) === null) console.warn("SMART Enroll: could not save the application (storage full?)");
+    } catch (e) { /* storage off: session only */ }
+  }
+
+  function queueSave() {
+    if (saveQueued) return;
+    saveQueued = true;
+    Promise.resolve().then(saveApp);
+  }
+
+  /** Puts the saved data of email + business in this tab (replacing another owner's copy) and marks the owner. */
+  function loadApp(email, businessId) {
+    window.sessionStorage.removeItem(APP_OWNER); // nothing is saved under the old owner while the keys change
+    clearAppKeys();
+    var rec = savedRecord(email, businessId) || {};
+    Object.keys(rec).forEach(function (k) { if (rec[k] != null) window.sessionStorage.setItem(k, rec[k]); });
+    store("sessionStorage", APP_OWNER, { email: email, business: businessId });
+  }
+
+  /** init(): before the status / add-ons / role are read and before any tab renders. */
+  function syncSaved(businessId, params) {
+    try {
+      var email = accountEmail();
+      var owner = store("sessionStorage", APP_OWNER);
+      if (!email || !businessId) {
+        // Signed out: the saved copy stays in localStorage; this tab drops it (no email = demo, session only).
+        if (owner) { window.sessionStorage.removeItem(APP_OWNER); window.sessionStorage.removeItem(CONN_BACKUP); window.sessionStorage.removeItem(FIN_BACKUP); window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP); clearAppKeys(); }
+        return;
+      }
+      var demo = params.has("connectors") || params.has("financial") || params.has("crossborder") || params.has("bi") || params.has("own") || params.has("fx") || !!submitDemoSpec(params);
+      var wasPaused = !!window.sessionStorage.getItem(APP_PAUSED);
+      var mine = owner && owner.email === email && owner.business === businessId;
+      // Back to "My data" from a tab demo (Connectors / Financial / Cross-Border / BI / Ownership) of this same owner: its
+      // whole-session snapshot puts the session back byte for byte (status-seed backup + seeded tabs included). Loading the
+      // saved copy instead lost SEED_BACKUP, so ?status=pending-approval re-seeded the tabs (bug 2026-12-08). Saving was
+      // paused during the demo, so the saved copy still equals that snapshot's own data.
+      var tabSnap = mine && wasPaused && !demo && [CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP].some(function (k) { var b = store("sessionStorage", k); return !!(b && b.session); });
+      if (!mine || (wasPaused && !demo && !tabSnap)) {
+        if (!owner && !wasPaused && !savedRecord(email, businessId) && appKeys().length) {
+          store("sessionStorage", APP_OWNER, { email: email, business: businessId }); // first save: adopt what this tab has
+        } else {
+          loadApp(email, businessId);
+          window.sessionStorage.removeItem(CONN_BACKUP); // the saved copy is the real one
+          window.sessionStorage.removeItem(FIN_BACKUP);
+          window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP);
+        }
+      }
+      if (demo) window.sessionStorage.setItem(APP_PAUSED, "1");
+      else window.sessionStorage.removeItem(APP_PAUSED);
+      queueSave();
+    } catch (e) { /* storage off: session only */ }
+  }
+
+  /**
+   * Connectors demo pill (Andrian 2026-12-03). ?connectors=<key>: keep the tab's own value in CONN_BACKUP (once) before
+   * connectors.js seeds the demo state; saving is paused by syncSaved. Back to "My data" (no param): signed in, syncSaved
+   * already reloaded the saved copy (and dropped the backup); session only, put the backup back. Runs before seedForStatus.
+   */
+  function syncConnectorsDemo(params) {
+    try {
+      var key = storageKey("connectors");
+      var cb = store("sessionStorage", CONN_BACKUP);
+      if (params.has("connectors")) {
+        if (cb) return;
+        // The whole application as the user had it (the Financial / Business Information pattern, Andrian 2026-12-08 bug):
+        // a bank in Action Required moves the status to Pending Enrollment Data (syncConnectorsAlert), which drops the status
+        // seed, the add-on marks and the URL's ?status= — "My data" puts every key back byte for byte; urlStatus = the
+        // ?status= the demo started from (scnApply restores it, signed in too).
+        cb = { raw: window.sessionStorage.getItem(key), session: {}, urlStatus: params.get("status") };
+        appKeys().concat(SEED_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP).forEach(function (k) { var v = window.sessionStorage.getItem(k); if (v != null) cb.session[k] = v; });
+        store("sessionStorage", CONN_BACKUP, cb);
+        return;
+      }
+      if (!cb) return;
+      window.sessionStorage.removeItem(CONN_BACKUP);
+      if (cb.session) {
+        // Back to the snapshot; a tab demo started after this one (FX provider = Cross-Border) ends with it.
+        clearAppKeys();
+        [FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP].forEach(function (k) { window.sessionStorage.removeItem(k); });
+        Object.keys(cb.session).forEach(function (k) { window.sessionStorage.setItem(k, cb.session[k]); });
+        return;
+      }
+      if (cb.raw == null) window.sessionStorage.removeItem(key); // backup written by an older version
+      else window.sessionStorage.setItem(key, cb.raw);
+    } catch (e) { /* storage off */ }
+  }
+
+  /**
+   * Financial demo panel (Andrian 2026-12-07, same pattern as Connectors). ?financial=<key>: keep the user's own Financial
+   * value, add-ons and "left incomplete" marks in FIN_BACKUP (once); the Financial tab needs the Merchant Services add-on,
+   * so it is switched on for the demo. merchant-services.js seeds the preset on every load with the param (applyScenario).
+   * Back to "My data" (no param): signed in, syncSaved already reloaded the saved copy (and dropped the backup); session
+   * only, put the backup back exactly. Runs before seedForStatus and before init reads the add-ons.
+   */
+  var finDemoStatus = null; // status a Financial preset runs in (wins over ?status=, e.g. the one Sign in puts in the URL)
+  function syncFinancialDemo(params) {
+    try {
+      var keys = { fin: storageKey("financial"), bp: storageKey("business-plan"), addons: KEY.addons, left: KEY.left, status: KEY.status, changes: KEY.changes };
+      var fb = store("sessionStorage", FIN_BACKUP);
+      var put = function (n, v) { if (v == null) window.sessionStorage.removeItem(keys[n]); else window.sessionStorage.setItem(keys[n], v); };
+      if (params.has("financial") && !submitDemoSpec(params)) {
+        if (!fb) {
+          // The whole application as the user had it (every app key + the status-seed / Connectors backups), so "My data"
+          // gives it back byte for byte even after a preset changed the status (a status change re-seeds tabs, drops
+          // se_submitted_v1…). fin / bp / left = the user's own values the presets start from.
+          fb = { session: {} };
+          appKeys().concat(SEED_BACKUP, CONN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP).forEach(function (k) { var v = window.sessionStorage.getItem(k); if (v != null) fb.session[k] = v; });
+          Object.keys(keys).forEach(function (n) { fb[n] = window.sessionStorage.getItem(keys[n]); });
+        }
+        // Every preset runs in the status its Figma frames show (Andrian 2026-12-07): the form presets in Pending Enrollment
+        // Data (editable, whatever the user's own status), the "Added after submit" presets (?financial=late | late-left) in
+        // the real late add-on state — Pending Approval + Merchant Services in the se_changes_v1 add-on mark (newTab → sonar
+        // dot on Financial and Business Plan), late-left also the leftTabs mark on Financial ("!").
+        var late = /^late(-left|-ready)?$/.test(params.get("financial") || "");
+        if (fb.late && !late) put("bp", fb.bp);
+        fb.late = late;
+        store("sessionStorage", FIN_BACKUP, fb);
+        var addons = store("sessionStorage", KEY.addons) || {};
+        if (!addons.merchant) { addons.merchant = true; store("sessionStorage", KEY.addons, addons); }
+        finDemoStatus = late ? "pending-approval" : "pending-enrollment-data";
+        window.sessionStorage.setItem(KEY.status, JSON.stringify(finDemoStatus));
+        // Only Financial (+ Business Plan on late), the status and the marks change: the other tabs keep what they show.
+        // Not late: drop the demo-status seed backup, so Pending Enrollment Data doesn't put older tab data back (the
+        // session snapshot above still holds it for "My data"); init then skips seedForStatus while a preset runs.
+        if (!late) window.sessionStorage.removeItem(SEED_BACKUP);
+        demoAddonMark(fb.changes, "merchant", late);
+        var left = JSON.parse(fb.left || "null") || {};
+        if (late) { delete left["business-plan"]; delete left.financial; }
+        var fk = params.get("financial");
+        // Left incomplete ("!" + errors); late-ready: both new tabs visited and complete → green checks, not the dot.
+        if (fk === "late-left" || fk === "missing" || fk === "late-ready") left.financial = true;
+        if (fk === "late-ready") left["business-plan"] = true;
+        if (Object.keys(left).length || fb.left != null) store("sessionStorage", KEY.left, left);
+        else window.sessionStorage.removeItem(KEY.left);
+        return;
+      }
+      if (!fb) return;
+      window.sessionStorage.removeItem(FIN_BACKUP);
+      if (fb.session) {
+        clearAppKeys(); // app keys + the status-seed backup
+        window.sessionStorage.removeItem(CONN_BACKUP);
+        window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP);
+        Object.keys(fb.session).forEach(function (k) { window.sessionStorage.setItem(k, fb.session[k]); });
+      } else {
+        Object.keys(keys).forEach(function (n) { put(n, fb[n]); }); // backup written by an older version
+      }
+    } catch (e) { /* storage off */ }
+  }
+
+  /**
+   * Cross-Border demo panel (Andrian 2026-12-08, the Financial pattern exactly). ?crossborder=<key>: keep the whole
+   * application as the user had it in CB_BACKUP (once); the Transactional tab and the FX provider need the Cross-Border
+   * add-on, so it is switched on for the demo. cross-border.js writes the preset on every load with the param
+   * (applyScenario). Form + FX presets run in Pending Enrollment Data (editable, whatever the user's own status, ?status=
+   * in the URL included); the "Added after submit" presets (late | late-left | late-ready) in the real late add-on state:
+   * Pending Approval + Cross-Border in the se_changes_v1 add-on mark (sonar dot on Transactional), late-left / late-ready
+   * also the leftTabs mark ("!" while incomplete). Back to "My data" (no param): signed in, syncSaved already reloaded the
+   * saved copy (and dropped the backup); session only, the snapshot goes back byte for byte.
+   */
+  var cbDemoStatus = null; // status a Cross-Border preset runs in (wins over ?status=)
+
+  /**
+   * Business Information scenario (Andrian 2026-12-08, the Financial pattern): ?bi=<form>.<uploads> (business-information.js
+   * writes the preset over the current business's model on every load with the param). The whole application as the user
+   * had it goes into BI_BACKUP (once); presets run in Pending Enrollment Data (editable, signed in too); "missing" also sets
+   * the leftTabs mark (amber "!", like the Financial missing preset). Back to "My data" (no param): signed in, syncSaved
+   * already reloaded the saved copy; session only, the snapshot goes back byte for byte.
+   */
+  var biDemoStatus = null;
+  // Tabs a demo preset makes "missing" while it runs in a read-only status (?bi=missing.*&biview=ro): tabState keeps their
+  // amber "!" there (Andrian 2026-12-08). Demo only — a real submitted application never sets it. Financial / Transactional
+  // "missing" presets run editable (late-left is a new tab: "!" already), so only Business Information uses it today.
+  var demoLeftRo = {};
+  var BI_FORMS = ["empty", "partial", "missing", "complete"];
+  // Before business-information.js has loaded only the Form part matters here (the second part — Country — is that
+  // script's: demo.spec / scenarios); "<form>.<other>", one part alone, lower-case words only.
+  function biSpecOf(key) {
+    var parts = String(key || "").split(".");
+    if (!parts[0] || parts.length > 4 || parts.some(function (x) { return !/^[a-z]+$/.test(x); })) return null;
+    var form = parts.filter(function (x) { return BI_FORMS.indexOf(x) !== -1; })[0];
+    return { form: form || "partial", other: parts.filter(function (x) { return x !== form; })[0] || "" };
+  }
+  function syncBusinessInfoDemo(params) {
+    try {
+      var bb = store("sessionStorage", BI_BACKUP);
+      var sp = params.has("bi") && !submitDemoSpec(params) ? biSpecOf(params.get("bi")) : null;
+      if (sp) {
+        if (!bb) {
+          bb = { session: {} };
+          appKeys().concat(SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, CB_BACKUP, OWN_BACKUP).forEach(function (k) { var v = window.sessionStorage.getItem(k); if (v != null) bb.session[k] = v; });
+          bb.left = window.sessionStorage.getItem(KEY.left);
+          store("sessionStorage", BI_BACKUP, bb);
+        }
+        // &biview=ro: the tab as after submit (Pending Approval → read-only, "Update My Details"); else Pending Enrollment Data.
+        biDemoStatus = params.get("biview") === "ro" ? "pending-approval" : "pending-enrollment-data";
+        window.sessionStorage.setItem(KEY.status, JSON.stringify(biDemoStatus));
+        window.sessionStorage.removeItem(SEED_BACKUP); // init skips seedForStatus while a preset runs (the snapshot holds it)
+        var left = JSON.parse(bb.left || "null") || {};
+        delete left["business-information"];
+        if (sp.form === "missing") left["business-information"] = true;
+        if (sp.form === "missing" && biDemoStatus === "pending-approval") demoLeftRo["business-information"] = true;
+        if (Object.keys(left).length || bb.left != null) store("sessionStorage", KEY.left, left);
+        else window.sessionStorage.removeItem(KEY.left);
+        return;
+      }
+      if (!bb) return;
+      window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP);
+      clearAppKeys();
+      window.sessionStorage.removeItem(CONN_BACKUP);
+      window.sessionStorage.removeItem(FIN_BACKUP);
+      window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP);
+      Object.keys(bb.session || {}).forEach(function (k) { window.sessionStorage.setItem(k, bb.session[k]); });
+    } catch (e) { /* storage off */ }
+  }
+
+  /**
+   * Ownership scenario (Andrian 2026-12-08, the Business Information pattern): ?own=<owners>.<type>.<share>.<total>.<country>.<doc> (ownership.js
+   * writes the preset over se_tab_ownership on every load with the param). The whole application as the user had it goes
+   * into OWN_BACKUP (once); presets run in Pending Enrollment Data, &ownview=ro in Pending Approval (read-only, "Update My
+   * Details"); "missing" also sets the leftTabs mark (amber "!"). Back to "My data" (no param): signed in, syncSaved already
+   * reloaded the saved copy; session only, the snapshot goes back byte for byte.
+   */
+  var ownDemoStatus = null;
+  function syncOwnershipDemo(params) {
+    try {
+      var ob = store("sessionStorage", OWN_BACKUP);
+      var ok = params.get("own") || "";
+      var on = params.has("own") && !submitDemoSpec(params) && /^[a-z0-9]+(\.[a-z0-9]+){0,5}$/.test(ok);
+      if (on) {
+        if (!ob) {
+          ob = { session: {} };
+          appKeys().concat(SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP).forEach(function (k) { var v = window.sessionStorage.getItem(k); if (v != null) ob.session[k] = v; });
+          ob.left = window.sessionStorage.getItem(KEY.left);
+          store("sessionStorage", OWN_BACKUP, ob);
+        }
+        ownDemoStatus = ownView() ? "pending-approval" : "pending-enrollment-data"; // Over 100%: edit only
+        window.sessionStorage.setItem(KEY.status, JSON.stringify(ownDemoStatus));
+        window.sessionStorage.removeItem(SEED_BACKUP); // init skips seedForStatus while a preset runs (the snapshot holds it)
+        var missing = ok.split(".").indexOf("missing") !== -1 && !/(^|\.)(none|empty)(\.|$)/.test(ok); // the open owner's errors
+        var left = JSON.parse(ob.left || "null") || {};
+        delete left.ownership;
+        if (missing) left.ownership = true;
+        if (missing && ownDemoStatus === "pending-approval") demoLeftRo.ownership = true;
+        if (Object.keys(left).length || ob.left != null) store("sessionStorage", KEY.left, left);
+        else window.sessionStorage.removeItem(KEY.left);
+        return;
+      }
+      if (!ob) return;
+      window.sessionStorage.removeItem(OWN_BACKUP);
+      clearAppKeys();
+      [CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP].forEach(function (k) { window.sessionStorage.removeItem(k); });
+      Object.keys(ob.session || {}).forEach(function (k) { window.sessionStorage.setItem(k, ob.session[k]); });
+    } catch (e) { /* storage off */ }
+  }
+
+  // A tab demo's "added after submit" mark (Andrian 2026-12-08 bug: a late preset over the user's own Merchant Services /
+  // Cross-Border left the new tabs read-only with a spinner): start from the user's own se_changes_v1 (the demo snapshot) and
+  // set / clear only this add-on, so other add-ons' marks and saved edits stay as the user had them.
+  function demoAddonMark(ownRaw, addon, late) {
+    var m = {};
+    try { m = JSON.parse(ownRaw || "null") || {}; } catch (e) { m = {}; }
+    var r = m[state.businessId];
+    r = r === true ? { edits: true, addons: {} } : { edits: !!(r && r.edits), addons: Object.assign({}, (r && r.addons) || {}) };
+    if (late) r.addons[addon] = true; else delete r.addons[addon];
+    if (r.edits || Object.keys(r.addons).length) m[state.businessId] = r; else delete m[state.businessId];
+    if (Object.keys(m).length) store("sessionStorage", KEY.changes, m);
+    else window.sessionStorage.removeItem(KEY.changes);
+  }
+  function syncCrossBorderDemo(params) {
+    try {
+      var keys = { tx: storageKey("transactional"), fx: storageKey("connectors-fx"), addons: KEY.addons, left: KEY.left, status: KEY.status, changes: KEY.changes };
+      var xb = store("sessionStorage", CB_BACKUP);
+      if (params.has("crossborder") && !submitDemoSpec(params)) {
+        if (!xb) {
+          xb = { session: {} };
+          appKeys().concat([SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, BI_BACKUP, OWN_BACKUP]).forEach(function (k) { var v = window.sessionStorage.getItem(k); if (v != null) xb.session[k] = v; });
+          Object.keys(keys).forEach(function (n) { xb[n] = window.sessionStorage.getItem(keys[n]); });
+        }
+        var ck = params.get("crossborder") || "";
+        var late = /^late(-left|-ready)?$/.test(ck);
+        xb.late = late;
+        store("sessionStorage", CB_BACKUP, xb);
+        var addons = store("sessionStorage", KEY.addons) || {};
+        if (!addons["cross-border"]) { addons["cross-border"] = true; store("sessionStorage", KEY.addons, addons); }
+        cbDemoStatus = late ? "pending-approval" : "pending-enrollment-data";
+        window.sessionStorage.setItem(KEY.status, JSON.stringify(cbDemoStatus));
+        // Only Transactional + FX, the status and the marks change; not late: drop the status-seed backup (the session
+        // snapshot holds it) — init skips seedForStatus while a preset runs.
+        if (!late) window.sessionStorage.removeItem(SEED_BACKUP);
+        demoAddonMark(xb.changes, "cross-border", late);
+        var left = JSON.parse(xb.left || "null") || {};
+        delete left.transactional;
+        if (ck === "late-left" || ck === "late-ready") left.transactional = true;
+        if (Object.keys(left).length || xb.left != null) store("sessionStorage", KEY.left, left);
+        else window.sessionStorage.removeItem(KEY.left);
+        // The empty presets' value as cross-border.js writes it, before the shell notes what the tab held on entry (an
+        // untouched new tab keeps its dot when left).
+        if (/^(late|empty|missing)$/.test(ck)) window.sessionStorage.setItem(keys.tx, "{}");
+        // Connectors "FX provider" new-section dot: late presets and the FX presets before a choice (Andrian 2026-12-08).
+        var ns = store("sessionStorage", KEY.newsec) || {};
+        if (late || /^fx-(none|menu|existing|new)$/.test(ck)) ns.connectors = "new"; else delete ns.connectors;
+        if (Object.keys(ns).length) store("sessionStorage", KEY.newsec, ns);
+        else window.sessionStorage.removeItem(KEY.newsec);
+        return;
+      }
+      if (!xb) return;
+      window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP);
+      clearAppKeys(); // app keys + the status-seed backup
+      window.sessionStorage.removeItem(CONN_BACKUP);
+      window.sessionStorage.removeItem(FIN_BACKUP);
+      Object.keys(xb.session || {}).forEach(function (k) { window.sessionStorage.setItem(k, xb.session[k]); });
+    } catch (e) { /* storage off */ }
+  }
+
+  /**
+   * Submit scenario (demo bar, Andrian 2026-12-04): ?submit=<at>.<conn>.<addons>.<signer>
+   *   at      1 | 2 | 3 | 4 (Step 4 = received, status Pending Approval) | blocker (Ownership empty) | waiting (signer request open)
+   *   conn    on (ERP + 1 bank connected) | off (nothing connected: Not Started, Other States 28676:95072) |
+   *           pending (Figma Step 1 28676:94186: ERP Pending Verification + a bank Action Required) |
+   *           erp (ERP Pending Verification, bank Connected) | bank (ERP Connected, bank Action Required) — the two columns of
+   *           "pending" one at a time (Andrian 2026-12-04) | nobank (ERP Connected, no bank: Not Started) | nosw (no data
+   *           source: Not Started, bank Connected)
+   *   addons  none | ms (Merchant Services) | ms-cb (Merchant Services + Cross-Border) | sc-cb (Supply Chain + Cross-Border:
+   *           only Merchant Services left to offer, Figma Step 1 28676:95050) | all (all three added)
+   *   signer  me (Step 3 Yes, details on file) | other (request sent to an authorized signer) | ask (Step 3 question not
+   *           answered, v2 29621:11095); only Step 3 keeps "other" / "ask", waiting is always "other", every other step "me".
+   *   info    optional 5th part, Step 2 only (Andrian 2026-12-04 "work more on the Information scenarios"): complete (every
+   *           tab 100 %) | partial (Figma 94333 / 138062: some tabs partly filled) | started (Business Information begun,
+   *           the rest 0 %) | empty (all tabs 0 %); `missing` = old alias of partial; absent = complete (4-part links
+   *           keep working). Per-tab numbers: SUB_INFO_SEED below / wiki submission.md "Demo".
+   *   Aliases: blocker, sent, waiting, received. `?submit=open` stays the QA hook (not a scenario).
+   * The tabs are filled by seedCompleteApplication() (same data as Pending Approval). The first demo load keeps a snapshot of
+   * every app key + the status / Connectors demo backups + localStorage se_sign_v1 (se_submit_demo_v1); saving is paused like
+   * ?connectors= (syncSaved). A load without a scenario (My data) puts the snapshot back exactly. A key is seeded once (a plain
+   * reload keeps what the user did inside the demo); the panel's Open forces a fresh seed (SUBMIT_FRESH "apply").
+   * submission.js reads SmartEnroll.submitDemo() for the signer state (se_submission_v1 / se_sign_v1) and opens the modal.
+   */
+  var SUBMIT_DEMO = "se_submit_demo_v1";
+  var SUBMIT_FRESH = "se_submit_demo_fresh_v1"; // "apply" (panel Open, before the reload) → "open" (seeded; submission.js opens)
+  var SIGN_STORE = "se_sign_v1";
+  var SUB_ADDONS = { none: {}, ms: { merchant: true }, "ms-cb": { merchant: true, "cross-border": true }, "sc-cb": { "supply-chain": true, "cross-border": true }, all: { "supply-chain": true, merchant: true, "cross-border": true } };
+  var SUB_ALIASES = { blocker: "blocker.on.none.me", sent: "3.on.none.other", waiting: "waiting.on.none.other", received: "4.on.none.me" };
+
+  function submitSpecOf(key) {
+    key = SUB_ALIASES[key] || key;
+    var m = /^(1|2|3|4|blocker|waiting)\.(on|off|pending|erp|bank|nobank|nosw)\.(none|ms|ms-cb|sc-cb|all)\.(me|other|ask)(?:\.(complete|partial|started|empty|missing))?$/.exec(key || "");
+    if (!m) return null;
+    var sp = { at: m[1], conn: m[2], addons: m[3], signer: m[4], info: m[1] === "2" && m[5] ? (m[5] === "missing" ? "partial" : m[5]) : "complete" };
+    if (sp.at === "waiting") sp.signer = "other";
+    else if (sp.at !== "3") sp.signer = "me";
+    return sp;
+  }
+
+  function submitKey(sp) {
+    return [sp.at, sp.conn, sp.addons, sp.signer].join(".") + (sp.at === "2" && sp.info && sp.info !== "complete" ? "." + sp.info : "");
+  }
+
+  /**
+   * Submit → Connectors hand-over (Andrian 2026-12-04): a Submit scenario's button that goes to the Connectors tab (Connect,
+   * Validate Connection, Add bank account, Step 2 Edit) starts the matching Connectors scenario instead of ending the demo.
+   * Submit conn → ?connectors= key (connectors.js demoSpecOf: <source>.<erp|->.<banks>.<bank|->; 1 bank = Bank of America):
+   */
+  var SUB_TO_CONN = {
+    on: "erp.connected.1.connected", //  ERP Connected + bank Connected
+    erp: "erp.pending.1.connected", //   ERP Pending Verification + bank Connected
+    bank: "erp.connected.1.action", //   ERP Connected + bank Action Required
+    pending: "erp.pending.1.action", //  ERP Pending Verification + bank Action Required (Figma 28676:94186)
+    nobank: "erp.connected.0.-", //      ERP Connected, no bank (Not Started)
+    nosw: "none.-.1.connected", //       no data source (Not Started), bank Connected
+    off: "none.-.0.-" //                 nothing connected
+  };
+  var CONN_FOCUS = "se_demo_conn_focus"; // part of the Connectors tab to open / scroll to after the hand-over reload
+
+  /**
+   * Ends the Submit scenario without restoring the user's data and reloads into its Connectors scenario. The Submit
+   * snapshot stays (rec.handover): the next load without ?submit / ?connectors ("My data") puts it back exactly, saving
+   * stays paused meanwhile. part = connectors.js focusPart() (bank-connect | erp-validate | software | bank | "").
+   * false = no Submit scenario (own data: the caller just switches tabs, unchanged).
+   */
+  function submitToConnectors(part) {
+    var sp = submitDemoSpec();
+    var rec = store("sessionStorage", SUBMIT_DEMO);
+    if (!sp || !rec || !SUB_TO_CONN[sp.conn]) return false;
+    var key = SUB_TO_CONN[sp.conn];
+    try {
+      rec.handover = true;
+      store("sessionStorage", SUBMIT_DEMO, rec);
+      window.sessionStorage.removeItem(SUBMIT_FRESH);
+      window.sessionStorage.setItem(SCN_LAST_KEY, key);
+      window.sessionStorage.setItem(SCN_OPEN_KEY, "0");
+      window.sessionStorage.setItem(SUB_OPEN_KEY, "0");
+      if (part) window.sessionStorage.setItem(CONN_FOCUS, part);
+      else window.sessionStorage.removeItem(CONN_FOCUS);
+    } catch (e) { return false; }
+    subHandingOver = true; // the dialog-close watcher must not restore / reload on its own
+    var url = new URL(window.location.href);
+    ["submit", "open", "fx", "status"].forEach(function (p) { url.searchParams.delete(p); });
+    url.searchParams.set("connectors", key);
+    url.searchParams.set("tab", "connectors");
+    window.history.replaceState(null, "", url);
+    var M = window.OBModal;
+    if (M && M.close) M.close();
+    window.location.reload();
+    return true;
+  }
+
+  /**
+   * Submit conn value of a Connectors state (inverse of the seeds above). Data source: none | pending (ERP not validated) |
+   * ok (ERP connected, Batch, API); banks: none | action (one not Connected: Step 1's amber card, submission.js
+   * connAttention) | ok (all Connected).
+   * The two combos no Submit value has take the closest one (TODO(confirm)): no source + bank action → nosw,
+   * source pending + no bank → nobank.
+   */
+  var CONN_VALUE = {
+    "ok.ok": "on", "pending.ok": "erp", "ok.action": "bank", "pending.action": "pending",
+    "ok.none": "nobank", "none.ok": "nosw", "none.none": "off", "none.action": "nosw", "pending.none": "nobank"
+  };
+  function connValueOf(s) {
+    var sw = !s.source ? "none" : s.source === "erp" && (!s.erp || s.erp.status !== "connected") ? "pending" : "ok";
+    var banks = s.banks || [];
+    var bk = !banks.length ? "none" : banks.some(function (b) { return b.status !== "connected"; }) ? "action" : "ok";
+    return CONN_VALUE[sw + "." + bk];
+  }
+
+  /**
+   * A Connectors flow finished over the Submit dialog (stacked Connect your Bank Account / Validate Connection): the
+   * Submit scenario's Connectors choice follows the new state (e.g. Bank not connected → All connected). Key only — the
+   * storage already holds the result (saving stays paused); the same key is never re-seeded on a reload.
+   */
+  function submitConnFollow() {
+    var sp = submitDemoSpec();
+    var c = window.SmartEnrollConnectors;
+    var rec = store("sessionStorage", SUBMIT_DEMO);
+    if (!sp || !rec || !subDialogOpen || !c || !c.getState) return;
+    var v = connValueOf(c.getState());
+    if (!v || v === sp.conn) return;
+    sp.conn = v;
+    var key = submitKey(sp);
+    rec.key = key;
+    store("sessionStorage", SUBMIT_DEMO, rec);
+    var url = new URL(window.location.href);
+    url.searchParams.set("submit", key);
+    window.history.replaceState(null, "", url);
+    try {
+      window.sessionStorage.setItem(SUB_LAST_KEY, key);
+      if (SUB_LASTN[sp.at]) window.sessionStorage.setItem(SUB_LASTN[sp.at], key);
+    } catch (err) { /* private mode */ }
+    renderDemo();
+  }
+
+  /** After the hand-over reload: open / scroll to the part once the Connectors tab has drawn its seeded scenario. */
+  function connFocusAfterHandover() {
+    var part = null;
+    try { part = window.sessionStorage.getItem(CONN_FOCUS); window.sessionStorage.removeItem(CONN_FOCUS); } catch (e) { return; }
+    if (part === null || state.activeTab !== "connectors") return;
+    var done = false;
+    var run = function () {
+      var c = window.SmartEnrollConnectors;
+      if (done || !c || !c.focusPart) return;
+      done = true;
+      setTimeout(function () { c.focusPart(part); }, 250); // after the tab's own first-load redraws / scroll restore
+    };
+    document.addEventListener("smart-enroll:connectors-rendered", run);
+    var c0 = window.SmartEnrollConnectors;
+    if (c0 && c0.fxSlot && c0.fxSlot()) run(); // already drawn
+  }
+
+  /** Scenario of the URL (?submit=), null = My data (or the QA hook ?submit=open). */
+  function submitDemoSpec(params) {
+    return submitSpecOf((params || new URLSearchParams(window.location.search)).get("submit"));
+  }
+
+  function subNoBank(sp) {
+    return sp.conn === "off" || sp.conn === "nobank";
+  }
+
+  function seedSubmitDemo(sp) {
+    // Clean slate: no status seed or Connectors demo underneath (both are in the snapshot).
+    tabStorageKeys().forEach(function (k) { window.sessionStorage.removeItem(k); });
+    [SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP].forEach(function (k) { window.sessionStorage.removeItem(k); });
+    state.addons = Object.assign({}, SUB_ADDONS[sp.addons]);
+    store("sessionStorage", KEY.addons, state.addons);
+    seedCompleteApplication(); // Merchant Services fills Financial + Business Plan itself (isDemoSeeded)
+    if (sp.conn === "off") store("sessionStorage", storageKey("connectors"), { source: null, view: "choices", erp: null, api: null, banks: [] });
+    if (sp.conn === "nobank" || sp.conn === "nosw") {
+      // One column Not Started (Other States 28676:95072 card), the other as seeded (Connected).
+      var cn = store("sessionStorage", storageKey("connectors"));
+      if (sp.conn === "nobank") cn.banks = [];
+      else Object.assign(cn, { source: null, view: "choices", erp: null, api: null });
+      store("sessionStorage", storageKey("connectors"), cn);
+    }
+    if (sp.conn === "pending" || sp.conn === "erp" || sp.conn === "bank") {
+      // Figma Step 1 (28676:94186): Accounting Software Pending Verification + Bank Accounts Action Required (no account name yet).
+      // erp / bank = only that column of it (the other one stays Connected, as seeded).
+      var c = store("sessionStorage", storageKey("connectors"));
+      c.source = "erp";
+      if (sp.conn !== "bank") c.erp = Object.assign({}, c.erp, { provider: "sage-intacct", status: "pending", validUntil: null });
+      if (sp.conn !== "erp") c.banks = c.banks.map(function (b) { return Object.assign({}, b, { name: "", status: "action" }); });
+      store("sessionStorage", storageKey("connectors"), c);
+    }
+    if (subNoBank(sp)) {
+      // No bank → no default receiving account (configuration.js lists Connectors banks only): Configuration is incomplete,
+      // in storage and in progress alike, so Step 1 (amber card) and Step 2 (accordion) agree before and after a reload.
+      var cfg = store("sessionStorage", storageKey("configuration")) || {};
+      store("sessionStorage", storageKey("configuration"), Object.assign({}, cfg, { account: "" }));
+    }
+    if (sp.at === "blocker") window.sessionStorage.removeItem(storageKey("ownership"));
+    if (sp.at === "2" && sp.info !== "complete") seedSubmitInfo(sp);
+    store("sessionStorage", KEY.status, sp.at === "4" ? "pending-approval" : "pending-enrollment-data"); // the app's default status
+    store("sessionStorage", KEY.role, "applicant"); // a contributor cannot submit
+    // Step 4 = submitted with these tabs (the status seed leaves them, like a real Confirm).
+    if (sp.at === "4") store("sessionStorage", KEY.submitted, true);
+    else window.sessionStorage.removeItem(KEY.submitted);
+  }
+
+  /**
+   * Step 2 "Information" (Andrian 2026-12-04): partial / started / empty on top of the complete seed. Numbers (floor of
+   * filled / required, as the badges): see the table in wiki submission.md "Demo". Partial follows Figma: without Merchant
+   * Services 28676:94333 (BI 35 %, Ownership 92 %), with it 28676:138062 (BI 100 %, Ownership 92 %, Financial 8 %, Business
+   * Plan 0 %). Ownership 92 % needs 11 owners (required 2 + owners): 3 owners at 100 % without the Organization Document =
+   * 80 %. Financial 8 % is not reachable with its required list (31 answers blank): 3 of 31 = 9 %. Merchant Services skips
+   * its own complete seed while this is not "complete" (SmartEnroll.submitDemoInfo).
+   */
+  var BI_REQ_KEYS = ["legalName", "structure", "address", "city", "zip", "state", "phone", "email", "website", "csEmail", "csPhone", "orgIdType", "orgIdNumber", "dba"];
+  var SUB_INFO_SEED = {
+    // keep = BI required answers kept (the rest blanked; null = BI untouched). Transactional = answers kept of 5.
+    partial: { keep: ["legalName", "structure", "address", "city", "zip"], owners: 3, fin: ["parentCompany", "currency", "incorporationDate"], tx: ["estimated-count", "average-value"], cfg: true },
+    started: { keep: ["legalName", "structure", "address"], owners: 0, fin: [], tx: [], cfg: false },
+    empty: { keep: [], owners: 0, fin: [], tx: [], cfg: false }
+  };
+  function seedSubmitInfo(sp) {
+    var o = SUB_INFO_SEED[sp.info];
+    if (!o) return;
+    var add = SUB_ADDONS[sp.addons] || {};
+    // Partial with Merchant Services = Figma 138062: Business Information complete.
+    if (!(sp.info === "partial" && add.merchant)) {
+      var bi = store("sessionStorage", storageKey("business-information")) || {};
+      Object.keys(bi).forEach(function (id) {
+        var blank = {};
+        BI_REQ_KEYS.forEach(function (k) { if (o.keep.indexOf(k) < 0) blank[k] = ""; });
+        bi[id] = Object.assign({}, bi[id], blank, { dbaName: "", files: Object.assign({}, (bi[id] || {}).files, { dbaStatement: [] }) });
+      });
+      store("sessionStorage", storageKey("business-information"), bi);
+    }
+    var own = store("sessionStorage", storageKey("ownership"));
+    if (!o.owners || !own || !own.owners || !own.owners[0]) window.sessionStorage.removeItem(storageKey("ownership"));
+    else {
+      // Three owners 50 / 30 / 20 (each 20 %+, so each with details and ID), no Organization Document.
+      var first = own.owners[0];
+      var more = [["Avery", "Brooks", "30"], ["Morgan", "Hayes", "20"]].map(function (n, i) {
+        return Object.assign({}, first, { id: "own_demo" + (i + 2), firstName: n[0], lastName: n[1], share: n[2], details: Object.assign({}, first.details) });
+      });
+      store("sessionStorage", storageKey("ownership"), { owners: [Object.assign({}, first, { share: "50" })].concat(more), doc: [] });
+    }
+    if (add.merchant) {
+      var demoFin = { parentCompany: "Brightline Holdings", currency: "USD", incorporationDate: "03-15-2012" };
+      var v = {};
+      o.fin.forEach(function (k) { v[k] = demoFin[k]; });
+      store("sessionStorage", storageKey("financial"), { processor: "bluesnap", selecting: false, v: v, files: {}, att: {} });
+      store("sessionStorage", storageKey("business-plan"), { files: {} });
+    }
+    if (add["cross-border"]) {
+      var tx = store("sessionStorage", storageKey("transactional")) || {};
+      var keep = {};
+      o.tx.forEach(function (k) { if (tx[k]) keep[k] = tx[k]; });
+      if (o.tx.length) store("sessionStorage", storageKey("transactional"), keep);
+      else window.sessionStorage.removeItem(storageKey("transactional"));
+    }
+    if (!o.cfg) {
+      var cfg = store("sessionStorage", storageKey("configuration")) || {};
+      store("sessionStorage", storageKey("configuration"), Object.assign({}, cfg, { account: "" }));
+    }
+  }
+
+  /**
+   * Back to My data: se_sign_v1 always; the session app keys (status, role, add-ons, submitted, tabs, backups) from the
+   * snapshot when `session` — signed in, init passes false: syncSaved has just loaded the saved copy (se_app_v1), which a
+   * scenario never writes (saving stays paused from the seed until that load), so it is the user's data exactly.
+   */
+  function endSubmitDemo(rec, session) {
+    if (session !== false) {
+      clearAppKeys();
+      window.sessionStorage.removeItem(CONN_BACKUP);
+      window.sessionStorage.removeItem(FIN_BACKUP);
+      window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP);
+      Object.keys(rec.session || {}).forEach(function (k) { window.sessionStorage.setItem(k, rec.session[k]); });
+    }
+    if (rec.sign == null) window.localStorage.removeItem(SIGN_STORE);
+    else window.localStorage.setItem(SIGN_STORE, rec.sign);
+    window.sessionStorage.removeItem(SUBMIT_DEMO);
+    window.sessionStorage.removeItem(SUBMIT_FRESH);
+  }
+
+  /** init(): after syncSaved, before the Connectors demo / status seed read the storage. */
+  function syncSubmitDemo(params) {
+    try {
+      var rec = store("sessionStorage", SUBMIT_DEMO);
+      var sp = submitDemoSpec(params);
+      if (!sp) {
+        // Handed over to a Connectors scenario (submitToConnectors): keep the snapshot until "My data" (no ?connectors).
+        if (rec && rec.handover && params.has("connectors")) return;
+        if (rec) endSubmitDemo(rec, !accountEmail());
+        return;
+      }
+      var key = submitKey(sp);
+      if (SUB_LASTN && SUB_LASTN[sp.at]) window.sessionStorage.setItem(SUB_LASTN[sp.at], key); // a deep link counts as the step's last pick
+      var force = window.sessionStorage.getItem(SUBMIT_FRESH) === "apply";
+      if (rec && rec.handover) { delete rec.handover; rec.key = null; } // back to a Submit scenario: seed it fresh, same snapshot
+      if (rec && rec.key === key && !force) return;
+      if (!rec) {
+        rec = { session: {}, sign: window.localStorage.getItem(SIGN_STORE) };
+        appKeys().concat(SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP).forEach(function (k) {
+          var v = window.sessionStorage.getItem(k);
+          if (v != null) rec.session[k] = v;
+        });
+      }
+      rec.key = key;
+      store("sessionStorage", SUBMIT_DEMO, rec);
+      seedSubmitDemo(sp);
+      window.sessionStorage.setItem(SUBMIT_FRESH, "open");
+    } catch (e) { /* storage off */ }
+  }
+
+  /**
+   * Last signed-in account + business (Andrian 2026-12-04): a link opened in a new tab has an empty sessionStorage, so it
+   * landed on the demo business. localStorage se_last_v1 { account: { email, enrolledOnly }, business } is written on every
+   * signed-in load (after Sign in / Sign up) and Business Change, removed on Sign out; init restores it into a tab that
+   * has neither an account nor a business yet (a signed-out demo tab that picked a business stays a demo).
+   */
+  var LAST_KEY = "se_last_v1";
+
+  function restoreLast() {
+    try {
+      if (store("sessionStorage", "se_account_v1") || store("sessionStorage", KEY.business)) return;
+      var last = store("localStorage", LAST_KEY);
+      if (!last || !last.account || !last.account.email) return;
+      store("sessionStorage", "se_account_v1", last.account);
+      if (last.business) store("sessionStorage", KEY.business, last.business);
+    } catch (e) { /* storage off */ }
+  }
+
+  function rememberLast(businessId) {
+    var acc = store("sessionStorage", "se_account_v1");
+    if (acc && acc.email && businessId) store("localStorage", LAST_KEY, { account: acc, business: businessId });
+  }
+
+  /** Business Change with a signed-in email: load the other business's own data, then reload (tabs read storage on load). */
+  function swapBusiness(id) {
+    if (!accountEmail()) return false;
+    try {
+      if (saveQueued) saveApp();
+      window.sessionStorage.removeItem(APP_PAUSED);
+      var sd = store("sessionStorage", SUBMIT_DEMO); // Submit scenario: the signer storage goes back; the session is replaced below
+      if (sd) {
+        if (sd.sign == null) window.localStorage.removeItem(SIGN_STORE);
+        else window.localStorage.setItem(SIGN_STORE, sd.sign);
+        window.sessionStorage.removeItem(SUBMIT_DEMO);
+      }
+      store("sessionStorage", KEY.business, id);
+      rememberLast(id);
+      loadApp(accountEmail(), id);
+      window.sessionStorage.removeItem(CONN_BACKUP);
+      window.sessionStorage.removeItem(FIN_BACKUP);
+      window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP);
+    } catch (e) { return false; }
+    var url = new URL(window.location.href);
+    ["status", "connectors", "financial", "crossborder", "bi", "biview", "biimg", "own", "ownview", "open", "fx", "submit", "business"].forEach(function (p) { url.searchParams.delete(p); }); // its own status, no demo
+    navigateWithLoader(url.toString());
+    return true;
+  }
+
+  (function watchSessionStorage() {
+    try {
+      var proto = window.Storage && window.Storage.prototype;
+      if (!proto) return;
+      ["setItem", "removeItem"].forEach(function (m) {
+        var orig = proto[m];
+        proto[m] = function (k) {
+          var out = orig.apply(this, arguments);
+          if (this === window.sessionStorage && isAppKey(String(k))) queueSave();
+          if (this === window.sessionStorage && state.editing && String(k).indexOf("se_tab_") === 0) queueEditSync();
+          return out;
+        };
+      });
+      window.addEventListener("pagehide", function () { if (saveQueued) saveApp(); });
+    } catch (e) { /* storage off */ }
+  })();
+
+  /* ---------- tab alert (R1 28619:77297: warning Info Box above the tab card, optional action button right) ---------- */
 
   var tabAlerts = {};
+  // Secondary sm (28px) on the Info Box (Figma "Add bank account name").
+  var BTN_SECONDARY_SM = window.SEButton("secondary", "sm", "whitespace-nowrap");
 
   function tabAlertSlot() {
     var card = refs.tabs && refs.tabs.parentElement && refs.tabs.parentElement.parentElement;
-    if (!card) return null;
-    var slot = card.querySelector("[data-se-tab-alert]");
+    if (!card || !card.parentElement) return null;
+    var slot = card.parentElement.querySelector("[data-se-tab-alert]");
     if (!slot) {
       slot = document.createElement("div");
       slot.setAttribute("data-se-tab-alert", "");
-      card.insertBefore(slot, card.firstChild);
+      card.parentElement.insertBefore(slot, card);
+      slot.addEventListener("click", function (e) {
+        var btn = e.target.closest && e.target.closest("[data-se-tab-alert-action]");
+        if (btn) emit("tab-alert-action", { tabId: btn.getAttribute("data-se-tab-alert-action") });
+      });
     }
     return slot;
   }
@@ -775,45 +2209,85 @@ window.SmartEnroll = (function () {
     if (!a) { slot.className = "hidden"; slot.innerHTML = ""; return; }
     var tone = STATUS_TONE[a.tone] || STATUS_TONE.amber;
     var cls = "mt-0.5 size-5 shrink-0 " + tone.icon;
-    slot.className = "px-4 pt-4 sm:px-6";
+    // Figma Info Box (28619:77297): padding 12 / 16, title -> text 8, 24 above the tab card (92 high with two text lines).
+    slot.className = "mb-6";
     slot.innerHTML =
-      '<div role="alert" class="flex gap-2 rounded-md p-3 ' + tone.box + '">' +
-      ICON.exclamationCircle(cls) +
-      '<div class="flex min-w-0 flex-col gap-1">' +
+      '<div role="alert" class="flex flex-col gap-3 rounded-md px-4 py-3 sm:flex-row sm:items-start ' + tone.box + '">' +
+      '<div class="flex min-w-0 flex-1 gap-3">' +
+      (a.icon === "warning" ? ICON.warningMini(cls) : ICON.exclamationCircle(cls)) +
+      '<div class="flex min-w-0 flex-col gap-2">' +
       '<p class="type-label ' + tone.title + '">' + esc(a.title) + "</p>" +
-      (a.text ? '<p class="type-body ' + tone.text + '">' + esc(a.text) + "</p>" : "") + "</div></div>";
+      (a.text ? '<p class="type-body ' + tone.text + '">' + esc(a.text) + "</p>" : "") + "</div></div>" +
+      (a.action ? '<button type="button" data-se-tab-alert-action="' + esc(state.activeTab) + '" class="' + BTN_SECONDARY_SM + ' self-start max-sm:ml-8">' + esc(a.action) + "</button>" : "") +
+      "</div>";
   }
 
   function setTabAlert(tabId, alert) {
     if (!alert) delete tabAlerts[tabId];
-    else tabAlerts[tabId] = { tone: alert.tone || "amber", title: alert.title || "", text: alert.text || "" };
+    else tabAlerts[tabId] = { tone: alert.tone || "amber", title: alert.title || "", text: alert.text || "", icon: alert.icon || "", action: alert.action || "" };
     renderTabAlert();
   }
 
-  // Connectors: a bank in Action Required (missing account name) raises the tab alert (SE "Bank account name missing").
+  // Connectors: a bank in Action Required (missing account name) raises the tab alert (R1 28619:77297 "Bank account name
+  // missing" + "Add bank account name"; connectors.js opens that bank's View Details on `tab-alert-action`).
   function syncConnectorsAlert() {
     var c = window.SmartEnrollConnectors;
     var action = c && c.getState().banks.some(function (b) { return b.status === "action"; });
-    setTabAlert("connectors", action ? { tone: "amber", title: "Bank account name missing", text: "Your ERP connector is missing the Bank Account Name. SMART Hub is unable to update your information. Please add one." } : null);
+    // A bank needing action after submission sends the application back to Pending Enrollment Data, data kept (Figma
+    // 28619:77297; Andrian 2026-12-07 "A"): Next Step → Submit again, which sets Pending Approval on Confirm.
+    if (action && (state.status === "pending-approval" || state.status === "approved")) {
+      window.sessionStorage.removeItem(SEED_BACKUP);
+      setStatus("pending-enrollment-data");
+    }
+    setTabAlert("connectors", action ? {
+      tone: "amber", icon: "warning", title: "Bank account name missing", action: "Add Bank Account Name", // also after submission: compliance needs it (Figma 28619:77297; Andrian 2026-12-07)
+      text: "Your ERP connector is missing the Bank Account Name. SMART Hub is unable to update your information. Please select one from the list.",
+    } : null);
   }
 
   /* ---------- statuses ---------- */
 
-  function setStatus(id) {
-    if (!statusById(id) || id === state.status) return;
+  /**
+   * opts.submitted (Submit → Confirm, Andrian 2026-12-04): the application really was submitted complete, so the user's own
+   * data stays (no demo complete-data seed) and nothing reloads — Step 4 stays open; the left panel, tabs, read-only and the
+   * demo bar switch in place.
+   */
+  function setStatus(id, opts) {
+    if (!statusById(id)) return;
+    if (unsubmitted() && (id !== state.status || id === "pending-approval" || (opts && opts.submitted))) {
+      setUnsubmitted(false); // submitted again (or the status moved on): the saved changes are no longer pending
+      if (opts && opts.submitted) store("sessionStorage", KEY.submitted, true);
+      if (id === state.status) {
+        // Submitted again in the same status: "New" badges, the add-on spinner and Next Step go; new tabs turn read-only.
+        renderProducts();
+        renderTabs();
+        renderProgress();
+        renderPeople();
+        applyReadOnly();
+        renderFooterNav();
+        syncDemo();
+        emit("status-change", { status: id, previous: id, readOnly: isReadOnly() });
+        emit("readonly-change", { readOnly: publicReadOnly() });
+        return;
+      }
+    }
+    if (id === state.status) return;
     var previous = state.status;
-    var wasRO = isReadOnly();
+    var wasRO = publicReadOnly();
+    finishEdit(true, { silent: true }); // e.g. the bank Action Required reopen while editing: the edits stay
     state.status = id;
     store("sessionStorage", KEY.status, id);
     var url = new URL(window.location.href);
     url.searchParams.set("status", id);
     window.history.replaceState(null, "", url);
     // The tab scripts read their storage on load: re-seed, then reload so every tab, icon and the progress follow the status.
+    if (opts && opts.submitted) store("sessionStorage", KEY.submitted, true);
     if (seedForStatus(id)) { window.location.reload(); return; }
     renderStatusBox();
     renderProducts();
     renderTabs();
     renderProgress();
+    renderPeople(); // "Update My Details" shows only while read-only
     applyReadOnly();
     renderFooterNav();
     syncDemo();
@@ -835,32 +2309,60 @@ window.SmartEnroll = (function () {
 
   function addAddon(id) {
     var p = productById(id);
-    if (!p || p.kind !== "addon" || state.addons[id] || isReadOnly()) return;
+    if (!p || p.kind !== "addon" || state.addons[id]) return;
+    var late = isReadOnly();
+    discardEdit(); // a tab in Update My Details edit mode: Cancel first
     state.addons[id] = true;
     store("sessionStorage", KEY.addons, state.addons);
+    // Submitted (any read-only status): add-ons stay addable (Andrian 2026-12-04). Adding one keeps the status (Andrian
+    // 2026-12-07, same pattern as Update My Details): "changes not submitted" mark, its tabs editable with "New", Next Step →
+    // the new tabs → Submit; Confirm clears it.
+    if (late) markAddon(id, true);
+    // A tab the add-on extends (Cross-Border → Connectors "FX provider") that the user had been through: sonar dot.
+    var ext = NEW_SECTION_OF[id];
+    if (ext && (late || state.status !== "not-submitted" || tabState(ext) !== "empty")) setNewSection(ext, "new");
     (p.tabs || []).forEach(function (tid) { if (!state.progress[tid]) state.progress[tid] = defaultProgress(tabById(tid)); });
     renderProducts();
     renderTabs();
     renderFooterNav();
     renderProgress();
-    toast(p.name + " added.");
+    var added = addonAddedToast(p);
+    toast(added.title, "success", 8000, added.description); // 8 s, held while hovered / focused (Andrian 2026-12-08)
     emit("addon-change", { addon: id, added: true, tabs: p.tabs || [] });
     // SE prototype (page 215:99777, frame 10130:351897): no modal; the add-on turns Added=On and its tab opens.
     // Select + scroll to the first new tab, close the drawer (<1024) and move focus to the card heading.
     var first = (p.tabs || [])[0];
-    if (first && goToTab(first)) {
+    // The tabs it marked come into view past the fade, after renderTabs' own revealActiveTab (2 frames).
+    var marked = (p.tabs || []).concat(ext && tabById(ext) ? [ext] : []); // the extended tab even without its dot (named in the toast)
+    if (marked.length && window.requestAnimationFrame) requestAnimationFrame(function () { requestAnimationFrame(function () { revealTabs(marked); }); });
+    if (first && goToTab(first, { noLeftMark: true })) {
       closeDrawer(false);
-      var tabBtn = document.getElementById("se-tab-" + first);
-      if (tabBtn && tabBtn.scrollIntoView) tabBtn.scrollIntoView({ block: "nearest", inline: "nearest" });
       if (refs.main.getBoundingClientRect().top < 0) refs.main.scrollIntoView({ block: "start" });
       refs.title.setAttribute("tabindex", "-1");
       refs.title.classList.add("focus:outline-hidden"); // programmatic focus target only, not a control
       refs.title.focus({ preventScroll: true });
+      if (late) flashTab(first);
     }
+  }
+
+  // Short highlight on a just-added tab (1 s blue-50 that fades; motion-reduce: no fade).
+  function flashTab(tid) {
+    var btn = document.getElementById("se-tab-" + tid);
+    if (!btn) return;
+    var on = ["rounded-t-md", "bg-blue-50", "dark:bg-blue-400/10"];
+    btn.classList.add.apply(btn.classList, on.concat("duration-700", "motion-reduce:transition-none"));
+    setTimeout(function () { btn.classList.remove("bg-blue-50", "dark:bg-blue-400/10"); }, 1000);
   }
 
   function discardAddon(id) {
     var p = productById(id);
+    // Add-on whose data was submitted (Andrian 2026-12-08): removing it is an unsubmitted change → the application goes back to
+    // Pending Enrollment Data until it is submitted again. The data on screen becomes the user's own (no demo-seed snapshot to
+    // restore, no re-seed on reload). A late add-on (not submitted yet) only drops its mark below; the status stays.
+    var submitted = removableSubmitted(p);
+    if (submitted) window.sessionStorage.removeItem(SEED_BACKUP);
+    markAddon(id, false); // the mark stays when Update My Details edits are pending too
+    if (NEW_SECTION_OF[id]) { delete sectionTouchedIn[NEW_SECTION_OF[id]]; setNewSection(NEW_SECTION_OF[id], ""); }
     state.addons[id] = false;
     store("sessionStorage", KEY.addons, state.addons);
     (p.tabs || []).forEach(function (tid) {
@@ -869,6 +2371,7 @@ window.SmartEnroll = (function () {
       var panel = document.getElementById("se-panel-" + tid);
       if (panel) panel.remove();
       mounted[tid] = false;
+      delete bodies[tid];
     });
     emit("addon-discard", { addon: id, tabs: p.tabs || [] });
     if ((p.tabs || []).indexOf(state.activeTab) !== -1) {
@@ -879,7 +2382,9 @@ window.SmartEnroll = (function () {
     }
     renderProducts();
     renderProgress();
-    toast(p.name + " removed. Its information was discarded.");
+    if (submitted) setStatus("pending-enrollment-data"); // in place (no backup → no reload); URL ?status= rewritten
+    // TODO(confirm) copy of the submitted case (not in Figma).
+    toast(submitted ? p.name + " removed. Submit your application again to send the change for review." : p.name + " removed. Its information was discarded.");
     emit("addon-change", { addon: id, added: false, tabs: p.tabs || [] });
     var add = refs.panel.querySelector('[data-se-addon-add="' + id + '"]');
     if (add) add.focus();
@@ -887,25 +2392,38 @@ window.SmartEnroll = (function () {
 
   function removeAddon(id, opts) {
     var p = productById(id);
-    if (!p || !state.addons[id] || isReadOnly()) return;
+    var submitted = removableSubmitted(p);
+    if (!p || !state.addons[id] || (isReadOnly() && !pendingAddon(id) && !submitted)) return;
     if (opts && opts.confirm === false) { discardAddon(id); return; }
     if (!window.OBModal) { discardAddon(id); return; }
-    var tabNames = (p.tabs || []).map(function (t) { return (tabById(t) || {}).title; }).join(" and ");
+    // An add-on without tabs and without a section elsewhere holds no data: remove it without the discard warning
+    // (a submitted one always asks: removing it is a change sent for review).
+    var tabs = p.tabs || [];
+    if (!tabs.length && !addonSection(id) && !submitted) { discardAddon(id); return; }
     var trigger = refs.panel.querySelector('[data-se-addon-remove="' + id + '"]');
     if (trigger) trigger.focus();
     window.OBModal.open(
       '<div class="flex flex-col items-center gap-6 px-6 pb-6">' +
       '<span class="inline-flex size-11 items-center justify-center rounded-full bg-red-100 dark:bg-red-500/10">' + ICON.warning + "</span>" +
       '<div class="flex w-full flex-col gap-2 text-center">' +
-      '<h2 id="se-discard-title" class="type-title-modal text-default">Information will be discarded</h2>' +
-      '<p class="type-description text-tertiary">Removing ' + esc(p.name) + " deletes everything entered for it: the " + esc(tabNames) +
-      (p.tabs && p.tabs.length > 1 ? " tabs" : " tab") + " and its Ownership and Connectors extras. This can't be undone.</p>" +
+      // Andrian 2026-12-08: title + button name the action; one paragraph, key words medium. Only what is really deleted:
+      // the add-on's tabs (+ addonSection: Cross-Border's FX provider, Supply Chain's Early Payment Preferences); nothing in Ownership.
+      '<h2 id="se-discard-title" class="type-title-modal text-default">Remove ' + esc(p.name) + "?</h2>" +
+      // Supply Chain Financing (no tab): "deletes its Early Payment Preferences in Configuration".
+      '<p class="type-description text-tertiary">Removing <span class="font-medium">' + esc(p.name) + "</span> deletes " +
+      (tabs.length
+        ? 'everything entered in the <span class="font-medium">' + esc(tabs.map(function (t) { return (tabById(t) || {}).title; }).join(" and ")) + (tabs.length > 1 ? " tabs" : " tab") + "</span>" +
+          (addonSection(id) ? ' and its <span class="font-medium">' + esc(addonSection(id)) + "</span>" : "")
+        : 'its <span class="font-medium">' + esc(addonSection(id)) + "</span>") +
+      '. <span class="font-medium">This can\'t be undone.</span></p>' +
+      // Submitted add-on (Andrian 2026-12-08; TODO(confirm) copy, not in Figma).
+      (submitted ? '<p class="type-description text-tertiary">' + esc(p.name) + " is part of your submitted application. Removing it returns your application to Pending Enrollment Data until you submit again.</p>" : "") +
       "</div></div>",
       "se-discard-title",
       {
         footer:
           '<div class="flex flex-col gap-3 px-6 pb-6">' +
-          '<button type="button" data-se-discard-confirm class="' + BTN_DANGER_XL + '">Remove and Discard</button>' +
+          '<button type="button" data-se-discard-confirm class="' + BTN_DANGER_XL + '">Remove ' + esc(p.name) + "</button>" +
           '<button type="button" data-ob-modal-close class="' + BTN_SECONDARY_XL + '">Cancel</button>' +
           "</div>",
       }
@@ -958,48 +2476,1336 @@ window.SmartEnroll = (function () {
   /* ---------- demo status switcher ---------- */
 
   // Floating bottom-right demo control (prototype only).
-  function renderDemo() {
-    var bar = document.createElement("div");
-    bar.id = "se-demo-bar";
-    bar.setAttribute("role", "region");
-    bar.setAttribute("aria-label", "Demo controls");
-    bar.className = "fixed right-4 bottom-4 z-20 flex items-center gap-2 rounded-lg bg-white py-1.5 pr-1.5 pl-3 shadow-lg ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10";
-    var opts = (state.data.statuses || []).map(function (s) {
-      return '<el-option value="' + esc(s.id) + '" class="group/option relative block cursor-default py-2 pr-9 pl-3 text-gray-900 select-none focus:bg-blue-600 focus:text-white focus:outline-hidden dark:text-white dark:focus:bg-blue-500">' +
-        '<span class="block truncate font-normal group-aria-selected/option:font-semibold">' + esc(s.label) + "</span>" +
-        '<span class="absolute inset-y-0 right-0 flex items-center pr-3 text-blue-600 group-not-aria-selected/option:hidden group-focus/option:text-white in-[el-selectedcontent]:hidden dark:text-blue-400">' +
-        '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg></span>' +
-        "</el-option>";
-    }).join("");
-    bar.innerHTML =
-      '<label for="se-demo-status-btn" class="type-label-small text-tertiary"><span class="sr-only sm:not-sr-only">Demo status</span><span aria-hidden="true" class="sm:hidden">Demo</span></label>' +
-      '<el-select id="se-demo-status" name="se-demo-status" value="' + esc(state.status) + '" class="block w-60">' +
-      '<button type="button" id="se-demo-status-btn" class="' + SELECT_TRIGGER + '">' +
-      '<el-selectedcontent class="col-start-1 row-start-1 flex items-center gap-2 pr-6 truncate text-gray-900 dark:text-white"></el-selectedcontent>' +
-      '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="col-start-1 row-start-1 size-5 self-center justify-self-end text-gray-500 group-hover/select:text-gray-700 sm:size-4 dark:text-gray-400 dark:group-hover/select:text-gray-200"><path d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z" clip-rule="evenodd" fill-rule="evenodd" /></svg>' +
-      "</button>" +
-      '<el-options anchor="top end" popover class="max-h-72 w-(--button-width) overflow-auto rounded-md bg-white py-1 text-base shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(1)] transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none sm:text-sm dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10">' +
-      opts + "</el-options></el-select>";
-    document.body.appendChild(bar);
-    // Room under the card so the fixed bar never covers the footer.
-    document.body.classList.add("pb-20");
-    var select = bar.querySelector("el-select");
-    select.addEventListener("change", function () {
-      if (select.value === state.status) return;
-      setStatus(select.value);
-      var s = statusById(state.status);
-      toast("Status: " + s.label + (isReadOnly() ? " (read-only)" : "") + ".", "info");
+  // Demo status widget (prototype only): compact pill bottom-right, same pattern as Sign in "Demo emails" and Sign up
+  // "Search results" (Andrian 2026-11-30): "Status: <label>" opens a menu of the statuses, the current one checked.
+  var DEMO_PILL =
+    "inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs/4 font-medium text-secondary shadow-lg ring-1 ring-gray-900/10 hover:bg-gray-50 hover:text-gray-900 active:bg-gray-100 " + FOCUS +
+    " dark:bg-gray-800 dark:ring-white/10 dark:hover:bg-gray-700 dark:hover:text-white dark:active:bg-gray-600";
+  // Rows: Tailwind Plus dropdown items, rounded inside a p-1 list; selected = blue-50 / blue-700 + check (Andrian 2026-12-03).
+  var DEMO_ROW =
+    "flex w-full cursor-pointer items-start gap-2 rounded-md px-2.5 py-1.5 text-left text-sm/5 text-gray-900 hover:bg-gray-50 focus:bg-gray-50 focus:outline-hidden aria-current:bg-blue-50 aria-current:text-blue-700 dark:text-white dark:hover:bg-white/5 dark:focus:bg-white/5 dark:aria-current:bg-blue-400/10 dark:aria-current:text-blue-300";
+  var DEMO_CHEVRON = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 shrink-0 text-gray-400 transition-transform in-aria-expanded:rotate-180 motion-reduce:transition-none dark:text-gray-500"><path fill-rule="evenodd" d="M11.78 9.78a.75.75 0 0 1-1.06 0L8 7.06 5.28 9.78a.75.75 0 0 1-1.06-1.06l3.25-3.25a.75.75 0 0 1 1.06 0l3.25 3.25a.75.75 0 0 1 0 1.06Z" clip-rule="evenodd" /></svg>';
+  var DEMO_CHECK = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-blue-600 dark:text-blue-300"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg>';
+  // Status menu: one dot in the status tone (Approved emerald, Rejected / Suspended red…), 8px before the label.
+  // Scenario toggle (Andrian 2026-12-08, every panel): sliders + what runs ("My data" or the preset's short label), the
+  // panel name only in the aria-label; long labels truncate.
+  function scnToggle(id, isOpen, name, label) {
+    return '<button type="button" id="' + id + '" data-se-scn-toggle aria-expanded="' + isOpen + '" aria-label="' + esc(name + " scenario: " + label) + '" class="' + SCN_TOGGLE + '">' +
+      SCN_SLIDERS.replace("class=\"size-4\"", "class=\"size-4 shrink-0 text-gray-500 dark:text-gray-400\"") + '<span class="max-w-72 truncate" title="' + esc(label) + '">' + esc(label) + "</span></button>";
+  }
+  var DEMO_DOT = {
+    emerald: "bg-emerald-500 dark:bg-emerald-400",
+    blue: "bg-blue-500 dark:bg-blue-400",
+    amber: "bg-amber-500 dark:bg-amber-400",
+    red: "bg-red-500 dark:bg-red-400",
+  };
+  var DEMO_PROTO_BADGE = '<span class="inline-flex items-center rounded-full border border-gray-200 bg-gray-100 px-2 py-0.5 text-xs/4 font-medium text-gray-800 dark:border-white/15 dark:bg-white/10 dark:text-gray-300">Prototype</span>';
+
+  // Shared menu panel of the demo pills (Status + Connectors). Scrolls inside when the viewport is short (header sticky).
+  var DEMO_MENU =
+    "w-[min(22rem,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-lg bg-white shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(2)] transition transition-discrete data-closed:translate-y-1 data-closed:opacity-0 data-enter:duration-150 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10";
+
+  function demoHead(title, text) {
+    return '<div class="sticky top-0 z-10 border-b border-gray-200 bg-white px-3.5 py-2.5 dark:border-white/10 dark:bg-gray-800">' +
+      '<p class="flex items-center justify-between gap-2 text-sm/5 font-medium text-default">' + esc(title) + DEMO_PROTO_BADGE + "</p>" +
+      '<p class="mt-0.5 text-xs/4 text-tertiary">' + esc(text) + "</p></div>";
+  }
+
+  // opts.dot = status tone (Status menu, left); opts.chips = { html, title } Connectors state chips (right, after the check).
+  function demoRow(attr, value, label, hint, on, opts) {
+    opts = opts || {};
+    var dot = opts.dot ? '<span aria-hidden="true" class="flex h-5 shrink-0 items-center"><span class="size-2 rounded-full ' + (DEMO_DOT[opts.dot] || DEMO_DOT.blue) + '"></span></span>' : "";
+    var chips = opts.chips;
+    return '<button type="button" ' + attr + '="' + esc(value) + '"' + (on ? ' aria-current="true"' : "") +
+      (chips && chips.title ? ' title="' + esc(chips.title) + '"' : "") + ' class="' + DEMO_ROW + '">' + dot +
+      '<span class="flex min-w-0 flex-1 flex-col"><span class="truncate">' + esc(label) +
+      (chips && chips.title ? '<span class="sr-only">, ' + esc(chips.title) + "</span>" : "") + "</span>" +
+      (hint ? '<span class="text-xs/4 font-normal text-tertiary">' + esc(hint) + "</span>" : "") + "</span>" +
+      (on ? DEMO_CHECK : "") +
+      (chips && chips.html ? '<span aria-hidden="true" class="flex h-5 shrink-0 items-center gap-1">' + chips.html + "</span>" : "") +
+      "</button>";
+  }
+
+  // Connectors demo = the SD "Demo scenario" panel (onboarding-flow.js, Andrian 2026-12-03): dark round "Scenario" button
+  // (only on the Connectors tab) → panel with segmented controls. Every change reloads with ?connectors=<key>,
+  // Reset = My data (no param; the real saved data is never touched, connectors.js pauses / restores it).
+  var SCN_SECONDARY = "inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-white px-2.5 py-1 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 active:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/5 dark:hover:bg-white/20 dark:active:bg-white/25 dark:focus-visible:outline-blue-400";
+  var SCN_TOGGLE = "inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs/4 font-medium text-gray-700 shadow-lg ring-1 ring-gray-900/10 hover:bg-gray-50 hover:text-gray-900 active:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 aria-expanded:bg-gray-50 dark:bg-gray-800 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-gray-700 dark:hover:text-white dark:active:bg-gray-600 dark:aria-expanded:bg-gray-700 dark:focus-visible:outline-blue-400";
+  var SCN_HEAD_BTN = "inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-900 active:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:active:bg-white/15 dark:focus-visible:outline-blue-400";
+  var SCN_CLOSE = "-mr-1 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 active:bg-gray-200 focus-visible:outline-2 focus-visible:outline-blue-600 dark:hover:bg-white/10 dark:hover:text-gray-200 dark:active:bg-white/15 dark:focus-visible:outline-blue-400";
+  var SCN_OPTION = "relative flex min-h-6 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1.5 py-1 text-center text-xs leading-4 font-medium text-gray-600 hover:bg-white/60 hover:text-gray-900 has-checked:bg-white has-checked:text-gray-900 has-checked:shadow-xs has-checked:ring-1 has-checked:ring-gray-900/5 has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-blue-600 has-disabled:cursor-not-allowed has-disabled:opacity-50 has-disabled:hover:bg-transparent dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white dark:has-checked:bg-white/15 dark:has-checked:text-white dark:has-checked:ring-white/10 dark:has-focus-visible:outline-blue-400";
+  var SCN_SLIDERS = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4"><path d="M17 2.75a.75.75 0 0 0-1.5 0v5.5a.75.75 0 0 0 1.5 0v-5.5ZM17 15.75a.75.75 0 0 0-1.5 0v1.5a.75.75 0 0 0 1.5 0v-1.5ZM3.75 15a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5a.75.75 0 0 1 .75-.75ZM4.5 2.75a.75.75 0 0 0-1.5 0v5.5a.75.75 0 0 0 1.5 0v-5.5ZM10 11a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0v-5.5A.75.75 0 0 1 10 11ZM10.75 2.75a.75.75 0 0 0-1.5 0v1.5a.75.75 0 0 0 1.5 0v-1.5ZM10 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM3.75 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM16.25 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z" /></svg>';
+  var SCN_X = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" /></svg>';
+  var SCN_RESET = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-3.5"><path fill-rule="evenodd" d="M13.836 2.477a.75.75 0 0 1 .75.75v3.182a.75.75 0 0 1-.75.75h-3.182a.75.75 0 0 1 0-1.5h1.37l-.84-.841a4.5 4.5 0 0 0-7.08.932.75.75 0 0 1-1.3-.75 6 6 0 0 1 9.44-1.242l.842.84V3.227a.75.75 0 0 1 .75-.75Zm-.911 7.5A.75.75 0 0 1 13.199 11a6 6 0 0 1-9.44 1.241l-.84-.84v1.371a.75.75 0 0 1-1.5 0V9.591a.75.75 0 0 1 .75-.75H5.35a.75.75 0 0 1 0 1.5H3.98l.841.841a4.5 4.5 0 0 0 7.08-.932.75.75 0 0 1 1.025-.273Z" clip-rule="evenodd" /></svg>';
+  var SCN_OPEN_KEY = "se_demo_scenario_open";
+  // Scroll to what a segment changed (Andrian 2026-12-08: "when I press DBA, scroll down if I'm not in that area"). Every
+  // pick reloads, so the change handler notes the target (SCN_SCROLL_KEY = { tab, to }) and scnScrollAfterLoad brings it
+  // into view once the tab has drawn — smooth (auto with reduced motion), centred, below the sticky top bar, only when it
+  // isn't fully visible. Focus never moves.
+  var SCN_SCROLL_KEY = "se_demo_scenario_scroll";
+  function scnScrollTarget(name, value) {
+    var tab = { "bi": "business-information", "fin": "financial", "cb": "transactional", "own": "ownership" }[name.split("-")[0]];
+    var to = null;
+    if (name === "bi-form" || name === "cb-tx" || name === "fin-ans") to = value === "missing" ? "error" : name === "fin-ans" ? "[data-ms-yn]" : "top";
+    else if (name === "bi-view") to = "[data-se-update-details]";
+    else if (name === "bi-img") to = "[data-se-bi-images]";
+    // Ownership: Total → the open owner's first error (Missing / Over) or the breakdown counter; owners / type / share →
+    // the first owner; address → the first Additional Details address shown; document → its upload row.
+    else if (name === "own-total") to = value === "missing" || value === "over" ? "error" : "[data-own-total]";
+    else if (name === "own-owners") to = "[data-own-total]";
+    else if (name === "own-type" || name === "own-share") to = "[data-own-card]";
+    else if (name === "own-country") to = "own-address";
+    else if (name === "own-doc") to = '[data-own-upload="se-own-orgdoc"]';
+    else if (name === "own-view") to = "[data-se-update-details]";
+    else if (name === "fin-terms") to = "[data-ms-attestation]";
+    else if (/^bi-g\d+$/.test(name)) {
+      var b = businessInfoDemoApi(), sp = b && biPanelSpec(b, b.demoKey());
+      var g = sp && sp.groups[+name.replace("bi-g", "")];
+      to = g && { Country: "#se-bi-country", DBA: "dba" }[g.name] || null;
+    }
+    try { if (to && tab) window.sessionStorage.setItem(SCN_SCROLL_KEY, JSON.stringify({ tab: tab, to: to })); } catch (err) { /* private mode */ }
+  }
+  function scnScrollAfterLoad() {
+    var job = null;
+    try { job = JSON.parse(window.sessionStorage.getItem(SCN_SCROLL_KEY) || "null"); window.sessionStorage.removeItem(SCN_SCROLL_KEY); } catch (err) { /* private mode */ }
+    if (!job || job.tab !== state.activeTab) return;
+    var tries = 0;
+    var find = function () {
+      var root = document.getElementById("se-panel-" + job.tab);
+      if (!root) return null;
+      if (job.to === "top") return root;
+      if (job.to === "dba") { var l = root.querySelector("#se-bi-dba-label"); return l && l.parentElement; }
+      if (job.to === "own-address") {
+        var box = [].slice.call(root.querySelectorAll("[data-own-details]")).filter(function (e) { return !e.closest("[hidden]"); })[0];
+        return (box && (box.querySelector('[data-own-field="country"]') || box)) || root.querySelector("[data-own-card]");
+      }
+      if (job.to === "error") {
+        // The first field flagged invalid, else the first visible "… is required." message.
+        var bad = [].slice.call(root.querySelectorAll('[aria-invalid="true"]')).filter(function (e) { return e.offsetParent || e.getClientRects().length; })[0];
+        return bad || [].slice.call(root.querySelectorAll("p, span")).filter(function (e) { return e.offsetParent && !e.children.length && /is required\.?$/.test(e.textContent.trim()); })[0] || null;
+      }
+      return document.querySelector(job.to);
+    };
+    var run = function () {
+      var el = find();
+      if (!el) { if (++tries < 20) setTimeout(run, 100); return; } // the tab / preset draws after ready
+      // Top offset = the sticky / fixed bar at the top of the viewport, if any.
+      var top = 0, hit = document.elementFromPoint(window.innerWidth / 2, 1);
+      for (var n = hit; n && n !== document.body; n = n.parentElement) {
+        var pos = window.getComputedStyle(n).position;
+        if (pos === "sticky" || pos === "fixed") { top = n.getBoundingClientRect().bottom; break; }
+      }
+      var r = el.getBoundingClientRect();
+      if (r.top >= top && r.bottom <= window.innerHeight) return; // already fully visible
+      el.classList.add("scroll-mt-24");
+      var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ block: r.height > window.innerHeight - top ? "start" : "center", behavior: reduce ? "auto" : "smooth" });
+    };
+    setTimeout(run, 350); // after the presets' own first-render steps (dialogs, menus)
+  }
+  var SCN_LAST_KEY = "se_demo_scenario_last"; // last demo key, so My data \u2192 Demo returns to it
+
+  function connectorsDemoApi() {
+    var c = window.SmartEnrollConnectors;
+    return c && c.demoSpec && c.demoKey ? c : null;
+  }
+
+  var SCN_NO_SYMBOL = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path fill-rule="evenodd" d="M2 10a8 8 0 1 1 16 0 8 8 0 0 1-16 0Zm1.5 0a6.47 6.47 0 0 0 1.45 4.09l9.14-9.14A6.5 6.5 0 0 0 3.5 10Zm11.55-4.09-9.14 9.14A6.5 6.5 0 0 0 15.05 5.91Z" clip-rule="evenodd" /></svg>';
+  // Segmented control (components skill): one row of 2–4 options, the picked one raised.
+  // cols (optional) overrides the equal-column grid, e.g. narrow digit columns on phones.
+  function scnSegmented(name, title, options, value, cols) {
+    cols = cols || { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4", 6: "grid-cols-6" }[options.length];
+    // The first control of a group repeats the group title: its legend stays for screen readers only.
+    var same = name === "src" || name === "n" || name === "mode" || name === "sub-mode" || name === "sub-step" || name === "sub-variant" || name === "sub-addons" || name === "sub-info" || name === "fin-mode" || name === "cb-mode" || name === "fx" || name === "fin-proc" || name === "fin-ans" || name === "fin-terms" || name === "cb-tx" || name === "fin-late" || name === "cb-late" || name === "bi-mode" || name === "bi-form" || name === "bi-view" || name === "bi-img" || /^bi-g\d+$/.test(name) || /^own-/.test(name);
+    return '<fieldset data-se-scn-group="' + name + '" class="flex flex-col gap-1.5">' +
+      '<legend class="' + (same ? "sr-only " : "") + 'text-xs font-medium text-gray-500 dark:text-gray-400">' + esc(title) + "</legend>" +
+      '<div class="grid ' + cols + ' gap-1 rounded-lg bg-gray-100 p-1 dark:bg-white/5">' +
+      options.map(function (o) {
+        // o[3] = a shorter label for phones (a 3-up row would wrap at 375): the full one stays for screen readers + title.
+        var text = o[3] ? '<span aria-hidden="true" class="sm:hidden">' + esc(o[3]) + '</span><span class="max-sm:sr-only">' + esc(o[1]) + "</span>" : esc(o[1]);
+        return '<label class="' + SCN_OPTION + '"' + (o[3] ? ' title="' + esc(o[1]) + '"' : "") + '><input type="radio" name="se-scn-' + name + '" value="' + o[0] + '"' + (String(value) === o[0] ? " checked" : "") + ' class="sr-only">' + (o[2] || "") + text + "</label>";
+      }).join("") + "</div></fieldset>";
+  }
+
+  // Quick scenarios: preset rows (label left, state chips right). key = ?connectors= value; spec = what the controls show.
+  // Chip = rounded-full, 1px ring of its hue, glyph at the start (source glyph for the source, bank glyph for banks).
+  var SCN_CHIP = {
+    blue: "bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-400/10 dark:text-blue-300 dark:ring-blue-400/30",
+    green: "bg-green-50 text-green-700 ring-green-200 dark:bg-green-400/10 dark:text-green-300 dark:ring-green-400/30",
+    amber: "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-400/10 dark:text-amber-300 dark:ring-amber-400/30"
+  };
+  // Chips are computed from the preset's spec (source state + the banks connectors.js really seeds), never hard-coded.
+  var SCN_PRESETS = [
+    { key: "none.-.0.-", label: "Nothing connected", spec: { src: "none", erp: null, n: 0, bank: null } },
+    { key: "demo", label: "ERP + 2 banks", spec: { src: "erp", erp: "pending", n: 2, bank: "mixed" } },
+    { key: "erp.connected.3.mixed", label: "ERP + 3 banks", spec: { src: "erp", erp: "connected", n: 3, bank: "mixed" } },
+    { key: "api.-.3.mixed", label: "API + 3 banks", spec: { src: "api", erp: null, n: 3, bank: "mixed" } },
+    { key: "batch.-.1.connected", label: "Batch + 1 bank", spec: { src: "batch", erp: null, n: 1, bank: "connected" } }
+  ];
+  // Quick scenario = one el-select (components skill "Select field", compact h-9 text-sm). Option = name + fixed cells
+  // [source pill | green bank pill | amber bank pill] so the pills align in the list and in the closed trigger.
+  var SCN_SEL_TRIGGER = "group/select grid h-9 w-full cursor-default grid-cols-1 items-center rounded-md bg-white py-0 pr-3 pl-3 text-left text-sm/5 text-gray-900 shadow-xs outline-1 -outline-offset-1 outline-gray-300 hover:outline-gray-400 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 aria-expanded:outline-2 aria-expanded:-outline-offset-2 aria-expanded:outline-blue-600 dark:bg-white/5 dark:text-white dark:shadow-none dark:outline-white/10 dark:hover:outline-white/20 dark:focus-visible:outline-blue-500 dark:aria-expanded:outline-blue-500";
+  var SCN_SEL_OPTIONS = "max-h-64 w-(--button-width) overflow-auto rounded-md bg-white py-1 text-sm shadow-lg outline-1 outline-black/5 divide-y divide-gray-100 [--anchor-gap:--spacing(1)] transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none dark:divide-white/5 dark:bg-gray-800 dark:outline-white/10";
+  var SCN_SEL_OPTION = "group/option relative block cursor-default px-3 py-2 text-gray-900 select-none hover:bg-gray-50 focus-visible:bg-gray-50 focus:outline-hidden aria-selected:bg-gray-100 dark:text-white dark:hover:bg-white/5 dark:focus-visible:bg-white/5 dark:aria-selected:bg-white/10";
+  var SCN_SEL_CHEVRON = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="col-start-1 row-start-1 size-5 self-center justify-self-end text-gray-400 group-hover/select:text-gray-500 dark:text-gray-500 dark:group-hover/select:text-gray-300"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" /></svg>';
+  function scnPresetCells(q, icon, c) {
+    var s = q.spec, k = c.demoBankCounts(s);
+    var pill = function (ico, txt, tone) { return '<span class="inline-flex items-center gap-1 rounded-full px-2 text-xs/4 font-medium ring-1 ring-inset ' + SCN_CHIP[tone] + '">' + icon(ico, "size-3 shrink-0") + txt + "</span>"; };
+    var src = "";
+    if (s.src !== "none") {
+      var st = s.src === "erp" ? (s.erp === "pending" ? ["Pending", "blue"] : ["Connected", "green"]) : ["Current", "green"];
+      src = pill(s.src, st[0], st[1]);
+    }
+    var title = k.connected + k.action ? [k.connected ? k.connected + " connected" : "", k.action ? k.action + " action required" : ""].filter(Boolean).join(", ") : "";
+    return '<span class="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_8.875rem_2.5rem] items-center gap-x-1.5 font-medium group-aria-selected/option:font-semibold">' +
+      '<span class="truncate">' + esc(q.label) + (title ? '<span class="sr-only">, ' + title + "</span>" : "") + "</span>" +
+      '<span class="flex justify-end gap-1.5">' + src + (k.connected ? pill("bank", k.connected, "green") : "") + "</span>" +
+      '<span class="flex">' + (k.action ? pill("bank", k.action, "amber") : "") + "</span></span>";
+  }
+  function scnPresetsHtml(sp, c) {
+    var icon = c.demoIcon;
+    var cur = SCN_PRESETS.filter(function (q) { var s = q.spec; return !!sp && sp.src === s.src && sp.erp === s.erp && sp.n === s.n && sp.bank === s.bank; })[0];
+    if (cur && cur.spec.src === "none") cur = null; // None + 0 banks: the trigger keeps its placeholder
+    return '<el-select id="se-scn-quick" data-se-scn-quick name="se-scn-quick-select"' + (cur ? ' value="' + esc(cur.key) + '"' : "") + ' class="block">' +
+      '<button type="button" aria-labelledby="se-scn-quick-label" class="' + SCN_SEL_TRIGGER + '">' +
+      '<el-selectedcontent class="col-start-1 row-start-1 flex min-w-0 items-center pr-6">' +
+      (cur ? scnPresetCells(cur, icon, c) : '<span class="truncate text-gray-400 dark:text-gray-500">Choose a quick scenario</span>') + "</el-selectedcontent>" + SCN_SEL_CHEVRON + "</button>" +
+      '<el-options anchor="bottom start" popover class="' + SCN_SEL_OPTIONS + '">' +
+      SCN_PRESETS.map(function (q) { return '<el-option value="' + q.key + '" class="' + SCN_SEL_OPTION + '">' + scnPresetCells(q, icon, c) + "</el-option>"; }).join("") +
+      "</el-options></el-select>";
+  }
+
+  // Quick scenario dropdown with option groups (Andrian 2026-12-08: Financial and Cross-Border panels "structured like the
+  // Connectors scenario panel"): the Connectors el-select (SCN_SEL_*), options grouped under small uppercase headings,
+  // option = name | the tab state icon the preset leaves. kind: "fin" | "cb" (change → finApply / cbApply). Hidden presets
+  // (deep link only) are not listed; while one runs the trigger shows its name.
+  function scnGroupedSelect(kind, items, curKey, tabLabel) {
+    var cells = function (q) {
+      return '<span class="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1.5 font-medium group-aria-selected/option:font-semibold">' +
+        '<span class="truncate">' + esc(q.label) + '<span class="sr-only">, ' + esc(tabLabel[q.tab] || "") + "</span></span>" +
+        '<span aria-hidden="true" class="flex justify-end">' + finTabPreview(q.tab) + "</span></span>";
+    };
+    var cur = items.filter(function (q) { return q.key === curKey; })[0];
+    var listed = items.filter(function (q) { return !q.hidden; });
+    var groups = [];
+    listed.forEach(function (q) {
+      var g = groups.filter(function (x) { return x.name === q.group; })[0];
+      if (!g) groups.push((g = { name: q.group || "", items: [] }));
+      g.items.push(q);
+    });
+    return '<el-select id="se-scn-quick-' + kind + '" data-se-scn-select="' + kind + '" name="se-scn-quick-' + kind + '"' + (cur && !cur.hidden ? ' value="' + esc(cur.key) + '"' : "") + ' class="block">' +
+      '<button type="button" aria-labelledby="se-scn-quick-label" class="' + SCN_SEL_TRIGGER + '">' +
+      '<el-selectedcontent class="col-start-1 row-start-1 flex min-w-0 items-center pr-6">' +
+      (cur ? cells(cur) : '<span class="truncate text-gray-400 dark:text-gray-500">Choose a quick scenario</span>') + "</el-selectedcontent>" + SCN_SEL_CHEVRON + "</button>" +
+      '<el-options anchor="bottom start" popover class="' + SCN_SEL_OPTIONS.replace("max-h-64", "max-h-80") + '">' +
+      groups.map(function (g) {
+        return '<div role="presentation" class="px-3 pt-3 pb-1.5 text-xs/5 font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">' + esc(g.name) + "</div>" +
+          g.items.map(function (q) { return '<el-option value="' + esc(q.key) + '"' + (q.node ? ' data-figma="' + esc(q.node) + '"' : "") + ' class="' + SCN_SEL_OPTION + '">' + cells(q) + "</el-option>"; }).join("");
+      }).join("") +
+      "</el-options></el-select>";
+  }
+
+  // Manual sections of the Financial / Cross-Border panels: segmented controls (scnSegmented) whose every option is an
+  // existing preset key. SCN_SEG[name][value] = preset key; segOf(kind, key) = which option each control shows for a preset.
+  var SCN_SEG = {
+    "fin-proc": { picker: "picker", prysym: "prysym-no", own: "own" },
+    "fin-own": { empty: "own", filled: "own-filled" },
+    "fin-ans": { no: "prysym-no", yes: "prysym-yes", filled: "prysym-filled", missing: "missing" },
+    "fin-terms": { reviewed: "terms-agreed", accepted: "terms-accepted", signer: "signer-filled", sent: "terms-sent" },
+    "cb-tx": { empty: "empty", partial: "partial", yes: "yes", missing: "missing", complete: "complete" },
+    // "Added after submit" (Andrian 2026-12-08, first manual section): Off = the same state before submit.
+    "fin-late": { off: "picker", "new": "late", left: "late-left", filled: "late-ready" },
+    "cb-late": { off: "empty", "new": "late", left: "late-left", filled: "late-ready" }
+  };
+  // Off from a late preset goes to its own non-late counterpart (late → empty form, late-left → missing / partial, late-ready → complete).
+  var SCN_LATE_OFF = { fin: { late: "picker", "late-left": "missing", "late-ready": "complete" }, cb: { late: "empty", "late-left": "partial", "late-ready": "complete" } };
+  var SCN_SEG_KIND = { "fin-proc": "fin", "fin-own": "fin", "fin-ans": "fin", "fin-terms": "fin", "cb-tx": "cb", "fin-late": "fin", "cb-late": "cb" };
+  function segOf(key) {
+    var out = {};
+    Object.keys(SCN_SEG).forEach(function (n) { Object.keys(SCN_SEG[n]).forEach(function (v) { if (SCN_SEG[n][v] === key) out[n] = v; }); });
+    if (/^(own|own-filled|industry|pay-new|pay-bank)$/.test(key || "")) out["fin-proc"] = "own";
+    if (/^(search|own-picked)$/.test(key || "")) out["fin-proc"] = "picker";
+    if (out["fin-ans"] || out["fin-terms"]) out["fin-proc"] = "prysym";
+    // "Added after submit" (Andrian 2026-12-08: a segment is picked only when the preset maps to it): late presets → their
+    // segment; "No" only while a non-late preset of the same panel is picked in another section; nothing else → none.
+    var late = { late: "new", "late-left": "left", "late-ready": "filled" }[key];
+    if (late) {
+      out["fin-late"] = out["cb-late"] = late;
+      // Transactional panel (no Quick scenario): the form state the late preset seeds shows in the Transactional section.
+      out["cb-tx"] = SCN_LATE_OFF.cb[key];
+    } else {
+      if (out["fin-proc"] || out["fin-own"] || out["fin-ans"] || out["fin-terms"]) out["fin-late"] = "off";
+      if (out["cb-tx"]) out["cb-late"] = "off";
+    }
+    return out;
+  }
+  // "Added after submit" segmented: Off | New | Left incomplete | Filled, each with the tab icon the dropdown shows (16px).
+  // "New" in the segment: a plain static dot (Andrian 2026-12-08: the sonar dot with its halo read as a radio button).
+  var LATE_NEW_DOT = '<span aria-hidden="true" class="size-2.5 shrink-0 rounded-full bg-blue-500 dark:bg-blue-400"></span>';
+  function scnLateSection(kind, key) {
+    var ic = function (t) { return finTabPreview(t).replace(/size-4\.5/g, "size-4"); };
+    var one = function (t) { return '<span class="whitespace-nowrap">' + t + "</span>"; };
+    // Andrian 2026-12-08: "No" (not "Off") + a helper line; every label on one line, so the columns are at least as wide as
+    // their content (the Submit panel's max-content columns): "Incomplete" + its icon can't fit a quarter of the panel.
+    return scnSection("Added after submit", '<p class="-mt-1 text-xs/4 text-gray-500 dark:text-gray-400">No = the add-on was part of the original application.</p>' +
+      scnSegmented(kind + "-late", "Added after submit", [
+        ["off", "", one("No")], ["new", "", LATE_NEW_DOT + one("New")], ["left", "", ic("attention") + one("Incomplete")], ["filled", "", ic("complete") + one("Filled")]
+      ], segOf(key)[kind + "-late"], "grid-cols-[repeat(4,minmax(max-content,1fr))]"));
+  }
+  function scnSection(title, inner) {
+    return '<section class="flex flex-col gap-2 py-4"><h3 class="text-sm/5 font-semibold text-gray-900 dark:text-white">' + title + '</h3><div class="flex flex-col gap-3">' + inner + "</div></section>";
+  }
+
+  function connectorsDemoHtml() {
+    var c = connectorsDemoApi();
+    if (!c || state.activeTab !== "connectors") return "";
+    var params = new URLSearchParams(window.location.search);
+    var sp = c.demoSpec(); // null = My data
+    var demo = !!sp || !!cbFxCurrent(); // an FX preset (Cross-Border) runs: Demo, its segments picked in "FX provider"
+    var cur = sp || { src: "none", erp: null, n: 0, bank: null };
+    var ic = function (n) { return c.demoIcon(n, "size-4 shrink-0"); };
+    var isOpen = false;
+    try { isOpen = window.sessionStorage.getItem(SCN_OPEN_KEY) === "1"; } catch (err) { /* private mode */ }
+    var T = function (t) { return '<h3 class="text-sm/5 font-semibold text-gray-900 dark:text-white">' + t + "</h3>"; };
+    var G = function (t, inner) { return '<section class="flex flex-col gap-2 py-4">' + T(t) + '<div class="flex flex-col gap-3">' + inner + "</div></section>"; };
+    var USER = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5.5-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM10 12a5.99 5.99 0 0 0-4.793 2.39A6.483 6.483 0 0 0 10 16.5a6.483 6.483 0 0 0 4.793-2.11A5.99 5.99 0 0 0 10 12Z" clip-rule="evenodd" /></svg>';
+    var modeSeg = scnSegmented("mode", "Data", [["mydata", "My data", USER], ["demo", "Demo", SCN_SLIDERS]], demo ? "demo" : "mydata");
+    var body = '<section class="flex flex-col gap-2 py-4">' + modeSeg + (!demo ? '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Showing your saved connections.</p>' : "") + "</section>" + (!demo ? "" : G("Data source", scnSegmented("src", "Data source", [["none", "None", SCN_NO_SYMBOL], ["erp", "ERP", ic("erp")], ["batch", "Batch", ic("batch")], ["api", "API", ic("api")]], sp ? cur.src : "") +
+      (cur.src === "erp" ? scnSegmented("erp", "ERP status", [["pending", "Pending"], ["connected", "Connected"], ["switching", "Switching"]], cur.erp) : "")) +
+      G("Bank account", scnSegmented("n", "Bank accounts", [["0", "0", ic("bank")], ["1", "1", ic("bank")], ["3", "3", ic("bank")]], sp ? String(cur.n) : "") +
+      (cur.n === 1 || cur.n === 3 ? scnSegmented("bank", "Bank status", cur.n === 3 ? [["connected", "Connected"], ["action", "Action required", "", "Action"], ["mixed", "Mixed"]] : [["connected", "Connected"], ["action", "Action required"]], cur.bank) : "")) +
+      scnFxSection(G) +
+      '<section class="flex flex-col gap-2 py-4"><h3 id="se-scn-quick-label" class="text-sm/5 font-semibold text-gray-900 dark:text-white">Quick scenario</h3>' + scnPresetsHtml(sp, c) + "</section>");
+    return '<div data-se-scn class="flex flex-col items-end gap-2">' +
+      '<div data-se-scn-panel role="dialog" aria-labelledby="se-scn-title"' + (isOpen ? "" : " hidden") + ' class="flex max-h-[calc(100dvh-12.5rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
+      '<div class="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-white/10">' +
+      '<span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-md max-sm:hidden bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300">' + SCN_SLIDERS + "</span>" +
+      '<div class="min-w-0 flex-1"><div class="flex items-center gap-2">' +
+      '<h2 id="se-scn-title" class="truncate text-sm/5 font-semibold text-gray-900 dark:text-white">Connectors scenario</h2>' +
+      '<span class="inline-flex shrink-0 items-center rounded-full bg-gray-100 px-2 text-xs/4 font-medium text-gray-600 dark:bg-white/10 dark:text-gray-300">Prototype</span></div>' +
+      '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Simulate states \u2014 your data is kept</p></div>' +
+      '<button type="button" data-se-scn-close aria-label="Close" class="' + SCN_CLOSE + '">' + SCN_X + "</button></div>" +
+      '<div class="flex min-h-0 flex-col divide-y divide-gray-200 overflow-y-auto px-4 dark:divide-white/10">' + body + "</div></div>" +
+      scnToggle("se-demo-connectors-btn", isOpen, "Connectors", !demo ? "My data" : (function () {
+        var q = SCN_PRESETS.filter(function (x) { var t = x.spec; return !!sp && sp.src === t.src && sp.erp === t.erp && sp.n === t.n && sp.bank === t.bank; })[0];
+        return q ? q.label : cbFxCurrent() ? cbFxCurrent().label : "Custom";
+      })()) + "</div>";
+  }
+
+  // Financial scenario (Andrian 2026-12-07 "Fă și aici scenarii cum avem la connectors"): the same button + panel, shown only
+  // on the Financial tab. Data = My data | Demo; Demo → Quick scenario (presets from merchant-services.js, one per Figma
+  // frame — the states are frames, not combinations, so no segmented controls). Every pick reloads with ?financial=<key>.
+  var FIN_LAST_KEY = "se_demo_financial_last";
+
+  function financialDemoApi() {
+    var f = window.SmartEnrollFinancial;
+    return f && f.scenarios && f.demoKey ? f : null;
+  }
+
+  // Financial tab icon a preset produces (the tab bar's own icons): progress | complete | new (sonar dot) | attention.
+  function finTabPreview(t) {
+    var cls = "size-4.5 shrink-0 ";
+    if (t === "complete") return ICON.checkCircle(cls + "text-emerald-500 dark:text-emerald-400");
+    if (t === "attention") return ICON.exclamationCircle(cls + "text-amber-500 dark:text-amber-400");
+    if (t === "new") return NEW_DOT.split('<span class="sr-only">')[0];
+    return ICON.spinner(cls + "text-blue-500 dark:text-blue-400");
+  }
+  var FIN_TAB_LABEL = { progress: "Financial tab in progress", complete: "Financial tab complete", new: "Financial tab new (blue dot)", attention: "Financial tab needs attention" };
+
+  function financialDemoHtml() {
+    var f = financialDemoApi();
+    if (!f || state.activeTab !== "financial") return "";
+    var key = f.demoKey(); // null = My data
+    var cur = key ? f.scenarios.filter(function (q) { return q.key === key; })[0] : null;
+    var isOpen = false;
+    try { isOpen = window.sessionStorage.getItem(SCN_OPEN_KEY) === "1"; } catch (err) { /* private mode */ }
+    var USER = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5.5-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM10 12a5.99 5.99 0 0 0-4.793 2.39A6.483 6.483 0 0 0 10 16.5a6.483 6.483 0 0 0 4.793-2.11A5.99 5.99 0 0 0 10 12Z" clip-rule="evenodd" /></svg>';
+    var body = '<section class="flex flex-col gap-2 py-4">' + scnSegmented("fin-mode", "Data", [["mydata", "My data", USER], ["demo", "Demo", SCN_SLIDERS]], cur ? "demo" : "mydata") +
+      (!cur ? '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Showing your saved Financial answers.</p>' : "") + "</section>" +
+      (!cur ? "" : (function () {
+        // Same structure as the Connectors panel: manual sections, then Quick scenario (Andrian 2026-12-08).
+        var sg = segOf(cur.key);
+        // Order (Andrian 2026-12-08, all three panels): Data, manual sections (Added after submit first), Quick scenario last.
+        return scnLateSection("fin", cur.key) +
+          scnSection("Processor", scnSegmented("fin-proc", "Processor", [["picker", "Picker"], ["prysym", "Prysym USA"], ["own", "Own processor", "", "Own"]], sg["fin-proc"] || "") +
+            (sg["fin-proc"] === "own" ? scnSegmented("fin-own", "Own processor", [["empty", "Empty"], ["filled", "Filled"]], sg["fin-own"] || "") : "")) +
+          (sg["fin-proc"] === "prysym" ? scnSection("Answers", scnSegmented("fin-ans", "Answers", [["no", "All No"], ["yes", "All Yes"], ["filled", "Filled"], ["missing", "Missing"]], sg["fin-ans"] || "")) +
+            scnSection("Terms", scnSegmented("fin-terms", "Terms", [["reviewed", "Reviewed"], ["accepted", "Accepted"], ["signer", "Signer"], ["sent", "Sent"]], sg["fin-terms"] || "")) : "") +
+          '<section class="flex flex-col gap-2 py-4"><h3 id="se-scn-quick-label" class="text-sm/5 font-semibold text-gray-900 dark:text-white">Quick scenario</h3>' +
+          scnGroupedSelect("fin", f.scenarios, cur.key, FIN_TAB_LABEL) + "</section>";
+      })());
+    return '<div data-se-scn class="flex flex-col items-end gap-2">' +
+      '<div data-se-scn-panel role="dialog" aria-labelledby="se-scn-title"' + (isOpen ? "" : " hidden") + ' class="flex max-h-[calc(100dvh-12.5rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
+      '<div class="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-white/10">' +
+      '<span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-md max-sm:hidden bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300">' + SCN_SLIDERS + "</span>" +
+      '<div class="min-w-0 flex-1"><div class="flex items-center gap-2">' +
+      '<h2 id="se-scn-title" class="truncate text-sm/5 font-semibold text-gray-900 dark:text-white">Financial scenario</h2>' +
+      '<span class="inline-flex shrink-0 items-center rounded-full bg-gray-100 px-2 text-xs/4 font-medium text-gray-600 dark:bg-white/10 dark:text-gray-300">Prototype</span></div>' +
+      '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Simulate states \u2014 your data is kept</p></div>' +
+      '<button type="button" data-se-scn-close aria-label="Close" class="' + SCN_CLOSE + '">' + SCN_X + "</button></div>" +
+      '<div class="flex min-h-0 flex-col divide-y divide-gray-200 overflow-y-auto px-4 dark:divide-white/10">' + body + "</div></div>" +
+      scnToggle("se-demo-financial-btn", isOpen, "Financial", cur ? cur.label : "My data") + "</div>";
+  }
+
+  // Apply: reload with the new key (merchant-services.js seeds it on load; the shell keeps / restores the user's data); null = My data.
+  function finApply(key, keepOpen) {
+    var url = new URL(window.location.href);
+    url.searchParams.delete("open");
+    url.searchParams.delete("crossborder"); // one tab demo at a time (cbApply / biApply drop ?financial= the same way)
+    ["bi", "biview", "biimg", "own", "ownview"].forEach(function (k) { url.searchParams.delete(k); });
+    if (!key) url.searchParams.delete("financial");
+    else url.searchParams.set("financial", key);
+    try { if (key) window.sessionStorage.setItem(FIN_LAST_KEY, key); } catch (err) { /* private mode */ }
+    url.searchParams.set("tab", "financial");
+    try { window.sessionStorage.setItem(SCN_OPEN_KEY, keepOpen ? "1" : "0"); } catch (err) { /* private mode */ }
+    window.history.replaceState(null, "", url);
+    window.location.reload();
+  }
+
+  function finMode(value) {
+    var f = financialDemoApi();
+    var last = "";
+    try { last = window.sessionStorage.getItem(FIN_LAST_KEY) || ""; } catch (err) { /* private mode */ }
+    if (value !== "demo") { finApply(null, true); return; }
+    var known = f && f.scenarios.some(function (q) { return q.key === last; });
+    finApply(known ? last : f ? f.scenarios[0].key : "picker", true);
+  }
+
+  // Transactional scenario (Cross-Border presets; named after its tab like Financial, Andrian 2026-12-08): shown on the Transactional tab only. The
+  // Connectors tab always keeps its own Connectors panel, untouched by Cross-Border (Andrian: "don't break the Connectors
+  // scenarios"); an FX preset opens Connectors at the FX section and the Connectors panel shows there as usual.
+  // Presets from cross-border.js (one per Figma frame); every pick reloads with ?crossborder=<key>.
+  var CB_LAST_KEY = "se_demo_crossborder_last";
+
+  function crossBorderDemoApi() {
+    var c = window.SmartEnrollCrossBorder;
+    return c && c.scenarios && c.demoKey && state.addons["cross-border"] ? c : null;
+  }
+
+  // The tab a preset opens on: its `open` (late-left: Ownership, as in Figma 28598:278194), else Connectors for FX presets, else Transactional.
+  function cbOpenTab(q) { return q.open || (q.fx ? "connectors" : "transactional"); }
+
+  function cbCurrent(c) {
+    var key = c.demoKey(); // null = My data
+    return key ? c.scenarios.filter(function (q) { return q.key === key; })[0] : null;
+  }
+  // FX presets (fx: true) belong to the Connectors panel; only while Cross-Border is added.
+  function cbFxPresets() {
+    var c = crossBorderDemoApi();
+    return c ? c.scenarios.filter(function (q) { return q.fx && !q.hidden; }) : [];
+  }
+  function cbFxCurrent() {
+    var c = crossBorderDemoApi();
+    var q = c && cbCurrent(c);
+    return q && q.fx ? q : null;
+  }
+  // Connectors panel "FX provider" section (Andrian 2026-12-08: "make the FX Provider scenarios look like this too"): the
+  // Data source / Bank account pattern — main segmented + a sub-row where it applies. Each segment = one Cross-Border FX
+  // preset (?crossborder=fx-…). Shown only while Cross-Border is added.
+  var CB_FX_SEG = {
+    "fx-none": ["none", ""], "fx-menu": ["setup", "menu"], "fx-existing": ["setup", "existing"], "fx-new": ["setup", "new"],
+    "fx-progress": ["progress", "card"], "fx-details": ["progress", "details"]
+  };
+  var CB_FX_KEY = {
+    fx: { none: "fx-none", setup: "fx-menu", progress: "fx-progress" },
+    "fx-step": { menu: "fx-menu", existing: "fx-existing", "new": "fx-new" },
+    "fx-view": { card: "fx-progress", details: "fx-details" }
+  };
+  function scnFxSection(G) {
+    if (!cbFxPresets().length) return "";
+    var q = cbFxCurrent();
+    var seg = q && CB_FX_SEG[q.key] || ["", ""];
+    return G("FX provider", scnSegmented("fx", "FX provider", [["none", "Not started"], ["setup", "Setup"], ["progress", "In progress"]], seg[0]) +
+      (seg[0] === "setup" ? scnSegmented("fx-step", "Setup step", [["menu", "Menu"], ["existing", "Have account"], ["new", "New account"]], seg[1]) : "") +
+      (seg[0] === "progress" ? scnSegmented("fx-view", "View", [["card", "Card"], ["details", "Details"]], seg[1]) : ""));
+  }
+
+  // Business Information scenario (Andrian 2026-12-08): Business Information tab only, the Transactional panel pattern —
+  // My data | Demo, then "Form" and "Uploads" segmented (no Quick scenario); presets from business-information.js
+  // (SmartEnrollBusinessInfo.demo, key "<form>.<uploads>"); every pick reloads with ?bi=<key>.
+  var BI_LAST_KEY = "se_demo_bi_last";
+  function businessInfoDemoApi() {
+    var b = window.SmartEnrollBusinessInfo && window.SmartEnrollBusinessInfo.demo;
+    return b && b.scenarios && b.demoKey ? b : null;
+  }
+  function businessInfoDemoHtml() {
+    var b = businessInfoDemoApi();
+    if (!b || state.activeTab !== "business-information") return "";
+    var key = b.demoKey(); // null = My data
+    var sp = biPanelSpec(b, key);
+    var isOpen = false;
+    try { isOpen = window.sessionStorage.getItem(SCN_OPEN_KEY) === "1"; } catch (err) { /* private mode */ }
+    var opts = function (g) { return b.scenarios.filter(function (q) { return q.group === g; }).map(function (q) { return [q.key, q.label.replace(/ fields shown$/, "")]; }); };
+    var USER = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5.5-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM10 12a5.99 5.99 0 0 0-4.793 2.39A6.483 6.483 0 0 0 10 16.5a6.483 6.483 0 0 0 4.793-2.11A5.99 5.99 0 0 0 10 12Z" clip-rule="evenodd" /></svg>';
+    var body = '<section class="flex flex-col gap-2 py-4">' + scnSegmented("bi-mode", "Data", [["mydata", "My data", USER], ["demo", "Demo", SCN_SLIDERS]], sp ? "demo" : "mydata") +
+      (!sp ? '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Showing your saved Business Information answers.</p>' : "") + "</section>" +
+      (!sp ? "" : scnSection("Form", scnSegmented("bi-form", "Form", opts("Form"), sp.form)) +
+        sp.groups.map(function (g, i) { return scnSection(esc(g.name), scnSegmented("bi-g" + i, g.name, opts(g.name), g.value)); }).join("") +
+        // Icon & Logo (shell, Andrian 2026-12-08): Uploaded = demo Business Icon + Logo (&biimg=on), Empty = none.
+        scnSection("Icon &amp; Logo", scnSegmented("bi-img", "Icon & Logo", [["empty", "Empty"], ["uploaded", "Uploaded"]], biImg() ? "uploaded" : "empty")) +
+        // View (shell, Andrian 2026-12-08): Read-only = the tab as after submit (Pending Approval, Update My Details).
+        scnSection("View", scnSegmented("bi-view", "View", [["edit", "Edit"], ["ro", "Read-only"]], biView() ? "ro" : "edit")));
+    return '<div data-se-scn class="flex flex-col items-end gap-2">' +
+      '<div data-se-scn-panel role="dialog" aria-labelledby="se-scn-title"' + (isOpen ? "" : " hidden") + ' class="flex max-h-[calc(100dvh-12.5rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
+      '<div class="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-white/10">' +
+      '<span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-md max-sm:hidden bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300">' + SCN_SLIDERS + "</span>" +
+      '<div class="min-w-0 flex-1"><div class="flex items-center gap-2">' +
+      '<h2 id="se-scn-title" class="truncate text-sm/5 font-semibold text-gray-900 dark:text-white">Business Info scenario</h2>' +
+      '<span class="inline-flex shrink-0 items-center rounded-full bg-gray-100 px-2 text-xs/4 font-medium text-gray-600 dark:bg-white/10 dark:text-gray-300">Prototype</span></div>' +
+      '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Simulate states \u2014 your data is kept</p></div>' +
+      '<button type="button" data-se-scn-close aria-label="Close" class="' + SCN_CLOSE + '">' + SCN_X + "</button></div>" +
+      '<div class="flex min-h-0 flex-col divide-y divide-gray-200 overflow-y-auto px-4 dark:divide-white/10">' + body + "</div></div>" +
+      scnToggle("se-demo-business-information-btn", isOpen, "Business Information", !sp ? "My data" : (function () {
+        var lab = function (k) { var q = b.scenarios.filter(function (x) { return x.key === k; })[0]; return q ? q.label.replace(/ fields shown$/, "") : k; };
+        // Other parts only when not their section's first option (Country "US", DBA "No" = the plain case).
+        return [lab(sp.form)].concat(sp.groups.filter(function (g) { return g.value && g.value !== g.keys[0]; }).map(function (g) {
+          return g.name === "DBA" ? "DBA" : lab(g.value);
+        })).concat(biImg() ? ["Icon & Logo"] : []).concat(biView() ? ["Read-only"] : []).join(" · ");
+      })()) + "</div>";
+  }
+  // Reload with ?bi=<key> (null = My data); one tab demo at a time: a Financial / Cross-Border preset ends.
+  // view: true = &biview=ro (read-only), false = edit, undefined = keep; img: true = &biimg=on (Icon & Logo uploaded), same.
+  function biApply(key, keepOpen, view, img) {
+    var url = new URL(window.location.href);
+    ["open", "financial", "crossborder", "own", "ownview"].forEach(function (k) { url.searchParams.delete(k); });
+    if (!key) url.searchParams.delete("bi");
+    else url.searchParams.set("bi", key);
+    if (!key || view === false) url.searchParams.delete("biview");
+    else if (view === true) url.searchParams.set("biview", "ro");
+    if (!key || img === false) url.searchParams.delete("biimg");
+    else if (img === true) url.searchParams.set("biimg", "on");
+    try { if (key) window.sessionStorage.setItem(BI_LAST_KEY, key); } catch (err) { /* private mode */ }
+    url.searchParams.set("tab", "business-information");
+    try { window.sessionStorage.setItem(SCN_OPEN_KEY, keepOpen ? "1" : "0"); } catch (err) { /* private mode */ }
+    window.history.replaceState(null, "", url);
+    window.location.reload();
+  }
+  // Panel state from the API: form, the second section's group name (the first non-Form group: Country, formerly Uploads)
+  // and its value (demo.spec's non-form field, so a one-part key shows its default).
+  // Panel state from the API: form + one entry per other group (Country, DBA…, in scenarios order) with its value from
+  // demo.spec (so a short key shows the defaults).
+  function biPanelSpec(b, key) {
+    if (!key) return null;
+    var full = b.spec && b.spec(key);
+    if (!full) return null;
+    var vals = Object.keys(full).map(function (k) { return full[k]; });
+    var names = [];
+    b.scenarios.forEach(function (q) { if (q.group !== "Form" && names.indexOf(q.group) === -1) names.push(q.group); });
+    return { form: full.form, groups: names.map(function (n) {
+      var keys = b.scenarios.filter(function (q) { return q.group === n; }).map(function (q) { return q.key; });
+      return { name: n, keys: keys, value: vals.filter(function (v) { return keys.indexOf(v) !== -1; })[0] || "" };
+    }) };
+  }
+  function biView() { return new URLSearchParams(window.location.search).get("biview") === "ro"; }
+  function biImg() { return new URLSearchParams(window.location.search).get("biimg") === "on"; }
+  function biMode(value) {
+    if (value !== "demo") { biApply(null, true); return; }
+    var last = "";
+    try { last = window.sessionStorage.getItem(BI_LAST_KEY) || ""; } catch (err) { /* private mode */ }
+    var b = businessInfoDemoApi();
+    biApply(b && b.spec && last && b.spec(last) ? last : "partial", true);
+  }
+  function biSegment(name, value) {
+    var b = businessInfoDemoApi();
+    var sp = (b && biPanelSpec(b, b.demoKey())) || { form: "partial", groups: [] };
+    var view = biView(), img = biImg();
+    if (name === "se-scn-bi-form") sp.form = value;
+    else if (name === "se-scn-bi-view") view = value === "ro";
+    else if (name === "se-scn-bi-img") img = value === "uploaded";
+    else { var g = sp.groups[+name.replace("se-scn-bi-g", "")]; if (g) g.value = value; }
+    biApply([sp.form].concat(sp.groups.map(function (x) { return x.value; }).filter(Boolean)).join("."), true, view, img);
+  }
+
+  // Ownership scenario (Andrian 2026-12-08, "relevant for Ownership"): Ownership tab only, the Business Information panel
+  // pattern — My data | Demo, then Number of owners · Owner type · Ownership share · Total breakdown · Owner address ·
+  // Organization Document · View; presets from ownership.js (SmartEnrollOwnership.demo, key "<owners>.<type>.<share>.<total>.<country>.<doc>");
+  // every pick reloads with ?own=<key> (&ownview=ro). Options the other picks make impossible are disabled with a note.
+  var OWN_LAST_KEY = "se_demo_own_last";
+  function ownershipDemoApi() {
+    var o = window.SmartEnrollOwnership && window.SmartEnrollOwnership.demo;
+    return o && o.scenarios && o.demoKey && o.spec && o.allowed ? o : null;
+  }
+  // Read-only = Pending Approval. Over 100% exists only while an owner is typed (read-only drops the open owner): edit.
+  function ownView() {
+    var q = new URLSearchParams(window.location.search);
+    var parts = (q.get("own") || "").split(".");
+    return q.get("ownview") === "ro" && (parts.indexOf("over") === -1 || parts.indexOf("none") !== -1 || parts.indexOf("empty") !== -1);
+  }
+  function ownershipDemoHtml() {
+    var o = ownershipDemoApi();
+    if (!o || state.activeTab !== "ownership") return "";
+    var key = o.demoKey(); // null = My data
+    var sp = key ? o.spec(key) : null;
+    var isOpen = false;
+    try { isOpen = window.sessionStorage.getItem(SCN_OPEN_KEY) === "1"; } catch (err) { /* private mode */ }
+    var q = function (k) { return o.scenarios.filter(function (x) { return x.key === k; })[0] || { label: k, name: k }; };
+    // x.short = the phone label (scnSegmented o[3]): "Under 100%" / "Over 100%" would wrap in a 4-up row at 375.
+    var opts = function (g) { return o.scenarios.filter(function (x) { return x.group === g; }).map(function (x) { return x.short ? [x.key, x.label, "", x.short] : [x.key, x.label]; }); };
+    var off = function (html, values) { values.forEach(function (v) { html = html.replace('value="' + v + '" ', 'value="' + v + '" disabled '); }); return html; };
+    var note = function (t) { return '<p class="text-xs/4 text-gray-500 dark:text-gray-400">' + t + "</p>"; };
+    var USER = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5.5-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM10 12a5.99 5.99 0 0 0-4.793 2.39A6.483 6.483 0 0 0 10 16.5a6.483 6.483 0 0 0 4.793-2.11A5.99 5.99 0 0 0 10 12Z" clip-rule="evenodd" /></svg>';
+    var body = '<section class="flex flex-col gap-2 py-4">' + scnSegmented("own-mode", "Data", [["mydata", "My data", USER], ["demo", "Demo", SCN_SLIDERS]], sp ? "demo" : "mydata") +
+      (!sp ? note("Showing your saved Ownership answers.") : "") + "</section>";
+    var label = "My data";
+    if (sp) {
+      // Sections in the order a user builds the breakdown; each one's options follow from the ones above.
+      var none = sp.owners === "none";
+      var ok = o.allowed(sp);
+      var addr = !none && o.hasDetails(sp);
+      var keysOf = function (g) { return o.scenarios.filter(function (x) { return x.group === g; }).map(function (x) { return x.key; }); };
+      // No owners: the owner sections are disabled with nothing picked.
+      var seg = function (g, name, title, value, cols) { return none ? off(scnSegmented(name, title, opts(g), "", cols), keysOf(g)) : scnSegmented(name, title, opts(g), value, cols); };
+      var owners = scnSegmented("own-owners", "Number of owners", opts("Owners"), sp.owners) + (none ? note("No owners: only the document and the view apply.") : "");
+      var type = off(seg("Type", "own-type", "Owner type", sp.type), none || ok.mixed ? [] : ["mixed"]) + (none || ok.mixed ? "" : note("Mixed needs 2 or more owners."));
+      var share = seg("Share", "own-share", "Ownership share", sp.share) + (none ? "" : note("Owner 1’s share: 20% or more adds Additional Details."));
+      var total = off(seg("Total", "own-total", "Total breakdown", sp.total, "grid-cols-4"), none || ok.full ? [] : ["full", "over"]) +
+        (none || ok.full ? "" : note("1 owner under 20% can’t reach 100%."));
+      var country = addr ? off(scnSegmented("own-country", "Owner address", opts("Country"), sp.country, "grid-cols-4"), ok.multi ? [] : ["multi"]) +
+          (ok.multi ? "" : note("Mixed needs 2 or more owners with Additional Details."))
+        : off(scnSegmented("own-country", "Owner address", opts("Country"), "", "grid-cols-4"), keysOf("Country")) + (none ? "" : note("No owner at 20% or more, so no address."));
+      var roOff = !none && sp.total === "over";
+      var viewSeg = scnSegmented("own-view", "View", [["edit", "Edit"], ["ro", "Read-only"]], ownView() ? "ro" : "edit");
+      if (roOff) viewSeg = off(viewSeg, ["ro"]) + note("Over 100% exists only while an owner is being edited.");
+      body += scnSection("Number of owners", owners) + scnSection("Owner type", type) + scnSection("Ownership share", share) +
+        scnSection("Total breakdown", total) + scnSection("Owner address", country) +
+        scnSection("Organization Document", scnSegmented("own-doc", "Organization Document", opts("Document"), sp.doc)) +
+        scnSection("View", viewSeg);
+      // Toggle: owners count + the Total, then only what differs from the plain case (Individual, Owner 1 20%+, US, the
+      // default document, Edit), in panel order — e.g. "2 owners · Mixed · 100%", "1 owner · Over 100%".
+      label = (none ? ["No owners"] : [q(sp.owners).name, sp.type !== "ind" ? q(sp.type).name : "", sp.share === "lt20" ? q("lt20").name : "", q(sp.total).name, addr && sp.country !== "us" ? q(sp.country).name : ""])
+        .concat([sp.doc !== o.defaultDoc(sp) ? q(sp.doc).name : "", ownView() ? "Read-only" : ""])
+        .filter(Boolean).join(" · ");
+    }
+    return '<div data-se-scn class="flex flex-col items-end gap-2">' +
+      '<div data-se-scn-panel role="dialog" aria-labelledby="se-scn-title"' + (isOpen ? "" : " hidden") + ' class="flex max-h-[calc(100dvh-12.5rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
+      '<div class="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-white/10">' +
+      '<span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-md max-sm:hidden bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300">' + SCN_SLIDERS + "</span>" +
+      '<div class="min-w-0 flex-1"><div class="flex items-center gap-2">' +
+      '<h2 id="se-scn-title" class="truncate text-sm/5 font-semibold text-gray-900 dark:text-white">Ownership scenario</h2>' +
+      '<span class="inline-flex shrink-0 items-center rounded-full bg-gray-100 px-2 text-xs/4 font-medium text-gray-600 dark:bg-white/10 dark:text-gray-300">Prototype</span></div>' +
+      '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Simulate states — your data is kept</p></div>' +
+      '<button type="button" data-se-scn-close aria-label="Close" class="' + SCN_CLOSE + '">' + SCN_X + "</button></div>" +
+      '<div class="flex min-h-0 flex-col divide-y divide-gray-200 overflow-y-auto px-4 dark:divide-white/10">' + body + "</div></div>" +
+      scnToggle("se-demo-ownership-btn", isOpen, "Ownership", label) + "</div>";
+  }
+  // Reload with ?own=<key> (null = My data); one tab demo at a time: a Financial / Cross-Border / Business Information preset
+  // ends. view: true = &ownview=ro, false = edit, undefined = keep.
+  function ownApply(key, keepOpen, view) {
+    var url = new URL(window.location.href);
+    ["open", "financial", "crossborder", "bi", "biview", "biimg"].forEach(function (k) { url.searchParams.delete(k); });
+    if (!key) url.searchParams.delete("own");
+    else url.searchParams.set("own", key);
+    if (!key || view === false) url.searchParams.delete("ownview");
+    else if (view === true) url.searchParams.set("ownview", "ro");
+    try { if (key) window.sessionStorage.setItem(OWN_LAST_KEY, key); } catch (err) { /* private mode */ }
+    url.searchParams.set("tab", "ownership");
+    try { window.sessionStorage.setItem(SCN_OPEN_KEY, keepOpen ? "1" : "0"); } catch (err) { /* private mode */ }
+    window.history.replaceState(null, "", url);
+    window.location.reload();
+  }
+  function ownMode(value) {
+    if (value !== "demo") { ownApply(null, true); return; }
+    var last = "", o = ownershipDemoApi();
+    try { last = window.sessionStorage.getItem(OWN_LAST_KEY) || ""; } catch (err) { /* private mode */ }
+    ownApply(o && last && o.spec(last) ? o.specKey(o.spec(last)) : "one.ind.ge20.under.us.nodoc", true);
+  }
+  function ownSegment(name, value) {
+    var o = ownershipDemoApi();
+    if (!o) return;
+    var sp = (o.demoKey() && o.spec(o.demoKey())) || o.spec("under");
+    var view = ownView();
+    var part = name.replace("se-scn-own-", "");
+    if (part === "view") view = value === "ro";
+    else if (part === "total") {
+      // A new Total takes its own default document (100% = attached), like a whole preset.
+      sp.total = value;
+      sp.doc = o.defaultDoc(sp);
+    } else if (part === "owners" || part === "type" || part === "share" || part === "country" || part === "doc") sp[part] = value;
+    if (sp.owners !== "none" && sp.total === "over") view = false;
+    ownApply(o.specKey(sp), true, view); // specKey coerces an impossible mix (1 owner + Mixed → Individual, …)
+  }
+
+  function crossBorderDemoShown() {
+    return !!crossBorderDemoApi() && state.activeTab === "transactional";
+  }
+
+  function crossBorderDemoHtml() {
+    if (!crossBorderDemoShown()) return "";
+    var c = crossBorderDemoApi();
+    var cur = cbCurrent(c);
+    var isOpen = false;
+    try { isOpen = window.sessionStorage.getItem(SCN_OPEN_KEY) === "1"; } catch (err) { /* private mode */ }
+    var USER = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5.5-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM10 12a5.99 5.99 0 0 0-4.793 2.39A6.483 6.483 0 0 0 10 16.5a6.483 6.483 0 0 0 4.793-2.11A5.99 5.99 0 0 0 10 12Z" clip-rule="evenodd" /></svg>';
+    var body = '<section class="flex flex-col gap-2 py-4">' + scnSegmented("cb-mode", "Data", [["mydata", "My data", USER], ["demo", "Demo", SCN_SLIDERS]], cur ? "demo" : "mydata") +
+      (!cur ? '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Showing your saved Transactional answers.</p>' : "") + "</section>" +
+      // No Quick scenario (Andrian 2026-12-08): the two sections together express every preset.
+      (!cur ? "" : scnLateSection("cb", cur.key) +
+        scnSection("Transactional", scnSegmented("cb-tx", "Transactional", [["empty", "Empty"], ["partial", "Partial"], ["yes", "Yes"], ["missing", "Missing"], ["complete", "Complete"]], segOf(cur.key)["cb-tx"] || "", "grid-cols-5")));
+    return '<div data-se-scn class="flex flex-col items-end gap-2">' +
+      '<div data-se-scn-panel role="dialog" aria-labelledby="se-scn-title"' + (isOpen ? "" : " hidden") + ' class="flex max-h-[calc(100dvh-12.5rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
+      '<div class="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-white/10">' +
+      '<span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-md max-sm:hidden bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300">' + SCN_SLIDERS + "</span>" +
+      '<div class="min-w-0 flex-1"><div class="flex items-center gap-2">' +
+      '<h2 id="se-scn-title" class="truncate text-sm/5 font-semibold text-gray-900 dark:text-white">Transactional scenario</h2>' +
+      '<span class="inline-flex shrink-0 items-center rounded-full bg-gray-100 px-2 text-xs/4 font-medium text-gray-600 dark:bg-white/10 dark:text-gray-300">Prototype</span></div>' +
+      '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Simulate states — your data is kept</p></div>' +
+      '<button type="button" data-se-scn-close aria-label="Close" class="' + SCN_CLOSE + '">' + SCN_X + "</button></div>" +
+      '<div class="flex min-h-0 flex-col divide-y divide-gray-200 overflow-y-auto px-4 dark:divide-white/10">' + body + "</div></div>" +
+      scnToggle("se-demo-transactional-btn", isOpen, "Transactional", !cur ? "My data" : (function () {
+        var sg = segOf(cur.key);
+        var late = { "new": "New", left: "Incomplete", filled: "Filled" }[sg["cb-late"]];
+        var tx = { empty: "Empty", partial: "Partial", yes: "Yes", missing: "Missing", complete: "Complete" }[sg["cb-tx"]];
+        return late || tx || cur.label;
+      })()) + "</div>";
+  }
+
+  // Apply: reload with the new key (cross-border.js seeds it on load; the shell keeps / restores the user's data); null = My
+  // data. One tab demo at a time: a Financial preset in the URL ends. FX presets open the Connectors tab, the others Transactional.
+  function cbApply(key, keepOpen) {
+    var c = crossBorderDemoApi();
+    var q = key && c ? c.scenarios.filter(function (x) { return x.key === key; })[0] : null;
+    var url = new URL(window.location.href);
+    url.searchParams.delete("open");
+    url.searchParams.delete("financial");
+    ["bi", "biview", "biimg", "own", "ownview"].forEach(function (k) { url.searchParams.delete(k); });
+    url.searchParams.delete("fx");
+    if (!key) url.searchParams.delete("crossborder");
+    else url.searchParams.set("crossborder", key);
+    try { if (key) window.sessionStorage.setItem(CB_LAST_KEY, key); } catch (err) { /* private mode */ }
+    if (q) url.searchParams.set("tab", cbOpenTab(q));
+    else if (!key) url.searchParams.set("tab", state.activeTab); // My data: stay on this tab (the shell falls back if it is gone)
+    // The panel stays open when the preset stays on this tab (FX rows: Connectors → Connectors; late-left leaves Transactional).
+    var stay = !q || cbOpenTab(q) === state.activeTab;
+    try { window.sessionStorage.setItem(SCN_OPEN_KEY, keepOpen && stay ? "1" : "0"); } catch (err) { /* private mode */ }
+    window.history.replaceState(null, "", url);
+    window.location.reload();
+  }
+
+  function cbMode(value) {
+    var c = crossBorderDemoApi();
+    var last = "";
+    try { last = window.sessionStorage.getItem(CB_LAST_KEY) || ""; } catch (err) { /* private mode */ }
+    if (value !== "demo") { cbApply(null, true); return; }
+    // The last preset picked, else the first plain Transactional one.
+    var known = c && c.scenarios.some(function (q) { return q.key === last && !q.fx; }); // FX rows live in the Connectors panel
+    var first = c ? c.scenarios.filter(function (q) { return !q.fx && !q.status; })[0] : null;
+    cbApply(known ? last : first ? first.key : "empty", true);
+  }
+
+  function scnSetOpen(bar, on, noFocus) {
+    var panel = bar.querySelector("[data-se-scn-panel]");
+    var toggle = bar.querySelector("[data-se-scn-toggle]");
+    if (!panel || !toggle) return;
+    panel.hidden = !on;
+    toggle.setAttribute("aria-expanded", String(on));
+    try { window.sessionStorage.setItem(SCN_OPEN_KEY, on ? "1" : "0"); } catch (err) { /* private mode */ }
+    if (on) subSetOpen(bar, false, true); // one scenario panel at a time
+    if (on) demoBarReveal(bar);
+    if (!on && !noFocus) toggle.focus();
+  }
+
+  // Phones: the bar sits in the page flow (renderDemo), so a panel opening above its pill can start below the fold —
+  // scroll the bar's end (pills + panel) into view. Floating (sm+, or over the Submit dialog): nothing to do.
+  function demoBarReveal(bar) {
+    if (window.getComputedStyle(bar).position !== "static") return;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    bar.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
+  }
+
+  // Apply: reload with the new key (connectors.js seeds on load and pauses / restores the saved data); null = My data.
+  function scnApply(key, keepOpen) {
+    var url = new URL(window.location.href);
+    url.searchParams.delete("open");
+    if (!key) url.searchParams.delete("connectors");
+    else url.searchParams.set("connectors", key);
+    // "My data" in the Connectors panel restores Connectors and the FX provider (ends an FX preset).
+    if (!key && /^fx-/.test(url.searchParams.get("crossborder") || "")) url.searchParams.delete("crossborder");
+    if (!key) {
+      // My data: back to the ?status= the demo started from (a bank in Action Required rewrote it, syncConnectorsAlert).
+      var cbk = store("sessionStorage", CONN_BACKUP);
+      if (cbk && "urlStatus" in cbk) { if (cbk.urlStatus) url.searchParams.set("status", cbk.urlStatus); else url.searchParams.delete("status"); }
+    }
+    try { if (key) window.sessionStorage.setItem(SCN_LAST_KEY, key); } catch (err) { /* private mode */ }
+    url.searchParams.set("tab", "connectors");
+    try { window.sessionStorage.setItem(SCN_OPEN_KEY, keepOpen ? "1" : "0"); } catch (err) { /* private mode */ }
+    window.history.replaceState(null, "", url);
+    window.location.reload();
+  }
+
+  function scnChange(input) {
+    var c = connectorsDemoApi();
+    if (!c) return;
+    var sp = c.demoSpec() || { src: "none", erp: null, n: 0, bank: null };
+    sp = { src: sp.src, erp: sp.erp, n: sp.n === 2 ? 0 : sp.n, bank: sp.bank, view: null };
+    var name = input.name.replace("se-scn-", "");
+    if (name === "mode") {
+      var last = "";
+      try { last = window.sessionStorage.getItem(SCN_LAST_KEY) || ""; } catch (err) { /* private mode */ }
+      scnApply(input.value === "demo" ? (last || "erp.pending.1.action") : null, true);
+      return;
+    }
+    if (name === "src") { sp.src = input.value; sp.erp = input.value === "erp" ? "pending" : null; }
+    else if (name === "erp") sp.erp = input.value;
+    else if (name === "n") { sp.n = +input.value; if (sp.n === 1 && sp.bank === "mixed") sp.bank = "connected"; if (sp.n === 3 && !sp.bank) sp.bank = "mixed"; if (sp.n === 1 && !sp.bank) sp.bank = "connected"; }
+    else if (name === "bank") sp.bank = input.value;
+    scnApply(c.demoKey(sp), true);
+  }
+
+
+  // Submit scenario (Andrian 2026-12-04): the Connectors scenario button + panel + segmented controls, shown only while the
+  // Submit dialog or its blocker is open (the bar then sits above the dialog). The controls and the Quick scenario only pick;
+  // **Apply** switches the open dialog in place when only the step / signer change (same Connectors, add-ons, blocker data),
+  // else reloads with ?submit=<key> (fresh seed — see syncSubmitDemo) and the dialog reopens in that state.
+  // My data = no param (reload; the user's data comes back and Submit reopens on it).
+  var SUB_OPEN_KEY = "se_demo_submit_open";
+  var SUB_LAST_KEY = "se_demo_submit_last";
+  // Scenarios per Submit step (Andrian 2026-12-04: "scenarios for EACH step separately"): a step selector, then that step's
+  // variants (one click applies, the current one highlighted). Variants follow the Figma Submission frames (28676:83254).
+  // figma = the Submission frame each variant follows (data-figma on its card); todo = not drawn, TODO(confirm).
+  // Journey order (Andrian 2026-12-04): steps 1 · 2 · 3 · 4 · Waiting · Blocker; inside a step the common / happy case first,
+  // then partial, then edge cases. figma = the Submission frame (R1 jLooCmHwqJcYV5p5d8BHnO) a variant follows; todo = no
+  // frame of its own known here, TODO(confirm).
+  var SUB_STEPS = [
+    // Step 1 = two independent choices (Andrian 2026-12-04): Connectors (radio rows) × Add-ons (segmented), 7 × 3 combos;
+    // variants are generated from SUB_S1_CONN × SUB_S1_ADDONS (key 1.<conn>.<addons>.me). Figma: on.none TODO(confirm),
+    // pending.none 28676:94186, off.none 28676:95072, off.sc-cb 28676:95050; the rest is not drawn, TODO(confirm).
+    { id: "1", label: "Step 1", matrix: true, variants: [] },
+    // Step 2 = the same idea plus Information (Andrian 2026-12-04 "look how we did Step 1 and improve Step 2"): Add-ons
+    // (segmented, 4) × Information (Complete · Partial · Started · Empty) × Connectors (the Step 1 rows), key 2.<conn>.<addons>.me[.<info>].
+    { id: "2", label: "Step 2", matrix: true, variants: [] },
+    { id: "3", label: "Step 3", variants: [
+      { key: "3.on.none.ask", label: "Not answered", hint: "Are you authorized to sign?", figma: "29621:11292" },
+      { key: "3.on.none.me", label: "I sign", hint: "Details on file, terms to accept.", figma: "29621:11486" },
+      { key: "3.on.none.other", label: "Someone else", hint: "Request sent to the signer.", figma: "29621:29689" }
+    ] },
+    { id: "4", label: "Step 4", variants: [
+      { key: "4.on.none.me", label: "Received", hint: "Submitted, pending approval.", figma: "28676:94930" }
+    ] },
+    { id: "waiting", label: "Waiting", variants: [
+      { key: "waiting.on.none.other", label: "Waiting for signature", hint: "The signer hasn't signed yet.", todo: true }
+    ] },
+    { id: "blocker", label: "Blocker", variants: [
+      { key: "blocker.on.none.me", label: "Info missing", hint: "Ownership is empty.", figma: "28676:95729" }
+    ] }
+  ];
+  var SUB_S1_CONN = [
+    // "Data source" = the Connectors tab's "Data Source Preferences" section (Andrian 2026-12-04), short for the narrow rows.
+    ["on", "All connected", "Data source and bank connected."],
+    ["erp", "Data source pending", "Data source pending, bank connected."],
+    ["bank", "Bank needs action", "Data source connected, bank needs action."],
+    ["nobank", "Bank not connected", "Data source connected, no bank yet."],
+    ["nosw", "Data source not connected", "No data source yet, bank connected."],
+    ["pending", "Both pending", "Data source pending, bank needs action."],
+    ["off", "Nothing connected", "Connect both to start."]
+  ];
+  // [value, segment label, pill label] (Andrian 2026-12-04: "None" → "AP/AR Only", the base product without add-ons).
+  var SUB_S1_ADDONS = [["none", "AP/AR Only", "AP/AR only"], ["sc-cb", "One left", "One left"], ["all", "All added", "All added"]];
+  // Step 2 shows the add-ons that were added: [value, segment label (fits a quarter of the 375 panel), pill label, note].
+  var SUB_S2_ADDONS = [
+    ["none", "AP/AR Only", "AP/AR only", "Only AP/AR Payments, no add-ons."],
+    ["ms", "1 add-on", "Merchant Services", "Merchant Services."],
+    ["ms-cb", "2 add-ons", "Merchant + Cross-Border", "Merchant Services and Cross-Border."],
+    ["all", "All 3", "All add-ons", "Supply Chain, Merchant Services and Cross-Border."]
+  ];
+  // [value, segment label (a quarter of the 375 panel), pill suffix, note]. Per-tab numbers: SUB_INFO_SEED.
+  // Journey order, empty first (Andrian 2026-12-04); the default pick stays Complete (SUB_S2_INFO_DEFAULT_FIRST).
+  var SUB_S2_INFO = [
+    ["empty", "Empty", "Info empty", "Nothing filled in yet, every tab 0 %."],
+    ["started", "Started", "Info started", "Business Information begun, the rest 0 %."],
+    ["partial", "Partial", "Info partial", "Some tabs partly filled, as in Figma."],
+    ["complete", "Complete", "", "Every tab 100 %, Next goes to Step 3."]
+  ];
+  var SUB_S2_INFO_DEFAULT_FIRST = ["complete", "partial", "started", "empty"]; // variants[0] = Step 2's default pick
+  // Figma (R1): Step 2 28676:94333 (None; draws the Missing badges), 28676:138062 (Merchant), 28676:139259 (Merchant +
+  // Cross-Border), 28676:95586 (connections incomplete); the other combos are not drawn, TODO(confirm).
+  var SUB_MATRIX_FIGMA = {
+    "1.pending.none.me": "28676:94186", "1.off.none.me": "28676:95072", "1.off.sc-cb.me": "28676:95050",
+    "2.on.none.me.partial": "28676:94333", "2.on.ms.me.partial": "28676:138062", "2.on.ms.me": "28676:138062", "2.on.ms-cb.me": "28676:139259", "2.off.none.me": "28676:95586"
+  };
+  var SUB_LAST1_KEY = "se_demo_submit_last1"; // last Step 1 combo (both dimensions), restored when Step 1 is picked again
+  var SUB_LASTN = { 1: SUB_LAST1_KEY, 2: "se_demo_submit_last2" }; // last combo per matrix step (Step 1 and Step 2 apart)
+  function subConnRow(conn) { return SUB_S1_CONN.filter(function (x) { return x[0] === conn; })[0]; }
+  /** Variant of a Step 1 / Step 2 key (any add-on set, also ones the panel doesn't list, e.g. a deep link's ms). */
+  function subMatrixVariant(sp) {
+    var key = submitKey(sp);
+    var c = subConnRow(sp.conn);
+    var a = (sp.at === "1" ? SUB_S1_ADDONS : SUB_S2_ADDONS).filter(function (x) { return x[0] === sp.addons; })[0];
+    var label = c[1] + " · " + (a ? a[2] : { ms: "Merchant Services", "ms-cb": "Merchant + Cross-Border", "sc-cb": "Supply Chain + Cross-Border" }[sp.addons]) + (sp.at === "2" && sp.info !== "complete" ? " · " + (SUB_S2_INFO.filter(function (x) { return x[0] === sp.info; })[0] || [])[2] : "");
+    return { key: key, conn: sp.conn, addons: sp.addons, info: sp.info, label: label, hint: c[2], figma: SUB_MATRIX_FIGMA[key], todo: !SUB_MATRIX_FIGMA[key] };
+  }
+  SUB_S1_CONN.forEach(function (c) {
+    SUB_S1_ADDONS.forEach(function (a) { SUB_STEPS[0].variants.push(subMatrixVariant(submitSpecOf("1." + c[0] + "." + a[0] + ".me"))); });
+  });
+  SUB_S2_ADDONS.forEach(function (a) {
+    SUB_S2_INFO_DEFAULT_FIRST.forEach(function (n) {
+      SUB_S1_CONN.forEach(function (c) {
+        SUB_STEPS[1].variants.push(subMatrixVariant(submitSpecOf("2." + c[0] + "." + a[0] + ".me" + (n === "complete" ? "" : "." + n))));
+      });
+    });
+  });
+  // Scenario rows (never wrapped into a segmented control): the components skill radio row ("Payment method radio rows"),
+  // radio first, title + one-line description inside the row, selected = blue ring + checked radio.
+  var SUB_ROW = "group flex w-full cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 hover:bg-gray-50 has-checked:border-blue-600 has-checked:ring-1 has-checked:ring-blue-600 has-checked:ring-inset has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 dark:border-white/10 dark:bg-gray-900 dark:hover:bg-white/5 dark:has-checked:border-blue-500 dark:has-checked:ring-blue-500 dark:has-focus-visible:outline-blue-400";
+  var SUB_RADIO = "relative mt-0.5 size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-gray-300 bg-white before:absolute before:inset-1 before:rounded-full before:bg-white not-checked:before:hidden not-checked:group-hover:border-gray-400 checked:border-blue-600 checked:bg-blue-600 focus-visible:outline-none dark:border-white/20 dark:bg-white/5 dark:not-checked:group-hover:border-white/30 dark:checked:border-blue-500 dark:checked:bg-blue-500";
+  var SUB_DIALOGS = ["se-sub-title", "se-sub-missing-title"]; // submission.js: Submit dialog, blocker
+  var subDialogOpen = false; // Submit dialog / blocker on screen (bar above it, Status pill hidden)
+  var subWaiting = false; // signer request pending (waiting box in the left panel)
+  var subUi = null; // { step } = the step whose variants the panel lists
+  var subHandingOver = false; // submitToConnectors() is reloading into a Connectors scenario
+
+  function subState() {
+    if (subUi) return subUi;
+    var applied = submitDemoSpec();
+    subUi = { step: applied ? applied.at : "1" };
+    return subUi;
+  }
+
+  /** Submit dialog or blocker on screen (OBModal backdrop not leaving). */
+  function submitDialogShown() {
+    return Array.prototype.some.call(document.querySelectorAll("[data-ob-modal]:not([aria-hidden])"), function (m) {
+      var d = m.querySelector("[data-ob-modal-dialog]");
+      return !!d && SUB_DIALOGS.indexOf(d.getAttribute("aria-labelledby")) !== -1;
     });
   }
 
+  function watchSubmitDialog() {
+    var sync = function () {
+      if (subHandingOver) return;
+      var on = submitDialogShown();
+      var wait = !!document.querySelector("[data-se-signer-box]:not(.hidden)");
+      if (on === subDialogOpen && wait === subWaiting) return;
+      var closed = subDialogOpen && !on;
+      subDialogOpen = on;
+      subWaiting = wait;
+      syncDemo();
+      if (!closed) return;
+      // A scenario lives in the dialog (Andrian 2026-12-04): closing it goes back to the user's own data — except Waiting
+      // for signature, which is a state of the page (its box keeps the widget, Reset / Cancel request end it).
+      var sp = submitDemoSpec();
+      if (sp && sp.at !== "waiting") subApplyInPlace(null); // restores, then reloads (no dialog)
+      else if (subStale()) subReload();
+    };
+    new MutationObserver(sync).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-hidden", "aria-labelledby", "class"] });
+  }
+
+  // What the tab scripts hold in memory: they read their storage once per page load. A scenario switched in place seeds the
+  // storage and the shell (progress, add-ons, status) silently; the tabs catch up with one reload once the dialog closes.
+  function subSig(params) {
+    params = params || new URLSearchParams(window.location.search);
+    var sp = submitDemoSpec(params);
+    if (sp) return [sp.conn, sp.addons, sp.at === "blocker" ? "b" : "", sp.info].join(".");
+    return params.has("connectors") || params.has("financial") || params.has("crossborder") || params.has("bi") || params.has("own") || params.has("fx") ? "other-demo" : "mine";
+  }
+  var subLoadSig = null; // set in init
+
+  var subTouched = false; // a scenario was applied in place on this page: tab memory and the paused saving need a reload
+
+  function subStale() {
+    return subTouched || (subLoadSig !== null && subSig() !== subLoadSig);
+  }
+
+  function subReload() {
+    // Waiting for signature: the reload shows it again (last tab + toast) through submission.js applyDemo.
+    var sp = submitDemoSpec();
+    try { if (sp && sp.at === "waiting") window.sessionStorage.setItem(SUBMIT_FRESH, "open"); } catch (e) { /* storage off */ }
+    window.location.reload();
+  }
+
+  /** Snapshot of the user's own state before the first scenario (see syncSubmitDemo). */
+  function submitSnapshot() {
+    var rec = { session: {}, sign: window.localStorage.getItem(SIGN_STORE), progress: JSON.parse(JSON.stringify(state.progress)) };
+    appKeys().concat(SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP).forEach(function (k) {
+      var v = window.sessionStorage.getItem(k);
+      if (v != null) rec.session[k] = v;
+    });
+    return rec;
+  }
+
+  /** Status / add-ons / role from storage into the shell, re-rendered in place (no status seed, no reload). */
+  function subSyncShell() {
+    var wasRO = isReadOnly();
+    var prev = state.status;
+    var st = store("sessionStorage", KEY.status);
+    state.status = statusById(st) ? st : "pending-enrollment-data";
+    state.addons = store("sessionStorage", KEY.addons) || {};
+    state.role = store("sessionStorage", KEY.role) === "contributor" ? "contributor" : "applicant";
+    visibleTabs().forEach(function (t) { if (!state.progress[t.id]) state.progress[t.id] = defaultProgress(t); });
+    renderStatusBox();
+    renderProducts();
+    renderTabs();
+    renderProgress();
+    renderPeople(); // "Update My Details" shows only while read-only
+    applyReadOnly();
+    renderFooterNav();
+    if (prev !== state.status) emit("status-change", { status: state.status, previous: prev, readOnly: isReadOnly() });
+    if (wasRO !== isReadOnly()) emit("readonly-change", { readOnly: isReadOnly() });
+  }
+
+  /**
+   * Applies a scenario in place (Andrian 2026-12-04): only the open dialog's content changes (same node, no reload, no tab
+   * switch). Storage is seeded as on a load with ?submit= (saving paused first, the user's state snapshotted once), the shell
+   * and the progress follow; sp = null = My data (snapshot back, saving resumes).
+   */
+  function subApplyInPlace(sp) {
+    discardEdit(); // a Submit scenario over a tab in edit mode: Cancel first
+    var api = window.SmartEnrollSubmission;
+    var url = new URL(window.location.href);
+    ["open", "connectors", "fx", "status"].forEach(function (p) { url.searchParams.delete(p); });
+    var rec = store("sessionStorage", SUBMIT_DEMO);
+    subTouched = true;
+    if (!sp) {
+      if (!rec) return;
+      url.searchParams.delete("submit");
+      window.history.replaceState(null, "", url);
+      // The snapshot shows in the dialog; saving stays paused (tab scripts still hold scenario data in memory) until the
+      // reload when the dialog closes: then syncSaved loads the saved copy (signed in) / the restored session (signed out).
+      endSubmitDemo(rec);
+      if (rec.progress) state.progress = rec.progress;
+    } else {
+      var key = submitKey(sp);
+      if (saveQueued) saveApp(); // the user's last edit is saved before saving pauses
+      if (accountEmail()) window.sessionStorage.setItem(APP_PAUSED, "1");
+      if (!rec) rec = submitSnapshot();
+      delete rec.handover;
+      rec.key = key;
+      store("sessionStorage", SUBMIT_DEMO, rec);
+      url.searchParams.set("submit", key);
+      window.history.replaceState(null, "", url);
+      try { window.sessionStorage.setItem(SUB_LAST_KEY, key); } catch (err) { /* private mode */ }
+      seedSubmitDemo(sp);
+      // Progress as the tabs will report it after the reload: complete, Ownership empty for the blocker, Configuration
+      // without a default account when there is no bank.
+      visibleTabs().forEach(function (t) {
+        var p = state.progress[t.id] || defaultProgress(t);
+        var req = p.required || t.required || 0;
+        if (t.id === "connectors") return;
+        state.progress[t.id] = Object.assign({}, p, { required: req, filled: (sp.at === "blocker" && t.id === "ownership") || (t.id === "configuration" && subNoBank(sp)) ? 0 : req, error: false });
+      });
+    }
+    subSyncShell();
+    // Business Information, Ownership and Configuration read their storage again and report their real progress (the
+    // Step 2 accordions lend their bodies, so "Information: Missing" shows the empty fields, not the old in-memory values).
+    emit("demo-reload", { scenario: sp ? submitKey(sp) : null });
+    var c = window.SmartEnrollConnectors;
+    if (c && c.reloadFromStorage) c.reloadFromStorage();
+    if (sp && sp.addons !== "none") emit("addon-change", { addon: "merchant", added: true, tabs: (productById("merchant") || {}).tabs || [] }); // MS seeds its tabs
+    if (api && api.demo) api.demo(sp);
+    syncDemo();
+    if (!sp && !subDialogOpen) subReload(); // Reset without a dialog (waiting): the tabs and saving come back now
+  }
+
+  function subVariant(key) {
+    var out = null;
+    SUB_STEPS.forEach(function (g) { g.variants.forEach(function (q) { if (q.key === key) out = { step: g, variant: q }; }); });
+    var sp = !out && submitSpecOf(key);
+    // Deep link with an add-on set the panel doesn't list (Step 1 ms / ms-cb, Step 2 sc-cb): the connector row stays checked.
+    if (sp && (sp.at === "1" || sp.at === "2")) out = { step: SUB_STEPS[+sp.at - 1], variant: subMatrixVariant(sp) };
+    return out;
+  }
+
+  // Step 1 / Step 2: Add-ons segmented (+ Step 2's Information segmented) + Connectors radio rows (SUB_ROW). Segments are
+  // one row at 375 (3 / 4 / 2 columns); Step 2 names the picked add-ons / information in a note under its control.
+  // v = the applied variant, at = "1" | "2".
+  function subMatrixHtml(v, at) {
+    var conn = v ? v.conn : "on";
+    var add = v ? v.addons : "none";
+    var figma = v && v.figma ? ' data-figma="' + v.figma + '"' : v ? ' data-todo="confirm"' : "";
+    var note = function (list, val) {
+      var x = list.filter(function (o) { return o[0] === val; })[0];
+      return x ? '<p class="text-xs/4 text-gray-500 dark:text-gray-400">' + esc(x[3]) + "</p>" : "";
+    };
+    var seg2 = function (o) { return [o[0], o[1]]; }; // [value, label] only (scnSegmented's 3rd item is an icon)
+    var sec = function (title, inner) { return '<section class="flex flex-col gap-2 py-4"><h3 class="text-sm/5 font-semibold text-gray-900 dark:text-white">' + title + "</h3>" + inner + "</section>"; };
+    // Order: Step 1 = the dialog's (Add-ons, then Connectors). Step 2 = Add-ons, Information, Connectors (Andrian
+    // 2026-12-04): the two short segmented controls stay together at the top, the long Connectors list last as in Step 1.
+    return (at === "2"
+      ? sec("Add-ons", scnSegmented("sub-addons", "Add-ons", SUB_S2_ADDONS.map(seg2), add, "grid-cols-[repeat(4,minmax(max-content,1fr))]") + note(SUB_S2_ADDONS, add)) +
+        sec("Information", scnSegmented("sub-info", "Information", SUB_S2_INFO.map(seg2), v ? v.info : "complete", "grid-cols-4") +
+          // Complete without a bank (nobank, off): Configuration has no default account, say so (Next still goes to Step 3).
+          ((v ? v.info : "complete") === "complete" && subNoBank({ conn: conn })
+            ? '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Every tab 100 % except Configuration — no bank account yet.</p>'
+            : note(SUB_S2_INFO, v ? v.info : "complete")))
+      : sec("Add-ons", scnSegmented("sub-addons", "Add-ons", SUB_S1_ADDONS.map(seg2), add, "grid-cols-3"))) +
+      '<section class="flex flex-col gap-2 py-4"' + figma + '><fieldset class="flex min-w-0 flex-col gap-2">' +
+      '<legend class="mb-2 text-sm/5 font-semibold text-gray-900 dark:text-white">Connectors</legend>' +
+      SUB_S1_CONN.map(function (c) {
+        return '<label class="' + SUB_ROW + '">' +
+          '<input type="radio" name="se-scn-sub-conn" value="' + c[0] + '"' + (conn === c[0] ? " checked" : "") + ' class="' + SUB_RADIO + '">' +
+          '<span class="flex min-w-0 flex-col"><span class="truncate text-sm/5 font-medium text-gray-900 dark:text-white">' + esc(c[1]) + "</span>" +
+          '<span class="text-xs/4 text-pretty text-gray-500 dark:text-gray-400">' + esc(c[2]) + "</span></span></label>";
+      }).join("") + "</fieldset></section>";
+  }
+
+  // Same panel, rows and controls as the Connectors scenario (connectorsDemoHtml): Data = My data | Demo (Reset = My data),
+  // then in Demo the Step and that step's Scenario as segmented controls (each pick applies at once, in the open dialog).
+  // The one-line hint of the picked scenario sits under it; Figma ids stay in data-figma / TODO(confirm) in data-todo.
+  function submitDemoHtml() {
+    if (!state.data || !(subDialogOpen || subWaiting)) return "";
+    var applied = submitDemoSpec();
+    var cur = applied ? subVariant(submitKey(applied)) : null;
+    var step = SUB_STEPS.filter(function (g) { return g.id === (cur ? cur.step.id : subState().step); })[0] || SUB_STEPS[0];
+    var isOpen = false;
+    try { isOpen = window.sessionStorage.getItem(SUB_OPEN_KEY) === "1"; } catch (err) { /* private mode */ }
+    var USER = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5.5-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM10 12a5.99 5.99 0 0 0-4.793 2.39A6.483 6.483 0 0 0 10 16.5a6.483 6.483 0 0 0 4.793-2.11A5.99 5.99 0 0 0 10 12Z" clip-rule="evenodd" /></svg>';
+    var T = function (t) { return '<h3 class="text-sm/5 font-semibold text-gray-900 dark:text-white">' + t + "</h3>"; };
+    var G = function (t, inner) { return '<section class="flex flex-col gap-2 py-4">' + T(t) + '<div class="flex flex-col gap-3">' + inner + "</div></section>"; };
+    var note = function (t) { return '<p class="text-xs/4 text-gray-500 dark:text-gray-400">' + t + "</p>"; };
+    var body = '<section class="flex flex-col gap-2 py-4">' +
+      scnSegmented("sub-mode", "Data", [["mydata", "My data", USER], ["demo", "Demo", SCN_SLIDERS]], applied ? "demo" : "mydata") +
+      (applied ? "" : note("Showing your own application.")) + "</section>";
+    if (applied) {
+      var v = cur ? cur.variant : null;
+      body += G("Step", scnSegmented("sub-step", "Step", SUB_STEPS.map(function (g) {
+        return /^\d$/.test(g.id) ? [g.id, g.id, '<span class="sr-only">Step </span>'] : [g.id, g.label];
+      }), step.id, "grid-cols-6 max-sm:grid-cols-[repeat(4,minmax(0,1fr))_repeat(2,minmax(max-content,1.5fr))]")) +
+        (step.matrix ? subMatrixHtml(v, step.id) :
+        '<section class="flex flex-col gap-2 py-4"><fieldset class="flex min-w-0 flex-col gap-2">' +
+        '<legend class="mb-2 text-sm/5 font-semibold text-gray-900 dark:text-white">Scenario</legend>' +
+        step.variants.map(function (q) {
+          return '<label class="' + SUB_ROW + '"' + (q.figma ? ' data-figma="' + q.figma + '"' : "") + (q.todo ? ' data-todo="confirm"' : "") + ">" +
+            '<input type="radio" name="se-scn-sub-variant" value="' + q.key + '"' + (v && v.key === q.key ? " checked" : "") + ' class="' + SUB_RADIO + '">' +
+            '<span class="flex min-w-0 flex-col"><span class="truncate text-sm/5 font-medium text-gray-900 dark:text-white">' + esc(q.label) + "</span>" +
+            '<span class="text-xs/4 text-pretty text-gray-500 dark:text-gray-400">' + esc(q.hint) + "</span></span></label>";
+        }).join("") + "</fieldset></section>");
+    }
+    if (subWaiting) {
+      body += G("Signer request", '<button type="button" data-se-sub-cancel class="' + window.SEButton("secondary", "md", "w-full") + '">Cancel Request</button>');
+    }
+    var label = cur ? "Submit: " + cur.step.label + " · " + cur.variant.label : "Submit: My data";
+    return '<div data-se-sub class="flex flex-col items-end gap-2">' +
+      '<div data-se-sub-panel role="dialog" aria-labelledby="se-sub-scn-title"' + (isOpen ? "" : " hidden") + ' class="flex max-h-[calc(100dvh-9rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
+      '<div class="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-white/10">' +
+      '<span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-md max-sm:hidden bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300">' + SCN_SLIDERS + "</span>" +
+      '<div class="min-w-0 flex-1"><div class="flex items-center gap-2">' +
+      '<h2 id="se-sub-scn-title" class="truncate text-sm/5 font-semibold text-gray-900 dark:text-white">Submit scenario</h2>' +
+      '<span class="inline-flex shrink-0 items-center rounded-full bg-gray-100 px-2 text-xs/4 font-medium text-gray-600 dark:bg-white/10 dark:text-gray-300">Prototype</span></div>' +
+      '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Simulate states — your data is kept</p></div>' +
+      '<button type="button" data-se-sub-close aria-label="Close" class="' + SCN_CLOSE + '">' + SCN_X + "</button></div>" +
+      '<div class="flex min-h-0 flex-col divide-y divide-gray-200 overflow-y-auto px-4 dark:divide-white/10">' + body + "</div></div>" +
+      '<button type="button" id="se-demo-submit-btn" data-se-sub-toggle aria-expanded="' + isOpen + '" class="' + SCN_TOGGLE + '">' + SCN_SLIDERS.replace("class=\"size-4\"", "class=\"size-4 text-gray-500 dark:text-gray-400\"") + '<span class="max-w-60 truncate sm:max-w-80" title="' + esc(label) + '">' + esc(label) + "</span></button></div>";
+  }
+
+  function subSetOpen(bar, on, noFocus) {
+    var panel = bar.querySelector("[data-se-sub-panel]");
+    var toggle = bar.querySelector("[data-se-sub-toggle]");
+    if (!panel || !toggle) return;
+    panel.hidden = !on;
+    toggle.setAttribute("aria-expanded", String(on));
+    try { window.sessionStorage.setItem(SUB_OPEN_KEY, on ? "1" : "0"); } catch (err) { /* private mode */ }
+    if (on) scnSetOpen(bar, false, true);
+    if (on) demoBarReveal(bar);
+    // role=dialog: focus moves in (the checked step), Esc / X bring it back to the button.
+    if (on && !noFocus) { var first = panel.querySelector('input[name="se-scn-sub-mode"]:checked'); if (first) first.focus(); }
+    if (!on && !noFocus) toggle.focus();
+  }
+
+  /** Re-renders the bar after a pick and puts focus back on the same control (innerHTML replaces it). */
+  function subRefresh(bar, focusSel) {
+    renderDemo();
+    var put = function () { var el = focusSel && bar.querySelector(focusSel); if (el) el.focus(); };
+    put();
+    setTimeout(put, 60); // the dialog focuses its step title 30 ms after a swap: the pick in the panel keeps focus
+  }
+
+  function subChange(bar, input) {
+    var name = input.name.replace("se-scn-", "");
+    var key = null;
+    if (name === "sub-mode") {
+      if (input.value === "mydata") { subGo(""); subRefresh(bar, 'input[name="se-scn-sub-mode"]:checked'); return; }
+      var last = "";
+      try { last = window.sessionStorage.getItem(SUB_LAST_KEY) || ""; } catch (err) { /* private mode */ }
+      key = submitSpecOf(last) ? last : SUB_STEPS[0].variants[0].key; // My data → Demo returns to the last scenario
+    } else if (name === "sub-step") {
+      var g = SUB_STEPS.filter(function (x) { return x.id === input.value; })[0];
+      key = g ? g.variants[0].key : null;
+      if (g && g.matrix) { var ln = ""; try { ln = window.sessionStorage.getItem(SUB_LASTN[g.id]) || ""; } catch (err) { /* private mode */ } if (submitSpecOf(ln)) key = ln; }
+    } else if (name === "sub-variant") key = input.value;
+    else if (name === "sub-conn" || name === "sub-addons" || name === "sub-info") {
+      // Step 1 / Step 2: change one dimension, keep the others (from the applied scenario).
+      var cur = submitDemoSpec() || { at: "1", conn: "on", addons: "none", signer: "me", info: "complete" };
+      var nx = Object.assign({}, cur, { signer: "me" });
+      nx[{ "sub-conn": "conn", "sub-addons": "addons", "sub-info": "info" }[name]] = input.value;
+      key = submitKey(nx);
+    }
+    if (!key) return;
+    subGo(key);
+    subRefresh(bar, 'input[name="' + input.name + '"]:checked');
+  }
+
+  /** Applies a scenario in place; "" = My data. */
+  function subGo(key) {
+    if (!key) { if (submitDemoSpec()) subApplyInPlace(null); return; }
+    var sp = submitSpecOf(key);
+    if (!sp) return;
+    if (SUB_LASTN[sp.at]) { try { window.sessionStorage.setItem(SUB_LASTN[sp.at], submitKey(sp)); } catch (err) { /* private mode */ } }
+    subState().step = sp.at;
+    subApplyInPlace(sp);
+  }
+
+  function demoHtml() {
+    var current = statusById(state.status) || { label: state.status };
+    var draft = !current.tone; // before the first submission: not a Figma status (Andrian 2026-11-30)
+    var rows = (state.data.statuses || []).filter(function (s) { return s.tone; }).map(function (s) {
+      return demoRow("data-se-demo-status", s.id, s.label, s.demoHint, s.id === state.status, { dot: s.tone });
+    }).join("");
+    // One scenario panel at a time: Cross-Border (Transactional only), else Connectors (Connectors tab), else Financial.
+    var conn = crossBorderDemoHtml() || connectorsDemoHtml() || financialDemoHtml() || businessInfoDemoHtml() || ownershipDemoHtml();
+    // With the Connectors pill stacked above, phones keep the "Status:" prefix hidden (sr-only) like the Connectors one.
+    // No "Status:" prefix any more (2026-12-08): the full status name fits at 375 next to a scenario pill, so it never truncates.
+    var narrow = "";
+    // Submit dialog / blocker open: only the Submit scenario pill (Andrian 2026-12-04); Status comes back when it closes.
+    if (subDialogOpen) return submitDemoHtml();
+    return conn + submitDemoHtml() + (
+      '<el-dropdown class="block">' +
+      // Andrian 2026-12-08: no "Status:" text — the status's own colour dot (statuses[].tone, as in the menu rows) + its name.
+      '<button type="button" id="se-demo-status-btn"' + (draft ? "" : ' aria-label="Status: ' + esc(current.label) + '"') + ' class="' + DEMO_PILL + '">' +
+      (draft ? '<span class="truncate text-default' + narrow + '">Demo status</span>' : '<span aria-hidden="true" class="size-2 shrink-0 rounded-full ' + (DEMO_DOT[current.tone] || DEMO_DOT.blue) + '"></span><span class="max-w-40 truncate text-default' + narrow + '">' + esc(current.label) + "</span>") +
+      DEMO_CHEVRON + "</button>" +
+      '<el-menu anchor="top end" popover class="' + DEMO_MENU + '">' +
+      demoHead("Demo status", "Shows the application in a status set by compliance.") +
+      '<div class="p-1">' + rows + "</div>" +
+      (draft ? "" : '<div class="border-t border-gray-200 bg-gray-50 px-3.5 py-2 dark:border-white/10 dark:bg-white/5">' +
+        '<button type="button" data-se-demo-status="not-submitted" class="cursor-pointer rounded-sm text-xs/4 font-medium text-blue-600 hover:text-blue-700 ' + FOCUS + ' dark:text-blue-400 dark:hover:text-blue-300">Back to Before Submission</button>' +
+        '<p class="text-xs/4 text-tertiary">' + esc((statusById("not-submitted") || {}).demoHint || "") + "</p></div>") +
+      "</el-menu></el-dropdown>"
+    );
+  }
+
+  function renderDemo() {
+    var bar = document.getElementById("se-demo-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "se-demo-bar";
+      bar.setAttribute("role", "region");
+      bar.setAttribute("aria-label", "Demo controls");
+      bar.setAttribute("data-toast-avoid", ""); // bottom toasts rise above the pills (shared.js)
+      bar.className = "fixed right-4 bottom-4 z-20 flex flex-col items-end gap-2";
+      document.body.appendChild(bar);
+      // Room under the card so the fixed pill never covers the footer — on the main column, not <body>, so the sticky
+      // left panel's container reaches the page end and the panel never shifts at the bottom (Andrian 2026-11-30).
+      // Phones (< 640): the bar sits in the page flow after the card (renderDemo), so it needs no room there.
+      if (refs.main) refs.main.classList.add("sm:pb-16", "lg:pb-8");
+      bar.addEventListener("click", function (e) {
+        var t = e.target;
+        if (t.closest("[data-se-scn-toggle]")) { scnSetOpen(bar, bar.querySelector("[data-se-scn-panel]").hidden); return; }
+        if (t.closest("[data-se-scn-close]")) { scnSetOpen(bar, false); return; }
+        if (t.closest("[data-se-sub-toggle]")) { subSetOpen(bar, bar.querySelector("[data-se-sub-panel]").hidden); return; }
+        if (t.closest("[data-se-sub-close]")) { subSetOpen(bar, false); return; }
+        var api = window.SmartEnrollSubmission;
+        if (t.closest("[data-se-sub-cancel]")) {
+          // Andrian 2026-12-04 "Vreau să fie my data": Cancel request ends the scenario too — back to My data, then the
+          // user's own pending request (if any) is cancelled and Step 3 starts again.
+          if (submitDemoSpec()) subApplyInPlace(null);
+          if (api && api.cancelRequest) api.cancelRequest();
+          return;
+        }
+        var pre = t.closest("[data-se-sub-preset]");
+        if (pre) { subGo(pre.getAttribute("data-se-sub-preset")); return; }
+        var row = e.target.closest("[data-se-demo-status]");
+        if (!row) return;
+        var menu = row.closest("el-menu");
+        if (menu && menu.hidePopover) { try { menu.hidePopover(); } catch (err) { /* already closed */ } }
+        var id = row.getAttribute("data-se-demo-status");
+        if (id === state.status) return;
+        setStatus(id);
+        var s = statusById(state.status);
+        toast(s.tone ? "Status: " + s.label + (isReadOnly() ? " (read-only)" : "") + "." : "Back to before submission.", "info");
+        var btn = document.getElementById("se-demo-status-btn");
+        if (btn) btn.focus();
+      });
+      bar.addEventListener("change", function (e) {
+        if (e.target.name && /^se-scn-(bi-|own-(total|owners|type|share|country|doc|view)$|fin-(ans|terms)$|cb-tx$)/.test(e.target.name)) scnScrollTarget(e.target.name.replace("se-scn-", ""), e.target.value);
+        var quick = e.target.closest && e.target.closest("[data-se-scn-quick]");
+        if (quick) { if (quick.value && quick.value !== new URLSearchParams(window.location.search).get("connectors")) scnApply(quick.value, true); return; }
+        var sel = e.target.closest && e.target.closest("[data-se-scn-select]");
+        if (sel) {
+          var sk = sel.getAttribute("data-se-scn-select"), qp2 = new URLSearchParams(window.location.search);
+          if (sel.value && sel.value !== qp2.get(sk === "fin" ? "financial" : "crossborder")) (sk === "fin" ? finApply : cbApply)(sel.value, true);
+          return;
+        }
+        var segName = e.target.name && e.target.name.replace("se-scn-", "");
+        if (SCN_SEG[segName] && SCN_SEG[segName][e.target.value]) {
+          var segKind = SCN_SEG_KIND[segName], segKey = SCN_SEG[segName][e.target.value];
+          if (/-late$/.test(segName) && e.target.value === "off") {
+            var curK = new URLSearchParams(window.location.search).get(segKind === "fin" ? "financial" : "crossborder");
+            segKey = SCN_LATE_OFF[segKind][curK] || segKey;
+          }
+          (segKind === "fin" ? finApply : cbApply)(segKey, true);
+          return;
+        }
+        var fxName = e.target.name && e.target.name.replace("se-scn-", "");
+        if (CB_FX_KEY[fxName]) { cbApply(CB_FX_KEY[fxName][e.target.value], true); return; }
+        if (e.target.name === "se-scn-fin-mode") { finMode(e.target.value); return; }
+        if (e.target.name === "se-scn-cb-mode") { cbMode(e.target.value); return; }
+        if (e.target.name === "se-scn-bi-mode") { biMode(e.target.value); return; }
+        if (e.target.name === "se-scn-bi-form" || e.target.name === "se-scn-bi-view" || e.target.name === "se-scn-bi-img" || /^se-scn-bi-g\d+$/.test(e.target.name || "")) { biSegment(e.target.name, e.target.value); return; }
+        if (e.target.name === "se-scn-own-mode") { ownMode(e.target.value); return; }
+        if (/^se-scn-own-(total|owners|type|share|country|doc|view)$/.test(e.target.name || "")) { ownSegment(e.target.name, e.target.value); return; }
+        if (e.target.name && e.target.name.indexOf("se-scn-sub-") === 0) { subChange(bar, e.target); return; }
+        if (e.target.name && e.target.name.indexOf("se-scn-") === 0) scnChange(e.target);
+      });
+      // Light dismiss: a press anywhere outside the panel and its button closes it (pointerdown, so a re-render can't
+      // detach the target first; the event is never stopped, so the clicked control still works; focus stays where it went).
+      document.addEventListener("pointerdown", function (e) {
+        if (!e.target.closest) return;
+        var panel = bar.querySelector("[data-se-scn-panel]");
+        if (panel && !panel.hidden && !panel.contains(e.target) && !e.target.closest("[data-se-scn-toggle]")) scnSetOpen(bar, false, true);
+        var sub = bar.querySelector("[data-se-sub-panel]");
+        if (sub && !sub.hidden && !sub.contains(e.target) && !e.target.closest("[data-se-sub-toggle]")) subSetOpen(bar, false, true);
+      });
+      document.addEventListener("keydown", function (e) {
+        var panel = bar.querySelector("[data-se-scn-panel]");
+        if (e.key === "Escape" && panel && !panel.hidden) scnSetOpen(bar, false);
+      });
+      // Submit panel: capture, so an open Quick scenario list is seen before el-select closes it (that Esc closes the list only).
+      document.addEventListener("keydown", function (e) {
+        var sub = bar.querySelector("[data-se-sub-panel]");
+        if (e.key !== "Escape" || !sub || sub.hidden) return;
+        var listOpen = Array.prototype.some.call(sub.querySelectorAll("el-options"), function (o) { try { return o.matches(":popover-open"); } catch (err) { return false; } });
+        if (listOpen) return;
+        e.stopPropagation(); // closes the panel only, not the Submit dialog under it
+        subSetOpen(bar, false);
+      }, true);
+      // Above the Submit dialog its focus trap would pull Tab back into the dialog: Tab inside the bar moves natively.
+      bar.addEventListener("keydown", function (e) { if (e.key === "Tab") e.stopPropagation(); });
+    }
+    bar.innerHTML = demoHtml();
+    bar.classList.toggle("z-20", !subDialogOpen);
+    bar.classList.toggle("z-60", subDialogOpen); // above the Submit dialog (OBModal z-50) while the scenario button shows
+    // Phones (< 640, Andrian 2026-12-08): a floating stack covered a field / button wherever the page rested (qa:code
+    // controls-overlap at 375 / 390), so below sm the pills sit in the page flow after the card, right-aligned — they never
+    // cover anything. With the Submit dialog open they float again (above the dialog; the page under it is inert anyway).
+    ["max-sm:static", "max-sm:px-2", "max-sm:pb-4"].forEach(function (c) { bar.classList.toggle(c, !subDialogOpen); });
+    // Scenario pills stack above Status: room under the card for each one (Submit on every tab, Connectors on its tab); sm+ only.
+    if (refs.main) {
+      var pills = 1 + bar.querySelectorAll("[data-se-scn-toggle], [data-se-sub-toggle]").length;
+      var pad = { 1: ["sm:pb-16", "lg:pb-8"], 2: ["sm:pb-28", "lg:pb-24"], 3: ["sm:pb-40", "lg:pb-36"] };
+      Object.keys(pad).forEach(function (n) { pad[n].forEach(function (c) { refs.main.classList.toggle(c, +n === pills); }); });
+    }
+  }
+
   function syncDemo() {
-    var select = document.getElementById("se-demo-status");
-    if (select && select.value !== state.status) select.value = state.status;
+    if (document.getElementById("se-demo-bar")) renderDemo();
   }
 
   /* ---------- events ---------- */
 
   function bind() {
+    // Edit mode: Save Changes follows every change in the tab (typing, selects, radios, uploads, add / remove owner).
+    ["input", "change", "click"].forEach(function (n) { document.addEventListener(n, queueEditSync, true); });
+    document.addEventListener("input", function (e) {
+      if (e.target.matches && e.target.matches("[data-se-business-search]")) filterBusinesses(e.target);
+    });
+    document.addEventListener("pointerdown", function (e) {
+      var a = e.target.closest && e.target.closest("a[data-se-pop]");
+      var sp = a && document.getElementById(a.getAttribute("data-se-pop"));
+      if (a) a._sePopWasOpen = !!(sp && sp.matches(":popover-open"));
+    }, true);
+    // Space on an <a role="button" data-se-invite>: read-only tabs keep Invite usable (a disabled fieldset doesn't disable links).
+    document.addEventListener("keydown", function (e) {
+      var a = e.key === " " && e.target.closest && e.target.closest("a[data-se-invite], a[data-se-pop]");
+      if (a) { e.preventDefault(); a.click(); }
+    });
     document.addEventListener("click", function (e) {
       var t = e.target;
       if (!t.closest || !t.isConnected) return;
@@ -1013,13 +3819,29 @@ window.SmartEnroll = (function () {
       if (t.closest("[data-se-next]")) { next(); return; }
       if ((el = t.closest("[data-se-addon-add]"))) { addAddon(el.getAttribute("data-se-addon-add")); return; }
       if ((el = t.closest("[data-se-addon-remove]"))) { removeAddon(el.getAttribute("data-se-addon-remove")); return; }
+      if (t.closest("[data-se-update-details]")) { enterEdit(); return; }
+      if (t.closest("[data-se-edit-cancel]")) { cancelEdit(); return; }
+      if (t.closest("[data-se-edit-save]")) { saveEdit(); return; }
+      if (t.closest("[data-se-sign-out]")) { signOut(); return; }
       if ((el = t.closest("[data-se-business-pick]"))) {
-        var menu = el.closest("el-menu");
+        var menu = el.closest("el-menu, el-popover");
         if (menu && menu.hidePopover) { try { menu.hidePopover(); } catch (err) { /* already closed */ } }
         pickBusiness(el.getAttribute("data-se-business-pick"));
         return;
       }
+      // <a role="button" data-se-pop="<popover id>">: a popover trigger that a read-only (disabled) fieldset can't disable.
+      if ((el = t.closest("a[data-se-pop]"))) {
+        e.preventDefault();
+        var sp = document.getElementById(el.getAttribute("data-se-pop"));
+        var wasOpen = el._sePopWasOpen; // light dismiss already closed it on pointerdown: this click only closes
+        el._sePopWasOpen = false;
+        if (!sp || !sp.showPopover) return;
+        if (wasOpen || sp.matches(":popover-open")) { try { sp.hidePopover(); } catch (err) { /* closed */ } return; }
+        try { sp.showPopover({ source: el }); } catch (err) { try { sp.showPopover(); } catch (err2) { /* gone */ } }
+        return;
+      }
       if ((el = t.closest("[data-se-invite]"))) {
+        if (el.tagName === "A") e.preventDefault(); // <a role="button"> invite inside a read-only (disabled) fieldset
         // D-14: any [data-se-invite] (top bar, card header, "Invite someone to help" links in tabs) fires
         // `invite`; invite.js (T10) handles it and opens the User Management modal.
         var ev = emit("invite", { source: el.getAttribute("data-se-invite") }, true);
@@ -1037,19 +3859,21 @@ window.SmartEnroll = (function () {
     });
 
     // Add-on info bubbles: aria-expanded follows the popover (open style = SE Focus), keyboard focus opens, blur closes.
+    // Document-wide (not only the left panel): the Submit dialog uses the same bubbles (ui.infoBubble), the Configuration tab its
+    // "What is SMART Exchange?" panel (any el-popover[data-se-info-pop] gets aria-expanded synced on its trigger).
     document.addEventListener("toggle", function (e) {
       var pop = e.target;
-      if (!pop || !pop.id || pop.id.indexOf("se-product-info-") !== 0) return;
-      var trigger = document.querySelector('[popovertarget="' + pop.id + '"]');
+      if (!pop || !pop.id || !pop.hasAttribute || !pop.hasAttribute("data-se-info-pop")) return;
+      var trigger = document.querySelector('[popovertarget="' + pop.id + '"], [data-se-pop="' + pop.id + '"]');
       if (trigger) trigger.setAttribute("aria-expanded", String(e.newState === "open"));
     }, true);
-    refs.panel.addEventListener("focusin", function (e) {
+    document.addEventListener("focusin", function (e) {
       var trigger = e.target.closest && e.target.closest("[data-se-info-trigger]");
       if (!trigger || !trigger.matches(":focus-visible")) return;
       var pop = document.getElementById(trigger.getAttribute("popovertarget"));
       if (pop && pop.showPopover && !pop.matches(":popover-open")) { try { pop.showPopover(); } catch (err) { /* not connected */ } }
     });
-    refs.panel.addEventListener("focusout", function (e) {
+    document.addEventListener("focusout", function (e) {
       var trigger = e.target.closest && e.target.closest("[data-se-info-trigger]");
       if (!trigger) return;
       var pop = document.getElementById(trigger.getAttribute("popovertarget"));
@@ -1089,8 +3913,9 @@ window.SmartEnroll = (function () {
    * Disabled: off ring gray-400 + text gray-500; on blue-100 / blue-400 + text gray-500.
    * Focus: SE draws none; keeps the shared focus-visible outline (a11y). Error: `group/yn` wrapper with data-invalid.
    */
+  // Figma R1 Buttons-Toggle in the DBA question (30609:43781): px-2.5, YES 48 / NO 42 wide (no min width).
   var CHOICE =
-    "relative inline-flex h-8 min-w-12 cursor-pointer items-center justify-center rounded-md bg-white px-3 type-button uppercase text-gray-700 inset-ring inset-ring-gray-300 hover:text-gray-900 hover:inset-ring-gray-400 " +
+    "relative inline-flex h-8 cursor-pointer items-center justify-center rounded-md bg-white px-2.5 type-button uppercase text-gray-700 inset-ring inset-ring-gray-300 hover:text-gray-900 hover:inset-ring-gray-400 " +
     "has-checked:bg-blue-50 has-checked:text-blue-700 has-checked:inset-ring-blue-300 has-checked:hover:bg-blue-100 has-checked:hover:text-blue-800 has-checked:hover:inset-ring-blue-400 " +
     "group-data-invalid/yn:inset-ring-red-300 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 " +
     "has-disabled:cursor-not-allowed has-disabled:text-gray-500 has-disabled:inset-ring-gray-400 has-disabled:hover:text-gray-500 has-disabled:hover:inset-ring-gray-400 " +
@@ -1105,6 +3930,43 @@ window.SmartEnroll = (function () {
   function choicePill(o) {
     return '<label class="' + CHOICE + '"><input type="radio" class="sr-only" name="' + esc(o.name) + '" value="' + esc(o.value) + '"' + (o.attrs || "") +
       (o.checked ? " checked" : "") + " />" + esc(o.text) + "</label>";
+  }
+
+  /**
+   * Live number fields — every SMART Enroll amount / count (Andrian 2026-12-08 "Fă te rog live formatarea"; first built for
+   * Configuration 2026-12-04): thousands separators while typing, money at most 2 decimals, counts whole numbers, the caret
+   * keeps its place when commas come and go; paste "1234567.891" → "1,234,567.89". Call liveNumber on every `input` event,
+   * formatNumber on blur (money gets ".00"), store plainNumber (no commas). opts: { decimals: 2 (default) | 0, maxInt }.
+   */
+  function liveNumber(inp, opts) {
+    var dec = opts && opts.decimals != null ? opts.decimals : 2;
+    var v = inp.value;
+    var caret = inp.selectionStart == null ? v.length : inp.selectionStart;
+    var drop = dec ? /[^\d.]/g : /\D/g;
+    // Whole numbers: a pasted "12000.75" keeps 12,000 (the decimals are dropped, never merged into the number).
+    if (!dec && v.indexOf(".") !== -1) { v = v.slice(0, v.indexOf(".")); caret = Math.min(caret, v.length); }
+    var before = v.slice(0, caret).replace(drop, "").length; // digits (and the dot) left of the caret
+    var s = v.replace(drop, "");
+    var dot = dec ? s.indexOf(".") : -1;
+    var int = (dot === -1 ? s : s.slice(0, dot)).replace(/^0+(?=\d)/, "");
+    if (opts && opts.maxInt) int = int.slice(0, opts.maxInt);
+    var frac = dot === -1 ? null : s.slice(dot + 1).replace(/\./g, "").slice(0, dec);
+    var out = int.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (frac === null ? "" : "." + frac);
+    if (out === inp.value) return out;
+    inp.value = out;
+    var pos = 0, seen = 0;
+    while (pos < out.length && seen < before) { if (out[pos] !== ",") seen++; pos++; }
+    if (document.activeElement === inp) inp.setSelectionRange(pos, pos);
+    return out;
+  }
+  function plainNumber(v) { return String(v == null ? "" : v).replace(/,/g, "").trim(); }
+  /** "1234.5" / "1,234.5" → "1,234.50" (decimals 2) or "1,235" (0); "" or junk → the input unchanged. */
+  function formatNumber(v, decimals) {
+    var raw = plainNumber(v);
+    var n = Number(raw);
+    if (raw === "" || !isFinite(n)) return v == null ? "" : String(v);
+    var d = decimals == null ? 2 : decimals;
+    return (d ? n : Math.round(n)).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
   }
 
   /** YES + NO pills. o = { name, value (current: "yes" | "no" | null), attrs, labels: ["YES", "NO"] }. The caller owns the radiogroup wrapper. */
@@ -1124,32 +3986,260 @@ window.SmartEnroll = (function () {
 
   function setProgress(id, counts) {
     if (!counts) return;
-    state.progress[id] = { required: Math.max(0, counts.required | 0), filled: Math.max(0, counts.filled | 0), error: !!counts.error };
+    state.progress[id] = {
+      required: Math.max(0, counts.required | 0),
+      filled: Math.max(0, counts.filled | 0),
+      error: !!counts.error,
+      // Optional checklist for the tab status tooltip: [{ title, text, done }] (Connectors, Configuration).
+      items: Array.isArray(counts.items) ? counts.items : null,
+    };
     if (!state.data) return;
     renderTabs();
     renderProgress();
+    renderFooterNav(); // Next Step ↔ "Everything up to Date" follows the tabs' completeness
+  }
+
+  /* ---------- tab status tooltip ---------- */
+
+  var TIP_COUNT_TONE = {
+    progress: "text-blue-400", error: "text-amber-400", attention: "text-amber-400", complete: "text-emerald-400", empty: "text-gray-400",
+  };
+  var TIP_X = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-gray-400"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM8.28 7.22a.75.75 0 0 0-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 1 0 1.06 1.06L10 11.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L11.06 10l1.72-1.72a.75.75 0 0 0-1.06-1.06L10 8.94 8.28 7.22Z" clip-rule="evenodd" /></svg>';
+  var tabTip = null;
+  var tabTipTimer = null;
+
+  function tabTipHtml(id) {
+    var p = state.progress[id] || { required: 0, filled: 0 };
+    var s = shownTabState(id);
+    if (p.items && p.items.length && s !== "pending" && s !== "approved") {
+      // Compact checklist card (Andrian 2026-11-30 screenshots): 14px title + text, p-3 rows, 16px status icon.
+      return '<div class="flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2 p-2">' + p.items.map(function (it) {
+        return '<div class="flex gap-2.5 rounded-md bg-gray-800 p-3 dark:bg-white/5">' +
+          (it.done ? ICON.checkCircle("mt-0.5 size-4 shrink-0 text-emerald-400") : TIP_X) +
+          '<div class="flex min-w-0 flex-col gap-0.5"><p class="text-sm/5 font-medium text-white">' + esc(it.title) + "</p>" +
+          '<p class="text-sm/5 text-gray-400">' + esc(it.text) + "</p></div></div>";
+      }).join("") + "</div>";
+    }
+    var label = (TAB_STATUS[s] || TAB_STATUS.empty).label;
+    var count = p.required > 0 && s !== "pending" && s !== "approved"
+      ? '<span class="tabular-nums"><span class="' + (TIP_COUNT_TONE[s] || "text-gray-300") + '">' + Math.min(p.filled, p.required) + '</span><span class="text-gray-300"> / ' + p.required + "</span></span>"
+      : "";
+    return '<div class="flex items-center gap-3 px-3 py-2 text-sm/5 font-medium whitespace-nowrap text-white">' + esc(label) + count + "</div>";
+  }
+
+  function showTabTip(anchor) {
+    var id = anchor.getAttribute("data-se-tabtip");
+    if (!tabTip) {
+      tabTip = document.createElement("div");
+      tabTip.setAttribute("popover", "manual");
+      tabTip.setAttribute("role", "tooltip");
+      tabTip.id = "se-tab-tip";
+      tabTip.className = "inset-auto m-0 overflow-visible rounded-lg bg-gray-900 p-0 shadow-lg ring-1 ring-black/5 dark:bg-gray-950 dark:ring-white/10";
+      document.body.appendChild(tabTip);
+    }
+    tabTip.innerHTML = tabTipHtml(id);
+    try { if (!tabTip.matches(":popover-open")) tabTip.showPopover(); } catch (e) { /* no popover support */ }
+    var r = anchor.getBoundingClientRect();
+    var box = tabTip.getBoundingClientRect();
+    var card = !!tabTip.querySelector(".rounded-md");
+    // Count chip above the icon (tabs sit under the card header); checklist card below the tab strip.
+    var top = card ? r.bottom + 14 : r.top - box.height - 12;
+    if (top < 8) top = r.bottom + 12;
+    var left = Math.max(16, Math.min(r.left + r.width / 2 - box.width / 2, window.innerWidth - box.width - 16));
+    tabTip.style.position = "fixed";
+    tabTip.style.left = Math.round(left) + "px";
+    tabTip.style.top = Math.round(top) + "px";
+  }
+
+  function hideTabTip() {
+    clearTimeout(tabTipTimer);
+    if (tabTip) { try { tabTip.hidePopover(); } catch (e) { /* closed */ } }
+  }
+
+  function bindTabTip() {
+    refs.tabs.addEventListener("pointerover", function (e) {
+      var a = e.target.closest("[data-se-tabtip]");
+      if (!a) return;
+      clearTimeout(tabTipTimer);
+      tabTipTimer = setTimeout(function () { showTabTip(a); }, 150);
+    });
+    refs.tabs.addEventListener("pointerout", function (e) {
+      if (e.target.closest("[data-se-tabtip]")) hideTabTip();
+    });
+    refs.tabs.addEventListener("focusin", function (e) {
+      var tab = e.target.closest("[data-se-tab]");
+      var a = tab && tab.querySelector("[data-se-tabtip]");
+      if (a && tab.matches(":focus-visible")) showTabTip(a);
+    });
+    refs.tabs.addEventListener("focusout", hideTabTip);
+    refs.tabs.addEventListener("click", hideTabTip);
+    window.addEventListener("scroll", hideTabTip, { passive: true });
+  }
+
+  /* ---------- page loader (Figma "SMART Loading (Spinner)" 28465:1240, same as Sign in #si-loading) ---------- */
+  // Any link with data-se-loading shows the full-screen loader, then navigates (Andrian 2026-11-30: "Change" on Business
+  // Information). The Figma loader is a video; the prototype pulses the SMART suite mark like Sign in.
+  var LOADING_MS = 600;
+
+  function showLoader() {
+    var el = document.getElementById("se-loading");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "se-loading";
+      el.setAttribute("role", "status");
+      el.className = "fixed inset-0 z-[100] flex items-center justify-center bg-gray-100 dark:bg-gray-950";
+      // Figma 28465:1240 shows the SMART Hub mark (32px) in the middle of a gray-100 screen.
+      // Motion from the Figma video frames: the tile shrinks into a small diamond, turns, and grows back (1.4s loop).
+      if (!document.getElementById("se-loading-style")) {
+        var st = document.createElement("style");
+        st.id = "se-loading-style";
+        st.textContent = "@keyframes se-loading{0%{transform:rotate(0deg) scale(1)}35%{transform:rotate(45deg) scale(.45)}65%{transform:rotate(120deg) scale(.7)}100%{transform:rotate(360deg) scale(1)}}" +
+          ".se-loading-mark{animation:se-loading 1.4s cubic-bezier(.65,0,.35,1) infinite}@media (prefers-reduced-motion:reduce){.se-loading-mark{animation:none}}";
+        document.head.appendChild(st);
+      }
+      el.innerHTML = '<img src="' + ROOT + 'assets/illustrations/smart-hub-tile.svg" width="40" height="40" alt="" class="se-loading-mark size-10 rounded-lg ring-4 ring-gray-300/60 dark:ring-white/10" /><span class="sr-only">Loading…</span>';
+      document.body.appendChild(el);
+    }
+    el.hidden = false;
+    return el;
+  }
+
+  function navigateWithLoader(href) {
+    showLoader();
+    setTimeout(function () { window.location.href = href; }, LOADING_MS);
+  }
+
+  function bindLoaderLinks() {
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[data-se-loading]");
+      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === "_blank") return;
+      e.preventDefault();
+      navigateWithLoader(a.href);
+    });
+    // Back from the next page (bfcache): never come back to a stuck loader.
+    window.addEventListener("pageshow", function () {
+      var el = document.getElementById("se-loading");
+      if (el) el.hidden = true;
+    });
   }
 
   /* ---------- boot ---------- */
 
+  // Speedy Sign up (T3) creates / matches the first business: the switcher shows the name typed there (Andrian
+  // 2026-11-30), as Business Information already does. sessionStorage se_signup_v1 { prefill | business }.legalName.
+  function withSignupName(data) {
+    var s = store("sessionStorage", "se_signup_v1");
+    var sp = s && (s.prefill || s.business);
+    var name = sp && typeof sp.legalName === "string" ? sp.legalName.trim() : "";
+    var list = (data && data.businesses) || [];
+    if (!name || !list.length) return data;
+    var copy = Object.assign({}, data);
+    if (s.newBusiness && s.submittedAt && s.businessId) {
+      // "Set Up a New Business" from a signed-in account: the new business joins the list, first (Business
+      // Information pre-fills the first business from se_signup_v1); the others stay.
+      var added = Object.assign({}, list[0], { id: s.businessId, number: s.number || "", name: name, legalName: name });
+      copy.businesses = [added].concat(list.filter(function (b) { return b.id !== s.businessId; }));
+      return copy;
+    }
+    var mine = Object.assign({}, list[0], { name: name });
+    // A business that has just signed up has only itself: no other demo businesses in the Business
+    // Change menu (it keeps Set Up a New Business and Sign out). Sign in clears se_signup_v1, so existing accounts keep their list.
+    copy.businesses = s.submittedAt ? [mine] : [mine].concat(list.slice(1));
+    return copy;
+  }
+
+  // Businesses Sign up saved on the account email (Andrian 2026-12-01; sign-up.js remember()): localStorage
+  // se_enrolled_v1 { "<email>": [{ id, number, name, prefill }] }, account = sessionStorage se_account_v1 { email, enrolledOnly }.
+  // They lead the Business Change menu after Sign out / Sign in too; enrolledOnly (an email known only from Sign up)
+  // lists just them. Business Information pre-fills each one from its own Sign up answers (signupPrefill).
+  function withAccount(data) {
+    var list = (data && data.businesses) || [];
+    var acc = store("sessionStorage", "se_account_v1");
+    var email = acc && acc.email ? String(acc.email).trim().toLowerCase() : "";
+    var all = email ? store("localStorage", "se_enrolled_v1") : null;
+    var saved = all && Array.isArray(all[email]) ? all[email].filter(function (r) { return r && r.id; }) : [];
+    if (!list.length || !saved.length) return withSignupName(data);
+    // The applicant is the account owner: a business saved before its Step 3 contact was stored (before 2026-12-01 12:00)
+    // takes the contact of another business of the same email, or of the Sign up in this tab; it is written back.
+    var sp = store("sessionStorage", "se_signup_v1");
+    var spContact = sp && sp.contact && (sp.contact.firstName || sp.contact.lastName) ? sp.contact : null;
+    var known = saved.filter(function (r) { return r.contact && (r.contact.firstName || r.contact.lastName); })[0];
+    var fallback = (known && known.contact) || spContact;
+    if (fallback && saved.some(function (r) { return !r.contact; })) {
+      saved.forEach(function (r) { if (!r.contact) r.contact = fallback; });
+      all[email] = saved;
+      store("localStorage", "se_enrolled_v1", all);
+    }
+    var ids = saved.map(function (r) { return r.id; });
+    var mine = saved.map(function (r) {
+      return Object.assign({}, list[0], {
+        id: r.id, number: r.number || "", name: r.name || "New business", legalName: r.name || "", invitedBy: "", signupPrefill: r.prefill || null, signupContact: r.contact || null, saved: true,
+      });
+    });
+    var copy = Object.assign({}, data);
+    copy.businesses = acc.enrolledOnly ? mine : mine.concat(list.filter(function (b) { return ids.indexOf(b.id) === -1; }));
+    return copy;
+  }
+
   function init(data) {
-    state.data = data;
+    restoreLast(); // new tab: the last signed-in account + business (before withAccount reads the account)
+    state.data = withAccount(data);
     var params = new URLSearchParams(window.location.search);
+    // ?business=<id>: open that business of this account (unknown ids are ignored).
+    var bizParam = params.get("business");
+    if (bizParam && (state.data.businesses || []).some(function (b) { return b.id === bizParam; })) store("sessionStorage", KEY.business, bizParam);
+    state.businessId = store("sessionStorage", KEY.business) || ((data.businesses || [])[0] || {}).id;
+    rememberLast(state.businessId);
+    syncSaved(state.businessId, params); // this account + business's saved application, before anything reads it
+    syncSubmitDemo(params); // Submit scenario: snapshot + seed, or put the snapshot back (My data)
+    subLoadSig = subSig(params);
+    syncConnectorsDemo(params);
+    // One tab demo at a time: the one leaving the URL puts the user's data back before the other one snapshots it.
+    if (params.has("crossborder") && params.has("financial")) {
+      // Both tab demos in one URL (an old link): Financial wins, the Cross-Border one ends, so neither panel claims a state
+      // the app isn't in.
+      params.delete("crossborder");
+      var u1 = new URL(window.location.href);
+      u1.searchParams.delete("crossborder");
+      window.history.replaceState(null, "", u1);
+    }
+    if ((params.has("crossborder") || params.has("financial")) && params.has("bi")) {
+      params.delete("bi"); // an old link with two tab demos: the Business Information one ends
+      var u2 = new URL(window.location.href);
+      ["bi", "biview", "biimg"].forEach(function (k) { u2.searchParams.delete(k); });
+      window.history.replaceState(null, "", u2);
+    }
+    if (params.has("own") && (params.has("crossborder") || params.has("financial") || params.has("bi"))) {
+      params.delete("own"); // an old link with two tab demos: the Ownership one ends
+      var u3 = new URL(window.location.href);
+      ["own", "ownview"].forEach(function (k) { u3.searchParams.delete(k); });
+      window.history.replaceState(null, "", u3);
+    }
+    if (!params.has("own")) syncOwnershipDemo(params); // leaving it: put the user's data back first
+    if (!params.has("bi")) syncBusinessInfoDemo(params); // leaving it: put the user's data back first
+    if (params.has("crossborder")) { syncFinancialDemo(params); syncCrossBorderDemo(params); }
+    else { syncCrossBorderDemo(params); syncFinancialDemo(params); }
+    if (params.has("bi")) syncBusinessInfoDemo(params);
+    if (params.has("own")) syncOwnershipDemo(params);
+    restoreEditBackup(); // a reload in edit mode drops the unsaved edits
     var fromUrl = params.get("status");
-    state.status = statusById(fromUrl) ? fromUrl : statusById(store("sessionStorage", KEY.status)) ? store("sessionStorage", KEY.status) : "not-submitted";
+    // No ?status= and nothing chosen yet: open on the first Demo status, Pending Enrollment Data (Andrian 2026-11-30).
+    // Sign up → application and Sign in still pass their own ?status= (a new sign-up stays before submission).
+    var storedStatus = store("sessionStorage", KEY.status);
+    state.status = finDemoStatus || cbDemoStatus || biDemoStatus || ownDemoStatus || (statusById(fromUrl) ? fromUrl : statusById(storedStatus) ? storedStatus : "pending-enrollment-data");
     store("sessionStorage", KEY.status, state.status);
     var roleParam = params.get("role");
     state.role = (roleParam || store("sessionStorage", KEY.role)) === "contributor" ? "contributor" : "applicant";
     store("sessionStorage", KEY.role, state.role);
     state.addons = store("sessionStorage", KEY.addons) || {};
-    seedForStatus(state.status); // before any tab renders: ?status= applies the same seed
-    state.businessId = store("sessionStorage", KEY.business) || ((data.businesses || [])[0] || {}).id;
+    if (!finDemoStatus && !cbDemoStatus && !biDemoStatus && !ownDemoStatus) seedForStatus(state.status); // before any tab renders: ?status= applies the same seed
     (data.tabs || []).forEach(function (t) { if (!state.progress[t.id]) state.progress[t.id] = defaultProgress(t); });
 
     refs.panel = document.getElementById("se-panel");
     refs.backdrop = document.querySelector("[data-se-drawer-backdrop]");
     refs.drawerBtn = document.querySelector("[data-se-drawer-open]");
     refs.tabs = document.querySelector("[data-se-tabs]");
+    wireTabScroll();
     refs.panels = document.querySelector("[data-se-panels]");
     refs.title = document.querySelector("[data-se-title]");
     refs.description = document.querySelector("[data-se-description]");
@@ -1159,8 +4249,18 @@ window.SmartEnroll = (function () {
     refs.main = document.getElementById("se-main");
 
     var tabParam = params.get("tab");
+    // A bare ?crossborder=<key> deep link opens the preset's tab (FX presets: Connectors; the others: Transactional).
+    if (!tabParam && params.has("financial") && finDemoStatus) tabParam = "financial";
+    if (!tabParam && ownDemoStatus) tabParam = "ownership"; // bare ?own= opens its tab
+    if (!tabParam && biDemoStatus) tabParam = "business-information"; // bare ?bi= opens its tab // bare ?financial= opens its tab, like ?crossborder=
+    if (!tabParam && params.has("crossborder") && cbDemoStatus) {
+      var cbQ = crossBorderDemoApi() && crossBorderDemoApi().scenarios.filter(function (x) { return x.key === params.get("crossborder"); })[0];
+      tabParam = cbQ ? cbOpenTab(cbQ) : /^fx-/.test(params.get("crossborder")) ? "connectors" : "transactional";
+    }
     state.activeTab = visibleTabs().some(function (t) { return t.id === tabParam; }) ? tabParam : visibleTabs()[0].id;
+    state.enterData = { tab: state.activeTab, raw: window.sessionStorage.getItem("se_tab_" + state.activeTab) };
 
+    applyBusinessPeople();
     renderPeople();
     renderBusiness();
     renderStatusBox();
@@ -1170,10 +4270,22 @@ window.SmartEnroll = (function () {
     renderActive();
     renderProgress();
     renderDemo();
+    scnScrollAfterLoad();
+    watchSubmitDialog();
+    connFocusAfterHandover();
     bind();
     document.addEventListener("smart-enroll:connectors-change", syncConnectorsAlert);
+    document.addEventListener("smart-enroll:connectors-change", submitConnFollow);
+    on("tab-change", syncDemo); // the Connectors demo pill shows on the Connectors tab only
+    // connectors.js can still be loading when init runs (data fetched first): add the pill once it has booted.
+    document.addEventListener("smart-enroll:connectors-change", function () {
+      if (state.activeTab === "connectors" && !document.getElementById("se-demo-connectors-btn")) syncDemo();
+    });
+    document.addEventListener("smart-enroll:readonly-change", syncConnectorsAlert);
     renderTabAlert();
-    resolveReady(data);
+    bindTabTip();
+    bindLoaderLinks();
+    resolveReady(state.data); // with the Sign up / saved businesses (withAccount), so the tabs see the same list
   }
 
   function boot() {
@@ -1191,21 +4303,45 @@ window.SmartEnroll = (function () {
     ready: ready,
     registerTab: registerTab,
     rerender: function (id) { mountTab(id, true); applyReadOnly(); },
+    /** The tab's form body ([data-se-body]), mounted if needed. Submit Step 2 moves it into its accordion and back (same
+     *  DOM, listeners and storage as the tab: an edit there is an edit of the tab). null for a hidden / unknown tab. */
+    tabBody: function (id) {
+      if (!state.data || !visibleTabs().some(function (t) { return t.id === id; })) return null;
+      mountTab(id);
+      return bodies[id] || null;
+    },
+    tabHeader: tabHeader,
     setProgress: setProgress,
     setTabAlert: setTabAlert,
+    /** New section in an existing tab (Connectors "FX provider"): the user started on it / made a choice (dot off). */
+    sectionTouched: sectionTouched,
+    sectionDone: sectionDone,
     clearTabAlert: function (tabId) { setTabAlert(tabId, null); },
     getProgress: getProgress,
     getStatus: function () { return state.status; },
     setStatus: setStatus,
-    isReadOnly: isReadOnly,
+    /** isReadOnly() = status read-only and no tab in edit mode; isReadOnly(tabId) = that tab (edit mode = editable). */
+    isReadOnly: publicReadOnly,
+    /** Tab id in edit mode ("Update My Details"), or null. */
+    getEditing: function () { return state.editing ? state.editing.tab : null; },
+    /** Saved edits after submission not submitted again yet (this business): Submit is allowed while read-only. */
+    hasUnsubmittedChanges: unsubmitted,
+    /** Add-on added after submission, not submitted yet (its tabs editable, "New"). */
+    isNewAddon: pendingAddon,
     getPeople: function () { return ((state.data || {}).people || []).slice(); },
+    getBusiness: function () { return state.data ? currentBusiness() : null; },
     addPerson: addPerson,
+    removePerson: removePerson,
+    navigateWithLoader: navigateWithLoader,
+    updatePerson: updatePerson,
     getRole: function () { return state.role; },
     setRole: setRole,
     getAddons: getAddons,
     hasAddon: function (id) { return !!state.addons[id]; },
     addAddon: addAddon,
     removeAddon: removeAddon,
+    /** Add-on added after submission, not submitted yet (its tabs start empty; demo seeds skip it). */
+    isAddonPending: pendingAddon,
     getTabs: function () { return visibleTabs().map(function (t) { return { id: t.id, title: t.title, state: tabState(t.id) }; }); },
     getActiveTab: function () { return state.activeTab; },
     goToTab: goToTab,
@@ -1213,7 +4349,27 @@ window.SmartEnroll = (function () {
     prev: function () { return step(-1); },
     on: on,
     storageKey: storageKey,
-    isDemoSeeded: function () { return !!store("sessionStorage", SEED_BACKUP); },
-    ui: { CHOICE: CHOICE, choicePill: choicePill, yesNo: yesNo },
+    /** Submit scenario → its Connectors scenario (Connect / Validate / Add bank account); false = no scenario, nothing done. */
+    submitToConnectors: submitToConnectors,
+    /** Redraws the demo bar (a tab script that adds a scenario panel after init, e.g. merchant-services.js). */
+    refreshDemo: function () { syncDemo(); },
+    /** Step 2 "Information" of the open Submit scenario (complete | partial | started | empty), null without one. */
+    submitDemoInfo: function () { var sp = submitDemoSpec(); return sp ? sp.info : null; },
+    isDemoSeeded: function () { return !!store("sessionStorage", SEED_BACKUP) || !!submitDemoSpec(); },
+    /** Submit scenario of this load: { key, spec, fresh } (fresh = just seeded: submission.js sets the signer state and opens). */
+    submitDemo: function () {
+      var sp = submitDemoSpec();
+      if (!sp) return null;
+      var fresh = false;
+      try { fresh = window.sessionStorage.getItem(SUBMIT_FRESH) === "open"; if (fresh) window.sessionStorage.removeItem(SUBMIT_FRESH); } catch (e) { /* storage off */ }
+      return { key: submitKey(sp), spec: sp, fresh: fresh };
+    },
+    ui: {
+      CHOICE: CHOICE, choicePill: choicePill, yesNo: yesNo,
+      /** Live amount / count fields: liveNumber(input, { decimals, maxInt }) on input, formatNumber(v, decimals) on blur, store plainNumber(v). */
+      liveNumber: liveNumber, formatNumber: formatNumber, plainNumber: plainNumber,
+      /** Product info bubble (sidebar look): infoBubble(product, { id, anchor }); pass an id of your own outside the sidebar. */
+      infoBubble: infoBubble,
+    },
   };
 })();

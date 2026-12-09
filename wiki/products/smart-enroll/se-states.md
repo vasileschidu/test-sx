@@ -19,7 +19,7 @@ Variants: Type = AP/AR Payments, Merchant Services, Cross Border Disbursements, 
 | Not added, hover | bg gray-50, border 1px gray-200; plus ring 2px blue-500; label blue-600 | Only Added=Off has a hover variant |
 | Added, default | bg white, border **2px blue-600**, radius 6, two drop shadows (0 10 10 -5 black 4%; -3 20 25 -5 black 10%); leading = gradient product logo (radius 46 / 100 for SCF); label gray-800; status icon `In Progress` (blue-500 lined spinner) | Trailing: Info Bubble + X (20px, Actions button) = remove |
 | Added, hover | not drawn | |
-| Sticked / Not editable (Added=Off, True) | bg white, border 1px gray-200; gradient logo; label gray-800; status icon `Clock` (blue-500); trailing Info Bubble only | Used for "Current features" in Pending Approval / Approved menu; no plus, no X |
+| Sticked / Not editable (Added=Off, True) | bg white, border 1px gray-200; gradient logo; label gray-800; status icon `Clock` (blue-500); trailing Info Bubble only | Used for "Current features" in Pending Approval / Approved menu; no plus, no X in Figma. Prototype: submitted add-ons (not AP/AR) get the editable row's X — removing one sends the application back to Pending Enrollment Data (Andrian 2026-12-08, product decision, not drawn) |
 | Pressed / focus (row) | not drawn | |
 | Disabled | not drawn (Sticked/Not editable is the closest) | |
 | Error / loading | not drawn | |

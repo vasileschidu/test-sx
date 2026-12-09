@@ -24,4 +24,10 @@ if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8899
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     print(f"Serving {root} on http://localhost:{port} (no cache)")
-    http.server.ThreadingHTTPServer(("", port), functools.partial(NoCache, directory=root)).serve_forever()
+    # A bigger accept queue (default 5) stops "connection reset" / broken images when a page or several test browsers
+    # load many files at once.
+    class Server(http.server.ThreadingHTTPServer):
+        request_queue_size = 128
+        daemon_threads = True
+
+    Server(("", port), functools.partial(NoCache, directory=root)).serve_forever()
