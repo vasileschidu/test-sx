@@ -36,7 +36,7 @@ window.SXRegion = (function () {
 
   var KEY = "sx-region";
   var REGIONS = { uk: "en-GB", ca: "fr-CA" };
-  var FLOW_FOLDERS = { "sx-preboarding": "sx-preboarding-regions", "sx-onboarding": "sx-onboarding-regions", dashboard: "sx-portal-regions", "sx-portal-ca": "sx-portal-ca" };
+  var FLOW_FOLDERS = { "sx-preboarding": "sx-preboarding-regions", "sx-onboarding": "sx-onboarding-regions", dashboard: "sx-portal-regions" };
   var ATTRS = ["placeholder", "aria-label", "title", "alt", "data-tooltip", "aria-description", "label"];
 
   // ---- Region setting (TCDM-5267) -----------------------------------------------
@@ -127,17 +127,15 @@ window.SXRegion = (function () {
     var prov = CONFIG.ca.address.provinces;
     CONFIG.ca.payerAddress = [pay.line1, pay.line2, pay.city + ", " + prov[pay.state] + " " + pay.zip, "Canada"].join("\n");
   }
-  // SMART Exchange portal (dashboard/, TCDM-5296): US and UK only for now; Canada (TCDM-5287 to 5291) shows the US
-  // portal until its rules are built. The tab keeps its region for the token flows.
+  // SMART Exchange portal (dashboard/, TCDM-5296): US, UK (?region=uk) and Canada (?region=ca, TCDM-5287 to 5291).
+  // Any other region shows the US portal. The tab keeps its region for the token flows.
   // Menu pages shared by several products (Intelligence, AP/AR Payments): the region comes from the link only
   // (?region=uk|ca, added by the UK / Canada portal menus below), never from the tab, so SMART Hub keeps its own menu there.
-  var CA_SHELL_PAGES = { "insights.html": true, "ap-ar-payments.html": true };
-  var onDashboard = window.location.pathname.indexOf("/dashboard/") !== -1;
+  var SHELL_PAGES = { "insights.html": true, "ap-ar-payments.html": true };
+  var onPortal = window.location.pathname.indexOf("/dashboard/") !== -1;
   var pageFile = window.location.pathname.split("/").pop();
-  if (onDashboard && CA_SHELL_PAGES[pageFile]) region = asked === "uk" || asked === "ca" ? asked : "us";
-  else if (onDashboard && region !== "uk") region = "us";
-  // True on every page of the Canada portal: its copies and the shared menu pages above.
-  api.caPortal = region === "ca" && (/\/sx-portal-ca\//.test(window.location.pathname) || (onDashboard && !!CA_SHELL_PAGES[pageFile]));
+  if (onPortal && SHELL_PAGES[pageFile]) region = asked === "uk" || asked === "ca" ? asked : "us";
+  else if (onPortal && region !== "uk" && region !== "ca") region = "us";
   api.config = CONFIG[region] || CONFIG.us;
   if (!REGIONS[region]) return api;
 
@@ -154,13 +152,15 @@ window.SXRegion = (function () {
       language = askedLang === "fr" ? "fr" : "en";
     }
   }
+  // The Canada portal is English only (en-CA pack: EFT wording).
+  if (onPortal && region === "ca") language = "en";
   api.language = language;
-  // The Canada portal (sx-portal-ca/) loads its own en-CA pack (EFT wording) even in English.
-  if (region === "ca" && language === "en" && !/\/sx-portal-ca\//.test(location.pathname)) {
+  // The Canada token flows load no pack in English; the portal (dashboard/) loads its own en-CA pack (EFT wording).
+  if (region === "ca" && language === "en" && !onPortal) {
     api.region = region;
     api.lang = "en-CA";
     document.documentElement.setAttribute("lang", "en-CA");
-    installRegionHelpers(); // phone format + portal links also apply to English Canada (the portal)
+    installRegionHelpers(); // the phone format also applies to English Canada
     return api;
   }
 
@@ -461,15 +461,11 @@ window.SXRegion = (function () {
     return api.formatPhone("+44" + d.replace(/^0+/, ""));
   };
 
-  // Links of the UK / Canada SMART Exchange portal stay in that portal (each product is its own world):
-  //  - Canada: its pages live in sx-portal-ca/ (the UK moved to ?region=uk, TCDM-5296) but the sidebar links
-  //    (relative to <base> = dashboard/) point at the US pages; a page with a Canada copy goes to the copy.
-  //  - Menu pages shared with other products (Intelligence, AP/AR Payments) get ?region=uk|ca, because there the
-  //    region comes from the link only (SMART Hub opens the same pages without it).
-  // The link's href is rewritten before the browser follows it, so new-tab / middle clicks keep the portal too.
-  var CA_COPY_PAGES = { "supplier-portal.html": true, "payment-preferences.html": true, "my-company-profile.html": true, "user-management.html": true, "user-profile.html": true };
-  var PORTAL_REGION = api.caPortal ? "ca" : region === "uk" && (onDashboard || /\/sx-portal-uk\//.test(location.pathname)) ? "uk" : null;
-  if (PORTAL_REGION) {
+  // Links of the UK / Canada SMART Exchange portal stay in that portal (each product is its own world): menu pages shared
+  // with other products (Intelligence, AP/AR Payments) get ?region=uk|ca, because there the region comes from the link only
+  // (SMART Hub opens the same pages without it). The link's href is rewritten before the browser follows it, so new-tab /
+  // middle clicks keep the portal too.
+  if ((region === "uk" || region === "ca") && onPortal) {
     var keepPortal = function (e) {
       var link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
       if (!link) return;
@@ -480,19 +476,14 @@ window.SXRegion = (function () {
         return;
       }
       var file = url.pathname.split("/").pop();
-      if (url.origin !== location.origin || url.pathname.indexOf("/dashboard/") === -1) return;
-      if (PORTAL_REGION === "ca" && CA_COPY_PAGES[file]) {
-        link.href = url.pathname.replace("/dashboard/", "/sx-portal-ca/") + url.search + url.hash;
-      } else if (CA_SHELL_PAGES[file]) {
-        url.searchParams.set("region", PORTAL_REGION);
-        link.href = url.toString();
-      }
+      if (url.origin !== location.origin || url.pathname.indexOf("/dashboard/") === -1 || !SHELL_PAGES[file]) return;
+      url.searchParams.set("region", region);
+      link.href = url.toString();
     };
     document.addEventListener("pointerdown", keepPortal, true);
     document.addEventListener("click", keepPortal, true);
     document.addEventListener("auxclick", keepPortal, true);
   }
-
   }
 
   return api;

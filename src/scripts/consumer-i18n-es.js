@@ -260,6 +260,7 @@
     "Contact our support team from here. You can restart this tour any time from your user menu.": "Comuníquese con nuestro equipo de soporte desde aquí. Puede reiniciar este recorrido en cualquier momento desde su menú de usuario.",
     /* ---- My Cards: TCDM-5300 ---- */
     "Pending Transactions": "Transacciones pendientes",
+    "Settled / Declined": "Liquidadas / rechazadas",
     "Settled and Declined Transactions": "Transacciones liquidadas y rechazadas",
     "No pending transactions": "No hay transacciones pendientes",
     "About Available Balance": "Acerca del saldo disponible",

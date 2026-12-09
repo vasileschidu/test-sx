@@ -78,11 +78,13 @@ window.__ppStorageKey = function (name) {
 
   function formatCurrency(amount, currency) {
     try {
-      return Number(amount).toLocaleString("en-US", {
+      var out = Number(amount).toLocaleString("en-US", {
         style: "currency",
         currency: currency || "USD",
         minimumFractionDigits: 2,
       });
+      // Canada shows "$" like the US (no "CA$" prefix)
+      return currency === "CAD" ? out.replace("CA$", "$") : out;
     } catch (error) {
       return "$" + Number(amount || 0).toFixed(2);
     }

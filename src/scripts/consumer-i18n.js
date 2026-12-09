@@ -271,6 +271,7 @@
       "Contact our support team from here. You can restart this tour any time from your user menu.": "Communiquez avec notre équipe de soutien ici. Vous pouvez relancer cette visite à tout moment depuis votre menu utilisateur.",
       /* ---- My Cards: TCDM-5300 ---- */
       "Pending Transactions": "Transactions en attente",
+      "Settled / Declined": "Réglées / refusées",
       "Settled and Declined Transactions": "Transactions réglées et refusées",
       "No pending transactions": "Aucune transaction en attente",
       "About Available Balance": "À propos du solde disponible",
