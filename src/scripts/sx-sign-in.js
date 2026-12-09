@@ -169,6 +169,78 @@
     btn.focus();
   }
 
+  // ── One-time passcode (Figma "4. OTP" 47255:193504): shown after a successful email + password. ──
+  var ICON_ARROW_LEFT = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>';
+  var OTP_LENGTH = 6;
+  // TODO(confirm): Figma has no tooltip text for the passcode info icon, no error state and no demo code; any 6 digits are accepted.
+  var TIP_OTP = "Enter the 6 digit code we sent to your email.";
+
+  function renderOtp() {
+    state.step = "otp";
+    setDemoLink();
+    var boxes = "";
+    for (var i = 0; i < OTP_LENGTH; i++) {
+      boxes += '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="' + (i === 0 ? "one-time-code" : "off") + '" aria-label="Digit ' + (i + 1) + ' of ' + OTP_LENGTH + '" data-si-otp class="' + OBField.INPUT + ' min-w-0 flex-1 px-0! text-center">';
+    }
+    view.innerHTML =
+      heading("Let’s verify it’s you") +
+      '<form id="si-form" novalidate class="flex flex-col gap-6">' +
+      '<div class="flex flex-col gap-4">' +
+      '<button type="button" id="si-otp-back" class="w-fit cursor-pointer rounded-sm text-gray-400 hover:text-gray-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:text-gray-300 dark:focus-visible:outline-blue-400">' + ICON_ARROW_LEFT + '<span class="sr-only">Back</span></button>' +
+      '<p class="text-base/6 text-gray-700 dark:text-gray-300">A one-time passcode has been sent to <span class="block font-semibold break-all">' + esc(state.email) + "</span></p></div>" +
+      '<div class="flex flex-col gap-1"><div class="flex items-start gap-2"><span id="si-otp-label" class="' + OBField.LABEL + '">Enter the 6 digit code</span>' + infoTip("si-otp-tip", "the passcode", TIP_OTP) + "</div>" +
+      '<div role="group" aria-labelledby="si-otp-label" class="flex gap-2.5">' + boxes + "</div>" + errorLine("si-otp-error") + "</div>" +
+      '<div class="flex flex-col gap-4"><button type="submit" class="' + PRIMARY + '">Submit</button>' +
+      '<button type="button" id="si-otp-resend" class="' + SECONDARY + '">Resend Code</button></div></form>';
+
+    var form = document.getElementById("si-form");
+    var inputs = Array.prototype.slice.call(form.querySelectorAll("[data-si-otp]"));
+    var err = document.getElementById("si-otp-error");
+    function clearErr() { inputs.forEach(function (b) { OBField.setError(b, false, err, ""); }); }
+    function code() { return inputs.map(function (b) { return b.value; }).join(""); }
+    inputs.forEach(function (box, i) {
+      box.addEventListener("input", function () {
+        box.value = box.value.replace(/\D/g, "").slice(0, 1);
+        clearErr();
+        if (box.value && inputs[i + 1]) inputs[i + 1].focus();
+      });
+      box.addEventListener("keydown", function (e) {
+        if (e.key === "Backspace" && !box.value && inputs[i - 1]) { inputs[i - 1].focus(); inputs[i - 1].value = ""; }
+        if (e.key === "ArrowLeft" && inputs[i - 1]) inputs[i - 1].focus();
+        if (e.key === "ArrowRight" && inputs[i + 1]) inputs[i + 1].focus();
+      });
+      box.addEventListener("paste", function (e) {
+        var text = ((e.clipboardData || window.clipboardData).getData("text") || "").replace(/\D/g, "").slice(0, OTP_LENGTH);
+        if (!text) return;
+        e.preventDefault();
+        text.split("").forEach(function (d, k) { if (inputs[k]) inputs[k].value = d; });
+        clearErr();
+        (inputs[Math.min(text.length, OTP_LENGTH - 1)]).focus();
+      });
+    });
+    document.getElementById("si-otp-back").addEventListener("click", function () { state.error = false; renderPassword(); });
+    // TODO(confirm): Resend Code has no result in Figma; it clears the boxes.
+    document.getElementById("si-otp-resend").addEventListener("click", function () {
+      inputs.forEach(function (b) { b.value = ""; });
+      clearErr();
+      inputs[0].focus();
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (code().length < OTP_LENGTH) {
+        var first = inputs.filter(function (b) { return !b.value; })[0] || inputs[0];
+        inputs.forEach(function (b) { OBField.setError(b, true, err, "Enter the 6 digit code."); });
+        first.focus();
+        return;
+      }
+      var btn = form.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      btn.textContent = "Signing in…";
+      window.location.href = PORTAL;
+    });
+    inputs[0].focus();
+  }
+
   function renderEmail() {
     state.step = "email";
     setDemoLink();
@@ -265,10 +337,7 @@
         renderPassword();
         return;
       }
-      var btn = form.querySelector('button[type="submit"]');
-      btn.disabled = true;
-      btn.textContent = "Signing in…";
-      window.location.href = PORTAL;
+      renderOtp();
     });
     form.querySelector("[data-si-forgot]").addEventListener("click", function (e) { e.preventDefault(); state.error = false; renderSent(); });
     pw.focus();
@@ -288,7 +357,7 @@
     if (title) title.textContent = scenario === 2 ? "Scenario 2 logic:" : "Use this for demo purpose:";
     if (note) note.textContent = scenario === 2
       ? "No account exists for any email, so every attempt shows the error and the Enroll prompt."
-      : "Any other email or password shows the error.";
+      : "Any other email or password shows the error. After sign in, any 6 digit code works.";
   }
   pick.addEventListener("change", function () {
     scenario = pick.value === "2" ? 2 : 1;
