@@ -27,6 +27,7 @@
   var SECONDARY = BTN + " bg-white text-gray-700 inset-ring inset-ring-gray-300 hover:bg-gray-50 dark:bg-white/10 dark:text-white dark:inset-ring-white/10 dark:hover:bg-white/20";
   var LINK = "rounded-full text-sm/5 font-medium text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-400";
 
+  function heading(text) { return '<h1 class="text-4xl/10 font-medium text-gray-800 dark:text-white">' + text + "</h1>"; }
   var TITLE = '<h1 class="text-4xl/10 font-medium text-gray-800 dark:text-white">Sign into your account</h1>';
 
   var ICON_ERROR = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-red-500 dark:text-red-400"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"/></svg>';
@@ -51,8 +52,126 @@
     return '<app-checkbox input-id="' + id + '" label="Remember me"></app-checkbox>';
   }
 
+  // ── Forgot password flow (Figma "Forgot your password?" 26820:55665): request sent → reset → changed. ──
+  var ICON_INFO = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4.5"><path fill-rule="evenodd" clip-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" /></svg>';
+  var OK_TEXT = "text-sm/5 text-emerald-500 dark:text-emerald-400";
+
+  function infoTip(id, name, html) {
+    return '<span class="group/info relative inline-flex size-5 items-center justify-center">' +
+      '<span tabindex="0" role="button" aria-describedby="' + id + '" class="inline-flex cursor-help rounded-full text-gray-400 hover:text-gray-900 focus-visible:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:text-white dark:focus-visible:text-white dark:focus-visible:outline-blue-400">' +
+      '<span class="sr-only">About ' + name + "</span>" + ICON_INFO + "</span>" +
+      '<span id="' + id + '" role="tooltip" class="pointer-events-none invisible absolute top-full left-1/2 z-30 mt-3 w-max max-w-64 -translate-x-2/5 rounded-lg bg-gray-900 p-3 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-xs transition-opacity duration-150 group-hover/info:visible group-hover/info:opacity-100 group-has-focus-visible/info:visible group-has-focus-visible/info:opacity-100 before:absolute before:-top-1 before:left-2/5 before:size-3 before:-translate-x-1/2 before:rotate-45 before:rounded-[2px] before:bg-inherit sm:max-w-[343px] dark:bg-gray-950 dark:ring-1 dark:ring-white/10">' + html + "</span></span>";
+  }
+
+  var TIP_CREATE = '<span class="font-semibold">Create a strong password</span>:<ul class="mt-2 list-disc pl-5"><li>Don’t reuse a previous password;</li><li>Don’t use your name or email in the password;</li><li>Use 15 or more characters with at least one upper and lower case letter, one number, and one special character.</li></ul>';
+  // TODO(confirm): Figma has placeholder text (Lorem ipsum) in the Confirm Password tooltip.
+  var TIP_CONFIRM = "Re-enter your new password.";
+
+  function isStrong(v) {
+    var local = state.email.split("@")[0].toLowerCase();
+    return v.length >= 15 && /[a-z]/.test(v) && /[A-Z]/.test(v) && /\d/.test(v) && /[^A-Za-z0-9]/.test(v) &&
+      !(local && v.toLowerCase().indexOf(local) >= 0);
+  }
+
+  function setDemoLink() {
+    // The forgot-password frames in Figma have no "Get help signing in" link.
+    var h = document.querySelector("[data-si-help]");
+    if (h) h.classList.toggle("hidden", state.step !== "email" && state.step !== "password");
+  }
+
+  function renderSent() {
+    state.step = "sent";
+    setDemoLink();
+    view.innerHTML =
+      heading("Your password reset request") +
+      '<div class="flex flex-col gap-4 text-sm/5 text-gray-700 dark:text-gray-300">' +
+      "<p>Thank you, we have sent you an email to <span class=\"font-medium\">" + esc(state.email) + "</span> with a link to reset your password.</p>" +
+      // TODO(confirm): "resend" has no result in Figma; it does nothing here.
+      '<p>Didn’t get the email? Wait a few minutes or <button type="button" data-si-resend class="cursor-pointer rounded-sm font-medium text-blue-600 underline hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-400">resend</button>.</p>' +
+      // Prototype only: stands in for the link in the reset email.
+      '<p class="mt-6 text-xs/4 text-gray-500 dark:text-gray-400">Demo: <button type="button" data-si-demo-link class="cursor-pointer rounded-sm font-medium text-gray-700 underline hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:text-white dark:focus-visible:outline-blue-400">Open the link from the email</button></p></div>';
+    view.querySelector("[data-si-demo-link]").addEventListener("click", renderReset);
+  }
+
+  function pwField(id, text, tipHtml) {
+    return '<div class="flex flex-col gap-1">' +
+      '<div class="flex items-start gap-1"><label for="' + id + '" class="' + OBField.LABEL + '">' + text + "</label>" + infoTip(id + "-tip", text, tipHtml) + "</div>" +
+      '<div class="relative"><input id="' + id + '" type="password" autocomplete="new-password" class="' + OBField.INPUT + ' pr-10" aria-describedby="' + id + '-error ' + id + '-ok">' +
+      '<button type="button" data-si-eye="' + id + '" aria-pressed="false" aria-label="Show password" class="absolute top-1/2 right-2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:focus-visible:outline-blue-400">' + ICON_EYE + "</button></div>" +
+      errorLine(id + "-error") + '<p id="' + id + '-ok" class="' + OK_TEXT + ' hidden"></p></div>';
+  }
+
+  function renderReset() {
+    state.step = "reset";
+    setDemoLink();
+    view.innerHTML =
+      '<div class="flex flex-col gap-6">' + heading("Reset your password") +
+      '<p class="text-sm/5 text-gray-700 dark:text-gray-300">Please enter your new password</p></div>' +
+      '<form id="si-form" novalidate class="flex flex-col gap-6">' +
+      '<div class="flex flex-col gap-4">' + pwField("si-new", "Create Password", TIP_CREATE) + pwField("si-confirm", "Confirm Password", TIP_CONFIRM) + "</div>" +
+      '<button type="submit" class="' + PRIMARY + '">Continue</button></form>';
+
+    var form = document.getElementById("si-form");
+    var a = document.getElementById("si-new");
+    var b = document.getElementById("si-confirm");
+    function ok(id, on, text) {
+      var el = document.getElementById(id + "-ok");
+      el.textContent = text || "";
+      el.classList.toggle("hidden", !on);
+    }
+    function sync() {
+      var strong = isStrong(a.value);
+      if (strong) OBField.setError(a, false, document.getElementById("si-new-error"), "");
+      ok("si-new", strong, "Strong password.");
+      var match = !!b.value && b.value === a.value;
+      if (match) OBField.setError(b, false, document.getElementById("si-confirm-error"), "");
+      ok("si-confirm", match, "Passwords match.");
+    }
+    a.addEventListener("input", function () { OBField.setError(a, false, document.getElementById("si-new-error"), ""); sync(); });
+    b.addEventListener("input", function () { OBField.setError(b, false, document.getElementById("si-confirm-error"), ""); sync(); });
+    form.querySelectorAll("[data-si-eye]").forEach(function (eye) {
+      eye.addEventListener("click", function () {
+        var input = document.getElementById(eye.getAttribute("data-si-eye"));
+        var show = input.type === "password";
+        input.type = show ? "text" : "password";
+        eye.setAttribute("aria-pressed", show ? "true" : "false");
+        eye.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        eye.innerHTML = show ? ICON_EYE_OFF : ICON_EYE;
+        input.focus();
+      });
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var bad = null;
+      // TODO(confirm): Figma shows only the valid state; these error messages are placeholders.
+      if (!isStrong(a.value)) {
+        OBField.setError(a, true, document.getElementById("si-new-error"), "Your password doesn’t meet the requirements.");
+        bad = a;
+      }
+      if (b.value !== a.value || !b.value) {
+        OBField.setError(b, true, document.getElementById("si-confirm-error"), "Passwords don’t match.");
+        bad = bad || b;
+      }
+      if (bad) { bad.focus(); return; }
+      renderDone();
+    });
+    a.focus();
+  }
+
+  function renderDone() {
+    state.step = "done";
+    setDemoLink();
+    view.innerHTML =
+      heading("Your password has been changed successfully.") +
+      '<button type="button" id="si-dashboard" class="' + PRIMARY + '">Continue to Dashboard</button>';
+    var btn = document.getElementById("si-dashboard");
+    btn.addEventListener("click", function () { window.location.href = PORTAL; });
+    btn.focus();
+  }
+
   function renderEmail() {
     state.step = "email";
+    setDemoLink();
     view.innerHTML =
       TITLE +
       '<form id="si-form" novalidate class="flex flex-col gap-6">' +
@@ -85,6 +204,7 @@
 
   function renderPassword() {
     state.step = "password";
+    setDemoLink();
     var bad = state.error;
     // Scenario 2 (Figma 27062:76599): the email has no account. The error text is the same as in scenario 1
     // (it never says the account is missing); the alert only adds the Enroll prompt.
@@ -150,7 +270,7 @@
       btn.textContent = "Signing in…";
       window.location.href = PORTAL;
     });
-    form.querySelector("[data-si-forgot]").addEventListener("click", function (e) { e.preventDefault(); });
+    form.querySelector("[data-si-forgot]").addEventListener("click", function (e) { e.preventDefault(); state.error = false; renderSent(); });
     pw.focus();
   }
 
