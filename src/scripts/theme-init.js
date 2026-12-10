@@ -102,8 +102,6 @@
     "onboarding/mp/icon-arrow-right.svg",
     "onboarding/mp/icon-calendar-gray.svg",
     "onboarding/mp/icon-chat-alt.svg",
-    "sd-uk/icon-chevron-down.svg",
-    "sd-uk/logo-placeholder.svg",
     "stp-agreement/icon-agreement-20.svg",
     "table/chevron-down-20.svg",
     "table/chevron-down.svg",

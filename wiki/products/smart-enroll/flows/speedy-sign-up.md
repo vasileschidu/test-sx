@@ -48,11 +48,11 @@ Figma: [28416:1664](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMA
 
 "Here's what our search found. Don't worry if we didn't find your business, you can input the information that we need
 for our onboarding process." Info: "If the address for your company record is outdated you'll be able to update it at a
-later stage." Radio list of matches (name + address). Last option **No, this isn't my business.** with
+later stage." Radio list of matches (name + address). Last option **My business is not listed** (Andrian 2026-11-30; Figma 28416:3114 still says "No, this isn't my business.") with
 "Manual procedure may extend processing time". **Back** / **Next Step**.
 
 - Picking a match pre-fills Business Information.
-- "No, this isn't my business" goes to Step 3 and flags the application for **manual review** (D-9).
+- "My business is not listed" goes to Step 3 and flags the application for **manual review** (D-9).
 
 ## Step 3 of 3 — Your Contact Information
 Figma: [28416:7678](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28416-7678) ·
@@ -71,10 +71,15 @@ script `src/scripts/smart-enroll/sign-up.js`, matches `src/data/smart-enroll-sig
 always returns this list). US states and the Terms of Use / Privacy Policy text come from `sd-virtual-card.json`.
 
 - Field order follows Figma (Legal Name · Legal Address · Country · City + State · Zip · Email + Phone), not the table above.
+- United Kingdom (Andrian 2026-12-01 screenshot): no State / Province; "City / Town" and "Postcode" each on their own row;
+  phones "+44 0000 000000" (mask drops a leading 0 or +1). Back to US / Canada restores the US layout. Hint text: "Must review
+  Terms of Use and Privacy Policy before proceeding to the next step." TODO(confirm) no UK frame in Figma R1.
+- Canada (Andrian 2026-12-01): US layout; State / Province lists the 13 provinces and territories (Alberta … Yukon);
+  changing Country clears a State that isn't in the new list. Phones keep +1.
 - Next Step on Step 1 stays disabled until both consents are accepted (Review → scroll → Accept, `OBConsents`); then empty
   fields show "<Field> is required" and focus goes to the first one. Errors clear as fields are fixed.
 - Step 3 Email Address = Step 1 Main Business Email, read-only (Figma 28416:7678); Phone Number starts with the Step 1 phone.
-- Next Step on Step 3 → spinner → `application.html?tab=business-information&status=not-submitted`.
+- Next Step on Step 3 → spinner → `application.html?tab=business-information&status=pending-enrollment-data` (Andrian 2026-12-01: an enrolled business starts as Pending Enrollment Data).
 
 ### Hand-off to the application: sessionStorage `se_signup_v1`
 `window.SmartEnrollSignUp.STORAGE_KEY` / `.getState()` on the sign-up page. JSON:
@@ -86,13 +91,13 @@ always returns this list). US states and the Terms of Use / Privacy Policy text 
 | `business` | Step 1 as typed: `legalName, legalAddress, country, city, state, zip, email, phone` |
 | `consents` | `{ terms: bool, privacy: bool }` |
 | `matchId`, `match` | Step 2 pick (`{ id, name, legalAddress, city, state, zip, country }`) or `null` |
-| `manualReview` | `true` after "No, this isn't my business." (D-9); a later pick sets it back to `false` |
+| `manualReview` | `true` after "My business is not listed" (D-9); a later pick sets it back to `false` |
 | `contact` | Step 3: `firstName, lastName, role, email, phone` (= Applicant Information) |
 | `prefill` | what Business Information shows: the match's name and address over Step 1, Step 1 email and phone |
 | `submittedAt` | ISO time of the last Step 3 submit, else `null` |
 
 ### Agent-written copy (accepted by the product owner 2026-11-25)
-- Next Step on Step 2 with nothing picked: Figma shows no state; the prototype shows "Select your business, or choose “No, this isn't my business.”".
+- Next Step on Step 2 is disabled until a record is picked (Andrian 2026-11-30). Demo widget "Search results" (Step 2 only): No match / One / A few / Many; names follow the Business Legal Name; No match = "We cannot locate your business at this time, please provide further information." and Next Step → Step 3 + manual review.
 - Invalid email on Step 1: Figma shows only "is required"; the prototype says "Enter a valid email address".
 
 ### TODO(confirm)

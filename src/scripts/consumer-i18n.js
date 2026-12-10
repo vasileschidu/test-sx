@@ -245,11 +245,22 @@
       "No transactions match": "Aucune transaction ne correspond",
       "Try a different search or clear the filter.": "Essayez une autre recherche ou effacez le filtre.",
       "For dispute request you can contact:": "Pour une demande de contestation, vous pouvez communiquer avec" + NBSP + ":",
-      /* ---- Get Paid security question (TCDM-5302) ---- */
-      "Security Question": "Question de sécurité",
+      /* ---- Get Paid: Confirm Identity (TCDM-5302) ---- */
+      "We have notified your customer. If you have any questions, please contact": "Nous avons avisé votre client. Pour toute question, communiquez avec",
+      "by emailing": "par courriel à",
       "Answer": "Réponse",
       "Verified": "Vérifiée",
-      "Enter your answer.": "Entrez votre réponse.",
+      "Confirm Identity": "Confirmer l'identité",
+      "Provide Identity": "Fournir l'identité",
+      "Identified": "Identité confirmée",
+      "Let's make sure it's you!": "Assurons-nous que c'est bien vous!",
+      "Please confirm the following.": "Veuillez confirmer les renseignements suivants.",
+      "Invoice Number": "Numéro de facture",
+      "Your Vendor ID": "Votre identifiant fournisseur",
+      "Enter the invoice number.": "Entrez le numéro de facture.",
+      "Enter your vendor ID.": "Entrez votre identifiant fournisseur.",
+      "Too many attempts have been made": "Trop de tentatives ont été effectuées",
+      "Got it": "Compris",
       /* ---- Card statement + T&C (TCDM-5302) ---- */
       "View Terms and Conditions": "Voir les conditions générales",
       "(PDF, opens in a new tab)": "(PDF, s'ouvre dans un nouvel onglet)",
@@ -271,6 +282,7 @@
       "Contact our support team from here. You can restart this tour any time from your user menu.": "Communiquez avec notre équipe de soutien ici. Vous pouvez relancer cette visite à tout moment depuis votre menu utilisateur.",
       /* ---- My Cards: TCDM-5300 ---- */
       "Pending Transactions": "Transactions en attente",
+      "Settled / Declined": "Réglées / refusées",
       "Settled and Declined Transactions": "Transactions réglées et refusées",
       "No pending transactions": "Aucune transaction en attente",
       "About Available Balance": "À propos du solde disponible",
@@ -660,10 +672,7 @@
   /* Pattern rules for strings that mix fixed words and data. Each: [regex, replacement]. */
   var RULES = {
     "fr-CA": [
-      [/^Answer the security question set by (.+) to continue\.$/, "Répondez à la question de sécurité définie par $1 pour continuer."],
-      [/^What is your account number with (.+)\?$/, "Quel est votre numéro de compte chez $1?"],
-      [/^That answer doesn't match\. You have (\d+) attempts? left\.$/, function (m, n) { return "Cette réponse ne correspond pas. Il vous reste " + n + (+n > 1 ? " tentatives." : " tentative."); }],
-      [/^Too many failed attempts\. Contact (.+) to get paid\.$/, "Trop de tentatives infructueuses. Communiquez avec $1 pour être payé."],
+      [/^At least one of the submitted answer\(s\) is invalid\. You have (\d+) out of (\d+) attempts remaining\. Please try again\.$/, "Au moins une des réponses soumises est invalide. Il vous reste $1 tentative(s) sur $2. Veuillez réessayer."],
       [/^Exported (\d+) rows? as (.+)\.$/, function (m, n, f) { return n + (+n > 1 ? " lignes exportées" : " ligne exportée") + " en " + f + "."; }],
       [/^Couldn['’]t export as (.+)\. Check your connection and try again\.$/, "Impossible d'exporter en $1. Vérifiez votre connexion et réessayez."],
       [/^(\d+) Payments$/, function (m, n) { return n + (+n > 1 ? " paiements" : " paiement"); }],

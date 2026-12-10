@@ -1110,6 +1110,9 @@
       function applySwitch() {
         window.AppPlans.setActiveBusiness(nextId);
         document.querySelectorAll("app-topbar").forEach(function (bar) {
+          // The greeting/avatar can depend on the business (SMART Enroll hand-off).
+          if (bar._lastProfile && typeof bar.applyProfileData === "function")
+            bar.applyProfileData(bar._lastProfile);
           bar.querySelectorAll("[data-topbar-org-name]").forEach(function (n) {
             n.textContent = activeBusinessName();
           });
@@ -1450,6 +1453,13 @@
       if (me) {
         personName = me.name || personName;
         personEmail = me.email || personEmail;
+      }
+      // A business opened from SMART Enroll (app-plans.js "app-enroll-business") greets
+      // the person who signed in there.
+      var activeBiz = window.AppPlans ? window.AppPlans.getActiveBusiness() : null;
+      if (activeBiz && activeBiz.contact && activeBiz.contact.name) {
+        personName = activeBiz.contact.name;
+        personEmail = activeBiz.contact.email || personEmail;
       }
       // STP walkthrough instance: the demo case's supplier and contact.
       var demoCase =

@@ -6073,15 +6073,22 @@
     }
   }
 
-  // ── Get Paid: Security Question (TCDM-5302 item 1) ──
-  // TODO(confirm): placeholder until the client answers, no Figma yet. Title, copy, the fallback
-  // question, 3 attempts, the lock text and the demo rule (any non-empty answer except "wrong",
-  // case-insensitive) are all ours. Asked on every open until verified; verified + failed
-  // attempts are kept per invoice for this tab only (sessionStorage).
+  // ── Get Paid: Confirm Identity (TCDM-5302 item 1) ──
+  // Figma [R1] Consumer Portal "Identity Verification" (43692:36595): step "Confirm Identity" with a
+  // "Provide Identity" button that opens "Let's make sure it's you!" (Invoice Number + Your Vendor ID,
+  // texts from the error frame 43692:35578 for every state), wrong answers show the red alert with the
+  // attempts left, the 3rd wrong answer opens "Too many attempts have been made" (43692:36115), success
+  // shows the "Identified" badge. Kept per invoice for this tab only (sessionStorage).
+  // TODO(confirm): demo rule (any answer passes; Vendor ID "0000" fails), asked again on every open,
+  // 3 attempts, empty-field messages, and what the step shows once locked (we keep the button; it
+  // reopens the locked dialog). The payer's email is not in the data, so the locked text names the payer only.
   var GP_SECURITY_STORE_KEY = 'consumer-gp-security-v1';
   var GP_SECURITY_MAX_ATTEMPTS = 3;
-  var GP_SECURITY_BUTTON_CLASS =
-    'cursor-pointer rounded-md bg-blue-600 px-2.5 py-1.5 text-sm leading-5 font-semibold whitespace-nowrap text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-500 dark:disabled:hover:bg-blue-500';
+  var GP_IDENTITY_BUTTON_CLASS =
+    'inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 shadow-xs hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10 dark:focus-visible:outline-blue-500 transition-colors cursor-pointer';
+  // heroicons-mini identification (Figma "Provide Identity").
+  var GP_IDENTITY_ICON =
+    '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4"><path fill-rule="evenodd" d="M1 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V6Zm4 1.5a2 2 0 1 1 4 0 2 2 0 0 1-4 0Zm2 3a4 4 0 0 0-3.665 2.395.75.75 0 0 0 .416 1A8.98 8.98 0 0 0 7 14.5a8.98 8.98 0 0 0 3.249-.604.75.75 0 0 0 .416-1.001A4.001 4.001 0 0 0 7 10.5Zm5-3.75a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5a.75.75 0 0 1-.75-.75Zm0 6.5a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5a.75.75 0 0 1-.75-.75Zm.75-4a.75.75 0 0 0 0 1.5h2.5a.75.75 0 0 0 0-1.5h-2.5Z" clip-rule="evenodd" /></svg>';
 
   function readGetPaidSecurityStore() {
     try {
@@ -6104,6 +6111,15 @@
     } catch (e) { /* storage off: the step is asked again next time */ }
   }
 
+  // Opening Get Paid starts the step again: a confirmed identity is not kept (the failed count / lock is).
+  function resetGetPaidIdentity(entry) {
+    if (!entry) return;
+    var state = getGetPaidSecurityState(entry.invoice);
+    if (!state.verified) return;
+    state.verified = false;
+    saveGetPaidSecurityState(entry.invoice, state);
+  }
+
   // Same rows that get the "Get Paid" button: the payee still has something to do.
   function requiresSecurityQuestion(entry) {
     if (!IS_CONSUMER_TABLE || !entry || entry.status === 'paid' || entry.status === 'declined') return false;
@@ -6114,15 +6130,12 @@
     return requiresSecurityQuestion(entry) && !getGetPaidSecurityState(entry.invoice).verified;
   }
 
-  function getPaidSecurityAttemptsText(left) {
-    return "That answer doesn't match. You have " + left + (left === 1 ? ' attempt' : ' attempts') + ' left.';
-  }
-
-  // Later steps stay visible but can't be used until the question is answered.
-  function syncGetPaidSecurityLock(entry) {
+  // Steps can be done in any order (Vasile 2026-12-10): nothing is greyed out or locked; only
+  // "Submit and Get Paid" waits for every step, Confirm Identity included (updateGetPaidStepStates).
+  function syncGetPaidSecurityLock() {
     var step = document.getElementById('gp-security-step');
     if (!step || !step.parentElement) return;
-    var locked = isGetPaidSecurityPending(entry);
+    var locked = false;
     Array.prototype.forEach.call(step.parentElement.children, function (row) {
       if (row === step) return;
       row.classList.toggle('opacity-40', locked);
@@ -6130,47 +6143,13 @@
     });
   }
 
-  function buildGetPaidSecurityForm(entry, state) {
-    var F = window.OBField;
-    var payer = entry.vendorEntry || '';
-    var question = (entry.details && entry.details.securityQuestion) || ('What is your account number with ' + payer + '?');
-    var locked = state.failed >= GP_SECURITY_MAX_ATTEMPTS;
-    return (
-      '<form id="gp-security-form" novalidate class="flex w-full max-w-lg flex-col">' +
-        '<p class="type-body text-secondary">Answer the security question set by ' + escapeHtml(payer) + ' to continue.</p>' +
-        (locked
-          ? '<div role="alert" class="mt-4 flex gap-3 rounded-md bg-red-50 p-4 dark:bg-red-500/10 dark:outline dark:outline-red-500/20">' +
-              '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-red-400">' +
-                '<path fill-rule="evenodd" clip-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM8.28 7.22a.75.75 0 0 0-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 1 0 1.06 1.06L10 11.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L11.06 10l1.72-1.72a.75.75 0 0 0-1.06-1.06L10 8.94 8.28 7.22Z" />' +
-              '</svg>' +
-              '<p class="type-body text-red-800 dark:text-red-200">Too many failed attempts. Contact ' + escapeHtml(payer) + ' to get paid.</p>' +
-            '</div>'
-          : '') +
-        '<p id="gp-security-question" class="mt-4 type-title-small text-default">' + escapeHtml(question) + '</p>' +
-        '<div class="mt-2 flex w-full flex-col gap-1">' +
-          '<label for="gp-security-answer" class="' + F.LABEL + '">Answer</label>' +
-          '<div class="relative">' +
-            '<input id="gp-security-answer" type="text" autocomplete="off" aria-invalid="false"' +
-              ' aria-describedby="gp-security-question gp-security-answer-error"' + (locked ? ' disabled' : '') +
-              ' class="' + F.INPUT + '">' +
-            F.errorIcon() +
-          '</div>' +
-          '<p id="gp-security-answer-error" class="hidden ' + F.ERROR_TEXT + '"></p>' +
-        '</div>' +
-        '<div class="mt-4">' +
-          '<button type="submit" id="gp-security-verify"' + (locked ? ' disabled' : '') + ' class="' + GP_SECURITY_BUTTON_CLASS + '">Verify</button>' +
-        '</div>' +
-      '</form>'
-    );
-  }
-
-  // One-line summary once verified: the panel's "Signed" pill with "Verified".
+  // Once confirmed: the panel's "Signed" badge with "Identified" (Figma).
   var GP_SECURITY_VERIFIED_HTML =
     '<span role="status" class="inline-flex items-center justify-center gap-1 rounded-md bg-emerald-50 px-2.5 py-1.5 text-sm font-semibold text-emerald-900 dark:bg-emerald-400/10 dark:text-emerald-300">' +
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4.5 text-emerald-500">' +
         '<path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />' +
       '</svg>' +
-      'Verified' +
+      'Identified' +
     '</span>';
 
   function renderGetPaidSecurityStep(entry) {
@@ -6186,52 +6165,132 @@
       return;
     }
     var state = getGetPaidSecurityState(entry.invoice);
-    content.innerHTML = state.verified ? GP_SECURITY_VERIFIED_HTML : buildGetPaidSecurityForm(entry, state);
+    content.innerHTML = state.verified
+      ? GP_SECURITY_VERIFIED_HTML
+      : '<button type="button" id="gp-identity-trigger" class="' + GP_IDENTITY_BUTTON_CLASS + '">' + GP_IDENTITY_ICON + 'Provide Identity</button>';
     syncGetPaidSecurityLock(entry);
   }
 
-  function verifyGetPaidSecurityAnswer() {
-    var entry = _activeGetPaidEntry;
-    var input = document.getElementById('gp-security-answer');
-    var helper = document.getElementById('gp-security-answer-error');
-    if (!entry || !input || input.disabled) return;
-    var answer = String(input.value || '').trim();
-    if (!answer) {
-      // TODO(confirm): empty answer does not use up an attempt.
-      window.OBField.setError(input, true, helper, 'Enter your answer.');
-      input.focus();
-      return;
+  var GP_IDENTITY_FIELDS = ['gp-identity-invoice', 'gp-identity-vendor'];
+
+  function identityAttemptsText(left) {
+    return 'At least one of the submitted answer(s) is invalid. You have ' + left + ' out of ' + GP_SECURITY_MAX_ATTEMPTS +
+      ' attempts remaining. Please try again.';
+  }
+
+  function setIdentityAlert(text) {
+    var alert = document.getElementById('gp-identity-alert');
+    var p = document.getElementById('gp-identity-alert-text');
+    if (!alert || !p) return;
+    p.textContent = text || '';
+    alert.classList.toggle('hidden', !text);
+    alert.classList.toggle('flex', !!text);
+  }
+
+  function setIdentityFieldError(id, on, message) {
+    var input = document.getElementById(id);
+    if (input) window.OBField.setError(input, on, document.getElementById(id + '-error'), message || '');
+  }
+
+  function openIdentityLocked(entry) {
+    var d = document.getElementById('gp-identity-locked-dialog');
+    var text = document.getElementById('gp-identity-locked-text');
+    var payer = (entry && entry.vendorEntry) || 'your customer';
+    var email = entry && entry.details && entry.details.payerEmail;
+    if (text) {
+      // Fixed words and names in separate text nodes so FR / ES translate the words; names bold (Figma).
+      var bold = function (v) { return '<span class="font-semibold">' + escapeHtml(v) + '</span>'; };
+      text.innerHTML = '<span>We have notified your customer. If you have any questions, please contact</span> ' + bold(payer) +
+        (email ? ' <span>by emailing</span> ' + bold(email) : '') + '.';
     }
+    if (d && typeof d.showModal === 'function' && !d.open) d.showModal();
+  }
+
+  function openIdentityDialog() {
+    var entry = _activeGetPaidEntry;
+    if (!entry) return;
+    if (getGetPaidSecurityState(entry.invoice).failed >= GP_SECURITY_MAX_ATTEMPTS) { openIdentityLocked(entry); return; }
+    var d = document.getElementById('gp-identity-dialog');
+    if (!d) return;
+    GP_IDENTITY_FIELDS.forEach(function (id) {
+      var input = document.getElementById(id);
+      if (input) input.value = '';
+      setIdentityFieldError(id, false);
+    });
+    setIdentityAlert('');
+    var confirmBtn = document.getElementById('gp-identity-confirm');
+    if (confirmBtn) confirmBtn.disabled = false;
+    if (typeof d.showModal === 'function' && !d.open) d.showModal();
+    var first = document.getElementById(GP_IDENTITY_FIELDS[0]);
+    if (first) setTimeout(function () { first.focus(); }, 50);
+  }
+
+  function submitIdentity() {
+    var entry = _activeGetPaidEntry;
+    var d = document.getElementById('gp-identity-dialog');
+    if (!entry || !d) return;
+    var invoice = document.getElementById('gp-identity-invoice');
+    var vendor = document.getElementById('gp-identity-vendor');
+    var inv = String(invoice.value || '').trim();
+    var ven = String(vendor.value || '').trim();
+    setIdentityAlert('');
+    var missing = false;
+    // TODO(confirm): empty fields are not counted as an attempt.
+    if (!inv) { setIdentityFieldError('gp-identity-invoice', true, 'Enter the invoice number.'); missing = true; }
+    if (!ven) { setIdentityFieldError('gp-identity-vendor', true, 'Enter your vendor ID.'); missing = true; }
+    if (missing) { (inv ? vendor : invoice).focus(); return; }
     var state = getGetPaidSecurityState(entry.invoice);
-    if (answer.toLowerCase() === 'wrong') {
+    // Demo: any answer is accepted (Vasile 2026-12-10); only Vendor ID "0000" fails, to show the attempts / locked states.
+    var ok = ven !== '0000';
+    if (!ok) {
       state.failed += 1;
       saveGetPaidSecurityState(entry.invoice, state);
       if (state.failed >= GP_SECURITY_MAX_ATTEMPTS) {
-        renderGetPaidSecurityStep(entry); // locked: red alert, input + Verify disabled
+        d.close();
+        openIdentityLocked(entry);
         return;
       }
-      window.OBField.setError(input, true, helper, getPaidSecurityAttemptsText(GP_SECURITY_MAX_ATTEMPTS - state.failed));
-      input.select();
+      // Figma error frame: both fields red, the reason only in the alert.
+      GP_IDENTITY_FIELDS.forEach(function (id) { setIdentityFieldError(id, true, ''); });
+      setIdentityAlert(identityAttemptsText(GP_SECURITY_MAX_ATTEMPTS - state.failed));
+      // Figma error frame: Confirm stays disabled until an answer is changed.
+      var confirmBtn = document.getElementById('gp-identity-confirm');
+      if (confirmBtn) confirmBtn.disabled = true;
+      invoice.select();
       return;
     }
     state.verified = true;
     saveGetPaidSecurityState(entry.invoice, state);
+    d.close();
     renderGetPaidSecurityStep(entry);
     updateGetPaidStepStates();
   }
 
   function initGetPaidSecurityStep() {
     var content = document.getElementById('gp-security-content');
-    if (!content) return;
-    content.addEventListener('submit', function (e) {
-      if (!e.target.closest('#gp-security-form')) return;
-      e.preventDefault();
-      verifyGetPaidSecurityAnswer();
+    var form = document.getElementById('gp-identity-form');
+    if (!content || !form || !window.OBField) return;
+    var F = window.OBField;
+    // Inputs use the shared OBField classes and error icon.
+    GP_IDENTITY_FIELDS.forEach(function (id) {
+      var slot = form.querySelector('label[for="' + id + '"] + [data-gp-identity-input]');
+      if (!slot) return;
+      slot.innerHTML = '<input id="' + id + '" type="text" autocomplete="off" aria-invalid="false" aria-describedby="' + id +
+        '-error gp-identity-alert-text" class="' + F.INPUT + '">' + F.errorIcon();
     });
-    // Typing clears the error, like the other OBField forms.
-    content.addEventListener('input', function (e) {
-      if (e.target.id !== 'gp-security-answer') return;
-      window.OBField.setError(e.target, false, document.getElementById('gp-security-answer-error'), '');
+    content.addEventListener('click', function (e) {
+      if (e.target.closest('#gp-identity-trigger')) openIdentityDialog();
+    });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      submitIdentity();
+    });
+    // Typing clears that field's error, like the other OBField forms.
+    form.addEventListener('input', function (e) {
+      if (GP_IDENTITY_FIELDS.indexOf(e.target.id) === -1) return;
+      setIdentityFieldError(e.target.id, false);
+      var confirmBtn = document.getElementById('gp-identity-confirm');
+      if (confirmBtn) confirmBtn.disabled = false;
     });
   }
 
@@ -6707,6 +6766,8 @@
     syncGetPaidHeaderStatus(entry);
 
     syncGetPaidRequirementSections(entry);
+    // Confirm Identity is asked every time Get Paid opens (no "Identified" carried over; Vasile 2026-12-10).
+    resetGetPaidIdentity(entry);
     renderGetPaidSecurityStep(entry);
     if (attachEl) attachEl.innerHTML = buildGetPaidAttachments(getEntryAttachments(entry));
     if (activityEl) activityEl.innerHTML = buildGetPaidActivityLog(entry);

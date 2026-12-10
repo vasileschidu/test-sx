@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="48" viewBox="0 0 200 48" fill="none">
+  <!-- Demo Business Logo (SMART Enroll BI scenario "Icon & Logo: Uploaded"): invented "Brightline" mark + wordmark on a
+       white chip (reads on light and dark pages), not a client asset. -->
+  <rect width="200" height="48" rx="8" fill="#FFFFFF"/>
+  <rect x="8" y="8" width="32" height="32" rx="7" fill="#0F766E"/>
+  <circle cx="24" cy="21" r="5" fill="#FDE68A"/>
+  <path d="M14 30h20" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M18 35h12" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="50" y="31" fill="#134E4A" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="-0.3">Brightline</text>
+</svg>

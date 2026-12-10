@@ -26,9 +26,11 @@
       {
         "id": "monex",
         "name": "Monex",
-        "logo": "Monex",
+        "logo": "fx-monex.svg",
         "phone": "+1-888-555-1234",
         "email": "support@monexusa.com",
+        "dialogEmail": "monex@company.com",
+        "_dialogEmail": "TODO(confirm): Figma shows support@monexusa.com on the card (28603:87018) and monex@company.com in the dialogs (28607:79535 / 80577 / 82675).",
         "website": "https://www.monexusa.com",
         "linkUrl": "https://www.monexusa.com",
         "existing": {

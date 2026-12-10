@@ -9,15 +9,16 @@
     28416:1664 / 28416:7482 (step 2), 28416:7678 / 28416:8156 / 28667:88052 (step 3).
 -->
 <!doctype html>
-<html lang="en" class="h-full bg-white dark:bg-gray-900">
+<html lang="en" data-toast-position="bottom" class="h-full bg-white dark:bg-gray-900">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" href="data:," /><!-- no favicon asset yet: avoids the /favicon.ico 404 -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sign up · SMART Enroll</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <script src="../../scripts/theme-init.js?v=20261127sys"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block" rel="stylesheet" /><!-- block, not swap: no flash of the fallback font on refresh (Andrian 2026-12-01) -->
+    <script src="../../scripts/theme-init.js?v=20261209uk"></script>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <style type="text/tailwindcss">
       @custom-variant dark (&:where(.dark, .dark *));
@@ -27,18 +28,19 @@
     <link rel="stylesheet" href="../../styles/cursor.css" />
     <link rel="stylesheet" href="../../styles/checkbox.css" />
     <link rel="stylesheet" href="../../styles/onboarding-checkbox.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindplus/elements@1" type="module"></script>
     <script src="../../scripts/data-source.js"></script>
     <script src="../../scripts/onboarding-field.js?v=20261106a"></script>
-    <script src="../../scripts/onboarding-modal.js?v=20261204sf"></script>
+    <script src="../../scripts/onboarding-modal.js?v=20261208pr1"></script>
     <script src="../../scripts/checkbox-component.js"></script>
-    <script src="../../scripts/onboarding-consents.js?v=20261208pc"></script>
-    <script src="../../scripts/shared.js?v=20261123mrg" defer></script>
-    <script src="../../scripts/smart-enroll/sign-up.js?v=20261124t3" defer></script>
+    <script src="../../scripts/shared.js?v=20261208td3" defer></script>
+    <script src="../../scripts/smart-enroll/buttons.js?v=20261204lib3" defer></script>
+    <script src="../../scripts/smart-enroll/sign-up.js?v=20261208pr2" defer></script>
   </head>
   <body class="min-h-full font-['Inter'] antialiased">
     <!-- Top Menu (Figma 96px: logo · "Not sure where to start?" · Contact Us) -->
-    <header class="sticky top-0 z-30 border-b border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900">
-      <div class="mx-auto flex h-16 max-w-384 items-center gap-4 px-4 sm:px-8 lg:h-24">
+    <header class="sticky top-0 z-30 border-b border-gray-200 bg-white px-4 sm:px-8 dark:border-white/10 dark:bg-gray-900">
+      <div class="mx-auto flex h-16 max-w-384 items-center gap-4 lg:h-24">
         <a href="sign-in.html" class="shrink-0 rounded-md transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">
           <img src="../../assets/illustrations/SMART%20Hub.svg" width="140" height="35" alt="SMART Hub · Sign in" class="h-8 w-auto lg:h-12 dark:hidden" />
           <img src="../../assets/illustrations/SMART%20Hub%20Dark.svg" width="140" height="35" alt="SMART Hub · Sign in" class="hidden h-8 w-auto lg:h-12 dark:block" />
@@ -48,12 +50,12 @@
             <p class="type-title-small text-secondary">Not sure where to start?</p>
             <p class="type-caption text-tertiary">Contact a Transcard SMART Specialist to help</p>
           </div>
-          <button type="button" data-su-contact class="inline-flex shrink-0 cursor-pointer items-center rounded-md bg-blue-600 px-3.5 py-2.5 text-base font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-400">Contact Us</button>
+          <button type="button" data-su-contact class="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md bg-blue-600 px-3.5 py-2.5 text-base/6 font-semibold text-white shadow-xs transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:hover:bg-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-400 dark:disabled:hover:bg-blue-500">Contact Us</button>
         </div>
       </div>
     </header>
 
-    <main id="su-main" class="px-4 sm:px-8">
+    <main id="su-main" class="px-4 sm:px-8 sm:pb-0">
       <div class="mx-auto flex max-w-240 flex-col gap-4 py-8 sm:py-14">
         <!-- Progress Indicator/Bullet/List -->
         <div class="flex items-center gap-8">
@@ -69,5 +71,8 @@
         </form>
       </div>
     </main>
+    <!-- Demo widget (prototype only): Step 2 search results scenario, rendered by sign-up.js. Floating bottom-right from sm; below sm it sits
+         in the page flow under the content, right-aligned, so it never covers a control (Andrian 2026-12-08). -->
+    <div id="su-demo" hidden data-toast-avoid role="region" aria-label="Demo controls" class="fixed right-4 bottom-4 z-20 max-sm:static max-sm:flex max-sm:justify-end max-sm:px-4 max-sm:pb-4"></div>
   </body>
 </html>

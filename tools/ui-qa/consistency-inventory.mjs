@@ -40,7 +40,7 @@ const ROLES = {
 const FONT = { "text-xs": [12, 16], "text-sm": [14, 20], "text-base": [16, 24], "text-lg": [18, 28], "text-xl": [20, 28], "text-2xl": [24, 32], "text-3xl": [30, 36] };
 
 function product(rel) {
-  if (/src\/pages\/(onboarding|sd-uk)\/|src\/scripts\/(onboarding-|sd-|review-documents)/.test(rel)) return "SMART Disburse";
+  if (/src\/pages\/(onboarding)\/|src\/scripts\/(onboarding-|sd-|review-documents)/.test(rel)) return "SMART Disburse";
   if (/sx-onboarding|sx-sign-agreement/.test(rel)) return "SX enrolment";
   if (/src\/pages\/dashboard\/consumer-|consumer-/.test(rel)) return "Consumer Portal";
   if (/src\/pages\/(demo|wiki|reports)\/|src\/pages\/index/.test(rel)) return "Demo / internal";
