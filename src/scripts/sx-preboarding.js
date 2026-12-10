@@ -248,7 +248,7 @@
     FOCUS +
     " disabled:cursor-not-allowed disabled:border-gray-300 dark:disabled:border-white/10 disabled:bg-gray-100 dark:disabled:bg-white/10 disabled:before:bg-gray-400 dark:disabled:before:bg-white/30";
   var LINK =
-    "cursor-pointer rounded-sm text-sm leading-5 font-medium text-blue-600 hover:text-blue-700 hover:underline dark:text-blue-400 dark:hover:text-blue-300 " +
+    "inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 " +
     FOCUS;
 
   var ICON = {

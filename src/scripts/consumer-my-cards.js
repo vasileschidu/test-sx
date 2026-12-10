@@ -311,7 +311,7 @@
       return '<div class="border-b border-gray-200 p-3 last:border-b-0 dark:border-white/10"><p class="mb-2 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">' + title + '</p><div class="flex max-h-48 flex-col gap-2 overflow-y-auto">' + items + '</div></div>';
     };
     var clear = (list.senders.size || list.statuses.size)
-      ? '<div class="flex justify-end p-2"><button type="button" data-mc-filter-clear class="cursor-pointer rounded-md px-2 py-1 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">Clear All</button></div>' : '';
+      ? '<div class="flex justify-end p-2"><button type="button" data-mc-filter-clear class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400">Clear All</button></div>' : '';
     return group('Sent by', senders.map(function (s) { return checkbox('data-mc-sender="' + escapeHtml(s) + '"', list.senders.has(s), s); }).join('')) +
       group('Status', [['active', 'Active'], ['inactive', 'Inactive']].map(function (s) { return checkbox('data-mc-status="' + s[0] + '"', list.statuses.has(s[0]), s[1]); }).join('')) +
       clear;
@@ -610,7 +610,7 @@
       return checkbox('data-mc-table="' + key + '" data-mc-tx-status="' + s + '"', st.statuses.has(s), s);
     }).join('');
     return '<div class="p-3"><p class="mb-2 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">Status</p><div class="flex flex-col gap-2">' + items + '</div></div>' +
-      (st.statuses.size ? '<div class="flex justify-end border-t border-gray-200 p-2 dark:border-white/10"><button type="button" data-mc-table="' + key + '" data-mc-tx-filter-clear class="cursor-pointer rounded-md px-2 py-1 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">Clear</button></div>' : '');
+      (st.statuses.size ? '<div class="flex justify-end border-t border-gray-200 p-2 dark:border-white/10"><button type="button" data-mc-table="' + key + '" data-mc-tx-filter-clear class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400">Clear</button></div>' : '');
   }
 
   // Tab strip = the Payables / Payments Received status tabs (pills with a count badge on sm+,

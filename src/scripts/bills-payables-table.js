@@ -1268,7 +1268,7 @@
         '" class="text-sm font-normal">•••</span><span data-copy-icon="true" class="hidden">' +
         ICON_COPY +
         "</span></button></div>" +
-        '<div class="grid grid-cols-2 gap-4 self-stretch items-start"><span></span><button type="button" data-card-reveal-toggle data-revealed="false" class="inline-flex w-fit shrink-0 self-start items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-semibold text-blue-600 dark:text-blue-400 cursor-pointer hover:text-blue-700 dark:hover:text-blue-300"><span data-icon="reveal">' +
+        '<div class="grid grid-cols-2 gap-4 self-stretch items-start"><span></span><button type="button" data-card-reveal-toggle data-revealed="false" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded-md px-2.5 py-1.5 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 w-fit shrink-0 self-start"><span data-icon="reveal">' +
         ICON_EYE +
         '</span><span data-icon="hide" class="hidden">' +
         ICON_EYE_SLASH +
@@ -1321,7 +1321,7 @@
       '" class="text-sm font-normal">••••1100</span><span data-copy-icon="true" class="hidden">' +
       ICON_COPY +
       "</span></button></div>" +
-      '<div class="grid grid-cols-2 gap-4 self-stretch items-start"><span></span><button type="button" data-ach-reveal-toggle data-revealed="false" class="inline-flex w-fit shrink-0 self-start items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-semibold text-blue-600 dark:text-blue-400 cursor-pointer hover:text-blue-700 dark:hover:text-blue-300"><span data-icon="reveal">' +
+      '<div class="grid grid-cols-2 gap-4 self-stretch items-start"><span></span><button type="button" data-ach-reveal-toggle data-revealed="false" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded-md px-2.5 py-1.5 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 w-fit shrink-0 self-start"><span data-icon="reveal">' +
       ICON_EYE +
       '</span><span data-icon="hide" class="hidden">' +
       ICON_EYE_SLASH +

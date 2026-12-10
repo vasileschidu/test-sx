@@ -890,7 +890,7 @@
     return (
       '<button type="button" ' +
       attr +
-      ' class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-3 py-2 text-base/6 font-semibold whitespace-nowrap text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"><img src="' +
+      ' class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1.5 rounded-md px-3 py-2 text-base/6 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 shrink-0 whitespace-nowrap"><img src="' +
       asset(icon) +
       '" alt="" width="20" height="20" />' +
       label +
@@ -1059,7 +1059,7 @@
       '<span class="min-w-0 flex-1 truncate px-3 text-base/6 font-medium text-gray-900 dark:text-white">' +
       escapeHtml(parts.join(", ")) +
       "</span>" +
-      '<button type="button" data-invite-modify class="h-full shrink-0 cursor-pointer rounded-md px-3 text-base/6 font-medium text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">Modify Search</button>' +
+      '<button type="button" data-invite-modify class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1.5 rounded-md px-3 py-2 text-base/6 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 h-full shrink-0">Modify Search</button>' +
       "</div></div>"
     );
   }

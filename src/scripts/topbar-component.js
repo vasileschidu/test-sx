@@ -969,7 +969,7 @@
       .join("");
     var onboard =
       '<div class="border-b border-gray-200 p-4 dark:border-white/10">' +
-      ' <a href="#" class="flex w-full items-center justify-center gap-2 rounded-md px-3.5 py-2.5 text-base leading-6 font-semibold text-blue-600 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-white/5 hover:text-blue-700 dark:hover:text-blue-300">' +
+      ' <a href="#" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1.5 rounded-md px-3 py-2 text-base/6 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 w-full">' +
       plusIcon +
       "<span>Onboard for a Different Business</span></a>" +
       "</div>";

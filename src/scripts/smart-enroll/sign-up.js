@@ -395,7 +395,7 @@ window.SmartEnrollSignUp = (function () {
       var open = ' href="' + t.href + '" target="_blank" rel="noopener noreferrer" data-su-review="' + t.id + '"';
       var right = reviewed[t.id] || agreed[t.id]
         ? '<app-checkbox bare data-su-agree="' + t.id + '"' + (agreed[t.id] ? " checked" : "") + ' aria-label="Consent to the ' + t.name + '"></app-checkbox>'
-        : "<a" + open + ' class="shrink-0 text-xs leading-4 font-semibold ' + CONSENT_LINK + '">Review<span class="sr-only"> the ' + t.name + " (opens in a new tab)</span></a>";
+        : "<a" + open + ' class="shrink-0 inline-flex items-center justify-center gap-1 px-1.5 py-0.5 text-xs/4 font-semibold transition-colors ' + CONSENT_LINK + '">Review<span class="sr-only"> the ' + t.name + " (opens in a new tab)</span></a>";
       return '<li class="flex items-center gap-6 p-3.5">' +
         '<p class="min-w-0 flex-1 text-xs leading-4 font-medium text-gray-700 dark:text-gray-300">I’ve read and consent to the ' +
         "<a" + open + ' class="' + CONSENT_LINK + '">' + t.name + '<span class="sr-only"> (opens in a new tab)</span></a>.</p>' +
