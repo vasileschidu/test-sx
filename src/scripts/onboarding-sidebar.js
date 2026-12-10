@@ -100,7 +100,7 @@
 
   function terms() {
     return TERMS.map(function (label) {
-      return '<a href="#" class="text-[11px] leading-4 font-medium text-white hover:underline ' + LINK + '">' + label + '</a>';
+      return '<button type="button" class="cursor-pointer text-[11px] leading-4 font-medium text-white transition-colors hover:text-white/70 ' + LINK + '">' + label + '</button>';
     }).join('<span aria-hidden="true" class="text-xs leading-4 font-medium text-white">&bull;</span>');
   }
 
@@ -283,7 +283,7 @@
 
   function footerMarkup() {
     var links = TERMS.map(function (label) {
-      return '<a href="#" class="rounded text-xs leading-4 font-semibold text-gray-700 dark:text-gray-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' + label + '</a>';
+      return '<button type="button" class="cursor-pointer rounded text-xs leading-4 font-medium text-gray-700 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' + label + '</button>';
     }).join('<span aria-hidden="true" class="text-xs leading-4 font-medium text-gray-500 dark:text-gray-400">&bull;</span>');
 
     var powered =

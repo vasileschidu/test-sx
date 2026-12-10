@@ -879,15 +879,15 @@ function buildConsumerFooterCore(id, isDesktopCollapsed) {
   const wrap = id ? `id="${id}" ` : "";
   if (id)
     return `<div ${wrap}class="min-h-[74px] w-full shrink-0">
-<div data-sidebar-expanded-footer class="${isDesktopCollapsed ? "hidden " : ""}flex h-full flex-col items-center gap-2 pt-4 pb-0"><div class="flex items-center gap-1"><img src="../../../assets/icons/consumer-portal/shield.svg" alt="" class="size-[18px]" /><span class="text-xs font-medium text-gray-800 dark:text-gray-300">Powered by</span><img src="../../../assets/icons/consumer-portal/transcard.svg" alt="Transcard" class="w-16 dark:invert" /></div><div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs font-medium text-gray-700 dark:text-gray-400"><a href="https://smart-enroll.com/terms-of-use/EN" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap hover:text-gray-900 dark:hover:text-white transition-colors">Terms of Use<span class="sr-only"> (opens in a new tab)</span></a><span class="text-gray-300 dark:text-gray-600">•</span><a href="https://smart-enroll.com/privacy-policy/EN" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap hover:text-gray-900 dark:hover:text-white transition-colors">Privacy Policy<span class="sr-only"> (opens in a new tab)</span></a></div></div>
+<div data-sidebar-expanded-footer class="${isDesktopCollapsed ? "hidden " : ""}flex h-full flex-col items-center gap-2 pt-4 pb-0"><div class="flex items-center gap-1"><img src="../../../assets/icons/consumer-portal/shield.svg" alt="" class="size-[18px]" /><span class="text-xs font-medium text-gray-800 dark:text-gray-300">Powered by</span><img src="../../../assets/icons/consumer-portal/transcard.svg" alt="Transcard" class="w-16 dark:invert" /></div><div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs font-medium text-gray-700 dark:text-gray-400"><span class="cursor-pointer whitespace-nowrap hover:text-gray-900 dark:hover:text-white transition-colors">Terms of Use</span><span class="text-gray-300 dark:text-gray-600">•</span><span class="cursor-pointer whitespace-nowrap hover:text-gray-900 dark:hover:text-white transition-colors">Privacy Policy</span></div></div>
 <div data-sidebar-collapsed-footer class="${isDesktopCollapsed ? "" : "hidden "}flex h-full w-full flex-col gap-[10px]"><div class="flex w-full items-center justify-center px-px py-1.5"><button type="button" data-footer-flyout-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Powered by Transcard" class="inline-flex size-10 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 cursor-pointer"><img src="../../../assets/icons/consumer-portal/shield.svg" alt="" class="size-[18px]" /></button></div></div></div>`;
       return `<div ${wrap}class="flex flex-col items-center gap-2 pt-4 pb-0">
 <div class="flex items-center gap-1"><img src="../../../assets/icons/consumer-portal/shield.svg" alt="" class="size-[18px]" />
 <span class="text-xs font-medium text-gray-800 dark:text-gray-300">Powered by</span>
 <img src="../../../assets/icons/consumer-portal/transcard.svg" alt="Transcard" class="w-16 dark:invert" /></div>
 <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs font-medium text-gray-700 dark:text-gray-400">
-<a href="https://smart-enroll.com/terms-of-use/EN" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap hover:text-gray-900 dark:hover:text-white transition-colors">Terms of Use<span class="sr-only"> (opens in a new tab)</span></a><span class="text-gray-300 dark:text-gray-600">•</span>
-<a href="https://smart-enroll.com/privacy-policy/EN" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap hover:text-gray-900 dark:hover:text-white transition-colors">Privacy Policy<span class="sr-only"> (opens in a new tab)</span></a></div></div>`;
+<span class="cursor-pointer whitespace-nowrap hover:text-gray-900 dark:hover:text-white transition-colors">Terms of Use</span><span class="text-gray-300 dark:text-gray-600">•</span>
+<span class="cursor-pointer whitespace-nowrap hover:text-gray-900 dark:hover:text-white transition-colors">Privacy Policy</span></div></div>`;
 }
 
 function buildHelpBlock(id, collapsed) {
@@ -1022,9 +1022,9 @@ ${TRANSCARD_SHIELD_SVG}
 ${TRANSCARD_LOGO_SVG}
 </div>
 <div class="flex items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-400">
-<a href="https://smart-enroll.com/terms-of-use/EN" target="_blank" rel="noopener noreferrer" class="hover:text-gray-900 dark:hover:text-white transition-colors">Terms of Use<span class="sr-only"> (opens in a new tab)</span></a>
+<span class="cursor-pointer hover:text-gray-900 dark:hover:text-white transition-colors">Terms of Use</span>
 <span class="text-gray-700 dark:text-gray-400">•</span>
-<a href="https://smart-enroll.com/privacy-policy/EN" target="_blank" rel="noopener noreferrer" class="hover:text-gray-900 dark:hover:text-white transition-colors">Privacy Policy<span class="sr-only"> (opens in a new tab)</span></a>
+<span class="cursor-pointer hover:text-gray-900 dark:hover:text-white transition-colors">Privacy Policy</span>
 </div>`;
 }
 
