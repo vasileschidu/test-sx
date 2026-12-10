@@ -6079,7 +6079,7 @@
   // texts from the error frame 43692:35578 for every state), wrong answers show the red alert with the
   // attempts left, the 3rd wrong answer opens "Too many attempts have been made" (43692:36115), success
   // shows the "Identified" badge. Kept per invoice for this tab only (sessionStorage).
-  // TODO(confirm): demo rule (Invoice Number = this payment's invoice #, any Vendor ID except "0000"),
+  // TODO(confirm): demo rule (any answer passes; Vendor ID "0000" fails), asked again on every open,
   // 3 attempts, empty-field messages, and what the step shows once locked (we keep the button; it
   // reopens the locked dialog). The payer's email is not in the data, so the locked text names the payer only.
   var GP_SECURITY_STORE_KEY = 'consumer-gp-security-v1';
@@ -6109,6 +6109,15 @@
     try {
       window.sessionStorage.setItem(GP_SECURITY_STORE_KEY, JSON.stringify(store));
     } catch (e) { /* storage off: the step is asked again next time */ }
+  }
+
+  // Opening Get Paid starts the step again: a confirmed identity is not kept (the failed count / lock is).
+  function resetGetPaidIdentity(entry) {
+    if (!entry) return;
+    var state = getGetPaidSecurityState(entry.invoice);
+    if (!state.verified) return;
+    state.verified = false;
+    saveGetPaidSecurityState(entry.invoice, state);
   }
 
   // Same rows that get the "Get Paid" button: the payee still has something to do.
@@ -6230,7 +6239,8 @@
     if (!ven) { setIdentityFieldError('gp-identity-vendor', true, 'Enter your vendor ID.'); missing = true; }
     if (missing) { (inv ? vendor : invoice).focus(); return; }
     var state = getGetPaidSecurityState(entry.invoice);
-    var ok = inv.toUpperCase() === String(entry.invoice || '').toUpperCase() && ven !== '0000';
+    // Demo: any answer is accepted (Vasile 2026-12-10); only Vendor ID "0000" fails, to show the attempts / locked states.
+    var ok = ven !== '0000';
     if (!ok) {
       state.failed += 1;
       saveGetPaidSecurityState(entry.invoice, state);
@@ -6755,6 +6765,8 @@
     syncGetPaidHeaderStatus(entry);
 
     syncGetPaidRequirementSections(entry);
+    // Confirm Identity is asked every time Get Paid opens (no "Identified" carried over; Vasile 2026-12-10).
+    resetGetPaidIdentity(entry);
     renderGetPaidSecurityStep(entry);
     if (attachEl) attachEl.innerHTML = buildGetPaidAttachments(getEntryAttachments(entry));
     if (activityEl) activityEl.innerHTML = buildGetPaidActivityLog(entry);
