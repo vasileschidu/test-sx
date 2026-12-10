@@ -17,12 +17,13 @@ SMART Disburse is the **payee's** side of a payment sent from SMART Hub AP. The 
 secure link, proves who they are, reviews the claim documents, and chooses how to receive the money. There's no
 account and no portal: it's a single guided flow in the [Token flow layout](../../suite/layouts.md#3-token-flow-disburse-collect).
 
-There are two flows:
+There are three flows:
 
 | Flow | Who | Detail page |
 |---|---|---|
 | **US Default** (single payee) | One payee receives the whole payment | [flows/us-default.md](flows/us-default.md) |
 | **US Multi-Party** | A payment shared between co-payees; each accepts the split, then picks their own method | [flows/multi-party.md](flows/multi-party.md) |
+| **UK** (single payee, `?flow=uk`) | One UK payee; the US Default flow in pounds with UK formats, Virtual Card (Individual / Business) and bank with Confirmation of Payee | [flows/uk.md](flows/uk.md) |
 
 ## How a payee gets here
 

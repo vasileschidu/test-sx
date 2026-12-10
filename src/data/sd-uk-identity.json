@@ -1,0 +1,23 @@
+{
+  "maxAttempts": 3,
+  "fields": [
+    {
+      "id": "claimNumber",
+      "label": "Your claim number",
+      "placeholder": "e.g. 123456789",
+      "minLength": 1,
+      "maxLength": 12,
+      "requiredMessage": "Claim number is required"
+    },
+    {
+      "id": "postcode",
+      "label": "Your postal code",
+      "placeholder": "e.g. WA14 2DT",
+      "format": "postcode",
+      "minLength": 5,
+      "maxLength": 8,
+      "requiredMessage": "Postal code is required"
+    }
+  ],
+  "demoInvalidRule": "An answer made only of zeros counts as incorrect."
+}

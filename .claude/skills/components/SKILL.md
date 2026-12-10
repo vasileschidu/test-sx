@@ -294,6 +294,16 @@ Picks one of 2–4 short options. Container `grid grid-cols-{n} gap-1 rounded-lg
 ```
 Wrap in `<fieldset>` with `<legend class="mb-1.5 text-xs font-medium text-gray-500 dark:text-gray-400">`. Labels may wrap to two lines (`leading-4`).
 
+### Scenario widget (floating pill + panel) — SMART Enroll `shell.js` (andrian-sandbox), SD UK: `SDUkScenario.mount({ id, title, label, sections, onChange })` in `sd-uk-scenario.js` (used by `sd-uk-vcard.js` `mountDemo()` and `paywall.js`; 2 or 3 options per section)
+Prototype-only demo switcher: `div[role=region][aria-label="Demo controls"].fixed.right-4.bottom-4.z-20.flex.flex-col.items-end.gap-2`
+> panel `div[role=dialog]` (`w-96 max-w-[calc(100vw-2rem)] rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10`, dark `bg-gray-800 ring-white/10`):
+header (`size-8 rounded-md bg-blue-50 text-blue-600` sliders tile, hidden < sm; title `text-sm/5 font-semibold`; gray "Prototype" pill;
+subtitle `text-xs/4 text-gray-500` "Simulate states — your data is kept"; X `SCN_CLOSE`), body `divide-y px-4` of sections
+(`py-4`, `h3 text-sm/5 font-semibold`) each with a full-width segmented control (`SCN_OPTION`, track `bg-gray-100 p-1`, `sr-only` legend)
+> pill `SCN_TOGGLE` (`rounded-lg bg-white px-3 py-1.5 text-xs/4 font-medium shadow-lg ring-1`, sliders icon + current scenario label,
+`aria-expanded`). Esc / outside pointerdown close, focus returns to the pill, Tab cycles inside the open panel, Enter on a radio
+selects (no form submit). On SD phones/tablets add page-end room (`max-lg:pb-24` on body) so the pill rests clear of the footer.
+
 ### Read-only details box (no header; Figma SX enrolment / Get paid)
 `<div class="flex flex-col gap-4 rounded-md bg-gray-50 p-4 dark:bg-white/5">` + description list rows.
 Use when Figma shows a plain gray box; an Edit action goes above the box (right-aligned xs link), not in a header bar.
