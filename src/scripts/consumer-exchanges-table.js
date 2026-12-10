@@ -6188,8 +6188,10 @@
     var payer = (entry && entry.vendorEntry) || 'your customer';
     var email = entry && entry.details && entry.details.payerEmail;
     if (text) {
-      // Plain text (one node) so the FR / ES pattern rules can translate it.
-      text.textContent = 'We have notified your customer. If you have any questions, please contact ' + payer + (email ? ' by emailing ' + email : '') + '.';
+      // Fixed words and names in separate text nodes so FR / ES translate the words; names bold (Figma).
+      var bold = function (v) { return '<span class="font-semibold">' + escapeHtml(v) + '</span>'; };
+      text.innerHTML = '<span>We have notified your customer. If you have any questions, please contact</span> ' + bold(payer) +
+        (email ? ' <span>by emailing</span> ' + bold(email) : '') + '.';
     }
     if (d && typeof d.showModal === 'function' && !d.open) d.showModal();
   }
@@ -6206,6 +6208,8 @@
       setIdentityFieldError(id, false);
     });
     setIdentityAlert('');
+    var confirmBtn = document.getElementById('gp-identity-confirm');
+    if (confirmBtn) confirmBtn.disabled = false;
     if (typeof d.showModal === 'function' && !d.open) d.showModal();
     var first = document.getElementById(GP_IDENTITY_FIELDS[0]);
     if (first) setTimeout(function () { first.focus(); }, 50);
@@ -6238,6 +6242,9 @@
       // Figma error frame: both fields red, the reason only in the alert.
       GP_IDENTITY_FIELDS.forEach(function (id) { setIdentityFieldError(id, true, ''); });
       setIdentityAlert(identityAttemptsText(GP_SECURITY_MAX_ATTEMPTS - state.failed));
+      // Figma error frame: Confirm stays disabled until an answer is changed.
+      var confirmBtn = document.getElementById('gp-identity-confirm');
+      if (confirmBtn) confirmBtn.disabled = true;
       invoice.select();
       return;
     }
@@ -6269,7 +6276,10 @@
     });
     // Typing clears that field's error, like the other OBField forms.
     form.addEventListener('input', function (e) {
-      if (GP_IDENTITY_FIELDS.indexOf(e.target.id) !== -1) setIdentityFieldError(e.target.id, false);
+      if (GP_IDENTITY_FIELDS.indexOf(e.target.id) === -1) return;
+      setIdentityFieldError(e.target.id, false);
+      var confirmBtn = document.getElementById('gp-identity-confirm');
+      if (confirmBtn) confirmBtn.disabled = false;
     });
   }
 

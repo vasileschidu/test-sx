@@ -246,12 +246,14 @@
       "Try a different search or clear the filter.": "Essayez une autre recherche ou effacez le filtre.",
       "For dispute request you can contact:": "Pour une demande de contestation, vous pouvez communiquer avec" + NBSP + ":",
       /* ---- Get Paid: Confirm Identity (TCDM-5302) ---- */
+      "We have notified your customer. If you have any questions, please contact": "Nous avons avisé votre client. Pour toute question, communiquez avec",
+      "by emailing": "par courriel à",
       "Answer": "Réponse",
       "Verified": "Vérifiée",
       "Confirm Identity": "Confirmer l'identité",
       "Provide Identity": "Fournir l'identité",
       "Identified": "Identité confirmée",
-      "Let’s make sure it’s you!": "Assurons-nous que c'est bien vous!",
+      "Let's make sure it's you!": "Assurons-nous que c'est bien vous!",
       "Please confirm the following.": "Veuillez confirmer les renseignements suivants.",
       "Invoice Number": "Numéro de facture",
       "Your Vendor ID": "Votre identifiant fournisseur",
@@ -671,7 +673,6 @@
   var RULES = {
     "fr-CA": [
       [/^At least one of the submitted answer\(s\) is invalid\. You have (\d+) out of (\d+) attempts remaining\. Please try again\.$/, "Au moins une des réponses soumises est invalide. Il vous reste $1 tentative(s) sur $2. Veuillez réessayer."],
-      [/^We have notified your customer\. If you have any questions, please contact (.+?)(?: by emailing (.+))?\.$/, function (m, p, e) { return "Nous avons avisé votre client. Pour toute question, communiquez avec " + p + (e ? " par courriel à " + e : "") + "."; }],
       [/^Exported (\d+) rows? as (.+)\.$/, function (m, n, f) { return n + (+n > 1 ? " lignes exportées" : " ligne exportée") + " en " + f + "."; }],
       [/^Couldn['’]t export as (.+)\. Check your connection and try again\.$/, "Impossible d'exporter en $1. Vérifiez votre connexion et réessayez."],
       [/^(\d+) Payments$/, function (m, n) { return n + (+n > 1 ? " paiements" : " paiement"); }],
