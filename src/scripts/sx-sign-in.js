@@ -25,7 +25,7 @@
   var BTN = "flex w-full cursor-pointer items-center justify-center rounded-md px-3.5 py-2.5 text-base/6 font-semibold shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
   var PRIMARY = BTN + " bg-blue-600 text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-blue-300 dark:disabled:bg-blue-500/40 dark:disabled:text-white/60";
   var SECONDARY = BTN + " bg-white text-gray-700 inset-ring inset-ring-gray-300 hover:bg-gray-50 dark:bg-white/10 dark:text-white dark:inset-ring-white/10 dark:hover:bg-white/20";
-  var LINK = "rounded-full text-sm/5 font-medium text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-400";
+  var LINK = "inline-flex cursor-pointer items-center justify-center gap-1 rounded px-2 py-1 text-sm/5 font-semibold transition-colors text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-400";
 
   function heading(text) { return '<h1 class="text-4xl/10 font-medium text-gray-800 dark:text-white">' + text + "</h1>"; }
   var TITLE = '<h1 class="text-4xl/10 font-medium text-gray-800 dark:text-white">Sign into your account</h1>';
@@ -87,9 +87,9 @@
       '<div class="flex flex-col gap-4 text-sm/5 text-gray-700 dark:text-gray-300">' +
       "<p>Thank you, we have sent you an email to <span class=\"font-medium\">" + esc(state.email) + "</span> with a link to reset your password.</p>" +
       // TODO(confirm): "resend" has no result in Figma; it does nothing here.
-      '<p>Didn’t get the email? Wait a few minutes or <button type="button" data-si-resend class="cursor-pointer rounded-sm font-medium text-blue-600 underline hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-400">resend</button>.</p>' +
+      '<p>Didn’t get the email? Wait a few minutes or <button type="button" data-si-resend class="cursor-pointer rounded-sm font-medium text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-400">resend</button>.</p>' +
       // Prototype only: stands in for the link in the reset email.
-      '<p class="mt-6 text-xs/4 text-gray-500 dark:text-gray-400">Demo: <button type="button" data-si-demo-link class="cursor-pointer rounded-sm font-medium text-gray-700 underline hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:text-white dark:focus-visible:outline-blue-400">Open the link from the email</button></p></div>';
+      '<p class="mt-6 text-xs/4 text-gray-500 dark:text-gray-400">Demo: <button type="button" data-si-demo-link class="cursor-pointer rounded-sm font-medium text-gray-700 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:text-white dark:focus-visible:outline-blue-400">Open the link from the email</button></p></div>';
     view.querySelector("[data-si-demo-link]").addEventListener("click", renderReset);
   }
 
@@ -281,7 +281,7 @@
     // Scenario 2 (Figma 27062:76599): the email has no account. The error text is the same as in scenario 1
     // (it never says the account is missing); the alert only adds the Enroll prompt.
     var enroll = scenario === 2
-      ? '<p class="text-sm/5 text-red-800 dark:text-red-200">Don\u2019t have an account? <a href="' + ENROLL + '" data-si-enroll class="rounded-sm font-semibold underline hover:text-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:hover:text-white dark:focus-visible:outline-red-400">Enroll now</a></p>'
+      ? '<p class="text-sm/5 text-red-800 dark:text-red-200">Don\u2019t have an account? <a href="' + ENROLL + '" data-si-enroll class="rounded-sm font-semibold hover:text-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:hover:text-white dark:focus-visible:outline-red-400">Enroll now</a></p>'
       : "";
     var alert = bad
       ? '<div role="alert" class="flex items-start gap-3 rounded-lg border border-red-300 bg-red-50 p-4 dark:border-red-400/30 dark:bg-red-500/10">' + ICON_ERROR +
@@ -299,7 +299,7 @@
       '<button type="button" id="si-eye" aria-pressed="false" aria-label="Show password" class="absolute top-1/2 right-2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:focus-visible:outline-blue-400">' + ICON_EYE + "</button>" +
       "</div>" + errorLine("si-password-error") + "</div>" +
       '<div class="flex items-start justify-between gap-4">' + checkbox("si-remember") +
-      '<a href="#" data-si-forgot class="shrink-0 ' + LINK + '">Forgot your password?</a></div>' +
+      '<a href="#" data-si-forgot class="-mr-2 shrink-0 ' + LINK + '">Forgot your password?</a></div>' +
       '<div class="flex flex-col gap-4">' +
       '<button type="submit" class="' + PRIMARY + '">Sign in</button>' +
       '<button type="button" id="si-back" class="' + SECONDARY + '">Go back</button></div>' +

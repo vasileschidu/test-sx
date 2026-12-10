@@ -809,7 +809,7 @@
       !allMatching && matching.length > n
         ? '<button type="button" data-sup-select-all data-tooltip="' +
           escapeHtml(selectAllHint(matching.length)) +
-          '" class="cursor-pointer rounded-md px-1.5 py-0.5 text-sm font-semibold text-blue-700 hover:bg-blue-600/10 dark:text-blue-300">Select all ' +
+          '" class="cursor-pointer rounded-md px-1.5 py-0.5 text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">Select all ' +
           matching.length.toLocaleString("en-US") +
           " matching</button>"
         : "";
@@ -821,7 +821,7 @@
       (n === 1 ? " supplier" : " suppliers") +
       " selected</p>" +
       more +
-      '<button type="button" data-sup-select-clear class="cursor-pointer rounded-md px-1.5 py-0.5 text-sm font-semibold text-blue-700 hover:bg-blue-600/10 dark:text-blue-300">Clear</button>' +
+      '<button type="button" data-sup-select-clear class="cursor-pointer rounded-md px-1.5 py-0.5 text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">Clear</button>' +
       "</div>" +
       '<button type="button" data-sup-bulk-assign class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md bg-blue-600 px-2.5 py-1.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:hover:bg-blue-400">' +
       '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4"><path fill-rule="evenodd" d="M2 10a.75.75 0 0 1 .75-.75h12.59l-2.1-1.95a.75.75 0 1 1 1.02-1.1l3.5 3.25a.75.75 0 0 1 0 1.1l-3.5 3.25a.75.75 0 1 1-1.02-1.1l2.1-1.95H2.75A.75.75 0 0 1 2 10Z" clip-rule="evenodd" /></svg>' +

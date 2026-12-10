@@ -1007,7 +1007,7 @@
       window.OBField.setError(username, on, null);
       helper.classList.toggle("hidden", on);
       line.innerHTML = on
-        ? 'An account with this email already exists. Please contact us at <a href="mailto:support@transcard.com" class="rounded-sm underline hover:text-red-700 dark:hover:text-red-300 ' +
+        ? 'An account with this email already exists. Please contact us at <a href="mailto:support@transcard.com" class="rounded-sm hover:text-red-700 dark:hover:text-red-300 ' +
           FOCUS +
           '">support@transcard.com</a>.'
         : "";
@@ -1181,8 +1181,8 @@
       checkNote.innerHTML =
         '<img src="../../assets/onboarding/icon-info-circle-blue.svg" alt="" width="20" height="20" class="size-5 shrink-0">' +
         '<p class="min-w-0 flex-1 text-sm leading-5 text-blue-800 dark:text-blue-300">The check will be mailed to the address provided below. If address is wrong, please ' +
-        '<button type="button" data-ob-contact class="cursor-pointer font-semibold underline focus-visible:outline-2 focus-visible:outline-blue-600">contact us</button> or ' +
-        '<a href="payment-preference.html" class="font-semibold underline focus-visible:outline-2 focus-visible:outline-blue-600">select different payment method</a>.</p>';
+        '<button type="button" data-ob-contact class="cursor-pointer font-semibold focus-visible:outline-2 focus-visible:outline-blue-600">contact us</button> or ' +
+        '<a href="payment-preference.html" class="font-semibold focus-visible:outline-2 focus-visible:outline-blue-600">select different payment method</a>.</p>';
       checkNote.hidden = false;
     }
 

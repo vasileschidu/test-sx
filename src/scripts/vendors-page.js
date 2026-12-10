@@ -665,7 +665,7 @@
       '<div class="w-60 rounded-md bg-white p-2 text-left shadow-lg ring-1 ring-black/5 dark:bg-gray-800 dark:ring-white/10">' +
         '<p class="px-2 pt-1 pb-2 text-xs/4 font-medium tracking-[0.6px] text-gray-500 uppercase dark:text-gray-400">Payment network</p>' +
         options +
-        '<div class="mt-1 border-t border-gray-200 px-2 pt-2 dark:border-white/10"><button type="button" data-network-filter-clear class="cursor-pointer text-sm/5 font-semibold text-blue-600 hover:text-blue-500 disabled:cursor-not-allowed disabled:text-gray-400 dark:text-blue-400"' +
+        '<div class="mt-1 border-t border-gray-200 px-2 pt-2 dark:border-white/10"><button type="button" data-network-filter-clear class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 disabled:cursor-not-allowed disabled:text-gray-400"' +
         (state.networkFilter.size ? "" : " disabled") +
         ">Clear</button></div>" +
         "</div>",
@@ -890,7 +890,7 @@
     return (
       '<button type="button" ' +
       attr +
-      ' class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-3 py-2 text-base/6 font-semibold whitespace-nowrap text-blue-600 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-blue-500/10"><img src="' +
+      ' class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-3 py-2 text-base/6 font-semibold whitespace-nowrap text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"><img src="' +
       asset(icon) +
       '" alt="" width="20" height="20" />' +
       label +
@@ -1059,7 +1059,7 @@
       '<span class="min-w-0 flex-1 truncate px-3 text-base/6 font-medium text-gray-900 dark:text-white">' +
       escapeHtml(parts.join(", ")) +
       "</span>" +
-      '<button type="button" data-invite-modify class="h-full shrink-0 cursor-pointer rounded-md px-3 text-base/6 font-medium text-blue-600 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-blue-500/10">Modify Search</button>' +
+      '<button type="button" data-invite-modify class="h-full shrink-0 cursor-pointer rounded-md px-3 text-base/6 font-medium text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">Modify Search</button>' +
       "</div></div>"
     );
   }

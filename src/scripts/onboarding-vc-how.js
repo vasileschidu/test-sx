@@ -42,7 +42,7 @@ window.OBVirtualCardHow = (function () {
           '<h2 id="vc-how-title" class="text-3xl leading-9 text-gray-900 dark:text-white">Virtual Card</h2>' +
         '</div>' +
         sampleCard() +
-        '<button type="button" data-vc-trademark aria-expanded="false" class="-my-1.5 flex cursor-pointer items-center gap-2 rounded px-2.5 py-1.5 text-xs leading-4 font-medium text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
+        '<button type="button" data-vc-trademark aria-expanded="false" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-1.5 py-0.5 text-xs/4 text-gray-700 hover:bg-gray-100 hover:text-gray-800 disabled:text-gray-500 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:disabled:text-gray-400 dark:disabled:hover:bg-transparent -my-1.5">' +
           '<img src="' + ASSETS + 'icon-info-mini.svg" alt="" width="14" height="14" class="size-3.5">Trademark Disclaimer' +
         '</button>' +
         '<p data-vc-trademark-text class="hidden text-center text-xs leading-4 text-gray-500 dark:text-gray-400">Mastercard and the circles design are registered trademarks of Mastercard International Incorporated. The card shown is a sample; your card details will differ.</p>' +
@@ -75,7 +75,7 @@ window.OBVirtualCardHow = (function () {
           '</button>' +
         '</div>',
         footer: '<div class="flex justify-center border-t border-gray-300 dark:border-white/10 p-4">' +
-          '<button type="button" data-vc-terms class="-my-0.5 cursor-pointer rounded px-1.5 py-0.5 text-xs leading-4 font-semibold text-blue-600 dark:text-blue-400 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">Terms &amp; Conditions</button>' +
+          '<button type="button" data-vc-terms class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-1.5 py-0.5 text-xs/4 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400">Terms &amp; Conditions</button>' +
         '</div>',
         panelClass: 'relative flex w-full max-w-[512px] flex-col overflow-hidden rounded-lg bg-white dark:bg-gray-900 shadow-xl'
       }

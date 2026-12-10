@@ -511,7 +511,7 @@
       "</div>" +
       '<p id="vp-presentment-error" class="hidden text-sm/5 text-red-600 dark:text-red-400">Enter a valid email address.</p>' +
       "</div>" +
-      '<button type="button" data-vp-presentment class="shrink-0 cursor-pointer rounded-md px-2.5 py-1.5 text-sm/5 font-semibold text-blue-600 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-blue-500/10">' +
+      '<button type="button" data-vp-presentment class="shrink-0 cursor-pointer rounded-md px-2.5 py-1.5 text-sm/5 font-semibold text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">' +
       (editing ? "Save" : "Update") +
       "</button></div>" +
       "</div></div>"
@@ -547,7 +547,7 @@
     if (!root) return;
     if (!state.vendor) {
       root.innerHTML =
-        '<div class="px-6 py-16 text-center"><h1 class="text-lg font-semibold text-gray-900 dark:text-white">Vendor not found</h1><p class="mt-1 text-sm text-gray-500 dark:text-gray-400">This vendor is not in your list.</p><a href="vendors.html" class="mt-4 inline-block text-sm font-semibold text-blue-600 hover:text-blue-500">Back to Vendors</a></div>';
+        '<div class="px-6 py-16 text-center"><h1 class="text-lg font-semibold text-gray-900 dark:text-white">Vendor not found</h1><p class="mt-1 text-sm text-gray-500 dark:text-gray-400">This vendor is not in your list.</p><a href="vendors.html" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 mt-4">Back to Vendors</a></div>';
       return;
     }
     document.title = state.vendor.name + " - Vendor Profile";

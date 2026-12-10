@@ -311,7 +311,7 @@
       return '<div class="border-b border-gray-200 p-3 last:border-b-0 dark:border-white/10"><p class="mb-2 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">' + title + '</p><div class="flex max-h-48 flex-col gap-2 overflow-y-auto">' + items + '</div></div>';
     };
     var clear = (list.senders.size || list.statuses.size)
-      ? '<div class="flex justify-end p-2"><button type="button" data-mc-filter-clear class="cursor-pointer rounded-md px-2 py-1 text-sm font-semibold text-blue-600 hover:bg-blue-600/10 dark:text-blue-400">Clear All</button></div>' : '';
+      ? '<div class="flex justify-end p-2"><button type="button" data-mc-filter-clear class="cursor-pointer rounded-md px-2 py-1 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">Clear All</button></div>' : '';
     return group('Sent by', senders.map(function (s) { return checkbox('data-mc-sender="' + escapeHtml(s) + '"', list.senders.has(s), s); }).join('')) +
       group('Status', [['active', 'Active'], ['inactive', 'Inactive']].map(function (s) { return checkbox('data-mc-status="' + s[0] + '"', list.statuses.has(s[0]), s[1]); }).join('')) +
       clear;
@@ -406,11 +406,11 @@
       '</dl>' +
       '<div class="flex flex-col gap-3">' +
         '<div class="h-px w-full bg-gray-200 dark:bg-white/10"></div>' +
-        '<button type="button" data-mc-reveal class="inline-flex w-fit cursor-pointer items-center gap-1 rounded text-xs/4 font-semibold text-blue-600 hover:text-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400" aria-pressed="' + detail.revealed + '">' +
+        '<button type="button" data-mc-reveal class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-1.5 py-0.5 text-xs/4 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 w-fit" aria-pressed="' + detail.revealed + '">' +
           eye + (detail.revealed ? 'Hide Details' : 'Reveal Details') +
         '</button>' +
         // TCDM-5302: issuing bank's cardholder T&C. TODO(confirm): real PDF per issuing bank; placeholder for now.
-        '<a href="' + TERMS_PDF + '" target="_blank" rel="noopener" class="inline-flex w-fit items-center gap-1 rounded text-xs/4 font-semibold text-blue-600 hover:text-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-400">' +
+        '<a href="' + TERMS_PDF + '" target="_blank" rel="noopener" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-1.5 py-0.5 text-xs/4 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 w-fit">' +
           '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 text-blue-500 dark:text-blue-400"><path fill-rule="evenodd" d="M4 2a1.5 1.5 0 0 0-1.5 1.5v9A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5V6.621a1.5 1.5 0 0 0-.44-1.06L9.94 2.439A1.5 1.5 0 0 0 8.878 2H4Zm1 5.75A.75.75 0 0 1 5.75 7h4.5a.75.75 0 0 1 0 1.5h-4.5A.75.75 0 0 1 5 7.75Zm0 3a.75.75 0 0 1 .75-.75h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1-.75-.75Z" clip-rule="evenodd"/></svg>' +
           'View Terms and Conditions<span class="sr-only"> (PDF, opens in a new tab)</span>' +
         '</a>' +
@@ -610,7 +610,7 @@
       return checkbox('data-mc-table="' + key + '" data-mc-tx-status="' + s + '"', st.statuses.has(s), s);
     }).join('');
     return '<div class="p-3"><p class="mb-2 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">Status</p><div class="flex flex-col gap-2">' + items + '</div></div>' +
-      (st.statuses.size ? '<div class="flex justify-end border-t border-gray-200 p-2 dark:border-white/10"><button type="button" data-mc-table="' + key + '" data-mc-tx-filter-clear class="cursor-pointer rounded-md px-2 py-1 text-sm font-semibold text-blue-600 hover:bg-blue-600/10 dark:text-blue-400 dark:hover:bg-blue-400/10">Clear</button></div>' : '');
+      (st.statuses.size ? '<div class="flex justify-end border-t border-gray-200 p-2 dark:border-white/10"><button type="button" data-mc-table="' + key + '" data-mc-tx-filter-clear class="cursor-pointer rounded-md px-2 py-1 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">Clear</button></div>' : '');
   }
 
   // Tab strip = the Payables / Payments Received status tabs (pills with a count badge on sm+,
@@ -681,7 +681,7 @@
         '<h2 class="text-lg font-semibold text-gray-900 dark:text-white">Card Transaction History</h2>' +
         '<div id="mc-dispute-contact" class="flex items-start gap-3 rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:bg-white/5 dark:text-gray-300">' +
           '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-gray-400"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" clip-rule="evenodd" /></svg>' +
-          '<p>For dispute request you can contact: <a href="tel:8008903128" class="font-medium text-gray-900 hover:underline dark:text-white">800-890-3128</a> or <a href="mailto:dispute-ticket@transcard.com" class="font-medium text-gray-900 hover:underline dark:text-white">dispute-ticket@transcard.com</a></p>' +
+          '<p>For dispute request you can contact: <a href="tel:8008903128" class="font-medium text-gray-900 dark:text-white">800-890-3128</a> or <a href="mailto:dispute-ticket@transcard.com" class="font-medium text-gray-900 dark:text-white">dispute-ticket@transcard.com</a></p>' +
         '</div>' +
         '<div id="mc-tx-panel">' + txBlock(c, detail.activeTx) + '</div>' +
       '</div>';

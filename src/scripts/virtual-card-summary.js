@@ -61,7 +61,7 @@
   function group(section, items, href) {
     return '<div class="flex items-center gap-4 rounded-md bg-gray-50 dark:bg-white/5 p-6">' +
       '<div class="flex min-w-0 flex-1 flex-col gap-4">' + items + '</div>' +
-      '<a href="' + (href || variant.form + '#' + section) + '" class="shrink-0 rounded text-sm leading-5 font-medium text-[#2b61df] dark:text-blue-400 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">Edit</a>' +
+      '<a href="' + (href || variant.form + '#' + section) + '" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 shrink-0">Edit</a>' +
     '</div>';
   }
 

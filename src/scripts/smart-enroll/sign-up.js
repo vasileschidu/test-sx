@@ -386,7 +386,7 @@ window.SmartEnrollSignUp = (function () {
     { id: "terms", name: "Terms of Use", href: "https://smart-enroll.com/terms-of-use/EN" },
     { id: "privacy", name: "Privacy Policy", href: "https://smart-enroll.com/privacy-policy/EN" },
   ];
-  var CONSENT_LINK = "rounded text-blue-600 hover:text-blue-700 hover:underline " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
+  var CONSENT_LINK = "rounded text-blue-600 hover:text-blue-700" + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
 
   function consentsHtml() {
     var reviewed = state.reviewed || {};
@@ -721,7 +721,7 @@ window.SmartEnrollSignUp = (function () {
     var M = window.OBModal;
     var phone = data.support.phone || "";
     var email = data.support.email || "";
-    var link = "type-label text-brand hover:underline";
+    var link = "type-label text-brand hover:text-blue-700 dark:hover:text-blue-300";
     function row(label, valueHtml, value) {
       return '<div class="flex flex-col gap-0.5"><dt class="type-body text-tertiary">' + label + "</dt>" +
         '<dd class="flex items-center gap-3.5"><span class="min-w-0 flex-1 truncate">' + valueHtml + "</span>" + M.copyButton(label, value) + "</dd></div>";

@@ -27,7 +27,7 @@
   <script src="../../scripts/design-tokens.js"></script>
   <script src="../../scripts/onboarding-field.js?v=20261106a"></script>
   <script src="../../scripts/checkbox-component.js"></script>
-  <script src="../../scripts/sx-sign-in.js?v=20261209su" defer></script>
+  <script src="../../scripts/sx-sign-in.js?v=20261210uw" defer></script>
   <link rel="stylesheet" href="../../styles/cursor.css" />
   <link rel="stylesheet" href="../../styles/checkbox.css" />
 </head>
@@ -40,7 +40,7 @@
 
       <div id="si-view" class="flex flex-col gap-9"></div>
 
-      <a href="#" data-si-help class="self-start rounded-full text-sm/5 font-medium text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-400">Get help signing in</a>
+      <a href="#" data-si-help class="-ml-2 inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 self-start">Get help signing in</a>
     </main>
 
     <!-- Footer/Powered by Transcard (same markup as smart-enroll/sign-in.html) -->
@@ -51,9 +51,9 @@
         <img src="../../../assets/icons/consumer-portal/transcard.svg" alt="Transcard" class="w-16 dark:invert">
       </div>
       <div class="flex items-center gap-2 text-xs/4 font-medium text-gray-700 dark:text-gray-400">
-        <span class="cursor-pointer rounded-sm hover:text-gray-900 dark:hover:text-white">Terms of Use</span>
+        <button type="button" class="inline-flex cursor-pointer items-center justify-center rounded px-1.5 py-0.5 text-xs/4 font-semibold text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:outline-blue-400">Terms of Use</button>
         <span aria-hidden="true">•</span>
-        <span class="cursor-pointer rounded-sm hover:text-gray-900 dark:hover:text-white">Privacy Policy</span>
+        <button type="button" class="inline-flex cursor-pointer items-center justify-center rounded px-1.5 py-0.5 text-xs/4 font-semibold text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:outline-blue-400">Privacy Policy</button>
       </div>
     </footer>
 
