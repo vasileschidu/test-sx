@@ -6130,11 +6130,12 @@
     return requiresSecurityQuestion(entry) && !getGetPaidSecurityState(entry.invoice).verified;
   }
 
-  // Later steps stay visible but can't be used until the identity is confirmed.
-  function syncGetPaidSecurityLock(entry) {
+  // Steps can be done in any order (Vasile 2026-12-10): nothing is greyed out or locked; only
+  // "Submit and Get Paid" waits for every step, Confirm Identity included (updateGetPaidStepStates).
+  function syncGetPaidSecurityLock() {
     var step = document.getElementById('gp-security-step');
     if (!step || !step.parentElement) return;
-    var locked = isGetPaidSecurityPending(entry);
+    var locked = false;
     Array.prototype.forEach.call(step.parentElement.children, function (row) {
       if (row === step) return;
       row.classList.toggle('opacity-40', locked);
