@@ -149,6 +149,9 @@ Dark mode came from main (Vasile, `theme-init.js`, `?theme=dark|light`, class-ba
 - An `sr-only` span in a link needs a positioned ancestor (`relative`), or it extends the document under the h-screen
   shell (bank-summary Edit links: fixed for UK only; the US keeps the stray scroll).
 - UK FCA line on phone/tablet hangs below the footer (absolute, out of flow), so CTAs keep the US y.
+- UK closed screens (payment-closed / declined, no footer): onboarding-uk.js `closed()` inserts the footer's FCA `<p>` (same
+  classes) after `[data-ob-language]`; static CSS `[data-uk-fca="closed"]` = centred, max-width 24rem, margin-top -16 (card
+  gap-8 → 16 under the pill). Measured 343×28 at 375, 384×28 at 768+ (sd-sandbox 2026-12-11).
 - UK documents are separate PDFs (`documents/uk-*.pdf`, A4, UK content), printed from HTML with headless Chrome
   (`--print-to-pdf --no-pdf-header-footer`); the US PDFs are never edited. Same type sizes as the US PDFs (10pt body).
 - **UK Virtual Card (TCDM-5306, sd-sandbox 2026-12-10):** UK-only pieces live in `sd-uk-vcard.js` (`window.SDUkVCard`
@@ -161,6 +164,7 @@ Dark mode came from main (Vasile, `theme-init.js`, `?theme=dark|light`, class-ba
   `[data-ob-modal-frame]` and `max-md:max-w-none max-md:rounded-b-none` to the panel after `OBModal.open`.
 - CoP in SD reuses `SXUkBank.cop.start/run` (sx-uk-bank.js) unchanged: `start({ fieldsEl, nextBtn, paymentHref,
   onVerified })` once, `run({ holder, type, sortCode, account })` on Next. start() mounts the SX "Demo: CoP outcome" bar: SD removes it right after (`#sxuk-cop-demo`, Andrian 2026-12-10); outcome via `?cop=` only; without it bank-details.js resets `sx-uk-cop` to match.
+- CoP info tooltips (sd-sandbox 2026-12-11): sx-uk-bank.js is SMART Exchange's, never edit it (Andrian: "Nu ne băgăm în SX"); SD-side fixes go in SD-only files loaded by bank-details.html. `sd-uk-cop-tip.js` + `src/styles/sd-uk-cop-tip.css` clamp the tooltips to 2rem from both viewport edges (375 → x 32, w 311) and move the arrow (::before, via `--sd-cop-tip-arrow`) back over the (i); wider screens keep the default. Open one headless with `SXUkBank.cop.run({...})` on bank-details.html?cop=close-name|no-name|reference, then hover / Tab to the (i).
 - render.mjs: an `--eval` that navigates (form submit → OBGo) hangs the run; check state before the last submit.
   For console errors copy render.mjs to the scratchpad and log `Runtime.exceptionThrown` / console errors.
 - UK-only re-layout of a shared US page (card-created Canada receipt): build the new pieces in JS and **move** the US
@@ -173,6 +177,13 @@ Dark mode came from main (Vasile, `theme-init.js`, `?theme=dark|light`, class-ba
 - UK sign dialog: pass `name: ''` to `OBSign.open` in the UK paths only (onboarding-sign.js untouched; US keeps the prefill).
 - Figma "Separator Doted" lines (0 high in auto-layout) take no height: the next section starts on them. In code give the
   1px line `-mb-px`, or a 3-row receipt ends up 3px taller than Figma. Dash 5/5 #d1d5db = `bg-[linear-gradient(to_right,#d1d5db_50%,transparent_50%)] bg-size-[10px_1px]`.
+- **Figma "UK Flow" page** (`1702:93400`, file [LAUNCHED] Default Flow, sd-figma 2026-12-11): US frames cloned from
+  Multi-Party Flow and converted (chrome swapped to the UK Side Menu / Mobile Header / Mobile Footer components in
+  section "🧩 Sandbox Components (UK)"; (m)/(t) frames grow with the 194-high UK footer). The running app wins over the
+  UK Figma (`3xOqsx6…`): step 1 is "Verification Step" (email code), step 2 "Confirm Identity" (claim no + postcode).
+  No demo-scenario pills; each top-level section has a "Scenario note" text (Inter Medium 24, gray/600, x 80 y 24).
+  CoP dialogs = the Expiration modal recipe (centered illustration 48 on warning/danger secondary + result card), X right
+  as in the app. Arrows: desktop column only, in-section plus the main cross-section flow (as Multi-Party).
 - Check text styles with `getStyledTextSegments(['fontName'])` in Figma: `fontName.style` is undefined on mixed nodes, and the dump hides the real weight.
 - "Is another snapshot.mjs running?": use `pgrep -f "^node .*snapshot.mjs"`. `ps aux | grep -c snapshot.mjs` also counts your own wait loop (its command line contains the name), so an until-loop on it never ends.
 - Headless Chrome follows the macOS appearance: set `localStorage.theme='light'` explicitly for light shots.
@@ -227,6 +238,20 @@ Adapted from the suite `usage-budget` skill. Quality comes first: if a cheaper s
 - **Skip by default:** Validations/error states, pure state variants (e.g. "long name"), and exits out of the flow (Finish and Close).
 - A label in a 128px gap may touch frame edges; the user fixes labels by hand. List them in your report.
 
+### Arrow scope (Andrian, 2026-12-11)
+- Fewer arrows, important ones only: the happy path step to step; each scenario or branch entry (CoP outcomes, disabled methods,
+  3DS, Business vs Individual, OTP expired, revoked); the opening of each important dialog.
+- Do not draw: Close/Cancel back to the parent, Edit links, Back links, arrows between error variants of one screen,
+  duplicates at other breakpoints (arrows live on the desktop frames, as in MP), anything obvious from frame order.
+- Each arrow ends exactly on its trigger: the button, link, checkbox or row itself, never its card, "Main Content" or a
+  text next to it. For a link inside an instance, attach to the instance with `position` on the link.
+- After wiring, list trigger -> target for every arrow and check each against the flow map.
+- No screen may be cut off: frames grow to their full content; in the prototype the content container scrolls, while
+  header, footer and side menu stay fixed (MP convention). Long dialogs scroll inside their body.
+- No "Scenario note" texts and no app "Demo scenario" pill in any frame; lanes are named subsections (MP way).
+- Chrome components (side menu, mobile header/footer): semi-transparent paints (white/10, /15, /25, /30) stay unbound,
+  as in MP; binding them makes instances render opaque.
+
 ## Working rules (all agents)
 
 1. **Read the current state before changing anything.** The user edits the same Figma page and repo in parallel
@@ -239,8 +264,16 @@ Adapted from the suite `usage-budget` skill. Quality comes first: if a cheaper s
    - Figma: the prototype audit (`figma-sd-techniques` §4c) after any modal or prototype work.
    - Pushing goes through `sd-ship` (cache-buster, regression, commit, push to `andrian-sandbox`, hand-over).
 4. **No commit, push or merge** without the user's explicit OK.
-5. **Two agents never write to the same Figma page at the same time.**
-6. End every run with the report format below.
+5. **Two agents never write to the same Figma page at the same time.** If that can't be avoided, each gets its own
+   section and region (written in the notes file), and chrome components stay with one agent only.
+6. **Clone, don't rebuild (Andrian 2026-12-11).** A screen, state, dialog or icon that already exists on Multi-Party
+   Flow (or US) is cloned from there, and only the real UK/US difference is changed. Never pick a library icon or
+   variant by name when a drawn twin exists. Example: "Check your phone" got an outline icon that rendered as a
+   blue block, while MP already had the correct one.
+7. **Look, don't only measure.** Before you report, screenshot every new or changed frame next to its MP twin or the
+   app in the same state. Do it on real screens (instances), not on the master component: a master can look right
+   while its instances render wrong.
+8. End every run with the report format below.
 
 ## Report format
 
@@ -257,3 +290,52 @@ Lessons: <new pitfalls; also add them to the right skill file>
   `DD - MM - YYYY`; no calendar icon (Andrian 2026-12-10): click/tap or ArrowDown opens it, Esc/outside/Tab/pick closes.
   `smart-enroll/date-picker.js` = the andrian-sandbox copy + one approved option `weekStart` (0 Sunday default, 1 Monday,
   UK; Andrian 2026-12-10). Port that diff to andrian-sandbox; any other adaptation goes in the wrapper, not the picker.
+- **UK Flow page, section "UK Flow · Dialogs"** (`1735:125096`, x 26707 y 37349, sd-figma 2026-12-11): every UK dialog the
+  app has beyond the screen sections: CoP outcomes 8.3.6–8.3.12 (reference empty/error/filled, reference no match,
+  close name + type, name no match, limit no alternatives, final-attempt note variants), Get your receipt 6.2.3–6.2.6 /
+  8.2.1–8.2.4, UK document viewer 3.3.1–3.3.3 (real UK PDF page images, doc 3 "Done"), VC summary documents 6.6.1–6.6.3,
+  bank Review and agree 8.14/8.15 (Terms) and 8.14.1/8.15.1 (Privacy, 2 dots). No arrows in it (another agent wires them).
+  Library `text-lg/font-semibold` is 18/24, the app's `type-title-modal` 18/28: CoP cards come out 4 px shorter than the app.
+- **MP page organisation (measured 2026-12-11), apply to UK too:** dialogs live in a "<Name> (modal)" subsection inside the
+  step/substep where they open, right after the trigger state; then Validations, then ⛔ Revoked. No page-level dialogs
+  section. Multi-substep steps put substeps side by side (x 80 / 4551 / 9022). Shared/branch sections (5, 📝 Sign) are blue
+  147,197,253 @10 %. Payment methods are rows; x.1/x.2 follow-ups sit on the method's row. No text annotations in MP.
+- **UK section 6 layout (Andrian 2026-12-11, final: model = MP "6. 💳 Instant Virtual Card" + "6.2. Card Created"):**
+  step section > substeps "Account Information" | "Summary" (1024 apart) > MP subsections, each split into
+  "<name> – Individual" | "<name> – Business" side by side (512 apart, MP depth — no 4th nesting level, nested chips
+  collide): Initial (Initial + Filled), How you can use… (modal), Your security matters (modal), Validations, and at the
+  bottom one "3DS not required" subsection (Individual | Business triplets side by side); everything above is 3DS
+  required. Summary: Initial, Documents (modal) + consents accepted. Card Created is its own section "6.2. Card Created"
+  (Card Created rows Individual, Business; Get your receipt (modal); Validations). Rows m/t/d x 80/583/1479, tallest+256.
+  get_screenshot never renders section names: judge labels in the editor, not in exports.
+### UK section 8 layout (2026-12-11, Andrian)
+- Top row, MP columns: Bank Details (80) | Account Information (4551) | Summary (9022), each 3447 wide.
+  Bank Details: Initial → Sort code & account number help (modal) → Validations. Account Information: Initial → Date of Birth calendar → Validations. Summary: Initial → Review and agree (modal).
+- CoP is its own unnumbered section "Confirmation of Payee" (1807:145325), row 8 | 8.2 | Confirmation of Payee, 2048 gaps (Andrian: not "8.1"), as UK FPS does (CoP = separate section next to "7. Bank Account"). It holds the SD Versioning reference columns
+  (3xOqsx6FVPNEAiSSpPCLJN 20476:105335), 512 apart: Additional Information Needed (initial, hover, filled, required, max 140, ref no match) |
+  Close Match (name, name+type, final attempt, tooltip) | No Match (name, name+type, final attempt, tooltip) | Unable to Verify (initial, final attempt, limit + other method, limit no alternatives) | Verification Unavailable.
+  The columns start 80 below the section top, like MP (Andrian 2026-12-11: 400 was too much).
+- (Andrian, later the same day) "Confirmation of Payee" copies the reference's nesting and colour-coding exactly: root grey 68,68,68@10%;
+  "Additional Information Needed" blue 147,197,253@10% with red 252,77,77@10% "Account ref no match" inside; "Validation Scenarios" black@10% holding
+  "Close Match" yellow 252,211,77@10% and "No match" red, each with black sub-sections "…", "…", "Last Attempt", "Tooltips" (1184 tall, 128 apart);
+  "Unable to verify" grey 203,203,203@10% with "Final attempt" inside, two orange 255,187,41@10% "Limit Reached" sections under it, "Verification unavailable" grey.
+  The reference's offsets are kept (100/120/80); sub-sections are widened for m/t/d.
+
+### UK Flow page (decision by Andrian, 2026-12-11)
+- "📝 Sign to authorize payment (if Required)" sits between the VC row (6) and the Bank row (8): shared by both paths. Never move or resize it; keep other sections clear of it.
+- Section chips: children start 80 below the parent top, exactly like MP (867:9754). Never 400 (Andrian 2026-12-11, "de ce acolo e 400 px"). Subsection chip sits under the parent chip, as in MP.
+- UK numbering (Andrian 2026-12-11): UK has no section 4 (Current Allocation), 7 (Debit) or 9 (Check), so UK sections are numbered without gaps: 0, 1, 2, 3, 4 Choose Payment, 5 Instant Virtual Card (5.2 Card Created), 6 Bank Account (6.2 Successfully Submitted), then CoP. Never copy MP numbers that leave a gap.
+- **UK date fields in Figma (2026-12-11):** put the calendar-open row directly under the screen's main row, in the same group (5.9 under 5.0, 5.9.2 under 5.0.2, 6.9.1 under 6.9; Andrian: "Pui aici calendar?"), never in a separate subsection lower down. Place the picker where the app puts it at the frame's viewport, 8 px from the input. VC 5.9 (m/t/d) and bank 6.9.1 (d) open below; bank 6.9.1 (m/t, 375x812 / 768x1024) open above. Copy the app's state: empty field, default month Dec 1978, no picked day.
+- **UK "Tokens" section** (`1837:164283`, renamed by Andrian 2026-12-11; at the START of the page, x -13701 y 0 like MP, Sandbox Components moved to x -18504), drawn from
+  the Tokens reference `3xOqsx6FVPNEAiSSpPCLJN 20024:45679` with UK data. Subsections: Revoked (security questions) |
+  Expired (no fallback) | Future Dated | Payment Complete (saved method) | Copy (hover, copied, copied without hover, reset) | Generic
+  (recoverable with Try again; generic). The UK app reaches only the verification revokes (1.7/2.7, bank), Declined (0.2.7) and
+  the copy states. Everything else in this section is "not in app". Contact Us already lives in section "Contact Us".
+- **UK closed/status screens carry the FCA line** (Andrian 2026-12-11, superseding "no FCA"). It applies to all of section 1837:164283 and to 0.2.7 / 1.7 / 2.7 m/t/d.
+  Structure: the Card's last child is "Language & FCA" (VERTICAL, gap 16, centred) holding the Language row and a clone of the footer
+  component's FCA text 1702:94609 (10/14, company Medium gray-700, rest Regular gray-600; 343 wide on m, 384 on t/d). Frames grow so the
+  line is fully visible ((m) 1.7/2.7/copy 840, Expired 814, Payment Complete 888). The app gets the same line from a code agent: re-check it then.
+- UK has no cheque: no "fallback (external check)" screens. Expired = Expired On / Issued By / Payment Amount + contact.
+- Copy tooltip: the app's is 44 tall (`p-3`), while Figma (MP and reference) is 28 (4/10). In Figma the copied state keeps the gray chip
+  behind the check; the app drops it (`:not([data-copied])`). These are known code-vs-design differences, not yet decided.
+- Layout/style reference for the UK page (Andrian 2026-12-11): SD Versioning file 3xOqsx6FVPNEAiSSpPCLJN node 14688:37073 (whole flow: tinted subsections, coloured tags on scenario lines e.g. "Limit Reached – Other MoP Available", "NO MATCH", "UNABLE to verify"). CoP structure already follows 20476:105335 from the same file. Use it for arrangement ideas; styling stays MP/ours.
