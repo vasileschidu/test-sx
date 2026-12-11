@@ -13,6 +13,13 @@
  *       ok        → bank-submitted.html
  *       failed    → back to bank-details.html with the result, until the
  *                   attempts run out → payment-closed.html (revoked)
+ *
+ * UK (?flow=uk): the US page with UK data — Processing Time Instant, no "money
+ * faster" offer; groups Full Name, Sort Code, Account Number | Billing Address,
+ * Date of Birth, NIN (ending in …) | Contact Info, each with Edit; the US consents (OBConsents)
+ * with the UK Terms of Use and Privacy Policy; "Deposit £…" opens the US "Sign to authorize payment"
+ * dialog (OBSign), then bank-submitted.html. The UK account check (Confirmation of Payee) runs
+ * on bank-details.html (bank-details.js, SXUkBank.cop); the UK Figma draws its dialogs over this page.
  */
 (function () {
   'use strict';
@@ -21,6 +28,8 @@
   var INFO_URL = 'bank-account-info.html';
   var DONE_URL = 'bank-submitted.html';
   var REVOKED_URL = 'payment-closed.html';
+  var UK = !!(window.OBFlow && window.OBFlow.isUK && window.OBFlow.isUK());
+  var UK_DATA_PATH = '../../data/sd-uk-bank.json';
 
   function getState() {
     return window.SDOnboardingContext ? window.SDOnboardingContext.getState() : {};
@@ -45,7 +54,8 @@
   }
 
   function edit(href, what) {
-    return '<a href="' + href + '" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 shrink-0">Edit<span class="sr-only"> ' + what + '</span></a>';
+    // UK only (US unchanged, Andrian): relative keeps the absolute sr-only label inside the scrolling panel (else it extends the document).
+    return '<a href="' + href + '" class="' + (UK ? 'relative ' : '') + 'inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 shrink-0">Edit<span class="sr-only"> ' + what + '</span></a>';
   }
 
   function group(items, href, what, extra) {
@@ -56,6 +66,85 @@
       '</div>' +
       (extra ? '<div>' + extra + '</div>' : '') +
     '</div>';
+  }
+
+  // ---- UK ----------------------------------------------------------------------
+
+  function initUK(data, uk) {
+    var B = window.OBBank;
+    var state = getState();
+    var bank = state.bankAccount;
+    var info = state.bankAccountInfo;
+    if (!bank || !bank.sortCode) { window.location.replace(DETAILS_URL); return; }
+    if (!info || !info.postcode) { window.location.replace(INFO_URL); return; }
+    var submitBtn = document.querySelector('[data-bks-submit]');
+    var sort = String(bank.sortCode).replace(/\D/g, '');
+
+    // Processing time: Instant (green), no "money faster" offer.
+    var badge = document.querySelector('[data-bks-faster]').previousElementSibling.querySelector('.bg-\\[\\#f59e0b\\]');
+    if (badge) {
+      badge.classList.replace('bg-[#f59e0b]', 'bg-emerald-500');
+      badge.lastChild.textContent = uk.finalCopy.processingTime;
+    }
+    document.querySelector('[data-bks-faster]').hidden = true;
+
+    document.querySelector('[data-bks-groups]').innerHTML =
+      group(
+        item('Full Name', [bank.holder || [bank.firstName, bank.lastName].filter(Boolean).join(' ')]) +
+        item('Sort Code', [sort.slice(0, 2) + '-' + sort.slice(2, 4) + '-' + sort.slice(4, 6)]) +
+        item('Account Number', [bank.account]),
+        DETAILS_URL, 'bank details',
+        B.notice('info', '', data.info)
+      ) +
+      group(
+        item('Billing Address', [
+          info.address1 + (info.address2 ? ' ' + info.address2 : ''),
+          info.city + ' ' + info.postcode
+        ]) +
+        item('Date of Birth', [info.dob]) +
+        item('National Insurance Number (NIN)', ['ending in ' + String(info.nin || '').slice(-4)]),
+        INFO_URL + '#address', 'address'
+      ) +
+      group(item('Contact Info', [info.phone, info.email]), INFO_URL + '#contact', 'contact info');
+
+    // Consents as in the US (OBConsents: Review → agreement dialog → tick), UK texts, no E-Sign Consent.
+    window.OBConsents.mount(document.querySelector('[data-bks-consents]'), uk.agreements, {
+      stateKey: 'bankConsents',
+      documentScroll: true,
+      scrollToEnd: true,
+      onChange: function (all) { submitBtn.disabled = !all; }
+    });
+
+    var ctx = window.SDOnboardingContext;
+    var ready = Promise.resolve(ctx && ctx.bootstrap ? ctx.bootstrap() : state).then(function (s) {
+      s = s || state;
+      var payable = s.payableContext || {};
+      var amount = B.money(payable.amount || s.amount, payable.currency);
+      var m = amount.match(/^(.*?)(\.\d{2})$/) || [amount, amount, ''];
+      document.querySelector('[data-bks-integer]').textContent = m[1];
+      document.querySelector('[data-bks-decimal]').textContent = m[2];
+      document.querySelector('[data-bks-deposit-amount]').textContent = amount;
+    });
+
+    submitBtn.addEventListener('click', function () {
+      if (submitBtn.disabled) return;
+      // Signed as in the US (OBSign), but "Your Full Name" starts empty: the payee types it (Andrian 2026-12-10).
+      window.OBSign.open({
+        name: '',
+        allowedPattern: data.allowedPattern,
+        allowedMessage: data.allowedMessage,
+        onSigned: function (signature) {
+          saveState({
+            paymentMethod: 'bank-account',
+            bankSignature: { method: signature.method, name: signature.name || '', signedAt: new Date().toISOString() },
+            bankVerification: { attempts: 0, status: 'ok' }
+          });
+          window.OBGo(DONE_URL);
+        }
+      });
+    });
+
+    return ready;
   }
 
   // ---- Page ------------------------------------------------------------------
@@ -147,9 +236,16 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     // Details and consents are built from data: the page skeleton waits for them.
-    var ready = window.OBBank.load().then(function (data) {
-      if (data) return init(data);
-    });
+    var ready = UK
+      ? Promise.all([
+        window.OBBank.load(),
+        window.OBModal.loadJson(UK_DATA_PATH, ['accountInfo', 'agreements', 'finalCopy'])
+      ]).then(function (all) {
+        if (all[0] && all[1]) return initUK(all[0], all[1]);
+      })
+      : window.OBBank.load().then(function (data) {
+        if (data) return init(data);
+      });
     if (window.OnboardingTransitions && window.OnboardingTransitions.waitFor) window.OnboardingTransitions.waitFor(ready);
   });
 })();

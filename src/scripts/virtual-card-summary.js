@@ -17,11 +17,18 @@
  * summary (debit-summary.html, data-vcs-variant="debit") starts with the card
  * (brand chip, Trademark Disclaimer, "Mastercard ending in …") and the address
  * group, and goes to debit-submitted.html.
+ *
+ * UK Virtual Card (?flow=uk, TCDM-5306, Figma 16574:30143): the same page in
+ * pounds with titled groups, each with its own Edit (SDUkVCard.summaryGroups),
+ * and two consent checkboxes instead of the Review list (product owner's terms,
+ * SDUkVCard.mountConsents): Virtual Card Terms & Conditions (placeholder text),
+ * and the UK Terms of Use + Privacy Policy (sd-uk-bank.json); no E-Sign.
  */
 (function () {
   'use strict';
 
   var DATA_PATH = '../../data/sd-virtual-card.json';
+  var UK_BANK_PATH = '../../data/sd-uk-bank.json';
 
   var VARIANTS = {
     card: { stateKey: 'virtualCard', form: 'instant-virtual-card.html', consents: 'virtualCardConsents', signature: 'virtualCardSignature', method: 'instant-virtual-card', next: 'card-created.html' },
@@ -99,6 +106,7 @@
       window.location.replace(variant.form);
       return;
     }
+    var ukCard = variant === VARIANTS.card && data.ukVCard && data.ukBank ? data.ukVCard : null;
     var agreements = data.agreements;
     var submitBtn = document.querySelector('[data-vcs-submit]');
     var consentsEl = document.querySelector('[data-vcs-consents]');
@@ -134,6 +142,11 @@
           tmBtn.setAttribute('aria-expanded', 'false');
         }
       });
+    } else if (ukCard) {
+      var U = window.SDUkVCard;
+      var business = U.isBusiness(vc, state);
+      document.querySelector('[data-vcs-groups]').innerHTML =
+        U.summaryGroups(ukCard, vc, business, data.ukBank.accountInfo.countryShort);
     } else document.querySelector('[data-vcs-groups]').innerHTML =
       group('personal',
         item('Full Name', [vc.firstName + ' ' + vc.lastName]) +
@@ -156,7 +169,11 @@
     var faster = document.querySelector('[data-vcs-faster]');
     if (faster) faster.addEventListener('click', function () { window.OBFaster.open(); });
 
-    window.OBConsents.mount(consentsEl, agreements, {
+    if (ukCard) window.SDUkVCard.mountConsents(consentsEl, ukCard, data.ukBank.agreements, {
+      stateKey: variant.consents,
+      onChange: function (all) { submitBtn.disabled = !all; }
+    });
+    else window.OBConsents.mount(consentsEl, agreements, {
       stateKey: variant.consents,
       documentScroll: true,
       scrollToEnd: true,
@@ -167,7 +184,8 @@
     submitBtn.addEventListener('click', function () {
       if (submitBtn.disabled) return;
       window.OBSign.open({
-        name: signName || (vc.firstName + ' ' + vc.lastName).trim(),
+        // UK: "Your Full Name" starts empty, the payee types it (Andrian 2026-12-10).
+        name: ukCard ? '' : signName || (vc.firstName + ' ' + vc.lastName).trim(),
         allowedPattern: data.allowedPattern,
         allowedMessage: data.allowedMessage,
         onSigned: function (signature) {
@@ -183,12 +201,22 @@
   document.addEventListener('DOMContentLoaded', function () {
     // Details and consents are built from data: the page skeleton waits for them.
     var debitPage = document.querySelector('[data-vcs-variant="debit"]');
-    var ready = Promise.all([
-      window.OBModal.loadJson(DATA_PATH, ['agreements', 'stateCodes', 'allowedPattern', 'allowedMessage']),
-      debitPage ? window.OBDebit.load() : null
-    ]).then(function (all) {
-      if (all[0]) init(Object.assign({ debit: all[1] }, all[0]));
-    });
+    // UK Virtual Card (the card page has no data-vcs-variant): its texts and the UK agreements.
+    var ukCard = window.SDUkVCard && !document.querySelector('[data-vcs-variant]');
+    var ready = ukCard
+      ? Promise.all([
+        window.OBModal.loadJson(DATA_PATH, ['agreements', 'stateCodes', 'allowedPattern', 'allowedMessage']),
+        window.SDUkVCard.load(),
+        window.OBModal.loadJson(UK_BANK_PATH, ['agreements', 'accountInfo'])
+      ]).then(function (all) {
+        if (all[0]) init(Object.assign({ ukVCard: all[1], ukBank: all[2] }, all[0]));
+      })
+      : Promise.all([
+        window.OBModal.loadJson(DATA_PATH, ['agreements', 'stateCodes', 'allowedPattern', 'allowedMessage']),
+        debitPage ? window.OBDebit.load() : null
+      ]).then(function (all) {
+        if (all[0]) init(Object.assign({ debit: all[1] }, all[0]));
+      });
     if (window.OnboardingTransitions && window.OnboardingTransitions.waitFor) window.OnboardingTransitions.waitFor(ready);
   });
 })();

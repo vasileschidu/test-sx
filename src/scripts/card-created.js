@@ -27,6 +27,20 @@
  *     the flow.
  * Content: src/data/sd-card-created.json (+ sd-virtual-card.json for state
  * codes and the terms).
+ *
+ * UK flow (?flow=uk, Figma "FPS - Final Screen" 17977:18802): the bank receipt
+ * is the US one with UK fields: Full Name, Sort Code and Account Number
+ * (endings) | Billing Address, Date of Birth, NIN | Contact Info, the receipt
+ * date in UK time ("Wed, 20 May 2026 18:05:01 (BST)", GMT in winter) and the
+ * US Transaction ID; processing time Instant.
+ *
+ * UK Virtual Card (TCDM-5306, Figma "VCN - Final Screen" 17154:30109 / 17154:49798):
+ * the US Card Created page in pounds; the card as SX CA (TCDM-5285): "EXP."
+ * instead of VALID THRU, no "debit"; the holder is the person or, for a
+ * business payee, the business. Receipt rows: Full Name, Date of Birth, NIN |
+ * Mailing Address | Contact Info (Business: Legal Business Name, Date of
+ * Incorporation, CRN | Primary Business Address | Contact Info), the UK receipt
+ * date; "How to Use This Card" opens the Canada sample (sd-uk-vcard.js).
  */
 (function () {
   'use strict';
@@ -36,6 +50,7 @@
   var ASSETS = '../../assets/onboarding/';
   var FORM_URL = 'instant-virtual-card.html';
   var EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  var UK = !!(window.OBFlow && window.OBFlow.isUK && window.OBFlow.isUK());
 
   function getState() {
     return window.SDOnboardingContext ? window.SDOnboardingContext.getState() : {};
@@ -63,6 +78,17 @@
     }).formatToParts(date).forEach(function (p) { parts[p.type] = p.value; });
     return parts.weekday + ', ' + parts.month + ' ' + parts.day + ' ' + parts.year + ' ' +
       parts.hour + ':' + parts.minute + ':' + parts.second + ' ' + parts.dayPeriod + ' (ET)';
+  }
+
+  /** UK → "Wed, 20 May 2026 18:05:01 (BST)" (London time; "GMT" in winter). */
+  function receiptDateUK(date) {
+    var parts = {};
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/London', weekday: 'short', day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZoneName: 'short'
+    }).formatToParts(date).forEach(function (p) { parts[p.type] = p.value; });
+    return parts.weekday + ', ' + parts.day + ' ' + parts.month + ' ' + parts.year + ' ' +
+      parts.hour + ':' + parts.minute + ':' + parts.second + ' (' + parts.timeZoneName + ')';
   }
 
   /** Expiry "MM/YY", `years` from the day the card was created. */
@@ -384,15 +410,133 @@
     return created;
   }
 
-  function init(data, vcData) {
+  // ---- UK Virtual Card receipt (Canada layout) -------------------------------
+
+  // Figma 17154:30377 "Receipt details": "Separator Doted" = 1px #d1d5db, dash 5 / gap 5 (dark: white/15).
+  // It takes no height in Figma (the next section starts on it), hence -mb-px.
+  var UK_LINE = '<span aria-hidden="true" class="-mb-px block h-px w-full bg-[linear-gradient(to_right,#d1d5db_50%,transparent_50%)] bg-size-[10px_1px] bg-repeat-x dark:bg-[linear-gradient(to_right,rgba(255,255,255,0.15)_50%,transparent_50%)]"></span>';
+
+  /** One row: label 12/16 Medium gray-500, value 14/20 Medium gray-900. `pad` = the Figma section padding. */
+  function ukItem(label, value, pad) {
+    return '<div class="flex flex-col ' + pad + '">' +
+      '<dt class="text-xs leading-4 font-medium text-gray-500 dark:text-gray-400">' + esc(label) + '</dt>' +
+      '<dd class="text-sm leading-5 font-medium break-words text-gray-900 dark:text-white"><span data-ob-skeleton>' + esc(value) + '</span></dd>' +
+    '</div>';
+  }
+
+  /**
+   * UK (?flow=uk) Virtual Card, Figma 17154:30109 (individual) / 17154:49798 (business): title, "How to use
+   * this card", card, Download Card Details, Trademark Disclaimer, then a "Receipt Details" card (grey head
+   * with Download, rows, scalloped bottom) and Finish and Close. The US markup is rearranged here, so the
+   * US page itself is unchanged.
+   */
+  function ukReceipt(t, layout, createdAt, created, state) {
+    var capture = $('[data-cc-capture]');
+    var title = capture.firstElementChild;
+    var card = $('[data-cc-card]');
+    var how = $('[data-cc-how]');
+    var download = $('[data-cc-download]');
+    var finish = $('[data-cc-finish]');
+    var trademark = $('[data-cc-trademark]').parentElement;
+    var oldReceipt = $('[data-cc-receipt]');
+    var ctx = state.payableContext || {};
+
+    capture.classList.remove('gap-14', 'lg:gap-6');
+    capture.classList.add('gap-4');
+    var h1 = title.querySelector('h1');
+    h1.classList.replace('text-gray-800', 'text-gray-900');
+
+    how.textContent = t.howLink;
+    // Figma: 8 under the title (the column gap is 16).
+    how.className = '-mt-2 cursor-pointer rounded-md px-2.5 py-1.5 text-sm leading-5 font-medium text-[#2563eb] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:focus-visible:outline-blue-400';
+
+    card.classList.remove('w-[344px]', 'rounded-[10px]');
+    card.classList.add('w-[343px]', 'rounded-xl');
+
+    download.className = 'flex h-11 w-full max-w-[343px] cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#2563eb] px-3.5 py-2.5 text-base leading-6 font-medium text-white hover:bg-[#1d4ed8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-blue-500 dark:hover:bg-blue-400 dark:focus-visible:outline-blue-400';
+    download.lastChild.textContent = t.download;
+    download.setAttribute('data-cc-no-pdf', '');
+
+    var receipt = document.createElement('section');
+    receipt.setAttribute('aria-labelledby', 'cc-uk-receipt-title');
+    receipt.className = 'mt-5 flex w-full max-w-[343px] flex-col';
+    receipt.innerHTML =
+      '<div class="flex h-[52px] items-center justify-between gap-4 rounded-t-lg bg-gray-200 px-4 py-2.5 dark:bg-white/10">' +
+        '<h2 id="cc-uk-receipt-title" class="text-base leading-6 font-semibold text-gray-800 dark:text-white">' + esc(t.title) + '</h2>' +
+        '<button type="button" data-cc-uk-download data-cc-no-pdf class="flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1.5 text-sm leading-5 font-semibold text-[#2563eb] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:focus-visible:outline-blue-400">' +
+          '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-[18px] text-blue-500 dark:text-blue-400"><path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z"/><path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z"/></svg>' +
+          esc(t.downloadLink) +
+        '</button>' +
+      '</div>' +
+      // Sections as in Figma: name 12 / 12 (+4 under the text), the next three 10 / 10 (56 tall), client name 12 / 12 (44).
+      '<dl class="flex flex-col bg-gray-100 px-4 pb-4 dark:bg-white/5">' +
+        ukItem(layout.label, layout.holder, 'pt-3 pb-4') + UK_LINE +
+        ukItem('Receipt Date', receiptDateUK(createdAt), 'py-2.5') + UK_LINE +
+        ukItem('Transaction ID', created.transactionId, 'py-2.5') + UK_LINE +
+        ukItem(t.referenceLabel, ctx.billNumber || t.referenceDemo, 'py-2.5') +
+        '<span aria-hidden="true" class="block h-px w-full bg-gray-300 dark:bg-white/15"></span>' +
+        '<div class="py-3"><dt class="sr-only">Paid by</dt><dd class="text-sm leading-5 font-semibold text-gray-900 dark:text-white"><span data-ob-skeleton>' + esc(window.OBModal.clientName()) + '</span></dd></div>' +
+      '</dl>' +
+      // Torn edge (Figma "(circles)"): 7 tall, 14 × 7 half-circle bites every ~22.4px; the page shows through (light and dark).
+      '<div aria-hidden="true" class="h-[7px] w-full bg-[radial-gradient(circle_at_50%_100%,transparent_7px,#f3f4f6_7.5px)] bg-size-[22.4px_7px] bg-position-[3.8px_0] bg-repeat-x dark:bg-[radial-gradient(circle_at_50%_100%,transparent_7px,rgba(255,255,255,0.05)_7.5px)]"></div>';
+
+    title.after(how);
+    how.after(card);
+    card.after(download);
+    download.after(trademark);
+    trademark.after(receipt);
+    oldReceipt.hidden = true;
+    // Trademark Disclaimer: Figma "Button/Link Secondary" 12/16 gray-700, padding 2 / 6, gap 4, 16px info icon in gray-400.
+    var tmBtn = trademark.firstElementChild;
+    tmBtn.classList.remove('gap-2', 'px-1', 'leading-[18px]', 'text-gray-500', 'hover:text-gray-700');
+    tmBtn.classList.add('gap-1', 'px-1.5', 'py-0.5', 'leading-4', 'text-gray-700', 'hover:text-gray-900');
+    tmBtn.querySelector('img').outerHTML = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" clip-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z"/></svg>';
+    receipt.querySelector('[data-cc-uk-download]').addEventListener('click', function () { download.click(); });
+
+    // Finish and Close: Figma "Button/Secondary" 343 × 44, 36 below the receipt on every width (Andrian 2026-12-10).
+    var actions = finish.parentElement;
+    actions.parentElement.hidden = true;
+    actions.className = 'mt-5 flex w-full max-w-[343px] flex-col pb-6 lg:pb-14';
+    actions.setAttribute('data-cc-no-pdf', '');
+    receipt.after(actions);
+    finish.className = 'flex h-11 w-full cursor-pointer items-center justify-center rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-base leading-6 font-medium text-gray-700 shadow-xs hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10 dark:focus-visible:outline-blue-400';
+  }
+
+  function init(data, vcData, ukVCard) {
     var state = getState();
     var variantEl = $('[data-cc-variant]');
     var variantName = variantEl ? variantEl.getAttribute('data-cc-variant') : 'card';
     var bankVariant = variantName === 'bank';
     var amountCard = variantName === 'bank' || variantName === 'check' || variantName === 'debit';
     var created, rows;
+    var ukLayout = null;  // UK Virtual Card: the Canada receipt (Figma 17154:30109)
 
-    if (bankVariant) {
+    if (bankVariant && UK) {
+      // The US receipt with the UK bank and billing fields.
+      var ukBank = state.bankAccount;
+      var ukInfo = state.bankAccountInfo;
+      if (!ukBank || !ukBank.sortCode || !ukInfo) {
+        window.location.replace('bank-details.html');
+        return;
+      }
+      created = record(state, 'bankSubmitted', state.bankSignature);
+      // Processing time: Instant.
+      var badge = $('[data-cc-integer]').closest('section').querySelector('.bg-\\[\\#f59e0b\\]');
+      if (badge) {
+        badge.classList.replace('bg-[#f59e0b]', 'bg-emerald-500');
+        badge.lastChild.textContent = 'Instant';
+      }
+      rows =
+        item('Full Name', [ukBank.holder || [ukBank.firstName, ukBank.lastName].join(' ')]) +
+        item('Sort Code', [lastFour(ukBank.sortCode)]) +
+        item('Account Number', [lastFour(ukBank.account)]) +
+        LINE +
+        item('Billing Address', [ukInfo.address1 + (ukInfo.address2 ? ' ' + ukInfo.address2 : ''), ukInfo.city + ' ' + ukInfo.postcode]) +
+        item('Date of Birth', [ukInfo.dob]) +
+        item('National Insurance Number (NIN)', ['ending in ' + String(ukInfo.nin || '').replace(/\s/g, '').slice(-4)]) +
+        LINE +
+        item('Contact Info', [ukInfo.phone, ukInfo.email]);
+    } else if (bankVariant) {
       var bank = state.bankAccount;
       var info = state.bankAccountInfo;
       if (!bank || !info) {
@@ -456,7 +600,9 @@
         return;
       }
       created = record(state, 'virtualCardCreated', state.virtualCardSignature);
-      var holder = (vc.firstName + ' ' + vc.lastName).trim();
+      var U = UK && window.SDUkVCard;
+      var ukBusiness = U && U.isBusiness(vc, state);
+      var holder = ukBusiness ? vc.businessName : (vc.firstName + ' ' + vc.lastName).trim();
       var cardDate = new Date(created.at);
 
       // Card
@@ -467,7 +613,13 @@
       $('[data-cc-holder]').textContent = holder;
       $('[data-cc-trademark-text]').textContent = data.trademark;
 
-      rows =
+      if (U) {
+        // UK: the Canada card labels (no "debit", EXP.); the receipt is built by ukReceipt() below.
+        $('[data-cc-type]').hidden = true;
+        $('[data-cc-valid]').closest('div').firstElementChild.textContent = 'EXP.';
+        rows = '';
+        ukLayout = { label: ukBusiness ? 'Legal Business Name' : 'Legal Full Name', holder: holder };
+      } else rows =
         item('Full Name', [holder]) +
         item('Date of Birth', [vc.dob]) +
         item('SSN (Social Security Number)', [lastFour(vc.ssn)]) +
@@ -482,11 +634,13 @@
     // Receipt
     $('[data-cc-details]').innerHTML = rows +
       LINE +
-      item('Receipt Date', [receiptDate(createdAt)]) +
+      item('Receipt Date', [UK && (bankVariant || variantName === 'card') ? receiptDateUK(createdAt) : receiptDate(createdAt)]) +
       LINE +
       item('Transaction ID', [created.transactionId]) +
       LINE_SOLID +
       '<div><dt class="sr-only">Paid by</dt><dd class="text-base leading-6 font-semibold text-[#111827] dark:text-white"><span data-ob-skeleton>' + esc(window.OBModal.clientName()) + '</span></dd></div>';
+
+    if (ukLayout && ukVCard) ukReceipt(ukVCard.receipt, ukLayout, createdAt, created, state);
 
     // Amount: the payment amount from the start of the flow.
     var ctx = window.SDOnboardingContext;
@@ -512,7 +666,10 @@
     });
 
     var how = $('[data-cc-how]');
-    if (how) how.addEventListener('click', function () { window.OBVirtualCardHow.open(vcData); });
+    if (how) how.addEventListener('click', function () {
+      if (UK && window.SDUkVCard && ukVCard) window.OBVirtualCardHow.open(vcData, window.SDUkVCard.howOptions(ukVCard));
+      else window.OBVirtualCardHow.open(vcData);
+    });
     $('[data-cc-download]').addEventListener('click', function () { openReceipt(data, vcData); });
     $('[data-cc-finish]').addEventListener('click', function () { window.OBGo(data.finishUrl); });
 
@@ -535,11 +692,18 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     var M = window.OBModal;
-    var ready = Promise.all([
-      M.loadJson(DATA_PATH, ['card', 'trademark', 'receipt', 'finishUrl']),
-      M.loadJson(VC_DATA_PATH, ['agreements', 'stateCodes'])
-    ]).then(function (all) {
-      if (all[0] && all[1]) return init(all[0], all[1]);
+    var ready = (UK && window.SDUkVCard
+      // UK: the Virtual Card texts too (Canada sample card, Virtual Card terms).
+      ? Promise.all([
+        M.loadJson(DATA_PATH, ['card', 'trademark', 'receipt', 'finishUrl']),
+        M.loadJson(VC_DATA_PATH, ['agreements', 'stateCodes']),
+        window.SDUkVCard.load()
+      ])
+      : Promise.all([
+        M.loadJson(DATA_PATH, ['card', 'trademark', 'receipt', 'finishUrl']),
+        M.loadJson(VC_DATA_PATH, ['agreements', 'stateCodes'])
+      ])).then(function (all) {
+      if (all[0] && all[1]) return init(all[0], all[1], all[2]);
     }).catch(function (error) {
       console.error('[card-created]', error);
     });

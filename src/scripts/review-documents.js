@@ -19,10 +19,12 @@
 (function () {
   'use strict';
 
-  // Multi-Party has its own documents (the claim is shared between co-payees).
+  // Multi-Party has its own documents (the claim is shared between co-payees); so has the UK flow (same
+  // page and behaviour as the US, UK documents). SX pages load this file without OBFlow: the US documents.
+  var UK = !!(window.OBFlow && window.OBFlow.isUK && window.OBFlow.isUK());
   var DATA_PATH = window.OBFlow && window.OBFlow.isMultiParty()
     ? '../../data/sd-documents-mp.json'
-    : '../../data/sd-documents.json';
+    : (UK ? '../../data/sd-uk-documents.json' : '../../data/sd-documents.json');
   var ASSETS = '../../assets/onboarding/';
   var NEXT_URL = 'paywall.html';
   var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';

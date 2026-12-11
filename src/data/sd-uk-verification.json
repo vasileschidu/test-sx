@@ -1,0 +1,8 @@
+{
+  "channel": "random",
+  "codeLength": 6,
+  "validitySeconds": 120, "_note": "2 min, same as US (Andrian 2026-12-10)",
+  "maxAttempts": 3,
+  "incorrectDemoCode": "000000",
+  "phoneMaskLead": 3
+}

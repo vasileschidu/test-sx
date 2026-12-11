@@ -19,6 +19,11 @@
  *   - renders a "Scenario" switcher on the Current Allocation screen so every
  *     state can be shown.
  *
+ * UK (?flow=uk, Figma "⌛️ SD Versioning" page "🇬🇧 UK FPS"): the US screens in
+ * pounds, bank (Faster Payments) only, same steps as the US. OBFlow.isUK()
+ * gates every UK difference; UK content lives in
+ * src/data/sd-uk-*.json and the page chrome in onboarding-uk.js.
+ *
  * Load before onboarding-stepper.js. In the US flow everything here is a no-op.
  */
 window.OBFlow = (function () {
@@ -28,6 +33,7 @@ window.OBFlow = (function () {
   var MP_KEY = 'sd-mp-state';
   var CONTEXT_KEY = 'sd-onboarding-state';
   var MULTI = 'multi-party';
+  var UK = 'uk';
 
   var FINAL_PAGES = ['card-created', 'bank-submitted', 'check-submitted', 'debit-submitted'];
   var METHOD_LABELS = {
@@ -74,8 +80,11 @@ window.OBFlow = (function () {
       setFlow(MULTI);
       // A fresh multi-party link starts a fresh demo.
       sessionStorage.removeItem(MP_KEY);
-    } else if (flow === 'us') {
-      setFlow('us');
+    } else if (flow === 'us' || flow === UK) {
+      // Switching between US and UK starts a fresh demo: the saved details are in the other currency.
+      var was = getFlow();
+      if ((was === UK) !== (flow === UK)) sessionStorage.removeItem(CONTEXT_KEY);
+      setFlow(flow);
       sessionStorage.removeItem(MP_KEY);
     }
     // Applied once: drop ?flow= so a reload (the Scenario switcher reloads)
@@ -88,6 +97,7 @@ window.OBFlow = (function () {
   })();
 
   function isMultiParty() { return getFlow() === MULTI; }
+  function isUK() { return getFlow() === UK; }
 
   function page() {
     return (window.location.pathname.split('/').pop() || '').replace('.html', '');
@@ -487,6 +497,7 @@ window.OBFlow = (function () {
 
   return {
     isMultiParty: isMultiParty,
+    isUK: isUK,
     steps: steps,
     route: route,
     getMp: getMp,
