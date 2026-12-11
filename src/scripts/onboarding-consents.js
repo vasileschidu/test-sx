@@ -32,10 +32,10 @@ window.OBConsents = (function () {
       var done = !!accepted[a.id];
       return '<li class="flex items-center gap-6 p-3.5">' +
         '<p class="min-w-0 flex-1 text-xs leading-4 font-medium text-gray-700 dark:text-gray-300">I’ve read and consent to the ' +
-          '<button type="button" data-vcs-review="' + i + '" class="cursor-pointer rounded text-blue-600 dark:text-blue-400 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' + esc(a.name) + '</button>.</p>' +
+          '<button type="button" data-vcs-review="' + i + '" class="cursor-pointer rounded text-blue-600 dark:text-blue-400 focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 hover:text-blue-700 dark:hover:text-blue-300">' + esc(a.name) + '</button>.</p>' +
         (done
           ? '<app-checkbox bare checked data-vcs-check="' + i + '" aria-label="Consent to the ' + esc(a.name) + '"></app-checkbox>'
-          : '<button type="button" data-vcs-review="' + i + '" class="shrink-0 cursor-pointer rounded text-xs leading-4 font-semibold text-blue-600 dark:text-blue-400 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">Review</button>') +
+          : '<button type="button" data-vcs-review="' + i + '" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-1.5 py-0.5 text-xs/4 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 shrink-0">Review</button>') +
       '</li>';
     }).join('');
     if (opts.onChange) opts.onChange(agreements.every(function (a) { return accepted[a.id]; }));

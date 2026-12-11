@@ -90,7 +90,7 @@
       "</p>" +
       '<a href="' +
       escapeHtml(app.portalHref || "#") +
-      '" class="-mx-1 flex items-center justify-between rounded-sm px-1 type-caption font-medium text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300">Go to Portal<span class="sr-only"> (' +
+      '" class="-mx-1.5 flex cursor-pointer items-center justify-between rounded px-1.5 py-0.5 text-xs/4 font-semibold transition-colors text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-400">Go to Portal<span class="sr-only"> (' +
       escapeHtml(app.name) +
       ")</span>" +
       ICON_ARROW +

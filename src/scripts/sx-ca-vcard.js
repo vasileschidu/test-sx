@@ -259,7 +259,7 @@ window.SXCaVCard = (function () {
 
   function howLinkHtml() {
     return (
-      '<button type="button" data-vcard-how class="w-fit cursor-pointer rounded text-sm leading-5 font-medium text-blue-600 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:focus-visible:outline-blue-400">' +
+      '<button type="button" data-vcard-how class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 w-fit">' +
       esc(t("howLink")) + "</button>"
     );
   }
@@ -329,7 +329,7 @@ window.SXCaVCard = (function () {
         footer:
           '<div class="flex shrink-0 justify-center border-t border-gray-300 p-4 dark:border-white/10">' +
           // TODO(confirm): the Terms & Conditions files are not attached to the ticket; opens the sample document.
-          '<a href="../onboarding/sample-lorem.pdf" target="_blank" rel="noopener" class="-my-0.5 cursor-pointer rounded px-1.5 py-0.5 text-xs leading-4 font-semibold text-blue-600 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:focus-visible:outline-blue-400">' +
+          '<a href="../onboarding/sample-lorem.pdf" target="_blank" rel="noopener" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-1.5 py-0.5 text-xs/4 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400">' +
           esc(t("terms")) + "</a></div>",
         panelClass: "relative flex w-full max-w-[512px] flex-col overflow-hidden rounded-lg bg-white shadow-xl dark:bg-gray-900",
       }

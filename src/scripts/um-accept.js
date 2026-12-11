@@ -193,8 +193,8 @@
       '<div class="flex flex-col gap-1"><div class="flex items-start gap-2">' +
       '<app-checkbox id="ua-terms-box" input-id="ua-terms" aria-describedby="ua-terms-error"></app-checkbox>' +
       '<label for="ua-terms" class="text-xs/4 font-medium text-gray-500 dark:text-gray-400">I’ve read, understood and consent to the ' +
-      '<a href="https://smart-enroll.com/terms-of-use/EN" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-500 dark:text-blue-400">Terms of Use</a> and ' +
-      '<a href="https://smart-enroll.com/privacy-policy/EN" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-500 dark:text-blue-400">Privacy Policy</a></label></div>' +
+      '<span class="cursor-pointer text-blue-600 hover:text-blue-500 dark:text-blue-400">Terms of Use</span> and ' +
+      '<span class="cursor-pointer text-blue-600 hover:text-blue-500 dark:text-blue-400">Privacy Policy</span></label></div>' +
       '<p id="ua-terms-error" class="hidden ' + F.ERROR_TEXT + '"></p></div>' +
       '<button id="ua-submit" type="submit" class="' + PRIMARY + '">Get Started</button>' +
       "</div></form>",

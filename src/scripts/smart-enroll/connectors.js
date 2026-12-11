@@ -84,8 +84,8 @@ window.SmartEnrollConnectors = (function () {
   var BADGE_CURRENT = "inline-flex h-6 shrink-0 items-center rounded-sm bg-blue-100 px-2 py-0.5 text-sm/5 font-medium whitespace-nowrap text-blue-800 inset-ring inset-ring-blue-200 dark:bg-blue-400/10 dark:text-blue-300 dark:inset-ring-blue-400/20";
   // Inline text link inside a sentence (no flex, keeps the line).
   // Link inside a strong blue info box (ERP Step 1 "Help from Transcard →", 28513:33711): 14/20 medium blue-800.
-  var LINK_INFO = "inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-sm/5 font-medium text-blue-800 hover:text-blue-900 hover:underline transition-colors " + FOCUS + " dark:text-blue-300 dark:hover:text-blue-200";
-  var LINK_INLINE = "cursor-pointer rounded-sm font-medium text-blue-600 hover:text-blue-700 hover:underline " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
+  var LINK_INFO = "inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-sm/5 font-medium text-blue-800 hover:text-blue-900 transition-colors" + FOCUS + " dark:text-blue-300 dark:hover:text-blue-200";
+  var LINK_INLINE = "cursor-pointer rounded-sm font-medium text-blue-600 hover:text-blue-700" + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
   // Row "More options" (three dots): the SMART System has no round buttons (Andrian 2026-12-04), so every kebab in
   // Enroll = library Link Secondary icon-only md (32 square, rounded-md), open = hover look.
   var BTN_ICON = B("linkSecondary", "md", "aria-expanded:bg-gray-100 aria-expanded:text-gray-700 dark:aria-expanded:bg-white/10 dark:aria-expanded:text-white", true);
@@ -99,7 +99,7 @@ window.SmartEnrollConnectors = (function () {
     "shrink-0 rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
   // Info-box dismiss (SE 5360:343203): blue X on the blue box.
   var CLOSE_X_INFO =
-    "shrink-0 rounded-md p-1 text-blue-400 hover:bg-blue-100 hover:text-blue-600 dark:text-blue-300 dark:hover:bg-blue-400/20 dark:hover:text-blue-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
+    "shrink-0 rounded-md p-1 text-blue-400 hover:text-blue-600 dark:text-blue-300 dark:hover:text-blue-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
   // Select field trigger, 40px like OBField (card-manager-linked-add.js) + chevron hover tone (lessons 2026-11-23).
   var SELECT_TRIGGER =
     "group/select grid h-10 w-full cursor-default grid-cols-1 items-center rounded-md bg-white py-0 pr-3 pl-3 text-left text-base/6 text-gray-900 shadow-xs " +

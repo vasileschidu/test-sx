@@ -75,7 +75,7 @@
 
   // ── Class strings (the project's own) ──
 
-  var LINK_BTN = 'cursor-pointer rounded-sm px-2 py-1 text-sm font-semibold whitespace-nowrap text-blue-600 hover:bg-blue-600/10 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300';
+  var LINK_BTN = 'inline-flex cursor-pointer items-center justify-center gap-1 rounded px-2 py-1 text-sm/5 font-semibold whitespace-nowrap transition-colors text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-400';
   var SECONDARY_BTN = 'cursor-pointer rounded-sm bg-white px-2 py-1 text-sm font-semibold text-gray-700 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 dark:bg-white/10 dark:text-gray-200 dark:inset-ring-white/10 dark:hover:bg-white/20';
   var PRIMARY_BTN = 'cursor-pointer rounded-sm bg-blue-600 px-2 py-1 text-sm font-semibold whitespace-nowrap text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-blue-600';
   var INPUT = 'block h-10 w-full max-w-96 rounded-md bg-white px-3 text-base font-medium text-gray-900 shadow-xs outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 placeholder:font-normal focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 dark:focus:outline-blue-500 aria-invalid:outline-red-500 dark:bg-white/5 dark:text-white dark:outline-white/10';
@@ -154,7 +154,7 @@
       ? escapeHtml(profile.email) + '<span aria-hidden="true">·</span><button type="button" data-mp-modal="' + group.key + ':email" aria-label="Edit email" class="cursor-pointer rounded-sm p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-white/10 dark:hover:text-gray-300">' + ICON_PENCIL + '</button>'
       : (hasPhone
         ? escapeHtml(formatPhone(profile.phone)) + '<span aria-hidden="true">·</span><button type="button" data-mp-modal="' + group.key + ':phone" aria-label="Edit mobile number" class="cursor-pointer rounded-sm p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-white/10 dark:hover:text-gray-300">' + ICON_PENCIL + '</button>'
-        : 'No mobile<span aria-hidden="true">·</span><button type="button" data-mp-modal="' + group.key + ':phone" class="cursor-pointer text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400">Add Number</button>');
+        : 'No mobile<span aria-hidden="true">·</span><button type="button" data-mp-modal="' + group.key + ':phone" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400">Add Number</button>');
     var name = isEmail ? 'Email' : 'Text message (SMS)';
     return '<div class="flex items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white px-3 py-2.5 dark:border-white/10 dark:bg-white/5">' +
       '<div class="flex min-w-0 items-center gap-3">' +

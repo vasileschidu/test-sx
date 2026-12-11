@@ -879,15 +879,15 @@ function buildConsumerFooterCore(id, isDesktopCollapsed) {
   const wrap = id ? `id="${id}" ` : "";
   if (id)
     return `<div ${wrap}class="min-h-[74px] w-full shrink-0">
-<div data-sidebar-expanded-footer class="${isDesktopCollapsed ? "hidden " : ""}flex h-full flex-col items-center gap-2 pt-4 pb-0"><div class="flex items-center gap-1"><img src="../../../assets/icons/consumer-portal/shield.svg" alt="" class="size-[18px]" /><span class="text-xs font-medium text-gray-800 dark:text-gray-300">Powered by</span><img src="../../../assets/icons/consumer-portal/transcard.svg" alt="Transcard" class="w-16 dark:invert" /></div><div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs font-medium text-gray-700 dark:text-gray-400"><a href="https://smart-enroll.com/terms-of-use/EN" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap hover:text-gray-900 dark:hover:text-white transition-colors">Terms of Use<span class="sr-only"> (opens in a new tab)</span></a><span class="text-gray-300 dark:text-gray-600">•</span><a href="https://smart-enroll.com/privacy-policy/EN" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap hover:text-gray-900 dark:hover:text-white transition-colors">Privacy Policy<span class="sr-only"> (opens in a new tab)</span></a></div></div>
+<div data-sidebar-expanded-footer class="${isDesktopCollapsed ? "hidden " : ""}flex h-full flex-col items-center gap-2 pt-4 pb-0"><div class="flex items-center gap-1"><img src="../../../assets/icons/consumer-portal/shield.svg" alt="" class="size-[18px]" /><span class="text-xs font-medium text-gray-800 dark:text-gray-300">Powered by</span><img src="../../../assets/icons/consumer-portal/transcard.svg" alt="Transcard" class="w-16 dark:invert" /></div><div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs font-medium text-gray-700 dark:text-gray-400"><button type="button" class="inline-flex cursor-pointer items-center justify-center rounded px-1.5 py-0.5 text-xs/4 font-semibold text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:outline-blue-400 whitespace-nowrap">Terms of Use</button><span aria-hidden="true">•</span><button type="button" class="inline-flex cursor-pointer items-center justify-center rounded px-1.5 py-0.5 text-xs/4 font-semibold text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:outline-blue-400 whitespace-nowrap">Privacy Policy</button></div></div>
 <div data-sidebar-collapsed-footer class="${isDesktopCollapsed ? "" : "hidden "}flex h-full w-full flex-col gap-[10px]"><div class="flex w-full items-center justify-center px-px py-1.5"><button type="button" data-footer-flyout-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Powered by Transcard" class="inline-flex size-10 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 cursor-pointer"><img src="../../../assets/icons/consumer-portal/shield.svg" alt="" class="size-[18px]" /></button></div></div></div>`;
       return `<div ${wrap}class="flex flex-col items-center gap-2 pt-4 pb-0">
 <div class="flex items-center gap-1"><img src="../../../assets/icons/consumer-portal/shield.svg" alt="" class="size-[18px]" />
 <span class="text-xs font-medium text-gray-800 dark:text-gray-300">Powered by</span>
 <img src="../../../assets/icons/consumer-portal/transcard.svg" alt="Transcard" class="w-16 dark:invert" /></div>
 <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs font-medium text-gray-700 dark:text-gray-400">
-<a href="https://smart-enroll.com/terms-of-use/EN" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap hover:text-gray-900 dark:hover:text-white transition-colors">Terms of Use<span class="sr-only"> (opens in a new tab)</span></a><span class="text-gray-300 dark:text-gray-600">•</span>
-<a href="https://smart-enroll.com/privacy-policy/EN" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap hover:text-gray-900 dark:hover:text-white transition-colors">Privacy Policy<span class="sr-only"> (opens in a new tab)</span></a></div></div>`;
+<button type="button" class="inline-flex cursor-pointer items-center justify-center rounded px-1.5 py-0.5 text-xs/4 font-semibold text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:outline-blue-400 whitespace-nowrap">Terms of Use</button><span aria-hidden="true">•</span>
+<button type="button" class="inline-flex cursor-pointer items-center justify-center rounded px-1.5 py-0.5 text-xs/4 font-semibold text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:outline-blue-400 whitespace-nowrap">Privacy Policy</button></div></div>`;
 }
 
 function buildHelpBlock(id, collapsed) {
@@ -994,7 +994,7 @@ ${accountInfoEnableRow("Merchant Services")}
 </div>
 </div>
 <div class="h-px w-full bg-gray-200 dark:bg-white/10"></div>
-<a href="#" data-account-portal class="flex w-full items-center justify-between rounded-md py-2 pr-3 pl-2 text-base font-medium leading-6 text-blue-600 transition-colors hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-white/10">
+<a href="#" data-account-portal class="flex w-full items-center justify-between rounded-md py-2 pr-3 pl-2 text-base font-medium leading-6 text-blue-600 transition-colors hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 ">
 <span>Go to enrollment portal</span>
 ${accountInfoImg("arrow-up-right.svg", "size-5 shrink-0", 20, 20, "")}
 </a>
@@ -1022,9 +1022,9 @@ ${TRANSCARD_SHIELD_SVG}
 ${TRANSCARD_LOGO_SVG}
 </div>
 <div class="flex items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-400">
-<a href="https://smart-enroll.com/terms-of-use/EN" target="_blank" rel="noopener noreferrer" class="hover:text-gray-900 dark:hover:text-white transition-colors">Terms of Use<span class="sr-only"> (opens in a new tab)</span></a>
-<span class="text-gray-700 dark:text-gray-400">•</span>
-<a href="https://smart-enroll.com/privacy-policy/EN" target="_blank" rel="noopener noreferrer" class="hover:text-gray-900 dark:hover:text-white transition-colors">Privacy Policy<span class="sr-only"> (opens in a new tab)</span></a>
+<button type="button" class="inline-flex cursor-pointer items-center justify-center rounded px-1.5 py-0.5 text-xs/4 font-semibold text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:outline-blue-400">Terms of Use</button>
+<span aria-hidden="true">•</span>
+<button type="button" class="inline-flex cursor-pointer items-center justify-center rounded px-1.5 py-0.5 text-xs/4 font-semibold text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:outline-blue-400">Privacy Policy</button>
 </div>`;
 }
 

@@ -114,12 +114,12 @@
     <script src="../../../src/scripts/sidebar-boot.js?v=20261112cmp"></script>
     <script src="../../../src/scripts/sx-demo-case.js?v=20261127rn"></script>
     <script src="../../../src/scripts/app-plans.js?v=20261209mg"></script>
-    <script src="../../../src/scripts/nav-component.js?v=20261208pc"></script>
-    <script src="../../../src/scripts/stp-state.js?v=20261203tc"></script>
+    <script src="../../../src/scripts/nav-component.js?v=20261210uz"></script>
+    <script src="../../../src/scripts/stp-state.js?v=20261210uw"></script>
     <script src="../../../src/scripts/app-switch.js?v=20261123mrg"></script>
-    <script src="../../../src/scripts/topbar-component.js?v=20261209mg"></script>
+    <script src="../../../src/scripts/topbar-component.js?v=20261210vd"></script>
     <script src="../../scripts/checkbox-component.js"></script>
-    <script src="../../../src/scripts/sidebar.js?v=20261116m2" defer></script>
+    <script src="../../../src/scripts/sidebar.js?v=20261210uz" defer></script>
     <script src="../../../src/scripts/consumer-i18n-es.js?v=20261209id2" defer></script>
     <script src="../../../src/scripts/consumer-i18n.js?v=20261209id2" defer></script>
     <script src="../../../src/scripts/consumer-tour.js?v=20261207tr4" defer></script>
@@ -130,7 +130,7 @@
       defer
     ></script>
     <script src="../../../src/scripts/card-network.js?v=20261203cvv"></script>
-    <script src="../../../src/scripts/payment-preferences-components.js?v=20261208pc"></script>
+    <script src="../../../src/scripts/payment-preferences-components.js?v=20261210vb"></script>
     <script src="../../../src/scripts/payment-preferences-tabs.js" defer></script>
     <link rel="stylesheet" href="../../styles/checkbox.css" />
   </head>
@@ -256,7 +256,7 @@
 
                                         <!-- Add bank account -->
                                         <button type="button" command="show-modal" commandfor="pp-add-bank-account-dialog"
-                                            class="self-start whitespace-nowrap inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-semibold text-blue-600 hover:bg-blue-600/10 dark:text-blue-400 dark:hover:bg-blue-500/10 cursor-pointer">
+                                            class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded-md px-2.5 py-1.5 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 self-start whitespace-nowrap">
                                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
                                                 fill="currentColor" class="size-4">
                                                 <path
@@ -303,7 +303,7 @@
 
                                         <!-- Add address -->
                                         <button type="button" command="show-modal" commandfor="pp-add-check-dialog"
-                                            class="self-start whitespace-nowrap inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-semibold text-blue-600 hover:bg-blue-600/10 dark:text-blue-400 dark:hover:bg-blue-500/10 cursor-pointer">
+                                            class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded-md px-2.5 py-1.5 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 self-start whitespace-nowrap">
                                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
                                                 fill="currentColor" class="size-4">
                                                 <path
@@ -842,7 +842,7 @@
                                 </div>
                                 <div class="h-px w-full bg-gray-200 dark:bg-white/10"></div>
                                 <div class="flex w-full items-center py-5">
-                                    <button id="pp-adv-add-payer-btn" type="button" class="self-start whitespace-nowrap inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-semibold text-blue-600 hover:bg-blue-600/10 dark:text-blue-400 dark:hover:bg-blue-500/10 cursor-pointer">
+                                    <button id="pp-adv-add-payer-btn" type="button" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded-md px-2.5 py-1.5 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 self-start whitespace-nowrap">
                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-5">
                                             <path fill-rule="evenodd" d="M9.25 4a.75.75 0 0 1 1.5 0v5.25H16a.75.75 0 0 1 0 1.5h-5.25V16a.75.75 0 0 1-1.5 0v-5.25H4a.75.75 0 0 1 0-1.5h5.25V4Z" clip-rule="evenodd" />
                                         </svg>
@@ -1882,7 +1882,7 @@
                                     </div>
                                 </div>
 
-                                <app-checkbox class="mt-4" input-id="pp-stp-agreement-checkbox">I agree to the Visa AR Manager <a href="#" class="text-blue-600 underline decoration-solid dark:text-blue-400">Participation Agreement</a>.</app-checkbox>
+                                <app-checkbox class="mt-4" input-id="pp-stp-agreement-checkbox">I agree to the Visa AR Manager <a href="#" class="text-blue-600 dark:text-blue-400">Participation Agreement</a>.</app-checkbox>
                                 </div>
 
                                 <div class="sticky bottom-0 mt-6 flex w-full flex-col items-stretch gap-3 bg-white pt-3 pb-1 md:static md:mt-8 md:flex-row md:items-center md:justify-between md:bg-transparent md:pt-0 md:pb-0 dark:bg-gray-900 md:dark:bg-transparent">
@@ -1945,7 +1945,7 @@
                                             <div class="flex flex-col gap-2 pb-6">
                                                 <p class="text-sm font-medium leading-5 text-slate-950 dark:text-white">Process Any Payment</p>
                                                 <p class="text-sm font-normal leading-5 text-gray-700 dark:text-gray-300">
-                                                    Go to your <a href="supplier-portal.html" class="font-medium text-blue-600 underline decoration-solid dark:text-blue-400">Payments</a> and process any available virtual card using your terminal.<br />
+                                                    Go to your <a href="supplier-portal.html" class="font-medium text-blue-600 dark:text-blue-400">Payments</a> and process any available virtual card using your terminal.<br />
                                                     This links your Merchant and Terminal IDs.
                                                 </p>
                                                 <a id="pp-stp-go-to-payments-btn" href="supplier-portal.html?guide=card-rows"
@@ -2102,7 +2102,7 @@
         // Same page as the SMART Exchange, pointed at the consumer's own data.
         window.PAYMENT_PREFERENCES_CONFIG = { dataset: 'consumer-payment-preferences', storagePrefix: 'cp_pp_' };
     </script>
-    <script src="../../../src/scripts/pages/payment-preferences-page.js?v=20261208ci" defer></script>
+    <script src="../../../src/scripts/pages/payment-preferences-page.js?v=20261210vd" defer></script>
 
 </body>
 
