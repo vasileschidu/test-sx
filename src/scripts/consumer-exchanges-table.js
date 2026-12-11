@@ -2280,16 +2280,16 @@
     return (
       '<div class="flex">' +
         '<div class="' + DETAIL_LABEL + '">Payment Method<br>Details</div>' +
-        '<div class="flex min-w-0 flex-1 items-start gap-9 p-4">' +
+        '<div class="flex min-w-0 flex-1 flex-wrap items-start gap-x-9 gap-y-4 p-4">' +
           '<div class="flex w-[152px] shrink-0 items-center gap-1">' +
             logo +
             '<span class="text-sm/5 font-semibold text-gray-800 dark:text-gray-200 whitespace-nowrap">' + escapeHtml(variant.typeLabel || '') + '</span>' +
           '</div>' +
           '<div class="flex shrink-0 items-start pt-1">' + CONSUMER_CHEVRON_RIGHT + '</div>' +
-          '<div class="flex min-w-0 flex-1 flex-col">' +
+          '<div class="flex min-w-170 flex-1 flex-col">' +
             '<div class="pl-4 pb-2 text-sm/5 font-semibold text-gray-900 dark:text-white">Single-Party Payment</div>' +
             '<div class="border-t border-gray-200 dark:border-white/10"></div>' +
-            '<div class="mt-2 grid grid-cols-[minmax(0,1fr)_170px_150px_200px]">' +
+            '<div class="mt-2 grid grid-cols-[minmax(--spacing(40),1fr)_170px_150px_200px]">' +
               '<div class="col-span-4 grid grid-cols-subgrid border-b border-dashed border-gray-100 dark:border-white/10">' +
                 '<div class="' + CONSUMER_TH + '">Payee Name</div>' +
                 '<div class="' + CONSUMER_TH + '">Payment Method</div>' +
@@ -2716,14 +2716,14 @@
       detailRow.classList.add('hidden');
       if (icon) icon.style.transform = '';
       mainRow.classList.remove('bg-gray-100', 'dark:bg-white/5');
-      if (stickyCell) stickyCell.classList.remove('!bg-gray-100', 'dark:!bg-gray-900');
-      if (actionCell) actionCell.classList.remove('!bg-gray-100', 'dark:!bg-gray-900');
+      if (stickyCell) stickyCell.classList.remove('!bg-gray-100', 'dark:!bg-gray-900', 'dark:bg-linear-to-r', 'dark:from-white/5', 'dark:to-white/5');
+      if (actionCell) actionCell.classList.remove('!bg-gray-100', 'dark:!bg-gray-900', 'dark:bg-linear-to-r', 'dark:from-white/5', 'dark:to-white/5');
     } else {
       detailRow.classList.remove('hidden');
       if (icon) icon.style.transform = 'rotate(90deg)';
       mainRow.classList.add('bg-gray-100', 'dark:bg-white/5');
-      if (stickyCell) stickyCell.classList.add('!bg-gray-100', 'dark:!bg-gray-900');
-      if (actionCell) actionCell.classList.add('!bg-gray-100', 'dark:!bg-gray-900');
+      if (stickyCell) stickyCell.classList.add('!bg-gray-100', 'dark:!bg-gray-900', 'dark:bg-linear-to-r', 'dark:from-white/5', 'dark:to-white/5');
+      if (actionCell) actionCell.classList.add('!bg-gray-100', 'dark:!bg-gray-900', 'dark:bg-linear-to-r', 'dark:from-white/5', 'dark:to-white/5');
     }
   }
 
@@ -5900,14 +5900,18 @@
     var signedBadge = document.getElementById('gp-signed-badge');
     var step2Done = !signatureRequired || !!(signedBadge && !signedBadge.classList.contains('hidden'));
 
-    // Step 3: payment method selected; bank account method also requires bank selection
+    // Step 3: payment method selected; bank account needs a verified account
+    // (an unverified one blocks Submit, Figma 43882:49465), paper check needs a
+    // mailing address (Figma 43882:35936).
     var paymentSel = document.querySelector('el-select[name="paymentMethod"]');
     var paymentValue = getSelectedOptionValue(paymentSel);
     var step3Done = false;
     if (paymentValue) {
       if (paymentValue === 'bank-account') {
         var bankSel = document.getElementById('gp-bank-account-select');
-        step3Done = !!getSelectedOptionValue(bankSel);
+        step3Done = !!getSelectedOptionValue(bankSel) && !isUnverifiedBankSelected();
+      } else if (paymentValue === 'paper-check') {
+        step3Done = !!getSelectedOptionValue(document.getElementById('gp-check-address-select'));
       } else {
         step3Done = true;
       }
@@ -7316,10 +7320,18 @@
       selContent.innerHTML = '<span class="truncate text-gray-400 dark:text-gray-500">Select bank account</span>';
     }
 
+    var lastBankId = '';
     var observer = new MutationObserver(function () {
       var selected = sel.querySelector('el-option[aria-selected="true"]');
-      if (selected) updateBankDetails(selected.getAttribute('value'));
+      var bankId = selected ? selected.getAttribute('value') : '';
+      if (selected) updateBankDetails(bankId);
       updateGetPaidStepStates();
+      // Picking an unverified account (Citibank in the demo) opens Figma 43882:49465
+      // "Unable to Verify Account Details" at once; Submit stays disabled (step 3).
+      if (bankId && bankId !== lastBankId && sel.getAttribute('aria-disabled') !== 'true' && isUnverifiedBankSelected()) {
+        showUnverifiedAccountDialog();
+      }
+      lastBankId = bankId;
     });
     sel.querySelectorAll('el-option').forEach(function (opt) {
       observer.observe(opt, { attributes: true, attributeFilter: ['aria-selected'] });
@@ -7818,6 +7830,105 @@
     });
   }
 
+  // "Add Address" in the check address dropdown (Figma 43152:36284 / 36100 / 35916):
+  // required fields show "<Label> is required." once left empty, Add stays disabled
+  // until every required field is filled, then the new address is added and selected.
+  function initAddCheckModal() {
+    var dialog = document.getElementById('gp-add-check-dialog');
+    var form = document.getElementById('gp-add-check-form');
+    var saveBtn = document.getElementById('gp-add-check-save');
+    var sel = document.getElementById('gp-check-address-select');
+    var addBtn = sel && sel.querySelector('[data-gp-add-check-address]');
+    if (!dialog || !form || !saveBtn || !addBtn || !window.OBField) return;
+    var F = window.OBField;
+    var byId = function (id) { return document.getElementById(id); };
+    var country = byId('gp-add-check-country');
+    var flag = byId('gp-add-check-country-flag');
+    var required = Array.prototype.slice.call(form.querySelectorAll('[data-gp-add-check-required]'));
+    required.forEach(function (field) {
+      // Selects keep their chevron: the (!) sits left of it.
+      field.parentElement.insertAdjacentHTML('beforeend', F.errorIcon(field.tagName === 'SELECT' ? 'right-8!' : ''));
+    });
+
+    function value(field) { return String(field.value || '').trim(); }
+    function setFieldError(field, on) {
+      F.setError(field, on, byId(field.id + '-error'), on ? field.getAttribute('data-gp-add-check-required') + ' is required.' : '');
+    }
+    function syncSave() {
+      saveBtn.disabled = required.some(function (f) { return !value(f); });
+    }
+    function syncFlag() {
+      var code = country.value;
+      flag.className = (code ? 'fi fi-' + code : 'hidden') + ' pointer-events-none z-10 col-start-1 row-start-1 ml-3 self-center justify-self-start rounded-sm';
+      country.classList.toggle('pl-10!', !!code);
+    }
+    function reset() {
+      form.reset();
+      required.forEach(function (f) { setFieldError(f, false); });
+      syncFlag();
+      syncSave();
+    }
+
+    required.forEach(function (field) {
+      // Left empty -> error; typing / choosing clears it.
+      field.addEventListener('blur', function () { if (!value(field)) setFieldError(field, true); });
+      field.addEventListener(field.tagName === 'SELECT' ? 'change' : 'input', function () {
+        if (value(field)) setFieldError(field, false);
+        else if (field.tagName === 'SELECT') setFieldError(field, true);
+        syncSave();
+      });
+    });
+    country.addEventListener('change', syncFlag);
+
+    addBtn.addEventListener('click', function () {
+      var optionsEl = sel.querySelector('el-options');
+      try { if (optionsEl && optionsEl.hidePopover) optionsEl.hidePopover(); } catch (e) { /* already closed */ }
+      reset();
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var missing = required.filter(function (f) { return !value(f); });
+      missing.forEach(function (f) { setFieldError(f, true); });
+      if (missing.length) { missing[0].focus(); return; }
+      var v = function (id) { return value(byId(id)); };
+      var cityState = v('gp-add-check-city') + ', ' + v('gp-add-check-state');
+      var countryName = (country.options[country.selectedIndex] || {}).text || '';
+      var lines = [v('gp-add-check-line1'), v('gp-add-check-line2'), v('gp-add-check-line3')].filter(Boolean);
+      var address = {
+        id: 'addr-new-' + Date.now().toString(36),
+        displayName: v('gp-add-check-nickname'),
+        // Recipient = the business, as on the saved addresses.
+        name: (_myBusiness && (_myBusiness.legalName || _myBusiness.name ||
+          ((_myBusiness.checkAddresses || [])[0] || {}).name)) || '',
+        cityState: cityState,
+        summary: [lines[0], cityState, v('gp-add-check-zip')].join(', '),
+        address: lines.concat([cityState + ' ' + v('gp-add-check-zip'), countryName]).join('\n')
+      };
+      if (!_myBusiness) _myBusiness = {};
+      if (!Array.isArray(_myBusiness.checkAddresses)) _myBusiness.checkAddresses = [];
+      _myBusiness.checkAddresses.push(address);
+      dialog.close();
+      initCheckAddressSelector();
+      selectCheckAddressOption(address.id);
+    });
+
+    dialog.addEventListener('close', reset);
+    reset();
+  }
+
+  // Freshly re-rendered options need a moment before they react to a click.
+  function selectCheckAddressOption(id, attempt) {
+    var sel = document.getElementById('gp-check-address-select');
+    var opt = sel && sel.querySelector('el-option[value="' + id + '"]');
+    if (opt) opt.click();
+    var selected = sel && sel.querySelector('el-option[aria-selected="true"]');
+    if ((!selected || selected.getAttribute('value') !== id) && (attempt || 0) < 10) {
+      setTimeout(function () { selectCheckAddressOption(id, (attempt || 0) + 1); }, 100);
+    }
+  }
+
   function initPaymentMethodDetails(entry) {
     if (_pmcObserver) {
       _pmcObserver.disconnect();
@@ -7878,6 +7989,7 @@
     initEditBankModal();
     initAddBankModal();
     initEditCheckModal();
+    initAddCheckModal();
 
     // Footer submit button mirrors the header one (state, label, click)
     var footerSubmitBtn = document.getElementById('gp-submit-btn-footer');
@@ -7893,6 +8005,23 @@
       });
       footerSubmitBtn.addEventListener('click', function () { headerSubmitBtn.click(); });
       syncFooterSubmit();
+    }
+
+    // Footer Decline mirrors the header one (Figma 43155:19485): same visibility and
+    // the same data-decline-invoice, so the shared click handler opens the Decline modal.
+    var footerDeclineBtn = document.getElementById('gp-decline-btn-footer');
+    var headerDeclineBtn = document.getElementById('gp-decline-btn');
+    if (footerDeclineBtn && headerDeclineBtn) {
+      var syncFooterDecline = function () {
+        footerDeclineBtn.classList.toggle('hidden', headerDeclineBtn.classList.contains('hidden'));
+        var inv = headerDeclineBtn.getAttribute('data-decline-invoice');
+        if (inv === null) footerDeclineBtn.removeAttribute('data-decline-invoice');
+        else footerDeclineBtn.setAttribute('data-decline-invoice', inv);
+      };
+      new MutationObserver(syncFooterDecline).observe(headerDeclineBtn, {
+        attributes: true, attributeFilter: ['class', 'data-decline-invoice']
+      });
+      syncFooterDecline();
     }
 
     // Back button
@@ -8450,6 +8579,11 @@
 
   // ── Signature Modal ──
 
+  // Typed signature: same allowed characters + message as the SMART Disburse
+  // signature (src/data/sd-virtual-card.json allowedPattern / allowedMessage, Figma 43152:37724).
+  var SIGNATURE_NAME_PATTERN = /^[A-Za-z0-9 .\-\/\\'_,:#&]*$/;
+  var SIGNATURE_NAME_MESSAGE = 'You can only use letters, numbers, full stop (.), hyphen (-), forward slash (/), backslash (\\), single quote (\'), underscore (_), comma (,), colon (:), hash (#), ampersand (&).';
+
   function initSignatureModal() {
     var canvas = document.getElementById('gp-signature-canvas');
     if (!canvas) return;
@@ -8462,10 +8596,41 @@
     var typeWrap = document.getElementById('gp-type-input-wrap');
     var fullNameInput = document.getElementById('gp-fullName');
     var sigDialog = document.getElementById('gp-signature-dialog');
+    var sigPad = document.getElementById('gp-signature-pad');
+    var sigAlert = document.getElementById('gp-signature-alert');
+    var nameError = document.getElementById('gp-fullName-error');
+    var nameWrap = fullNameInput && fullNameInput.parentElement;
+    if (nameWrap && window.OBField && !nameWrap.querySelector('[data-ob-field-icon]')) {
+      nameWrap.insertAdjacentHTML('beforeend', window.OBField.errorIcon());
+    }
 
     var isDrawing = false;
     var hasSignature = false;
     var sigMode = 'draw';
+    var typedChecked = false;
+
+    // Sign is always enabled; pressing it with nothing signed shows the errors
+    // from Figma 43152:37365 (Draw), 43152:37546 / 43152:37724 (Type).
+    function nameMessage() {
+      var v = fullNameInput ? fullNameInput.value.trim() : '';
+      if (!v) return 'Full Name is required';
+      if (!SIGNATURE_NAME_PATTERN.test(v)) return SIGNATURE_NAME_MESSAGE;
+      return '';
+    }
+    function setNameError(message) {
+      if (!fullNameInput) return;
+      if (window.OBField) window.OBField.setError(fullNameInput, !!message, nameError, message);
+      else fullNameInput.setAttribute('aria-invalid', message ? 'true' : 'false');
+    }
+    function setPadError(on) {
+      if (sigPad) sigPad.toggleAttribute('data-invalid', on);
+      if (sigAlert) sigAlert.classList.toggle('hidden', !on);
+    }
+    function clearSigErrors() {
+      typedChecked = false;
+      setNameError('');
+      setPadError(false);
+    }
 
     function getInkColor() {
       return getComputedStyle(canvas).getPropertyValue('--gp-ink-color').trim() || '#111827';
@@ -8485,7 +8650,7 @@
     }
 
     function updateSignBtn() {
-      if (signBtn) signBtn.disabled = !hasSignature;
+      if (signBtn) signBtn.disabled = false;
     }
 
     function clearCanvas() {
@@ -8520,6 +8685,7 @@
 
     function setMode(nextMode) {
       sigMode = nextMode;
+      clearSigErrors();
       if (sigMode === 'draw') {
         if (tabDraw) { tabDraw.className = 'rounded-md bg-gray-100 px-3 py-2 text-sm font-medium text-gray-900 dark:bg-white/10 dark:text-white'; tabDraw.setAttribute('aria-current', 'page'); }
         if (tabType) { tabType.className = 'rounded-md px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'; tabType.removeAttribute('aria-current'); }
@@ -8541,6 +8707,11 @@
       fullNameInput.addEventListener('input', function (e) {
         if (sigMode !== 'type') return;
         drawTypedSig(e.target.value);
+        if (typedChecked) {
+          var msg = nameMessage();
+          setNameError(msg);
+          setPadError(!e.target.value.trim());
+        }
       });
     }
 
@@ -8556,6 +8727,7 @@
     canvas.addEventListener('pointerdown', function (e) {
       if (sigMode !== 'draw') return;
       e.preventDefault(); isDrawing = true;
+      setPadError(false);
       ctx.strokeStyle = getInkColor();
       var p = getPoint(e); ctx.beginPath(); ctx.moveTo(p.x, p.y);
     });
@@ -8571,6 +8743,7 @@
 
     // Reset + resize canvas on open; reset only on close
     function resetSigState() {
+      clearSigErrors();
       clearCanvas();
       hasSignature = false;
       if (fullNameInput) fullNameInput.value = '';
@@ -8595,6 +8768,16 @@
     if (signBtn) {
       signBtn.addEventListener('click', function () {
         if (signBtn.disabled) return;
+        if (sigMode === 'type') {
+          typedChecked = true;
+          var msg = nameMessage();
+          setNameError(msg);
+          setPadError(!hasSignature);
+          if (msg) { if (fullNameInput) fullNameInput.focus(); return; }
+        } else if (!hasSignature) {
+          setPadError(true);
+          return;
+        }
         if (sigDialog) sigDialog.close();
         var trigger = document.getElementById('gp-signature-trigger');
         var badge = document.getElementById('gp-signed-badge');
