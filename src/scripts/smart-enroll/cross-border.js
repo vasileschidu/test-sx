@@ -59,7 +59,7 @@ window.SmartEnrollCrossBorder = (function () {
     "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 text-sm font-semibold text-red-600 shadow-xs inset-ring inset-ring-gray-300 hover:bg-red-50 " +
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:bg-white/10 dark:text-red-400 dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-red-400/10 dark:focus-visible:outline-red-400";
   var LINK = "inline-flex cursor-pointer items-center gap-1.5 rounded-sm type-link text-blue-600 hover:text-blue-700 transition-colors " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
-  var LINK_INLINE = "cursor-pointer rounded-sm font-medium text-blue-600 hover:text-blue-700 hover:underline " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
+  var LINK_INLINE = "cursor-pointer rounded-sm font-medium text-blue-600 hover:text-blue-700" + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
   // Row options button: library Link Secondary icon-only xs (20, 16px dots; Figma 28607:81957), no round buttons.
   var BTN_ICON = window.SEButton("linkSecondary", "xs", "aria-expanded:bg-gray-100 aria-expanded:text-gray-700 dark:aria-expanded:bg-white/10 dark:aria-expanded:text-white", true);
   // Figma Dropdown Menu (28607:81957 / 28607:78610): rounded-md, pt-1, rows px-4 py-3 14/20 regular gray-900; width per menu.

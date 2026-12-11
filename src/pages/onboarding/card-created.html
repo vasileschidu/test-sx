@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- block, not swap: no flash of the fallback font on refresh (Andrian 2026-12-01) -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;600&display=block" rel="stylesheet">
-  <script src="../../scripts/theme-init.js?v=20261209uk"></script>
+  <script src="../../scripts/theme-init.js?v=20261211lt"></script>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <style type="text/tailwindcss">
     @custom-variant dark (&:where(.dark, .dark *));
@@ -27,15 +27,15 @@
   <script src="../../../src/scripts/data-source.js"></script>
   <script src="../../../src/scripts/sd-onboarding-context.js?v=20261210vc2"></script>
   <script src="../../../src/scripts/onboarding-transitions.js?v=20261209uk"></script>
-  <script src="../../../src/scripts/onboarding-sidebar.js?v=20261208cg"></script>
+  <script src="../../../src/scripts/onboarding-sidebar.js?v=20261210uw"></script>
   <script src="../../../src/scripts/onboarding-field.js?v=20261106a"></script>
-  <script src="../../../src/scripts/onboarding-modal.js?v=20261208pr1"></script>
-  <script src="../../../src/scripts/onboarding-flow.js?v=20261209uk8"></script>
+  <script src="../../../src/scripts/onboarding-modal.js?v=20261210uw"></script>
+  <script src="../../../src/scripts/onboarding-flow.js?v=20261211m94"></script>
   <script src="../../../src/scripts/onboarding-uk.js?v=20261209uk17"></script>
   <script src="../../../src/scripts/sd-uk-vcard.js?v=20261210vd7"></script>
   <script src="../../../src/scripts/onboarding-stepper.js?v=20261104a"></script>
-  <script src="../../../src/scripts/onboarding-vc-how.js?v=20261210vh6"></script>
-  <script src="../../../src/scripts/card-created.js?v=20261211nin"></script>
+  <script src="../../../src/scripts/onboarding-vc-how.js?v=20261211m94"></script>
+  <script src="../../../src/scripts/card-created.js?v=20261211m94"></script>
   <link rel="stylesheet" href="../../../src/styles/cursor.css" />
     <link rel="stylesheet" href="../../styles/checkbox.css" />
     <link rel="stylesheet" href="../../styles/onboarding-checkbox.css" />
@@ -96,7 +96,7 @@
 
                   <div class="flex w-full flex-col items-center gap-4 rounded-md bg-gray-50 px-4 py-5 text-center dark:bg-white/5">
                     <p class="w-full text-sm leading-5 text-gray-500 dark:text-gray-400">Here’s your brand new Virtual Card, loaded with your <span data-cc-loaded data-ob-skeleton class="font-semibold text-gray-800 dark:text-white">$487.00</span>.</p>
-                    <button type="button" data-cc-how class="cursor-pointer rounded text-sm leading-5 font-medium text-[#3671fb] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400" data-cc-no-pdf>How to Use This Card</button>
+                    <button type="button" data-cc-how class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400" data-cc-no-pdf>How to Use This Card</button>
                   </div>
 
                   <!-- Details, filled by card-created.js -->

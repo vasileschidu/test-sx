@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block" rel="stylesheet" /><!-- block, not swap: no flash of the fallback font on refresh (Andrian 2026-12-01) -->
-    <script src="../../scripts/theme-init.js?v=20261209uk"></script>
+    <script src="../../scripts/theme-init.js?v=20261211lt"></script>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <!-- Hard-refresh flash (Andrian 2026-12-07): the business menu popover showed top-left for a moment. Cause: shell.js
          injects it while the Tailwind CDN hasn't generated `not-open:hidden` yet, but `.flex` already exists and beats the
@@ -49,22 +49,22 @@
     <script src="../../scripts/data-source.js"></script>
     <script src="../../scripts/checkbox-component.js"></script>
     <script src="../../scripts/onboarding-field.js?v=20261124t6" defer></script>
-    <script src="../../scripts/onboarding-modal.js?v=20261208pr1" defer></script>
+    <script src="../../scripts/onboarding-modal.js?v=20261210uw" defer></script>
     <script src="../../scripts/shared.js?v=20261208td3" defer></script>
     <script src="../../scripts/smart-enroll/buttons.js?v=20261204lib3" defer></script>
     <script src="../../scripts/smart-enroll/file-upload.js?v=20261207fuhas1" defer></script>
-    <script src="../../scripts/smart-enroll/shell.js?v=20261208pr1" defer></script>
+    <script src="../../scripts/smart-enroll/shell.js?v=20261210uw" defer></script>
     <!-- Tab scripts: each registers its tab with SmartEnroll.registerTab -->
     <script src="../../scripts/smart-enroll/invite.js?v=20261204lib3" defer></script>
-    <script src="../../scripts/smart-enroll/business-information.js?v=20261208bimgscn" defer></script>
+    <script src="../../scripts/smart-enroll/business-information.js?v=20261210uw" defer></script>
     <script src="../../scripts/smart-enroll/date-picker.js?v=20261207start1" defer></script>
     <script src="../../scripts/smart-enroll/ownership.js?v=20261208pr1" defer></script>
-    <script src="../../scripts/smart-enroll/connectors.js?v=20261208pr1" defer></script>
+    <script src="../../scripts/smart-enroll/connectors.js?v=20261210uy" defer></script>
     <script src="../../scripts/smart-enroll/configuration.js?v=20261208ep2" defer></script>
     <script src="../../scripts/smart-enroll/merchant-services.js?v=20261208rm1" defer></script>
-    <script src="../../scripts/smart-enroll/cross-border.js?v=20261208pr1" defer></script>
+    <script src="../../scripts/smart-enroll/cross-border.js?v=20261210uw" defer></script>
     <!-- Submission (T11): blockers, Submit modal, authorized signer -->
-    <script src="../../scripts/smart-enroll/submission.js?v=20261208pr1" defer></script>
+    <script src="../../scripts/smart-enroll/submission.js?v=20261210uw" defer></script>
   </head>
   <body class="min-h-full font-['Inter'] antialiased">
 
@@ -138,10 +138,10 @@
             <span class="text-xs font-medium text-gray-800 dark:text-gray-300">Powered by</span>
             <img src="../../../assets/icons/consumer-portal/transcard.svg" alt="Transcard" class="w-16 dark:invert" />
           </div>
-          <div class="flex items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400">
-            <a href="https://smart-enroll.com/terms-of-use/EN" target="_blank" rel="noopener noreferrer" class="rounded-sm transition-colors hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:hover:text-white">Terms of Use<span class="sr-only"> (opens in a new tab)</span></a>
+          <div class="flex items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-400">
+            <a href="https://smart-enroll.com/terms-of-use/EN" target="_blank" rel="noopener noreferrer" class="inline-flex cursor-pointer items-center justify-center rounded px-1.5 py-0.5 text-xs/4 font-semibold text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:outline-blue-400">Terms of Use<span class="sr-only"> (opens in a new tab)</span></a>
             <span aria-hidden="true">•</span>
-            <a href="https://smart-enroll.com/privacy-policy/EN" target="_blank" rel="noopener noreferrer" class="rounded-sm transition-colors hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:hover:text-white">Privacy Policy<span class="sr-only"> (opens in a new tab)</span></a>
+            <a href="https://smart-enroll.com/privacy-policy/EN" target="_blank" rel="noopener noreferrer" class="inline-flex cursor-pointer items-center justify-center rounded px-1.5 py-0.5 text-xs/4 font-semibold text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:outline-blue-400">Privacy Policy<span class="sr-only"> (opens in a new tab)</span></a>
           </div>
         </div>
       </aside>

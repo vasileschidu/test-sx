@@ -3665,7 +3665,7 @@ window.SmartEnroll = (function () {
       demoHead("Demo status", "Shows the application in a status set by compliance.") +
       '<div class="p-1">' + rows + "</div>" +
       (draft ? "" : '<div class="border-t border-gray-200 bg-gray-50 px-3.5 py-2 dark:border-white/10 dark:bg-white/5">' +
-        '<button type="button" data-se-demo-status="not-submitted" class="cursor-pointer rounded-sm text-xs/4 font-medium text-blue-600 hover:text-blue-700 ' + FOCUS + ' dark:text-blue-400 dark:hover:text-blue-300">Back to Before Submission</button>' +
+        '<button type="button" data-se-demo-status="not-submitted" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-1.5 py-0.5 text-xs/4 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 ' + FOCUS + ' dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400">Back to Before Submission</button>' +
         '<p class="text-xs/4 text-tertiary">' + esc((statusById("not-submitted") || {}).demoHint || "") + "</p></div>") +
       "</el-menu></el-dropdown>"
     );

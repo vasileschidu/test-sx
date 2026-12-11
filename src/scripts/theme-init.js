@@ -1,13 +1,14 @@
 (function () {
   // Theme: "system" | "light" | "dark" in localStorage.theme (avatar menu → Theme).
-  // No saved choice = "system" (follows the OS). Choices saved before 2026-11-27 are
-  // dropped once (RESET_KEY), so every browser starts on system again.
-  // Runs in <head> so the right class is on <html> before first paint.
-  // ?theme=dark|light|system (testers on pages without a menu) is applied and remembered.
+  // No saved choice = "light". Choices saved before 2026-12-11 are dropped once
+  // (RESET_KEY): shared ?theme=dark links used to be remembered, so clients kept
+  // seeing dark on every visit. Runs in <head> so the class is set before first paint.
+  // ?theme=dark|light|system applies to this tab only (sessionStorage), never saved:
+  // a shared link shows its theme, the next normal visit is light again.
   var root = document.documentElement;
   var media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
-  var RESET_KEY = "theme-reset-20261127";
+  var RESET_KEY = "theme-reset-20261211";
   try {
     if (!localStorage.getItem(RESET_KEY)) {
       localStorage.removeItem("theme");
@@ -15,12 +16,21 @@
     }
   } catch (e) {}
 
+  var SESSION_KEY = "theme-link";
+  function valid(m) {
+    return m === "system" || m === "light" || m === "dark";
+  }
+
   function read() {
     try {
-      var saved = localStorage.getItem("theme");
-      if (saved === "system" || saved === "light" || saved === "dark") return saved;
+      var link = sessionStorage.getItem(SESSION_KEY);
+      if (valid(link)) return link;
     } catch (e) {}
-    return "system";
+    try {
+      var saved = localStorage.getItem("theme");
+      if (valid(saved)) return saved;
+    } catch (e) {}
+    return "light";
   }
 
   function apply(mode) {
@@ -33,6 +43,7 @@
   function set(mode) {
     try {
       localStorage.setItem("theme", mode);
+      sessionStorage.removeItem(SESSION_KEY); // a real choice beats the link's theme
     } catch (e) {}
     var isDark = apply(mode);
     window.dispatchEvent(
@@ -42,7 +53,7 @@
 
   try {
     var q = new URLSearchParams(location.search).get("theme");
-    if (q === "dark" || q === "light" || q === "system") localStorage.setItem("theme", q);
+    if (valid(q)) sessionStorage.setItem(SESSION_KEY, q);
   } catch (e) {}
   apply(read());
 
@@ -157,7 +168,7 @@
   injectDarkIconStyles();
 
   window.SXTheme = {
-    // No saved choice: "system".
+    // No saved choice: "light".
     get: function () {
       return read();
     },
