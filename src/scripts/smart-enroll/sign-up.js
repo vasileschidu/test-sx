@@ -386,7 +386,7 @@ window.SmartEnrollSignUp = (function () {
     { id: "terms", name: "Terms of Use", href: "https://smart-enroll.com/terms-of-use/EN" },
     { id: "privacy", name: "Privacy Policy", href: "https://smart-enroll.com/privacy-policy/EN" },
   ];
-  var CONSENT_LINK = "rounded text-blue-600 hover:text-blue-700 hover:underline " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
+  var CONSENT_LINK = "rounded text-blue-600 hover:text-blue-700" + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
 
   function consentsHtml() {
     var reviewed = state.reviewed || {};
@@ -395,7 +395,7 @@ window.SmartEnrollSignUp = (function () {
       var open = ' href="' + t.href + '" target="_blank" rel="noopener noreferrer" data-su-review="' + t.id + '"';
       var right = reviewed[t.id] || agreed[t.id]
         ? '<app-checkbox bare data-su-agree="' + t.id + '"' + (agreed[t.id] ? " checked" : "") + ' aria-label="Consent to the ' + t.name + '"></app-checkbox>'
-        : "<a" + open + ' class="shrink-0 text-xs leading-4 font-semibold ' + CONSENT_LINK + '">Review<span class="sr-only"> the ' + t.name + " (opens in a new tab)</span></a>";
+        : "<a" + open + ' class="shrink-0 inline-flex items-center justify-center gap-1 px-1.5 py-0.5 text-xs/4 font-semibold transition-colors ' + CONSENT_LINK + '">Review<span class="sr-only"> the ' + t.name + " (opens in a new tab)</span></a>";
       return '<li class="flex items-center gap-6 p-3.5">' +
         '<p class="min-w-0 flex-1 text-xs leading-4 font-medium text-gray-700 dark:text-gray-300">I’ve read and consent to the ' +
         "<a" + open + ' class="' + CONSENT_LINK + '">' + t.name + '<span class="sr-only"> (opens in a new tab)</span></a>.</p>' +
@@ -721,7 +721,7 @@ window.SmartEnrollSignUp = (function () {
     var M = window.OBModal;
     var phone = data.support.phone || "";
     var email = data.support.email || "";
-    var link = "type-label text-brand hover:underline";
+    var link = "type-label text-brand hover:text-blue-700 dark:hover:text-blue-300";
     function row(label, valueHtml, value) {
       return '<div class="flex flex-col gap-0.5"><dt class="type-body text-tertiary">' + label + "</dt>" +
         '<dd class="flex items-center gap-3.5"><span class="min-w-0 flex-1 truncate">' + valueHtml + "</span>" + M.copyButton(label, value) + "</dd></div>";

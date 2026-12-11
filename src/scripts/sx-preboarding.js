@@ -248,7 +248,7 @@
     FOCUS +
     " disabled:cursor-not-allowed disabled:border-gray-300 dark:disabled:border-white/10 disabled:bg-gray-100 dark:disabled:bg-white/10 disabled:before:bg-gray-400 dark:disabled:before:bg-white/30";
   var LINK =
-    "cursor-pointer rounded-sm text-sm leading-5 font-medium text-blue-600 hover:text-blue-700 hover:underline dark:text-blue-400 dark:hover:text-blue-300 " +
+    "inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 " +
     FOCUS;
 
   var ICON = {
@@ -1007,7 +1007,7 @@
       window.OBField.setError(username, on, null);
       helper.classList.toggle("hidden", on);
       line.innerHTML = on
-        ? 'An account with this email already exists. Please contact us at <a href="mailto:support@transcard.com" class="rounded-sm underline hover:text-red-700 dark:hover:text-red-300 ' +
+        ? 'An account with this email already exists. Please contact us at <a href="mailto:support@transcard.com" class="rounded-sm hover:text-red-700 dark:hover:text-red-300 ' +
           FOCUS +
           '">support@transcard.com</a>.'
         : "";
@@ -1181,8 +1181,8 @@
       checkNote.innerHTML =
         '<img src="../../assets/onboarding/icon-info-circle-blue.svg" alt="" width="20" height="20" class="size-5 shrink-0">' +
         '<p class="min-w-0 flex-1 text-sm leading-5 text-blue-800 dark:text-blue-300">The check will be mailed to the address provided below. If address is wrong, please ' +
-        '<button type="button" data-ob-contact class="cursor-pointer font-semibold underline focus-visible:outline-2 focus-visible:outline-blue-600">contact us</button> or ' +
-        '<a href="payment-preference.html" class="font-semibold underline focus-visible:outline-2 focus-visible:outline-blue-600">select different payment method</a>.</p>';
+        '<button type="button" data-ob-contact class="cursor-pointer font-semibold focus-visible:outline-2 focus-visible:outline-blue-600">contact us</button> or ' +
+        '<a href="payment-preference.html" class="font-semibold focus-visible:outline-2 focus-visible:outline-blue-600">select different payment method</a>.</p>';
       checkNote.hidden = false;
     }
 

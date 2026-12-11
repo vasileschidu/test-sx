@@ -287,7 +287,7 @@
           '<p id="cc-receipt-email-error" data-cc-email-error class="hidden ' + F.ERROR_TEXT + '"></p>' +
         '</div>' +
         '<app-checkbox class="w-full" input-id="cc-receipt-consent" data-cc-consent>' + esc(r.consent) + ' ' +
-          '<button type="button" data-cc-terms class="cursor-pointer rounded text-[#2563eb] dark:text-blue-400 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' + esc(r.consentLink) + '</button>.' +
+          '<button type="button" data-cc-terms class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400">' + esc(r.consentLink) + '</button>.' +
         '</app-checkbox>' +
       '</div>',
       'cc-receipt-title',

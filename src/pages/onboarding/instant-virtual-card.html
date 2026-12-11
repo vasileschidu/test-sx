@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- block, not swap: no flash of the fallback font on refresh (Andrian 2026-12-01) -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=block" rel="stylesheet">
-  <script src="../../scripts/theme-init.js?v=20261209uk"></script>
+  <script src="../../scripts/theme-init.js?v=20261211lt"></script>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <style type="text/tailwindcss">
     @custom-variant dark (&:where(.dark, .dark *));
@@ -25,11 +25,11 @@
   <script src="../../../src/scripts/data-source.js"></script>
   <script src="../../../src/scripts/sd-onboarding-context.js?v=20261210vc2"></script>
   <script src="../../../src/scripts/onboarding-transitions.js?v=20261209uk"></script>
-  <script src="../../../src/scripts/onboarding-sidebar.js?v=20261208cg"></script>
+  <script src="../../../src/scripts/onboarding-sidebar.js?v=20261210uw"></script>
   <script src="../../../src/scripts/onboarding-field.js?v=20261106a"></script>
-  <script src="../../../src/scripts/onboarding-modal.js?v=20261208pr1"></script>
+  <script src="../../../src/scripts/onboarding-modal.js?v=20261210uw"></script>
   <script src="../../../src/scripts/onboarding-decline.js?v=20261110a"></script>
-  <script src="../../../src/scripts/onboarding-flow.js?v=20261209uk8"></script>
+  <script src="../../../src/scripts/onboarding-flow.js?v=20261211m94"></script>
   <script src="../../../src/scripts/onboarding-uk.js?v=20261211fca"></script>
   <script src="../../../src/scripts/sd-uk-dates.js?v=20261210cal3"></script>
   <script src="../../../src/scripts/sd-uk-scenario.js?v=20261210sc2"></script>
@@ -37,7 +37,7 @@
   <script src="../../../src/scripts/onboarding-stepper.js?v=20261104a"></script>
   <script src="../../../src/scripts/onboarding-mobile-header.js"></script>
   <script src="../../../src/scripts/onboarding-substeps.js?v=20261109c"></script>
-  <script src="../../../src/scripts/onboarding-vc-how.js?v=20261210vh6"></script>
+  <script src="../../../src/scripts/onboarding-vc-how.js?v=20261211m94"></script>
   <script src="../../../src/scripts/virtual-card.js?v=20261210vd2"></script>
   <link rel="stylesheet" href="../../../src/styles/cursor.css" />
     <link rel="stylesheet" href="../../styles/checkbox.css" />
@@ -88,7 +88,7 @@
               </button>
             </div>
             <button type="button" data-vc-bank
-              class="cursor-pointer rounded-md px-2.5 py-1.5 text-sm leading-5 text-[#3671fb] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400">
+              class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded-md px-2.5 py-1.5 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400">
               I'd rather send it directly to my <span class="font-semibold">bank account</span>
             </button>
           </div>

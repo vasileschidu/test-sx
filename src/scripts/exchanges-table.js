@@ -1826,7 +1826,7 @@
         return (
           '<button type="button" data-get-paid-invoice="' +
           escapeHtml(entry.invoice) +
-          '" class="cursor-pointer p-0 text-sm font-medium text-gray-500 underline decoration-gray-300 underline-offset-2 transition-colors hover:text-gray-900 dark:text-gray-400 dark:decoration-white/20 dark:hover:text-white">#' +
+          '" class="cursor-pointer p-0 text-sm font-medium text-gray-500 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">#' +
           escapeHtml(entry.invoice) +
           "</button>"
         );
@@ -2744,7 +2744,7 @@
         '<span class="text-sm font-normal text-gray-700 dark:text-gray-300 whitespace-pre-line">' +
         achAddress +
         "</span>" +
-        '<button type="button" data-ach-reveal-toggle data-revealed="false" class="mr-2.5 inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-semibold text-blue-600 hover:bg-blue-600/10 dark:bg-blue-600/10 dark:text-blue-400 dark:hover:bg-blue-600/20 cursor-pointer">' +
+        '<button type="button" data-ach-reveal-toggle data-revealed="false" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded-md px-2.5 py-1.5 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 mr-2.5">' +
         '<span data-icon="reveal">' +
         ICON_EYE +
         "</span>" +
@@ -2893,7 +2893,7 @@
         "</div>" +
         '<div class="grid grid-cols-2 gap-4 self-stretch items-start">' +
         "<span></span>" +
-        '<button type="button" data-card-reveal-toggle data-revealed="false" class="mr-2.5 inline-flex w-fit self-start items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-semibold text-blue-600 hover:bg-blue-600/10 dark:bg-blue-600/10 dark:text-blue-400 dark:hover:bg-blue-600/20 cursor-pointer">' +
+        '<button type="button" data-card-reveal-toggle data-revealed="false" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded-md px-2.5 py-1.5 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 mr-2.5 w-fit self-start">' +
         '<span data-icon="reveal">' +
         ICON_EYE +
         "</span>" +
@@ -2974,7 +2974,7 @@
           : "";
     var revealLink =
       revealKind === "card"
-        ? '<button type="button" data-card-reveal-toggle data-revealed="false" class="mr-2.5 inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-semibold text-blue-600 hover:bg-blue-600/10 dark:bg-blue-600/10 dark:text-blue-400 dark:hover:bg-blue-600/20 cursor-pointer">' +
+        ? '<button type="button" data-card-reveal-toggle data-revealed="false" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded-md px-2.5 py-1.5 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 mr-2.5">' +
           '<span data-icon="reveal">' +
           ICON_EYE +
           "</span>" +
@@ -2984,7 +2984,7 @@
           "<span data-card-reveal-text>Reveal Details</span>" +
           "</button>"
         : revealKind === "ach"
-          ? '<button type="button" data-ach-reveal-toggle data-revealed="false" class="mr-2.5 inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-semibold text-blue-600 hover:bg-blue-600/10 dark:bg-blue-600/10 dark:text-blue-400 dark:hover:bg-blue-600/20 cursor-pointer">' +
+          ? '<button type="button" data-ach-reveal-toggle data-revealed="false" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded-md px-2.5 py-1.5 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 mr-2.5">' +
             '<span data-icon="reveal">' +
             ICON_EYE +
             "</span>" +
@@ -7800,7 +7800,7 @@
       ATTACHMENT_ICON +
       '<div class="flex min-w-0 flex-1 flex-col gap-0.5">' +
       '<button type="button" command="show-modal" commandfor="gp-review-dialog"' +
-      ' class="gp-review-name-trigger cursor-pointer truncate text-left text-sm leading-5 font-semibold text-gray-700 underline decoration-transparent underline-offset-2 transition-colors hover:text-gray-900 hover:decoration-gray-400 dark:text-gray-200 dark:hover:text-white dark:hover:decoration-white/30"' +
+      ' class="gp-review-name-trigger cursor-pointer truncate text-left text-sm leading-5 font-semibold text-gray-700 transition-colors hover:text-gray-900 dark:text-gray-200 dark:hover:text-white "' +
       ' data-attach-idx="' +
       idx +
       '">' +
@@ -7812,7 +7812,7 @@
       "</div>" +
       '<div class="flex shrink-0 items-center">' +
       '<button type="button" command="show-modal" commandfor="gp-review-dialog"' +
-      ' class="gp-review-trigger inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-semibold text-blue-600 hover:bg-blue-600/10 dark:bg-blue-600/10 dark:text-blue-400 dark:hover:bg-blue-600/20 cursor-pointer"' +
+      ' class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded-md px-2.5 py-1.5 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 gp-review-trigger"' +
       ' data-attach-idx="' +
       idx +
       '">Review</button>' +
