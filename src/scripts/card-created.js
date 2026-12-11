@@ -533,7 +533,7 @@
         LINE +
         item('Billing Address', [ukInfo.address1 + (ukInfo.address2 ? ' ' + ukInfo.address2 : ''), ukInfo.city + ' ' + ukInfo.postcode]) +
         item('Date of Birth', [ukInfo.dob]) +
-        item('National Insurance Number (NIN)', [lastFour(ukInfo.nin)]) +
+        item('National Insurance Number (NIN)', ['ending in ' + String(ukInfo.nin || '').replace(/\s/g, '').slice(-4)]) +
         LINE +
         item('Contact Info', [ukInfo.phone, ukInfo.email]);
     } else if (bankVariant) {
