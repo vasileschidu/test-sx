@@ -1,7 +1,7 @@
 /**
  * @file sx-sign-in.js
- * @description SMART Exchange sign in experience, scenarios 1 and 2 (Figma R3 9DRzbyv7FDCDYFYN5ZGuwZ, section
- * "Sign In" 27062:76588). Step "email": email + Continue. Step "password": email read-only, free password,
+ * @description SMART Exchange sign in experience, one scenario (Figma R3 9DRzbyv7FDCDYFYN5ZGuwZ, section
+ * "Sign in" 47438:323451). Every sign-in step shows "Don't have an account? Enroll now" under the title. Step "email": email + Continue. Step "password": email read-only, free password,
  * Sign in / Go back. A wrong email or password shows the error alert above the fields (the same message for
  * both, so it never says which one is wrong); Go back returns to the editable email. A match opens the portal.
  * No real auth: the demo account below.
@@ -15,10 +15,6 @@
   var ENROLL = "../smart-enroll/sign-up.html";
   var ERROR_MESSAGE = "Couldn’t sign in. Email or password is incorrect.";
 
-  // Scenario 1 (default): known account, wrong email or password gives the error alert only.
-  // Scenario 2 (?scenario=2): the email has no account; the error is the same, plus the subtle Enroll prompt.
-  var scenario = new URLSearchParams(window.location.search).get("scenario") === "2" ? 2 : 1;
-
   var view = document.getElementById("si-view");
   var state = { email: "", step: "email", error: false };
 
@@ -28,7 +24,11 @@
   var LINK = "inline-flex cursor-pointer items-center justify-center gap-1 rounded px-2 py-1 text-sm/5 font-semibold transition-colors text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-400";
 
   function heading(text) { return '<h1 class="text-4xl/10 font-medium text-gray-800 dark:text-white">' + text + "</h1>"; }
-  var TITLE = '<h1 class="text-4xl/10 font-medium text-gray-800 dark:text-white">Sign into your account</h1>';
+  // Title + Enroll row (Figma 47438:323122, "Already have an account?" frame): shown on email, password and error.
+  // The link is Link Primary sm; -ml-2 cancels its padding so the 6px gap to the text matches Figma.
+  var TITLE = '<div class="flex flex-col gap-6">' +
+    '<h1 class="text-4xl/10 font-medium text-gray-800 dark:text-white">Sign into your account</h1>' +
+    '<p class="flex items-center gap-1.5 text-sm/5 font-medium text-gray-500 dark:text-gray-400">Don\u2019t have an account? <a href="' + ENROLL + '" data-si-enroll class="-ml-2 ' + LINK + '">Enroll now</a></p></div>';
 
   var ICON_ERROR = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-red-500 dark:text-red-400"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"/></svg>';
   var ICON_EYE = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path fill-rule="evenodd" d="M.664 10.59a1.651 1.651 0 0 1 0-1.186A10.004 10.004 0 0 1 10 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0 1 10 17c-4.257 0-7.893-2.66-9.336-6.41ZM14 10a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" clip-rule="evenodd"/></svg>';
@@ -73,15 +73,8 @@
       !(local && v.toLowerCase().indexOf(local) >= 0);
   }
 
-  function setDemoLink() {
-    // The forgot-password frames in Figma have no "Get help signing in" link.
-    var h = document.querySelector("[data-si-help]");
-    if (h) h.classList.toggle("hidden", state.step !== "email" && state.step !== "password");
-  }
-
   function renderSent() {
     state.step = "sent";
-    setDemoLink();
     view.innerHTML =
       heading("Your password reset request") +
       '<div class="flex flex-col gap-4 text-sm/5 text-gray-700 dark:text-gray-300">' +
@@ -103,7 +96,6 @@
 
   function renderReset() {
     state.step = "reset";
-    setDemoLink();
     view.innerHTML =
       '<div class="flex flex-col gap-6">' + heading("Reset your password") +
       '<p class="text-sm/5 text-gray-700 dark:text-gray-300">Please enter your new password</p></div>' +
@@ -160,7 +152,6 @@
 
   function renderDone() {
     state.step = "done";
-    setDemoLink();
     view.innerHTML =
       heading("Your password has been changed successfully.") +
       '<button type="button" id="si-dashboard" class="' + PRIMARY + '">Continue to Dashboard</button>';
@@ -177,7 +168,6 @@
 
   function renderOtp() {
     state.step = "otp";
-    setDemoLink();
     var boxes = "";
     for (var i = 0; i < OTP_LENGTH; i++) {
       boxes += '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="' + (i === 0 ? "one-time-code" : "off") + '" aria-label="Digit ' + (i + 1) + ' of ' + OTP_LENGTH + '" data-si-otp class="' + OBField.INPUT + ' min-w-0 flex-1 px-0! text-center">';
@@ -243,7 +233,6 @@
 
   function renderEmail() {
     state.step = "email";
-    setDemoLink();
     view.innerHTML =
       TITLE +
       '<form id="si-form" novalidate class="flex flex-col gap-6">' +
@@ -276,16 +265,10 @@
 
   function renderPassword() {
     state.step = "password";
-    setDemoLink();
     var bad = state.error;
-    // Scenario 2 (Figma 27062:76599): the email has no account. The error text is the same as in scenario 1
-    // (it never says the account is missing); the alert only adds the Enroll prompt.
-    var enroll = scenario === 2
-      ? '<p class="text-sm/5 text-red-800 dark:text-red-200">Don\u2019t have an account? <a href="' + ENROLL + '" data-si-enroll class="rounded-sm font-semibold hover:text-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:hover:text-white dark:focus-visible:outline-red-400">Enroll now</a></p>'
-      : "";
     var alert = bad
       ? '<div role="alert" class="flex items-start gap-3 rounded-lg border border-red-300 bg-red-50 p-4 dark:border-red-400/30 dark:bg-red-500/10">' + ICON_ERROR +
-        '<div class="flex flex-col gap-1"><p class="text-sm/5 text-red-800 dark:text-red-200">' + ERROR_MESSAGE + "</p>" + enroll + "</div></div>"
+        '<div class="flex flex-col gap-1"><p class="text-sm/5 text-red-800 dark:text-red-200">' + ERROR_MESSAGE + "</p></div></div>"
       : "";
     view.innerHTML =
       TITLE +
@@ -331,7 +314,7 @@
         pw.focus();
         return;
       }
-      var ok = scenario === 1 && state.email.toLowerCase() === DEMO.email && pw.value === DEMO.password;
+      var ok = state.email.toLowerCase() === DEMO.email && pw.value === DEMO.password;
       if (!ok) {
         state.error = true;
         renderPassword();
@@ -342,34 +325,6 @@
     form.querySelector("[data-si-forgot]").addEventListener("click", function (e) { e.preventDefault(); state.error = false; renderSent(); });
     pw.focus();
   }
-
-  // TODO(confirm): "Get help signing in" has no target in Figma.
-  var help = document.querySelector("[data-si-help]");
-  if (help) help.addEventListener("click", function (e) { e.preventDefault(); });
-
-  var note = document.querySelector("[data-si-demo-note]");
-  var acct = document.querySelector("[data-si-demo-account]");
-  var title = document.querySelector("[data-si-demo-title]");
-  var pick = document.getElementById("si-scenario");
-  function applyScenario() {
-    pick.value = String(scenario);
-    if (acct) acct.classList.toggle("hidden", scenario === 2);
-    if (title) title.textContent = scenario === 2 ? "Scenario 2 logic:" : "Use this for demo purpose:";
-    if (note) note.textContent = scenario === 2
-      ? "No account exists for any email, so every attempt shows the error and the Enroll prompt."
-      : "Any other email or password shows the error. After sign in, any 6 digit code works.";
-  }
-  pick.addEventListener("change", function () {
-    scenario = pick.value === "2" ? 2 : 1;
-    var u = new URL(window.location.href);
-    if (scenario === 2) u.searchParams.set("scenario", "2"); else u.searchParams.delete("scenario");
-    window.history.replaceState(null, "", u);
-    applyScenario();
-    state.email = "";
-    state.error = false;
-    renderEmail();
-  });
-  applyScenario();
 
   var de = document.querySelector("[data-si-demo-email]");
   var dp = document.querySelector("[data-si-demo-password]");
