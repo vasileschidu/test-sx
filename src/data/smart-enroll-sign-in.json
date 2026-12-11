@@ -4,25 +4,25 @@
   "failedAttemptsBeforeLock": 5,
   "businesses": {
     "biz_brightline": { "name": "Brightline Supply Co.", "number": "593596832", "status": "not-submitted", "invitedBy": "maya.chen@brightline-supply.example" },
-    "biz_northwind": { "name": "Northwind Garden Market Inc.", "number": "937028371", "status": "approved", "invitedBy": "owner@northwind-garden.example" },
-    "biz_harbor": { "name": "Harbor Point Bakery", "number": "816037418", "status": "pending-approval", "invitedBy": "admin@harbor-point.example" },
+    "biz_northwind": { "name": "Northwind Garden Market Inc.", "number": "937028371", "status": "approved" },
+    "biz_harbor": { "name": "Harbor Point Bakery", "number": "816037418", "status": "pending-approval" },
     "biz_cedar": { "name": "Cedar Ridge Organic Foods", "number": "692730137", "status": "pending-enrollment-data", "invitedBy": "finance@cedar-ridge.example" },
-    "biz_lumen": { "name": "Lumen Flower Studio", "number": "502568093", "status": "declined", "invitedBy": "hello@lumen-flowers.example" }
+    "biz_lumen": { "name": "Lumen Flower Studio", "number": "502568093", "status": "declined" }
   },
   "accounts": [
     {
-      "email": "multi@smart-enroll.demo",
-      "hint": "2+ businesses: Choose a Business (Northwind is Approved → Select Platform)",
-      "firstName": "Jordan",
-      "lastName": "Ellis",
-      "businesses": ["biz_brightline", "biz_northwind", "biz_harbor", "biz_cedar", "biz_lumen"]
-    },
-    {
       "email": "approved@smart-enroll.demo",
-      "hint": "one Approved business → Select Platform",
+      "hint": "One Approved business, Northwind Garden Market Inc. → Select Platform: SMART Enroll or SMART Hub",
       "firstName": "Jordan",
       "lastName": "Ellis",
       "businesses": ["biz_northwind"]
+    },
+    {
+      "email": "multi@smart-enroll.demo",
+      "hint": "5 businesses → Choose a Business. Pick **Northwind Garden Market Inc.** (Approved) → Select Platform: SMART Enroll or SMART Hub. The others open SMART Enroll at their status",
+      "firstName": "Jordan",
+      "lastName": "Ellis",
+      "businesses": ["biz_brightline", "biz_northwind", "biz_harbor", "biz_cedar", "biz_lumen"]
     },
     {
       "email": "microsoft@smart-enroll.demo",

@@ -234,11 +234,22 @@
     "No transactions match": "Ninguna transacción coincide",
     "Try a different search or clear the filter.": "Pruebe otra búsqueda o borre el filtro.",
     "For dispute request you can contact:": "Para solicitar una disputa, puede comunicarse con:",
-    /* ---- Get Paid security question (TCDM-5302) ---- */
-    "Security Question": "Pregunta de seguridad",
+    /* ---- Get Paid: Confirm Identity (TCDM-5302) ---- */
+    "We have notified your customer. If you have any questions, please contact": "Hemos notificado a su cliente. Si tiene alguna pregunta, comuníquese con",
+    "by emailing": "por correo electrónico a",
     "Answer": "Respuesta",
     "Verified": "Verificada",
-    "Enter your answer.": "Introduzca su respuesta.",
+    "Confirm Identity": "Confirmar identidad",
+    "Provide Identity": "Proporcionar identidad",
+    "Identified": "Identidad confirmada",
+    "Let's make sure it's you!": "¡Asegurémonos de que es usted!",
+    "Please confirm the following.": "Confirme lo siguiente.",
+    "Invoice Number": "Número de factura",
+    "Your Vendor ID": "Su ID de proveedor",
+    "Enter the invoice number.": "Introduzca el número de factura.",
+    "Enter your vendor ID.": "Introduzca su ID de proveedor.",
+    "Too many attempts have been made": "Se han realizado demasiados intentos",
+    "Got it": "Entendido",
     /* ---- Card statement + T&C (TCDM-5302) ---- */
     "View Terms and Conditions": "Ver términos y condiciones",
     "(PDF, opens in a new tab)": "(PDF, se abre en una pestaña nueva)",
@@ -666,10 +677,7 @@
       }
       var tr = function (t) { return api.lookup(t) || t; };
       return [
-        [/^Answer the security question set by (.+) to continue\.$/, "Responda la pregunta de seguridad definida por $1 para continuar."],
-        [/^What is your account number with (.+)\?$/, "¿Cuál es su número de cuenta con $1?"],
-        [/^That answer doesn't match\. You have (\d+) attempts? left\.$/, function (m, n) { return "Esa respuesta no coincide. Le " + (+n > 1 ? "quedan " + n + " intentos." : "queda 1 intento."); }],
-        [/^Too many failed attempts\. Contact (.+) to get paid\.$/, "Demasiados intentos fallidos. Comuníquese con $1 para recibir el pago."],
+        [/^At least one of the submitted answer\(s\) is invalid\. You have (\d+) out of (\d+) attempts remaining\. Please try again\.$/, "Al menos una de las respuestas enviadas no es válida. Le quedan $1 de $2 intentos. Inténtelo de nuevo."],
         [/^Exported (\d+) rows? as (.+)\.$/, function (m, n, f) { return n + (+n > 1 ? " filas exportadas" : " fila exportada") + " como " + f + "."; }],
         [/^Couldn['’]t export as (.+)\. Check your connection and try again\.$/, "No se pudo exportar como $1. Compruebe su conexión e inténtelo de nuevo."],
         [/^(\d+) Payments$/, function (m, n) { return n + (+n > 1 ? " pagos" : " pago"); }],

@@ -19,7 +19,8 @@
   var SHELL_DATA_PATH = "../../data/smart-enroll.json";
   var APP_URL = "application.html";
   var SIGN_UP_URL = "sign-up.html";
-  var HUB_URL = "../dashboard/ap-ar-payments.html";
+  var ENROLL_URL = "sign-in.html?step=enroll"; // "Enroll now": Enroll entry (Figma SE Organisational Proposal 18851:70886)
+  var HUB_URL = "../dashboard/insights.html"; // Hub home for the business (app-plans.js "enroll-business")
   var STORE_KEY = "se_signin_v1";
   var BUSINESS_KEY = "se_business_v1"; // read by smart-enroll/shell.js
   var CODE_LEN = 6;
@@ -32,19 +33,13 @@
   /* ---------- classes (components skill; SMART System button sizes) ---------- */
 
   var FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
-  // Primary xl (44px), full width (um-accept.js PRIMARY).
-  var PRIMARY =
-    "inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-blue-600 px-3.5 py-2.5 text-base/6 font-semibold text-white shadow-xs hover:bg-blue-500 active:bg-blue-700 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:bg-blue-300 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:disabled:bg-blue-500/40 dark:disabled:text-white/60";
+  // Buttons = SMART System library via SEButton (buttons.js, DS-087): Primary / Soft (Primary Transparent) xl full width, Secondary md.
+  var PRIMARY = window.SEButton("primary", "xl", "w-full");
   // Soft primary xl (Figma "Resend Code"): blue-50 fill.
-  var SOFT =
-    "inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-blue-50 px-3.5 py-2.5 text-base/6 font-semibold text-blue-600 hover:bg-blue-100 active:bg-blue-200 " + FOCUS +
-    " disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-500/10 dark:text-blue-400 dark:hover:bg-blue-500/20 dark:active:bg-blue-500/25";
+  var SOFT = window.SEButton("soft", "xl", "w-full active:bg-blue-200 dark:active:bg-blue-400/25");
   // Secondary md (32px), full width (Figma "Sign Out").
-  var SECONDARY =
-    "inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-white px-2.5 py-1.5 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 active:bg-gray-100 " + FOCUS +
-    " dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20";
-  var LINK = "cursor-pointer rounded-sm font-semibold text-blue-600 hover:text-blue-500 " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
+  var SECONDARY = window.SEButton("secondary", "md", "w-full");
+  var LINK = "cursor-pointer rounded-sm font-semibold text-blue-600 hover:text-blue-700 " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
   // Dismiss X (CLAUDE.md rule 8, Decline Payment dialog).
   var CLOSE =
     "shrink-0 rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 cursor-pointer " + FOCUS;
@@ -103,21 +98,51 @@
     } catch (e) {}
   }
 
+  // Businesses saved by Sign up (Enroll now / Set Up a New Business) on their account email (Andrian 2026-12-01):
+  // localStorage se_enrolled_v1 { "<email>": [{ id, number, name, status }] }, written by sign-up.js.
+  var ENROLLED_KEY = "se_enrolled_v1";
+  var ACCOUNT_KEY = "se_account_v1"; // { email, enrolledOnly } for shell.js
+
+  function enrolled() {
+    try {
+      var all = JSON.parse(window.localStorage.getItem(ENROLLED_KEY));
+      return all && typeof all === "object" && !Array.isArray(all) ? all : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function savedFor(key) {
+    var list = enrolled()[key];
+    return Array.isArray(list) ? list.filter(function (r) { return r && r.id; }) : [];
+  }
+
   function accountFor(email) {
     var key = String(email || "").trim().toLowerCase();
     var found = (data.accounts || []).filter(function (a) { return a.email === key; })[0];
-    if (found) return found;
+    var saved = savedFor(key).map(function (r) { return r.id; });
+    // A demo account keeps its businesses after the saved ones; an email known only from Sign up has just its own.
+    // (An "unknown" demo email that has enrolled since is known now.)
+    if (found && !saved.length) return found;
+    if (found && !found.unknown) return Object.assign({}, found, { businesses: saved.concat(found.businesses || []) });
     var local = key.split("@")[0].split(/[._-]/)[0] || "";
     return {
       email: key,
       firstName: local ? local.charAt(0).toUpperCase() + local.slice(1) : "",
-      businesses: (data.defaultAccount && data.defaultAccount.businesses) || [],
+      businesses: saved.length ? saved : (data.defaultAccount && data.defaultAccount.businesses) || [],
+      enrolledOnly: saved.length > 0,
     };
   }
 
   function business(id) {
     var b = (data.businesses || {})[id];
-    return b ? Object.assign({ id: id }, b) : null;
+    if (b) return Object.assign({ id: id }, b);
+    var all = enrolled();
+    for (var email in all) {
+      var r = (Array.isArray(all[email]) ? all[email] : []).filter(function (x) { return x && x.id === id; })[0];
+      if (r) return { id: r.id, name: r.name || "New business", number: r.number || "", status: r.status && r.status !== "not-submitted" ? r.status : "pending-enrollment-data", invitedBy: "" }; // enrolled = Pending Enrollment Data (2026-12-01)
+    }
+    return null;
   }
 
   function isLocked(email) {
@@ -130,8 +155,18 @@
 
   /* ---------- view plumbing ---------- */
 
-  function view(html) {
+  // opts.split: the Enroll entry brings its own logo (left column) and footer (under its card).
+  function view(html, opts) {
     var el = $("si-view");
+    var split = !!(opts && opts.split);
+    // Logo: hidden (the split view has its own). Footer: under the card from lg, at the page bottom below lg.
+    var logo = $("si-logo");
+    if (logo) logo.classList.toggle("hidden", split);
+    // Demo emails are existing accounts (Sign in only): not on the Enroll entry.
+    var demo = $("si-demo");
+    if (demo) demo.classList.toggle("hidden", split || !!(opts && opts.noDemo));
+    var foot = $("si-footer");
+    if (foot) foot.classList.toggle("lg:hidden", split);
     el.innerHTML = html;
     el.removeAttribute("aria-busy");
     var t = $("si-title");
@@ -185,6 +220,82 @@
     );
   }
 
+  /* ---------- 0. Enroll entry ("Enroll now"; Figma SE Organisational Proposal yi8Kl6bZ4iFqq34pbmVbsY 18851:70886) ---------- */
+
+  var ENROLL_FEATURES = [
+    "An all-in-one payment platform for businesses of any size",
+    "Disbursement workflows for processing payables",
+    "Billing and collection workflows for processing receivables",
+    "Account to account payments for seamless B2B transactions",
+  ];
+  var CHECK_CIRCLE = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-blue-600 dark:text-blue-400"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" /></svg>';
+  // Figma "Vector 37": hand-drawn arrow after "Let’s get started!" (decorative).
+  var ENROLL_ARROW = '<svg viewBox="0 0 160 47" fill="none" aria-hidden="true" class="pointer-events-none hidden h-12 w-40 shrink-0 -translate-y-3 text-blue-600 xl:block dark:text-blue-400"><path d="M0.999891 40.5993C24.9421 40.2466 45.1105 34.3503 57.4243 14.6892C61.5694 8.07074 62.6899 -2.56936 50.0793 2.18683C38.365 6.60496 33.0811 22.99 38.4422 32.8676C46.4873 47.6907 66.919 47.0226 82.3857 42.2298C106.314 34.8147 129.589 25.5608 150.456 12.5999C154.707 9.95988 122.543 7.19401 133.342 9.38049C140.965 10.9238 147.777 10.463 155.51 9.92224C161.078 9.53287 157.634 11.4588 154.578 14.1711C149.61 18.5793 144.906 25.4655 143.637 31.6711" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>';
+
+  function renderEnroll() {
+    closeMicrosoft();
+    var footer = $("si-footer") ? $("si-footer").outerHTML.replace(' id="si-footer"', "").replace(" lg:hidden", "").replace('class="flex flex-col', 'class="hidden flex-col lg:flex') : "";
+    view(
+      // 1440 frame: left 580 + gap 96 + card 428 (centred); logo at the top of the left column, card centred.
+      // Phone / tablet (not in Figma, Andrian 2026-11-30): logo, then the card, then the copy.
+      '<div class="grid w-full max-w-276 grid-cols-1 gap-10 lg:min-h-208 lg:grid-cols-[minmax(0,580px)_428px] lg:grid-rows-[auto_1fr] lg:gap-x-24 lg:gap-y-24">' +
+      '<div class="lg:col-start-1 lg:row-start-1">' +
+      '<img src="../../assets/smart-enroll/suite-logo.svg" width="194" height="48" alt="SMART Suite, powered by Transcard" class="h-10 w-fit sm:h-12 dark:hidden" />' +
+      '<img src="../../assets/smart-enroll/suite-logo-dark.svg" width="194" height="48" alt="SMART Suite, powered by Transcard" class="hidden h-10 w-fit sm:h-12 dark:block" />' +
+      '</div>' +
+      '<div class="flex flex-col items-center gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">' +
+      '<section class="' + CARD + '">' +
+      cardHeader('<span class="font-normal">Enroll in</span> SMART Hub', { logo: LOGO_PALE }) +
+      '<form id="si-enroll-form" novalidate class="flex flex-col gap-6 p-8">' +
+      '<div class="flex flex-col gap-1">' +
+      '<label for="si-enroll-email" class="' + F.LABEL + '">To get started</label>' +
+      '<div class="relative"><input id="si-enroll-email" type="email" autocomplete="email" placeholder="you@example.com" aria-invalid="false" aria-describedby="si-enroll-email-error" class="' + F.INPUT + '" />' + F.errorIcon() + "</div>" +
+      '<p id="si-enroll-email-error" class="hidden ' + F.ERROR_TEXT + '"></p>' +
+      "</div>" +
+      '<div class="flex flex-col gap-6">' +
+      '<button type="submit" class="' + PRIMARY + '">Enroll</button>' +
+      '<p class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 type-body text-secondary">Already have an account? <a href="sign-in.html" class="' + LINK + '">Log In</a></p>' +
+      "</div></form></section>" +
+      footer +
+      "</div>" +
+      '<div class="flex flex-col gap-12 lg:col-start-1 lg:row-start-2">' +
+      '<div class="flex flex-col gap-12">' +
+      '<h2 class="text-3xl/9 font-bold text-gray-900 dark:text-white">A Smarter Way to Make, Manage and Receive Payments</h2>' +
+      '<ul role="list" class="flex flex-col gap-4">' +
+      ENROLL_FEATURES.map(function (f) {
+        return '<li class="flex items-start gap-2">' + CHECK_CIRCLE + '<span class="text-sm/5 font-medium text-gray-800 dark:text-gray-200">' + esc(f) + "</span></li>";
+      }).join("") +
+      "</ul></div>" +
+      '<div class="flex flex-col gap-12 border-t border-gray-200 pt-12 dark:border-white/10">' +
+      '<p class="flex flex-wrap items-start gap-x-2 text-2xl/8"><span class="font-semibold text-gray-700 dark:text-gray-300">Enrolling is easy.</span><span class="font-bold text-blue-600 dark:text-blue-400">Let’s get started!</span>' + ENROLL_ARROW + "</p>" +
+      "</div></div>" +
+      "</div>",
+      { split: true },
+    );
+    var form = $("si-enroll-form");
+    var input = $("si-enroll-email");
+    input.addEventListener("input", function () {
+      if (input.value.trim()) F.setError(input, false, $("si-enroll-email-error"), "");
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var email = input.value.trim();
+      if (!email) {
+        F.setError(input, true, $("si-enroll-email-error"), "Email address is required");
+        input.focus();
+        return;
+      }
+      // Same one-time passcode screen as Sign in (Andrian 2026-11-30), then Speedy Sign up
+      // step 1 starts with this email (sign-up.js reads ?email=). Any 6 digits pass.
+      session.email = email;
+      save();
+      renderCode({}, {
+        onBack: renderEnroll,
+        onDone: function () { window.location.href = SIGN_UP_URL + "?email=" + encodeURIComponent(email); },
+      });
+    });
+  }
+
   /* ---------- 1. Email (28429:27507; errors 28682:80726, 81133, 82192) ---------- */
 
   function renderEmail(opts) {
@@ -202,7 +313,7 @@
       '<div id="si-email-warning" class="hidden"></div>' +
       '<div class="flex flex-col gap-6">' +
       '<button id="si-email-submit" type="submit" class="' + PRIMARY + '">Sign In</button>' +
-      '<p class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 type-body text-secondary">Don’t have an account? <a href="' + SIGN_UP_URL + '" class="' + LINK + '">Enroll now</a></p>' +
+      '<p class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 type-body text-secondary">Don’t have an account? <a href="' + ENROLL_URL + '" class="' + LINK + '">Enroll Now</a></p>' +
       "</div></form></section>",
     );
     var form = $("si-email-form");
@@ -235,7 +346,7 @@
       F.setError(input, false, $("si-email-error"), "");
       var account = accountFor(email);
       if (account.unknown) {
-        setWarning("Your email address does not exist in our records, please click on the ‘Enroll now’.");
+        setWarning("Your email address does not exist in our records, please click on the ‘Enroll Now’.");
         return;
       }
       session.email = email;
@@ -259,7 +370,8 @@
 
   /* ---------- 2. Code (28437:29823; errors 28682:80802, 81210) ---------- */
 
-  function renderCode(account) {
+  // opts (Enroll entry): onBack / onDone replace "back to email" and "signed in".
+  function renderCode(account, opts) {
     var boxes = "";
     for (var i = 0; i < CODE_LEN; i += 1) {
       boxes +=
@@ -272,10 +384,10 @@
       '<button type="button" id="si-back" class="-m-1 w-fit cursor-pointer rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 ' + FOCUS + ' dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300"><span class="sr-only">Back</span>' + ICON.back + "</button>" +
       '<p class="type-body-large text-secondary">A one-time passcode has been sent to<br /><span class="font-semibold break-all text-default">' + esc(session.email) + "</span></p></div>" +
       '<fieldset class="flex min-w-0 flex-col gap-2"><legend class="sr-only">Enter the 6 digit code</legend>' +
-      '<div class="flex w-full items-center justify-between gap-2 pb-2"><span aria-hidden="true" class="' + F.LABEL + '">Enter the 6 digit code</span>' +
-      // Information circle + Tooltip (components skill), end-aligned: the icon sits at the card's right edge.
+      '<div class="flex items-center gap-1.5 pb-2"><span aria-hidden="true" class="' + F.LABEL + '">Enter the 6 digit code</span>' +
+      // Information circle right after the label; tooltip above it, centred (Andrian 2026-11-30, screenshot).
       '<span class="group/info relative inline-flex size-5 items-center justify-center"><span tabindex="0" role="button" aria-describedby="si-code-tip" class="inline-flex cursor-help rounded-full text-gray-400 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:text-white dark:focus-visible:outline-blue-400"><span class="sr-only">About the code</span>' + ICON.info + "</span>" +
-      '<span id="si-code-tip" role="tooltip" class="pointer-events-none invisible absolute top-full right-0 z-30 -mr-1 mt-3 w-max max-w-64 rounded-lg bg-gray-900 p-3 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-xs transition-opacity duration-150 group-hover/info:visible group-hover/info:opacity-100 group-has-focus-visible/info:visible group-has-focus-visible/info:opacity-100 before:absolute before:-top-1 before:right-1.5 before:size-3 before:rotate-45 before:rounded-xs before:bg-inherit dark:bg-gray-950 dark:ring-1 dark:ring-white/10">The code is valid for 10 minutes. Check your spam folder if you can’t find the email.</span></span></div>' +
+      '<span id="si-code-tip" role="tooltip" class="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-2 w-max max-w-72 -translate-x-1/2 rounded-lg bg-gray-900 px-3 py-2.5 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-lg transition-opacity duration-150 group-hover/info:visible group-hover/info:opacity-100 group-has-focus-visible/info:visible group-has-focus-visible/info:opacity-100 sm:max-w-86 dark:bg-gray-950 dark:ring-1 dark:ring-white/10">Please check the email address you provided and enter the 6 digit code for verification. If you did not receive an email, please contact support at: <span class="font-semibold text-white">support@smart-enroll.com</span></span></span></div>' +
       '<div class="flex gap-2.5">' + boxes + "</div>" +
       '<p id="si-code-error" class="hidden ' + F.ERROR_TEXT + '"></p></fieldset>' +
       '</div><div class="flex flex-col gap-4">' +
@@ -283,11 +395,12 @@
       '<button id="si-resend" type="button" class="' + SOFT + '">Resend Code</button>' +
       '<p id="si-resent" role="status" class="hidden text-center type-caption text-tertiary"></p>' +
       "</div></form></section>",
+      { noDemo: !!(opts && opts.onDone) },
     );
-    bindCode(account);
+    bindCode(account, opts || {});
   }
 
-  function bindCode(account) {
+  function bindCode(account, opts) {
     var inputs = Array.prototype.slice.call(document.querySelectorAll("[data-si-digit]"));
     var form = $("si-code-form");
     var submit = $("si-code-submit");
@@ -332,7 +445,7 @@
       });
     });
 
-    $("si-back").addEventListener("click", function () { clearAlert(); renderEmail(); });
+    $("si-back").addEventListener("click", function () { clearAlert(); (opts.onBack || renderEmail)(); });
     $("si-resend").addEventListener("click", function () {
       inputs.forEach(function (i) { i.value = ""; });
       setError("");
@@ -371,7 +484,7 @@
       submit.disabled = true;
       submit.setAttribute("aria-busy", "true");
       submit.innerHTML = SPINNER + "<span>Submitting…</span>";
-      loading(function () { afterAuth(account); });
+      loading(function () { (opts.onDone || afterAuth)(account); });
     });
     inputs[0].focus();
   }
@@ -419,6 +532,12 @@
   /* ---------- after sign in: business count (D-8) ---------- */
 
   function afterAuth(account) {
+    // Signed in to an existing account: forget a Speedy Sign up from this tab (its business name / single-business
+    // switcher in shell.js belong to the sign-up applicant only).
+    try {
+      window.sessionStorage.removeItem("se_signup_v1");
+      window.sessionStorage.setItem(ACCOUNT_KEY, JSON.stringify({ email: account.email || "", enrolledOnly: !!account.enrolledOnly }));
+    } catch (e) {}
     var list = (account.businesses || []).map(business).filter(Boolean);
     if (list.length >= 2) return renderBusiness(account, list);
     if (list.length === 1) return enter(account, list[0]);
@@ -450,10 +569,10 @@
       '<section class="' + CARD + '">' +
       cardHeader("Choose a Business", { logo: LOGO_PALE, subtitle: "to continue with Onboarding" }) +
       '<div class="border-b border-gray-200 p-4 dark:border-white/10"><div class="relative">' + ICON.search +
-      '<input id="si-business-search" type="search" placeholder="Search business" aria-label="Search business" aria-controls="si-business-list" class="' + F.INPUT + ' pl-10" /></div></div>' +
+      '<input id="si-business-search" type="search" placeholder="Search business" aria-label="Search business" aria-controls="si-business-list" class="' + F.INPUT + ' pl-10 appearance-none [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none" /></div></div>' +
       '<ul id="si-business-list" role="list" class="max-h-83 divide-y divide-gray-200 overflow-y-auto dark:divide-white/10">' + rows + "</ul>" +
       '<p id="si-business-empty" role="status" class="hidden px-6 py-6 text-center type-body text-tertiary">No business matches your search.</p>' +
-      '<div class="flex justify-center border-t border-gray-200 px-4 py-4 dark:border-white/10"><a href="' + SIGN_UP_URL + '" class="inline-flex items-center gap-1 px-2 py-1.5 type-body-large ' + LINK + '">' + ICON.plus + "Set Up a New Business</a></div>" +
+      '<div class="flex justify-center border-t border-gray-200 px-4 py-4 dark:border-white/10"><a href="' + SIGN_UP_URL + '?new=1" class="' + window.SEButton("link", "lg") + '">' + ICON.plus + "Set Up a New Business</a></div>" +
       '<div class="border-t border-gray-200 p-4 dark:border-white/10"><button type="button" id="si-sign-out" class="' + SECONDARY + '">Sign Out</button></div>' +
       "</section>",
     );
@@ -482,6 +601,7 @@
     save();
     try {
       window.sessionStorage.removeItem(BUSINESS_KEY);
+      window.sessionStorage.removeItem(ACCOUNT_KEY);
     } catch (e) {}
     loading(function () { renderEmail(); });
   }
@@ -490,12 +610,30 @@
 
   function platformCard(opts) {
     return (
-      '<a href="' + opts.href + '" class="group flex flex-col gap-8 rounded-3xl bg-white p-8 text-default shadow-lg ring-1 ring-black/5 transition hover:shadow-xl hover:ring-blue-600/30 active:ring-blue-600/50 ' + FOCUS + ' motion-reduce:transition-none dark:bg-gray-900 dark:shadow-none dark:ring-white/10 dark:hover:bg-gray-800 dark:hover:ring-blue-400/40 dark:active:ring-blue-400/60">' +
+      '<a href="' + opts.href + '"' + (opts.attrs || "") + ' class="group flex flex-col gap-8 rounded-3xl bg-white p-8 text-default shadow-lg ring-1 ring-black/5 transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-xl/8 active:translate-y-0 active:shadow-lg active:duration-75 ' + FOCUS + ' motion-reduce:translate-none dark:bg-gray-900 dark:shadow-none dark:ring-white/10 dark:hover:bg-gray-800 dark:active:bg-gray-800/80">' +
       '<div class="flex justify-center">' + LOGO_PALE + "</div>" +
       '<div class="flex flex-col gap-2"><h2 class="text-2xl/8 font-semibold text-default">SMART <span class="font-normal">' + opts.product + "</span></h2>" +
       '<p class="type-description text-tertiary">' + opts.text + "</p></div>" +
-      '<span class="flex items-center justify-between gap-2 type-link text-blue-600 group-hover:text-blue-500 dark:text-blue-400 dark:group-hover:text-blue-300">' + opts.action + ICON.arrowUpRight + "</span></a>"
+      '<span class="flex items-center justify-between gap-2 type-link text-blue-600 group-hover:text-blue-700 dark:text-blue-400 dark:group-hover:text-blue-300">' + opts.action + '<span class="flex shrink-0 transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-active:translate-0 motion-reduce:translate-none">' + ICON.arrowUpRight + "</span></span></a>"
     );
+  }
+
+  // "Go to SMART Hub": Hub (app-plans.js) opens on the same business — it reads these two keys in this tab.
+  var HUB_BUSINESS_KEY = "app-enroll-business";
+  var HUB_ACTIVE_KEY = "app-active-business";
+  function bindHubHandOff(account, biz) {
+    var link = document.querySelector("[data-si-hub]");
+    if (!link) return;
+    link.addEventListener("click", function () {
+      var contact = {
+        name: [account.firstName, account.lastName].filter(Boolean).join(" "),
+        email: session.email || account.email || "",
+      };
+      try {
+        window.sessionStorage.setItem(HUB_BUSINESS_KEY, JSON.stringify({ id: "enroll-" + biz.id, name: biz.name, contact: contact }));
+        window.sessionStorage.setItem(HUB_ACTIVE_KEY, "enroll-" + biz.id);
+      } catch (e) {}
+    });
   }
 
   function renderPlatform(account, biz) {
@@ -507,34 +645,68 @@
       '<p class="type-body-large text-secondary">For edits to your enrollment please select SMART Enroll. To begin managing your payments, select SMART Hub:</p></div>' +
       '<div class="grid w-full grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-8">' +
       platformCard({ href: APP_URL + "?status=" + encodeURIComponent(biz.status), product: "Enroll", text: "Onboarding portal for SMART Suite access", action: "Go to Onboarding Portal" }) +
-      platformCard({ href: HUB_URL, product: "Hub", text: "Portal to initiate and manage payments", action: "Go to SMART Hub" }) +
+      platformCard({ href: HUB_URL, attrs: ' data-si-hub="' + esc(biz.id) + '"', product: "Hub", text: "Portal to initiate and manage payments", action: "Go to SMART Hub" }) +
       "</div></section>",
     );
+    bindHubHandOff(account, biz);
   }
 
-  /* ---------- demo hint ---------- */
+  /* ---------- demo emails (floating, bottom-right) ---------- */
 
-  // Built when the hint opens (and emptied when it closes) so no hidden controls sit in the page.
+  // Prototype only. Same place and shell as the application's demo bar (shell.js #se-demo-bar), so it never
+  // moves the sign-in layout. A Tailwind Plus el-dropdown: click an email to fill the Sign in form.
+  var DEMO_ICON = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path d="M2.5 3A1.5 1.5 0 0 0 1 4.5v.793c.026.009.051.02.076.032L7.674 8.51c.206.1.446.1.652 0l6.598-3.185A.755.755 0 0 1 15 5.293V4.5A1.5 1.5 0 0 0 13.5 3h-11Z" /><path d="M15 6.954 8.978 9.86a2.25 2.25 0 0 1-1.956 0L1 6.954V11.5A1.5 1.5 0 0 0 2.5 13h11a1.5 1.5 0 0 0 1.5-1.5V6.954Z" /></svg>';
+  var DEMO_CHEVRON = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 shrink-0 text-gray-400 transition-transform in-aria-expanded:rotate-180 motion-reduce:transition-none dark:text-gray-500"><path fill-rule="evenodd" d="M11.78 9.78a.75.75 0 0 1-1.06 0L8 7.06 5.28 9.78a.75.75 0 0 1-1.06-1.06l3.25-3.25a.75.75 0 0 1 1.06 0l3.25 3.25a.75.75 0 0 1 0 1.06Z" clip-rule="evenodd" /></svg>';
+  var DEMO_CHECK = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-blue-600 dark:text-blue-400"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg>';
+
+  // Hint text from the JSON, escaped; **text** becomes bold (the business to pick).
+  function demoHint(text) {
+    return esc(text || "").replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-gray-700 dark:text-gray-200">$1</strong>');
+  }
+
   function renderDemo() {
-    var details = $("si-demo");
-    var list = document.querySelector("[data-si-demo-list]");
-    if (!details || !list) return;
-    details.addEventListener("toggle", function () {
-      list.innerHTML = !details.open
-        ? ""
-        : (data.accounts || []).map(function (a) {
-            return '<li class="flex flex-col"><button type="button" data-si-demo-email="' + esc(a.email) + '" class="w-fit ' + LINK + ' type-caption">' + esc(a.email) + "</button>" +
-              '<span class="type-caption text-tertiary">' + esc(a.hint || "") + "</span></li>";
-          }).join("") +
-          '<li class="type-caption text-tertiary">Any other email: one Not submitted business → the application. Any 6 digits pass.</li>';
-    });
-    list.addEventListener("click", function (e) {
+    var mount = $("si-demo");
+    if (!mount) return;
+    var rows = (data.accounts || []).map(function (a) {
+      var active = (session.email || "").toLowerCase() === String(a.email).toLowerCase();
+      return '<button type="button" data-si-demo-email="' + esc(a.email) + '"' + (active ? ' aria-current="true"' : "") +
+        ' class="flex w-full cursor-pointer items-start gap-3 px-4 py-2.5 text-left hover:bg-gray-50 focus:bg-gray-50 focus:outline-hidden aria-current:bg-blue-50 dark:hover:bg-white/5 dark:focus:bg-white/5 dark:aria-current:bg-blue-500/10">' +
+        '<span class="flex min-w-0 flex-1 flex-col gap-0.5">' +
+        '<span class="truncate text-sm font-medium text-gray-900 dark:text-white">' + esc(a.email) + "</span>" +
+        '<span class="type-caption text-tertiary first-letter:uppercase">' + demoHint(a.hint) + "</span></span>" +
+        (active ? DEMO_CHECK : "") + "</button>";
+    }).join("");
+    mount.innerHTML =
+      '<el-dropdown class="block">' +
+      '<button type="button" class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 type-label-small text-secondary shadow-lg ring-1 ring-gray-900/10 hover:bg-gray-50 hover:text-gray-900 active:bg-gray-100 ' + FOCUS + ' dark:bg-gray-800 dark:ring-white/10 dark:hover:bg-gray-700 dark:hover:text-white dark:active:bg-gray-600">' +
+      DEMO_ICON + "Demo emails" + DEMO_CHEVRON + "</button>" +
+      '<el-menu anchor="top end" popover class="w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-lg bg-white shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(2)] transition transition-discrete data-closed:translate-y-1 data-closed:opacity-0 data-enter:duration-150 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10">' +
+      '<div class="border-b border-gray-200 px-4 pt-3 pb-2 dark:border-white/10">' +
+      '<p class="type-label-small text-default">Demo emails</p>' +
+      '<p class="type-caption text-tertiary">Prototype only. Pick one to fill the Sign in form.</p></div>' +
+      '<div class="max-h-[60vh] overflow-y-auto py-1">' + rows + "</div>" +
+      // Andrian 2026-12-01: say that your own email + Enroll now creates a new business (saved on that email).
+      '<div class="flex flex-col gap-1 border-t border-gray-200 bg-gray-50 px-4 py-2.5 type-caption text-tertiary dark:border-white/10 dark:bg-white/5">' +
+      '<p><span class="font-semibold text-secondary">Your own email</span> in Enroll now: creates a new business, saved on that email. Sign in with it later to open your businesses.</p>' +
+      "<p>Any other email: one Not submitted business → the application. Any 6 digits pass.</p></div>" +
+      "</el-menu></el-dropdown>";
+  }
+
+  function bindDemo() {
+    var mount = $("si-demo");
+    if (!mount) return;
+    mount.addEventListener("click", function (e) {
       var btn = e.target.closest("[data-si-demo-email]");
       if (!btn) return;
+      var menu = btn.closest("el-menu");
+      if (menu && menu.hidePopover) { try { menu.hidePopover(); } catch (err) { /* already closed */ } }
       session.email = btn.getAttribute("data-si-demo-email");
       save();
       clearAlert();
       renderEmail();
+      renderDemo();
+      var input = $("si-email");
+      if (input) input.focus();
     });
   }
 
@@ -543,18 +715,20 @@
   function init(json) {
     data = json || {};
     load();
-    renderDemo();
     var params = new URLSearchParams(window.location.search);
     if (params.get("email")) {
       session.email = params.get("email");
       save();
     }
+    renderDemo();
+    bindDemo();
     var account = accountFor(session.email || "jordan.ellis@brightline-supply.example");
     var step = params.get("step");
     if (step === "code") return renderCode(account);
     if (step === "microsoft") return renderMicrosoft(account);
     if (step === "business") return renderBusiness(account, ((account.businesses || []).length >= 2 ? account : accountFor("multi@smart-enroll.demo")).businesses.map(business).filter(Boolean));
     if (step === "platform") return renderPlatform(account, business("biz_northwind"));
+    if (step === "enroll") return renderEnroll();
     if (step === "locked") return renderEmail({ locked: true, keepFocus: true });
     renderEmail();
   }

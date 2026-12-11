@@ -111,7 +111,7 @@ for (const p of PAGES) {
   for (const w of VIEWPORTS) for (const dark of flag("dark") ? [false, true] : [false]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: w > 800 ? 1000 : 844 } });
     if (INIT) await ctx.addInitScript(INIT);
-    if (dark) await ctx.addInitScript(() => { try { localStorage.setItem("theme", "dark"); } catch (e) {} });
+    if (dark) await ctx.addInitScript(() => { try { localStorage.setItem("theme", "dark"); localStorage.setItem("theme-reset-20261127", "1"); } catch (e) {} }); // theme-init.js drops "theme" once per browser without its reset key: set both, else --dark audits light
     const page = await ctx.newPage();
     const errors = []; const failed = [];
     page.on("pageerror", (e) => errors.push(e.message));

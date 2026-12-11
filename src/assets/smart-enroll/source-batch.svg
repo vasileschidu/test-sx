@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+<!-- Figma [R1] SMART Enroll "SE/Connector/Logo" (28511:32735): Gradient/Dark Blue tile, r6, duotone icon 23.27 at 4.364 -->
+<defs><linearGradient id="g-batch" x1="32" y1="14" x2="0" y2="18" gradientUnits="userSpaceOnUse"><stop offset="0.034" stop-color="#22356C"/><stop offset="0.979" stop-color="#212641"/></linearGradient></defs>
+<rect width="32" height="32" rx="6" fill="url(#g-batch)"/>
+<svg x="4.364" y="4.364" width="23.2727" height="23.2727" viewBox="0 0 23.2727 23.2727" fill="none">
+<g id="Icon24/Duotone/DownloadedFile">
+<g id="Shape">
+</g>
+<path id="Vector" opacity="0.3" d="M5.67965 1.93939H13.3202C13.6641 1.93939 13.9969 2.06127 14.2595 2.28338L18.8787 6.19049C19.2055 6.46686 19.3939 6.87309 19.3939 7.30104V19.4747C19.3939 21.211 19.3741 21.3333 17.5931 21.3333H5.67965C3.89862 21.3333 3.87879 21.211 3.87879 19.4747V3.79798C3.87879 2.0617 3.89862 1.93939 5.67965 1.93939Z" fill="white"/>
+<path id="Shape_2" d="M14.4364 11.4722H12.5392V9.52535C12.5392 9.25757 12.3221 9.0405 12.0543 9.0405H11.062C10.7943 9.0405 10.5772 9.25757 10.5772 9.52535V11.4722H8.68001C8.41224 11.4722 8.19516 11.6893 8.19516 11.957C8.19516 12.0718 8.23584 12.1828 8.30998 12.2703L11.1882 15.6698C11.3612 15.8741 11.6671 15.8995 11.8715 15.7265C11.8919 15.7092 11.9109 15.6902 11.9282 15.6698L14.8064 12.2703C14.9794 12.066 14.954 11.76 14.7497 11.587C14.6621 11.5129 14.5511 11.4722 14.4364 11.4722Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/>
+</g>
+</svg>
+</svg>

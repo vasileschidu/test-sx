@@ -9,6 +9,8 @@
   "businesses": [
     {
       "id": "biz_brightline",
+      "number": "593596832",
+      "invitedBy": "maya.chen@brightline-supply.example",
       "name": "Brightline Supply Co.",
       "legalName": "Brightline Supply Company LLC",
       "structure": "Limited Liability Company (LLC)",
@@ -17,11 +19,12 @@
       "phone": "+1 (503) 555-0147",
       "email": "office@brightline-supply.example",
       "website": "www.brightline-supply.example",
-      "orgIdType": "Business Number",
+      "orgIdType": "Tax Identification Number",
       "orgIdNumber": "4723250093"
     },
     {
       "id": "biz_northwind",
+      "number": "937028371",
       "name": "Northwind Garden Market Inc.",
       "legalName": "Northwind Garden Market Incorporated",
       "structure": "Corporation",
@@ -30,11 +33,12 @@
       "phone": "+1 (614) 555-0192",
       "email": "hello@northwind-garden.example",
       "website": "www.northwind-garden.example",
-      "orgIdType": "Business Number",
+      "orgIdType": "Tax Identification Number",
       "orgIdNumber": "5183920041"
     },
     {
       "id": "biz_harbor",
+      "number": "816037418",
       "name": "Harbor Point Bakery",
       "legalName": "Harbor Point Bakery LLC",
       "structure": "Limited Liability Company (LLC)",
@@ -43,11 +47,13 @@
       "phone": "+1 (860) 555-0163",
       "email": "admin@harbor-point.example",
       "website": "www.harbor-point.example",
-      "orgIdType": "Business Number",
+      "orgIdType": "Tax Identification Number",
       "orgIdNumber": "816037418"
     },
     {
       "id": "biz_cedar",
+      "number": "692730137",
+      "invitedBy": "finance@cedar-ridge.example",
       "name": "Cedar Ridge Organic Foods",
       "legalName": "Cedar Ridge Organic Foods Inc.",
       "structure": "Corporation",
@@ -56,11 +62,12 @@
       "phone": "+1 (303) 555-0124",
       "email": "finance@cedar-ridge.example",
       "website": "www.cedar-ridge.example",
-      "orgIdType": "Business Number",
+      "orgIdType": "Tax Identification Number",
       "orgIdNumber": "692730137"
     },
     {
       "id": "biz_lumen",
+      "number": "502568093",
       "name": "Lumen Flower Studio",
       "legalName": "Lumen Flower Studio LLC",
       "structure": "Limited Liability Company (LLC)",
@@ -69,7 +76,7 @@
       "phone": "+1 (512) 555-0186",
       "email": "hello@lumen-flowers.example",
       "website": "www.lumen-flowers.example",
-      "orgIdType": "Business Number",
+      "orgIdType": "Tax Identification Number",
       "orgIdNumber": "502568093"
     }
   ],
@@ -92,13 +99,14 @@
       "id": "p_maya",
       "name": "Maya Chen",
       "role": "Contributor",
-      "initials": "MC",
+      "email": "maya.chen@brightline-supply.example", "initials": "MC",
       "color": "bg-purple-500"
     }
   ],
   "statuses": [
     {
       "id": "not-submitted",
+      "demoHint": "Draft: not submitted yet. Every tab can be edited.",
       "label": "Not submitted",
       "tone": null,
       "editable": true,
@@ -106,30 +114,34 @@
     },
     {
       "id": "pending-enrollment-data",
-      "label": "Pending enrollment data",
-      "tone": "blue",
-      "icon": "clipboard",
+      "demoHint": "Compliance needs more information. Tabs can be edited and resubmitted.",
+      "label": "Pending Enrollment Data",
+      "tone": "amber",
+      "icon": "progress",
       "editable": true,
       "text": "Your application is under review and additional information is needed. You should have received an email from our customer service team indicating that information. If you have not received an email, please contact our Customer Service team at {phone}."
     },
     {
       "id": "pending-approval",
+      "demoHint": "Submitted. Final checks before approval. Read‑only.",
       "label": "Pending Approval",
       "tone": "blue",
-      "icon": "clock",
+      "icon": "progress",
       "editable": false,
       "text": "We are completing our final checks and setups for you to use SMART Hub. You'll receive an email soon when the process is complete. If you have any questions, please contact our Customer Service team at {phone}."
     },
     {
       "id": "approved",
+      "demoHint": "Approved. The SMART Hub link was sent by email. Read‑only.",
       "label": "Approved",
-      "tone": "green",
+      "tone": "emerald",
       "icon": "check",
       "editable": false,
       "text": "Your application to use SMART Hub has been approved. You should have received an email with your SMART Hub URL. If you did not receive an email, please contact our Customer Service team at {phone}."
     },
     {
       "id": "declined",
+      "demoHint": "Rejected after the enrollment review. Read‑only.",
       "label": "Declined",
       "tone": "red",
       "icon": "exclamation",
@@ -138,6 +150,7 @@
     },
     {
       "id": "suspended",
+      "demoHint": "SMART Hub account suspended after an internal review. Read‑only.",
       "label": "Suspended",
       "tone": "red",
       "icon": "x",
@@ -171,8 +184,9 @@
     {
       "id": "supply-chain",
       "name": "Supply Chain Financing",
-      "kind": "soon",
-      "info": "Early payment and financing for your supply chain. Coming soon.",
+      "kind": "addon",
+      "info": "Early payment and financing for your supply chain.",
+      "tabs": [],
       "infoCards": [
         {
           "icon": "info-supply-chain",
@@ -269,7 +283,7 @@
       "id": "connectors",
       "title": "Connectors",
       "cardTitle": "Connections for Integration",
-      "description": "Connect your AP/AR data source and your bank accounts.",
+      "description": "Connect your source for AP/AR data and bank accounts to make and receive payments in SMART Hub.",
       "required": 0,
       "filled": 0
     },
@@ -282,12 +296,12 @@
     }
   ],
   "invite": {
-    "info": "Invite someone to help you fill in this application. They can fill and edit tabs, but can't submit or sign."
+    "info": "Invite individuals from your organization to assist in the onboarding process."
   },
   "help": {
     "title": "Help from Transcard",
     "linkLabel": "SMART Suite Knowledge Base",
-    "href": "https://www.transcard.com/support",
+    "href": "https://www.transcard.com/en/smart-knowledge-base",
     "info": "To view all SMART Suite FAQs and Transcard User Guides that will provide step by step instructions on how to use Transcard SMART Products."
   },
   "bankAccounts": [
