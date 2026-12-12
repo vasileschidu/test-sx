@@ -172,6 +172,21 @@ Dark mode came from main (Vasile, `theme-init.js`, `?theme=dark|light`, class-ba
 - UK VC summary consents = two standard `<app-checkbox>` lines (box left, 14/20, no bordered list; sd-uk-vcard.js
   `mountConsents` clears the ul's box classes), not OBConsents (Andrian 2026-12-10). Links inside the label are
   `<button type="button">`, so they don't tick.
+- **SD links keep the inline style (Andrian 2026-12-11):** the suite "Link Primary / Link Secondary" button classes
+  (`inline-flex … px-2 py-1 font-semibold`, from main 965c5386 / 313a197a / 243fc90e) are NOT used in SD: they break
+  inline links onto their own line, add a gap before the full stop and make rows 28 tall. SD-only files were reverted to
+  the pre-audit classes (plain `rounded text-sm leading-5 font-medium text-[#2563eb] … hover:underline` etc.). The SHARED
+  files from that audit (onboarding-sidebar.js footer, onboarding-consents.js Review, onboarding-sign.js Clear,
+  onboarding-modal.js, review-documents.js) still carry it: ask the owner, don't edit them.
+  **Done 2026-12-12 (sd-sandbox):** the footer terms, desktop-menu terms weight, OBConsents name/Review links and the
+  OBSign Clear are restored on SD only by `src/styles/sd-link-restore.css` (loaded right after onboarding-sidebar.js on
+  every onboarding page that loads it, `?v=20261212lnk`). Measured = pre-audit at 375/768/1280, light + dark, US/MP/UK.
+- **Overriding shared Tailwind markup from an SD-only file:** Tailwind v4 (CDN) puts utilities in `@layer utilities`, so any
+  plain (unlayered) stylesheet rule wins regardless of specificity, hover variants included. Re-state hover inside
+  `@media (hover: hover)` and dark as `.dark …` (html class). `hidden` vs `inline-flex` on one element: the later utility
+  in Tailwind's order wins (inline-flex), so a JS `classList.add('hidden')` silently stops working; fix with
+  `[data-x].hidden{display:none}`. Measure pre-audit vs now with a worktree of the parent commit on another port, and
+  with the override blocked (`ctx.route(/file\.css/, r => r.abort())`) to prove the file is what makes the difference.
 - Python string edits: never write `\"` inside a `'''` / `"""` replacement meant for JS: it lands as `""` in the file.
 - Shared opt-ins on `OBVirtualCardHow.open`: also `generic` (UK, Andrian 2026-12-10: the US sample card from Figma 19555:31189 with "£", no "debit", "EXP." for "VALID THRU", "CARDHOLDER NAME" for "CARD HOLDER", no Mastercard; no Trademark Disclaimer, no Digital Wallet; title exactly as US: "Here’s a Sample" + "Virtual Card").
 - UK sign dialog: pass `name: ''` to `OBSign.open` in the UK paths only (onboarding-sign.js untouched; US keeps the prefill).
@@ -325,7 +340,7 @@ Lessons: <new pitfalls; also add them to the right skill file>
 - "📝 Sign to authorize payment (if Required)" sits between the VC row (6) and the Bank row (8): shared by both paths. Never move or resize it; keep other sections clear of it.
 - Section chips: children start 80 below the parent top, exactly like MP (867:9754). Never 400 (Andrian 2026-12-11, "de ce acolo e 400 px"). Subsection chip sits under the parent chip, as in MP.
 - UK numbering (Andrian 2026-12-11): UK has no section 4 (Current Allocation), 7 (Debit) or 9 (Check), so UK sections are numbered without gaps: 0, 1, 2, 3, 4 Choose Payment, 5 Instant Virtual Card (5.2 Card Created), 6 Bank Account (6.2 Successfully Submitted), then CoP. Never copy MP numbers that leave a gap.
-- **UK date fields in Figma (2026-12-11):** put the calendar-open row directly under the screen's main row, in the same group (5.9 under 5.0, 5.9.2 under 5.0.2, 6.9.1 under 6.9; Andrian: "Pui aici calendar?"), never in a separate subsection lower down. Place the picker where the app puts it at the frame's viewport, 8 px from the input. VC 5.9 (m/t/d) and bank 6.9.1 (d) open below; bank 6.9.1 (m/t, 375x812 / 768x1024) open above. Copy the app's state: empty field, default month Dec 1978, no picked day.
+- **UK date fields in Figma (2026-12-11):** put the calendar-open row directly under the screen's main row, in the same group (5.9 under 5.0, 5.9.2 under 5.0.2, 6.9.1 under 6.9; Andrian: "Pui aici calendar?"), never in a separate subsection lower down. Place the picker where the app puts it at the frame's viewport, 8 px from the input. Measured 2026-12-11. Open above: VC 5.9 / 5.9.2 (m, 375x812) and bank 6.9.1 (m/t). Open below: VC (t 768x1024, d 1728x1178) and bank (d). Copy the app's state: empty field, default month Dec 1978, no picked day.
 - **UK "Tokens" section** (`1837:164283`, renamed by Andrian 2026-12-11; at the START of the page, x -13701 y 0 like MP, Sandbox Components moved to x -18504), drawn from
   the Tokens reference `3xOqsx6FVPNEAiSSpPCLJN 20024:45679` with UK data. Subsections: Revoked (security questions) |
   Expired (no fallback) | Future Dated | Payment Complete (saved method) | Copy (hover, copied, copied without hover, reset) | Generic

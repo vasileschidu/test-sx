@@ -64,6 +64,14 @@ node .claude/skills/sd-regression/scripts/compare.mjs --a <tmp>/before --b <tmp>
 - **Never run two visual runs (or a baseline) at the same time.** Under load, slow loads look like changes: 13 false flags
   on 2026-11-04 dropped to 0 when the run was repeated alone. Welcome also shows a thin line in the card background
   now and then (≤0.3 %), which is noise.
+- **Baselines older than ac1166c8 (2026-12-10) render DARK** in headless (theme followed the OS; now default light), so
+  every shot flags. Compare against such a commit with a scratchpad copy of `snapshot.mjs` that adds
+  `Emulation.setEmulatedMedia({features:[{name:'prefers-color-scheme',value:'light'}]})` after `addScriptToEvaluateOnNewDocument`.
+- UK flow: add `presets.seed.uk` = `/src/pages/onboarding/index.html?flow=uk` and `uk-<id>` copies of the US states in a
+  scratchpad states file (`--states`). bank-summary / bank-submitted / faster / decline redirect to bank-details in UK
+  with the US preset: not trustworthy.
+- A page with a fixed-height shell (confirm-identity, signature) moves its content UP when the footer grows: a 4 px
+  footer change shows as a diff box over the whole form.
 
 ## Adding states
 
