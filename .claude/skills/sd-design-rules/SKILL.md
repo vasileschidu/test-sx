@@ -134,6 +134,10 @@ Dark mode came from main (Vasile, `theme-init.js`, `?theme=dark|light`, class-ba
   NIN "ending in …" | Contact Info; country "United Kingdom" (short, like "United States"); phone `+44 7912 345656`
   (like `+1 (512) 555-0182`). Compare UK vs US with the walk + diff tools (pairs of JSON boxes), not only against Figma.
 - Masked values in a sentence must not be wider than the US one, or the line wraps differently (verify phone at 1280).
+- UK bank Account Number / Re-Enter = **exactly 8 digits** (Andrian 2026-12-12): `maxlength="8"` + digits-only slice,
+  error "Account number must be 8 digits" (`sd-uk-bank.json` messages.accountInvalid, TODO(confirm) copy). US stays 1–17.
+- Headless UK renders: `--seed index.html?flow=uk` sometimes doesn't stick (seen at 1280: the US page rendered, "3-17
+  Digit Account #"). Put `?flow=uk` on the target URL too and check `OBFlow.isUK()` in the `--eval` before trusting a result.
 - Headless renders default to dark: add `?theme=light` (or `&theme=dark`) to every render URL for a known theme.
 - No real client names: UK Figma's insurer name is replaced by the demo client (Horizon Inc.).
 - UK client contact = `sd-uk-client-contact.json`, swapped in by `onboarding-uk.js` overriding `OBModal.loadContact`

@@ -73,6 +73,7 @@
         '<div class="relative' + (opts.linked ? ' rounded-md dark:bg-gray-900' : '') + '">' +
           '<input id="bank-' + id + '" data-bank-field="' + id + '" data-ob-skeleton type="text"' +
             (opts.numeric ? ' inputmode="numeric"' : '') +
+            (opts.maxlength ? ' maxlength="' + opts.maxlength + '"' : '') +
             ' autocomplete="' + (opts.autocomplete || 'off') + '" aria-invalid="false" aria-describedby="bank-' + id + '-hint bank-' + id + '-error" class="' + F.INPUT + '">' +
           F.errorIcon() +
         '</div>' +
@@ -126,8 +127,8 @@
       field('firstName', 'Account Holder First Name', { autocomplete: 'given-name' }) +
       field('lastName', 'Account Holder Last Name', { autocomplete: 'family-name' }) +
       field('sortCode', 'Sort Code', { numeric: true, help: 'Can’t find sort code?', hint: uk.hints.sortCode, linked: true }) +
-      field('account', 'Account Number', { numeric: true, help: 'Can’t find account number?', hint: uk.hints.account }) +
-      field('verify', 'Re-Enter Account Number', { numeric: true });
+      field('account', 'Account Number', { numeric: true, maxlength: 8, help: 'Can’t find account number?', hint: uk.hints.account }) +
+      field('verify', 'Re-Enter Account Number', { numeric: true, maxlength: 8 });
 
     var types = Array.prototype.slice.call(fieldsEl.querySelectorAll('[data-bank-type]'));
     var typeError = fieldsEl.querySelector('[data-bank-type-error]');
@@ -140,7 +141,8 @@
 
     function bankFor(code) { return uk.sortCodeBanks[digits(code)] || uk.defaultBank; }
     function sortCodeValid(v) { return /^\d{6}$/.test(digits(v)) && !/^0+$/.test(digits(v)); }
-    // TODO(confirm): Figma's message says 1-17 digits; UK account numbers are 8, so 8 are required.
+    // UK account numbers are exactly 8 digits (Andrian 2026-12-12; Figma's message said 1-17).
+    // TODO(confirm): error copy "Account number must be 8 digits" (sd-uk-bank.json messages.accountInvalid).
     function accountValid(v) { return /^\d{8}$/.test(v) && !/^0+$/.test(v); }
     function name(required) {
       return function (v) {

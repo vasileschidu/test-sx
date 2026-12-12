@@ -28,7 +28,7 @@
     "sortCodeRequired": "Sort Code is required",
     "sortCodeInvalid": "Sort Code is not valid",
     "accountRequired": "Account Number is required",
-    "accountInvalid": "Account Number must be numeric digits between 1 and 17",
+    "accountInvalid": "Account number must be 8 digits",
     "accountMismatch": "Account numbers don't match"
   },
   "help": {
