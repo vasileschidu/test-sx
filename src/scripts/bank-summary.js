@@ -55,7 +55,7 @@
 
   function edit(href, what) {
     // UK only (US unchanged, Andrian): relative keeps the absolute sr-only label inside the scrolling panel (else it extends the document).
-    return '<a href="' + href + '" class="' + (UK ? 'relative ' : '') + 'inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 shrink-0">Edit<span class="sr-only"> ' + what + '</span></a>';
+    return '<a href="' + href + '" class="' + (UK ? 'relative ' : '') + 'shrink-0 rounded text-sm leading-5 font-medium text-[#2563eb] dark:text-blue-400 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">Edit<span class="sr-only"> ' + what + '</span></a>';
   }
 
   function group(items, href, what, extra) {
