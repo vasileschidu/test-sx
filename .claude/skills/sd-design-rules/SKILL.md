@@ -194,7 +194,7 @@ Dark mode came from main (Vasile, `theme-init.js`, `?theme=dark|light`, class-ba
   1px line `-mb-px`, or a 3-row receipt ends up 3px taller than Figma. Dash 5/5 #d1d5db = `bg-[linear-gradient(to_right,#d1d5db_50%,transparent_50%)] bg-size-[10px_1px]`.
 - **Figma "UK Flow" page** (`1702:93400`, file [LAUNCHED] Default Flow, sd-figma 2026-12-11): US frames cloned from
   Multi-Party Flow and converted (chrome swapped to the UK Side Menu / Mobile Header / Mobile Footer components in
-  section "🧩 Sandbox Components (UK)"; (m)/(t) frames grow with the 194-high UK footer). The running app wins over the
+  section "🧩 Sandbox Components (UK)"; (m)/(t) frames grow with the 144-high UK footer (+28 FCA line)). The running app wins over the
   UK Figma (`3xOqsx6…`): step 1 is "Verification Step" (email code), step 2 "Confirm Identity" (claim no + postcode).
   No demo-scenario pills; each top-level section has a "Scenario note" text (Inter Medium 24, gray/600, x 80 y 24).
   CoP dialogs = the Expiration modal recipe (centered illustration 48 on warning/danger secondary + result card), X right
@@ -263,6 +263,10 @@ Adapted from the suite `usage-budget` skill. Quality comes first: if a cheaper s
 - After wiring, list trigger -> target for every arrow and check each against the flow map.
 - No screen may be cut off: frames grow to their full content; in the prototype the content container scrolls, while
   header, footer and side menu stay fixed (MP convention). Long dialogs scroll inside their body.
+- **UK page arrows (Andrian 2026-12-12): sections 0–4 = 18 after his edit (he deleted Message/Expiration/Contact Us), sections 5–CoP = 22 (CoP = one "Next (CoP result)" arrow); desktop only.** Repeated screens with the same CTA (phone lane
+  of step 1, 4.0.1/4.0.2 disabled variants, validation rows) get no arrow; one arrow from the frame closest to the target
+  (e.g. Done from 3.3.3, not 3.3). Section 4 exits: one into 5.0 (VC) and one into 6.0 (Bank); the VC scenario entries
+  (Business / 3DS) belong to section 5.
 - No "Scenario note" texts and no app "Demo scenario" pill in any frame; lanes are named subsections (MP way).
 - Chrome components (side menu, mobile header/footer): semi-transparent paints (white/10, /15, /25, /30) stay unbound,
   as in MP; binding them makes instances render opaque.

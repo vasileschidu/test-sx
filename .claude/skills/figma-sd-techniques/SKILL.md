@@ -361,3 +361,57 @@ reference frame `1545:94795` (and wrapper `1537:101776`) no longer exists; 4.12 
   - The library Modal/Header (Type=Only X) cannot resize its nested X. Hide it and add an absolute "Close (x-mark)" instance to the Modal.
 
 - **Card Created card (VCN/Final Screen/Card) is a remote instance whose gradient and radius live on the instance itself** (the inner "Card" frame has no fill). Put the drop shadow and radius overrides on the instance (UK app: `0 20 50 -12 rgba(0,0,0,.25)`, r12). The "Download Card Details" fill sits on the nested `Button/Primary` instance; override its fill (blue-600 variable) and radius there. Searching TEXT with a regex can miss it; walk from the card's parent "Card actions" frame. (2026-12-11)
+
+## Mobile footer components (2026-12-12)
+- UK: component set "Sandbox / Mobile Footer (UK)" 1885:162666, Breakpoint=Mobile 1702:93981 / Tablet 1885:162634 (FCA text 384 wide, like the app at 768). All (t) instances use Tablet. Footer = 144 (terms links text-xs/font-medium, Powered-by row 20 with logo at +1), FCA line at y 144.
+- MP: "Sandbox / Mobile Footer" 878:25524, same fix, 144. MP Footer frames have bottom padding 0: when the instance grows, grow the frame + Footer min height by the same amount; on fixed 812/1024 frames use an instance bottom-padding override instead. Record Next y per frame before, diff after — some frames were already short.
+- Library SD/Footer/Type=Mobile (3:4580) is an older 108-tall layout; not used for new frames.
+- (t) frames cloned from (m) often keep the (m) height; the fill-height Footer then puts the spare space ABOVE Next. Check frame height = content height (never below 1024). Fixed on MP 8.x (t) 2026-12-12.
+- Bordered cards: Figma draws the 1px stroke inside the padding, the app's border adds 2px. Set strokesIncludedInLayout = true on those cards.
+- On the MP page `page.findAll` can fail with "Unknown error"; use findAllWithCriteria({types:['FRAME']}) and audit only connectors near the changed frames.
+
+## UK minimal arrows, sections 0–4 (2026-12-12)
+- **All 47 connectors on the UK page were hidden (`visible=false`)**, not deleted. Before drawing, list hidden ones: re-use
+  (unhide) an existing one when it is the right trigger → target and `auditArrows` is clean; rebuild only the ones that fail.
+  Leave the other hidden ones alone (they are the "too many" set).
+- Rebuild loop that converged every time (5/5, one correction each, incl. both ends inside the same section): clone the US
+  source `1361:67158` (srcW [7312, 2408]) onto the PAGE, `deriveW`, then `req += wanted − got`, max 3 tries, remove failed
+  clones, and remove the old hidden connector only after the new one lands within 8 px.
+- `get_screenshot` of a section shows connectors parented to that section (and some page-level ones crossing it) but NOT
+  page-level arrows like Contact Us / Decline / Done / Bank. For the eye check, also dump frame boxes + `connectorSegments`
+  and render an SVG schematic with playwright-core + system Chrome (scratchpad `arrows/render.mjs` pattern).
+
+- "Country Dropdown" instances were FIXED 312 inside FILL cards (5px wider than fields) — always FILL.
+- Desktop frames can have Content FIXED taller than the frame, hiding a pushed-down CTA; check layoutSizingVertical.
+- exportAsync fails on hidden connectors: skip visible=false in audits. On the MP page, query per section/frame, not the whole page.
+- App measuring: UK pages with the demo "Prototype" pill add max-lg:pb-32 to body — subtract it before comparing page heights.
+
+## UK arrows — Andrian's style (read from his edits, 2026-12-12)
+- Style = MP clone: ELBOWED, stroke 2, blue-400 (variable-bound), radius 24, arrowhead at the target only, label Inter Bold 48.
+- **Fewer arrows:** he deleted the three small info-modal arrows from Choose Payment (Message / Expiration / Contact Us
+  cells). Kept: happy path step to step, branch outcomes (revoked, expired, declined), Learn More, the side-menu
+  Contact Us / Decline Payment. Draw an info/help modal only when he asks for it (he later asked for "How you can use your
+  Virtual Card" and "Can't find sort code?").
+- **Checkbox → state below:** he re-attached "Tick consent" to the checkbox's LEFT magnet: the line leaves left, drops
+  56 px left of the checkbox (inside the frame's margin, clear of text), runs right just above the next frame and enters its
+  top. Use `connectorEnd = {endpointNodeId: checkbox, magnet: 'LEFT'}`, W = (checkbox.x − 56, target.y − 178). The US source
+  clone follows it on the first correction. Only where the column left of the checkbox is empty (on the right-aligned bank
+  consents, exit right instead).
+- **Cross-section horizontals run above the sections** (y ≈ −267 / −331, the free canvas above the top row) when the gap
+  above the target frame is tight; he moved the "Instant Virtual Card" approach from y 199 (inside section 5) to −267.
+  Same idea for row 6: horizontals in the free band between section 5's bottom (30127) and row-6 tops (32175).
+- Entries: target frame top `position {x: 864, y: 0}` (desktop), second arrow into the same frame at x 1000–1100.
+  Exits: `position` at the trigger's right edge, mid-height; several arrows from one button: exits ≥ 9 px apart.
+- Lanes: 48 px right of the desktop column (in-section), or in the 1024 / 2048 gaps between subsections / sections.
+  Parallel bundles 64 px apart, bands 96 px apart, ordered so they nest (top exit → innermost lane → highest band →
+  farthest target); then they never cross.
+- Known unavoidable crossing: anything leaving Bank Details 6.1 downward on the right must cross the CoP bundle that leaves
+  6.3 Next; "Can't find sort code?" crosses it (7 crossings, 2026-12-12). A left route would run over the "Sort Code" label.
+- `get_screenshot` of a section does not draw page-level connectors; check those with the SVG schematic (scratchpad
+  `arrows/render.mjs`).
+
+
+### Label boxes and one-arrow CoP (2026-12-12, UK fix)
+- **Label box:** the connector's `exportAsync({format:'SVG_STRING'})` has `<rect … fill="#60A5FA" transform="translate(x[ y])">`. `translate` may hold only x (y = 0). Absolute box = rect + the tip-anchor offset (ox, oy) used by `connectorSegments`. The label sits at the path's **midpoint**, not on the longest segment. Check every box against frames, other labels and all lines, with an 8 px margin.
+- **Vertical lane labels:** the lane must be at least half the label width plus 16 from the nearest frame edge, and from any other vertical line spanning that y. Narrow gaps (about 1344 px between UK columns) fit about 3 labelled lanes.
+- **CoP:** one "Next (CoP result)" arrow from 6.3 Next to the first scenario column (6.3.6), on band y 31900. Help "Can't find sort code?" (6.1 → 6.4) must cross the 2 Next exit stubs (topologically unavoidable: 6.4 sits below 6.3, whose Next arrows go right and up). "Enter the details" now goes 6.0 → 6.1.
