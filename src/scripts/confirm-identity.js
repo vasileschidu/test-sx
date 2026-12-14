@@ -18,7 +18,7 @@
 (function () {
   'use strict';
 
-  // UK (?flow=uk): phone only, a 10-minute code and "+447****56" (src/data/sd-uk-verification.json).
+  // UK (?flow=uk): email or phone at random (?channel=email|phone forces one), a 2-minute code, "+447****56" (src/data/sd-uk-verification.json).
   var DATA_PATH = window.OBFlow && window.OBFlow.isUK && window.OBFlow.isUK()
     ? '../../data/sd-uk-verification.json'
     : '../../data/sd-verification.json';

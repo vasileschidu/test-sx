@@ -233,3 +233,205 @@ reference frame `1545:94795` (and wrapper `1537:101776`) no longer exists; 4.12 
 - **cloneArrow first-try offset is about (−156, +145…151)** for a `position` trigger (5 arrows, 2026-11-09). One
   correction W + (requested − actual) landed all 5 within 6px. Use one correction, then stop.
 - Gap above a bottom CTA in (m)/(t)/desktop form frames is `16 + Spacer + 16`. For a 56 minimum give the Spacer `minHeight 24`; don't switch a non-growing Spacer to grow (it moves the CTA to the frame bottom).
+- **Cross-page arrows (UK Flow page `1702:93400`, 2026-12-11, 30 arrows, 0 issues):** cloneArrow works from the US source
+  `1361:67158` on another page: `src.clone()` then `appendChild` into a temp frame on the target page, with
+  `srcW = [7312, 2408]` (the source is a straight drop, so `connectorSegments` returns [] for it and `deriveW` falls back to
+  the endpoint values; take these numbers as is). First try lands at (−155, +151); one correction always converged.
+  Planner kept in the run: lanes = column right + 48/80/112/144 (in-section) or a gap lane between top-level sections
+  (cross-section, approach = target top − 64), reject on screen hit or same-axis overlap with any earlier segment.
+- Several triggers in one row (5.0 Message / Expiration / Contact Us cells): give each exit a different `y` (6 / 19 / 32),
+  or the exit horizontals overlap and every candidate is rejected.
+- **General/Button only renders fill-based (heroicons-solid) icons**; an outline icon in its icon slot is invisible.
+- **A FILL + grow Footer inside a HUG frame blocks the HUG**; set the Footer `layoutSizingVertical='HUG'`, then re-measure
+  in a new call (layout reads in the same call are stale).
+- `findOne` / `findAll` throw on LINE nodes: guard with `n.type === 'FRAME'` before calling them on children.
+- A failed `insertChild` into an instance leaves the `createInstance()` result at the page root (12 stray "Flags" at 0,0
+  found later). To change a flag inside an instance, `swapComponent` the inner placeholder-icon instance instead.
+- `Modal/Header` is VERTICAL: put the X right with `counterAxisAlignItems = 'MAX'` on the instance.
+- Component-property matching by suffix (`k.endsWith('Text')`) also hits the boolean `TH/Text` → "incompatible type".
+  Normalise the key (`k.split('#')[0]` minus the arrow/space prefix) and compare exactly.
+- Removing nodes from a `findAll` list where one contains another throws "node does not exist": skip `n.removed`.
+- A multi-line text (bullets separated by `\n` in ONE text node) loses its other lines with a whole-text `setText`;
+  rebuild the full string.
+- Subsections placed under a sibling **before** that sibling grew end up overlapping it. After building, restack the
+  child sections (y += h + 512), fit every section bottom-up, and run a sibling-overlap check at every level.
+- Detached fields keep their inner instances' `CHANGE_TO / ON_HOVER` reactions to library variants on no page: the
+  prototype audit counts them as fine (variant swap), not broken.
+- **Cross-page `clone()` drops prototype reactions** (2026-12-11, US Review and agree 8.14 → UK page): the "Scroll end
+  trigger" / "Scroll down" reactions were gone on the copy. Re-add them with `setReactionsAsync`, copying the source's
+  reactions and replacing `destinationId` with the new at-end frame.
+- **`upload_assets` with `nodeIds`: one failed POST (404) shifted the image→node mapping.** After uploading, read each
+  target's `imageHash` and set the right hash explicitly (`{type:'IMAGE', scaleMode:'FILL', imageHash}`); hashes stay
+  usable in the file once uploaded.
+- A `use_figma` call can hit the 600 s MCP idle timeout and still apply (section created). Re-read the canvas before retrying.
+- Text inside library button instances often has mixed `fontName`: load `getRangeAllFontNames(0, len)` before editing.
+- Unstyled texts / raw fills in cloned frames: map `fontSize/style` → library text style and `r,g,b` → primitive
+  variable (import gray/blue/red/base candidates once, index by rgb) and bind; 132 texts + 78 fills in one call, no misses.
+- After re-binding text fills to a variable, a paint whose base colour was 0,0,0 can still render black (amber/red value
+  texts in CoP 8.3.x). Bake it: `paint.color = variable.resolveForConsumer(node).value` (rgb only), then
+  re-bind with `setBoundVariableForPaint`. Screenshot afterwards; 15 of 7509 paints needed it.
+- Clip audit (2026-12-11, UK page): walk each screen frame and compare every visible node's absoluteBoundingBox with its
+  nearest clipping ancestor. Skip: the page behind a modal, the dialog body's own scroller, "Waves Illustration" (decorative
+  crop, same in MP), closed screens that scroll on the frame (ov VERTICAL, as MP 2.7). Typical real hit: footer/CTA cut by
+  56–115 px when the frame was not grown after content changed. Script: scratchpad figma-uk/clipaudit.js pattern.
+- **Variable-bound paints with opacity below 1 render at opacity 1 in INSTANCES** (UK chrome, 2026-12-11: white language
+  pill, bright divider, white hamburger square, undimmed upcoming steps, white 5th header segment). The master renders
+  right and the plugin API and `exportAsync` SVG even report 0.1 on the instance, but the editor and `get_screenshot`
+  draw it opaque. `resetOverrides()` made it worse. Fix that worked: keep semi-transparent paints UNBOUND (plain
+  white + opacity, as MP does) in the masters, then copy the master fills onto every instance node, walking instance and
+  master **by child index** (override ids `I<inst>;<a>;<b>` do not map to master nodes for nested instances). Bind only
+  opaque paints. Verify on real screens with `get_screenshot` (instances), never on the master alone.
+- `get_screenshot` and the plugin's `exportAsync` can disagree on instances (see above). Trust `get_screenshot`: it is what
+  the user sees in the editor.
+- **A connector end cannot attach to an instance sublayer** ("Invalid endpointNodeId" for `I…;…` ids). Attach to the
+  instance and set `position` to the sublayer's offset (link right edge, mid height) so the arrow starts on the trigger.
+- Several arrows from one button: the exit y must differ by about 8 px or more (ey 46 and 53 rendered 5 px apart and
+  failed the overlap check). The rendered exit y is not exactly button.y + ey.
+- Connectors parented to the PAGE cannot be screenshotted on their own. For close-ups of section-level connectors,
+  screenshot the parent section (about 0.5 scale) and crop with `sips -c H W --cropOffset Y X` (no PIL on this Mac).
+- **cloneArrow offset when both ends share a nested section (2026-12-11, UK section 6 lanes):** a clone whose two endpoints
+  sit inside the same section renders its waypoints relative to that common-ancestor section (plus ≈80 px in x), not the
+  page: pass `W = W_wanted + ancestorAbs + (80, 0)` and parent the clone on the page. Common ancestor = page → plain W.
+  A section parent for the clone (S6 / Sign) gave editor auto-routes or doubled offsets; avoid. Upward arrows (trigger below
+  target): clone a page-level upward source (UK "Submit Code" 1745:142129, W 8891/102), not "Request Code".
+- Moving frames/subsections that have (hidden) connectors: put the connectors whose BOTH ends move into a temp SECTION at
+  page 0,0, shift it by Δ, append them back to their old parent/index — the route moves with them. One-end-moved
+  connectors stay attached but keep a stale route: list them.
+
+### UK FCA line and receipt edge (2026-12-11)
+- The UK "Sandbox / Mobile Footer (UK)" instance holds the FCA text **absolute, 29px below the instance**. Where the local
+  "Footer" frame is FILL with `primaryAxisAlignItems=MAX`, growing the screen frame just moves the footer down and the FCA stays
+  clipped. Fix it on the local Footer frame, not the component: `paddingBottom += 43 - spare` (m 72, t 58), so the FCA ends 43 above the frame bottom.
+  Where Footer is HUG, set frame height = FCA bottom + 43, and clear any stale `minHeight` on Footer/CTA first (a 294 / 184 min-height made the audit flag clipping).
+- A boolean SUBTRACT takes the fill of the **top** layer (a new ellipse = #D9D9D9), not the base rectangle. Set `fills` after the operation, then `figma.flatten` it
+  so the clip audit does not count the cutter ellipses that stick out.
+- Page-colour "bites" (app `radial-gradient(circle_at_50%_100%,transparent_7px,…)`, tile 22.4×7, offset 3.8): a 7px rect minus 14px circles at x = 15 + 22.4k − 7, y 0.
+- **Absolute children in instances: use CENTER, not STRETCH, and size them in the master.** The FCA line in Mobile Footer
+  (UK) was STRETCH; the API and get_screenshot showed it centred, but Andrian's editor drew it as a narrow box left of
+  centre. Width/x overrides on an absolute child are refused in instances ("relative-transform"; resize is ignored).
+  Now: master text 343 wide, constraint CENTER (matches the app's 343 at 375; at 768 the app uses 384, so it wraps 1 word earlier).
+
+### Hover tooltips and multi-line fields in modal frames (2026-12-11)
+- App hover tooltip = SMART "Tooltip/Textfield" (Arrow position=Bottom, Left=true), Description = the app text, width 311 (m) / 343 (t/d).
+  Add it as an ABSOLUTE child of the screen frame (not inside the modal, which clips), x = icon.x − 12, y = icon.y − height − 12; darken the hovered icon to gray-900.
+- Long text in a Text Field [New] instance: set the text node textAutoResize HEIGHT + FILL, the wrappers to HUG, and padding 8/8 on the bordered "Input/Cell" (app textarea py-2).
+- **UK m/t footer geometry (2026-12-11):** the app puts the English pill at doc height − 172. In Figma: frame height = app doc height at an 812/1024 viewport (usually 864/1076); Footer frame paddingBottom 56 → footer instance at h − 198, English pill at h − 174, FCA still visible. The CTA then lands within 2px of the app. Measure the app with measure.mjs at 812/1024. Don't use sweep screenshots taken at the Figma frame height: their content area is taller, so their CTA is lower. Ignore a doc height inflated by the absolute demo pill (5.0: doc 940 but English at 692 → use 864).
+  - **Update (2026-12-11, section 3):** exact match = frame height = app doc height, Footer paddingBottom **58**, minHeight 280 → CTA at h − 280 and English text at CTA + 106, same as the app. The remaining few px below English come from the shared `Sandbox / Mobile Footer (UK)` component: app Terms row is 20 high (Figma 16) and the Powered-by row 20 (Figma 18), so Powered by/FCA sit 4–5px higher in Figma. That is a component fix (global), not a per-frame one. Ask before changing it.
+- **Responsive prototype mode (Andrian views it, 2026-12-11):** Figma resizes each top-level frame to the browser window. A FILL CTA/Footer with paMAX and no minHeight collapses, and its buttons then overflow upward onto the content (8.6 bug). The structure to copy is the reference SD Versioning 3xOqsx6FVPNEAiSSpPCLJN 19484:94923.
+  - Desktop: frame overflow HORIZONTAL; Trailing Side overflow VERTICAL with gap 56 (the gap sits here, and Container paddingBottom is 0); CTA FILL, paMAX, minHeight = its own content height.
+  - m/t: Container overflow VERTICAL with clip; Footer FILL with minHeight = its content height.
+  - Test by resizing a clone to 1728×800 / 375×667, then measure the gap between the content and the CTA.
+- **Validation rows from a cloned screen (2026-12-11):** clone an existing error row and set each Text Field [New] with
+  `setProperties({Error, Text, Write Text, BH, BH Text})`. For an empty field, use Text=Placeholder and Write = its placeholder, or ' ' when it has none; that keeps the (!) on the right.
+  The UK phone field is a raw frame, not an instance. For its error state, copy the strokes of an error Input/Cell, the red-900 value fill (red-300 for a placeholder) and the Help text fill. Show Help text, then swap the trailing hidden Placeholder Icon to the (!) main component and copy its vector fills.
+  Frames are FIXED and the Footer has a minHeight, so the content clips silently. Grow the frame by (Leading content + gap + Footer minHeight) − Content height. On d, grow by the Leading content's growth versus the source.
+- **UK date picker:** use the component set `Date Picker (UK) – SEDatePicker` (`1828:156495`, in 🧩 Sandbox Components (UK)). Its variants are Dec 1978 (DOB default = 30 years before max) and Dec 2026 (incorporation: today 11 in blue-600, later days disabled).
+  Place it as an ABSOLUTE child of the screen frame at the input x, input bottom + 8, and set the field to State=Focused. The app has no arrows and no calendar icon.
+- **Disabled Country value (UK):** the app select has px 40 (`pl-10 pr-10`, truncate), so the visible text is 229 wide at 375. In Figma, the row frame around the flag and text has paddingRight 40 (set on all 90 on 2026-12-11). Keep it on clones.
+- **Chips at page zoom:** nested sections start at 80/80 at every level, as in MP. Below ~40% zoom, Figma draws section chips at a fixed screen size, so they overlap anyway, in MP too. get_screenshot does not render chips, so it can't prove the overlap either way.
+- **Check numbers before naming new frames (2026-12-11):** list every frame name in the section first. My first validation rows reused 5.4/5.5/5.8, which the VC modals and Summary already had, so I renumbered them to 5.6.x (Individual) and 5.7.x (Business). Measure button positions on the button frame, not its "Next" text (16 px apart).
+- **Moving a Tooltip arrow (2026-12-11):** a detached Tooltip/Textfield keeps 3 arrow vectors (Bottom Left / Middle / Right), and only one is visible. Use `findOne(n => n.type === 'VECTOR' && n.visible)` and delete the hidden ones. The vector is rotated 180°, so its x is its right edge: `x = iconCentre − w/2 − tip.x − Bottom.x + w`. Check it on a zoomed render; the numbers alone passed while the wrong vector had moved.
+- **CoP mobile tooltips:** the app tooltip is 311 wide at 375, opens at icon.x − 12 and runs off-screen (app bug). In Figma: x 32 (2rem margin each side, the app's max-width rule), arrow centred on the icon, and the hovered icon set to gray-900.
+- **Bank Account Information m/t footer:** in the app the Next top sits 276 above the page end. Use Footer paddingBottom 54 and minHeight 276, not 72/294. The English pill is then +106 below Next (app +104) and the FCA line has 25 px spare.
+
+### Closed / status screens on the UK page (2026-12-11)
+- **Clone the UK 2.7 card, then edit the auto-layout** (Card > Header > Illustration / title / Info > Reason, Details > rows).
+  Build a detail row by cloning the "Issued By" row; for a value with a badge, wrap the value text in a VERTICAL frame (gap 2)
+  and add the SMART System `Badge` (Gray `e487f08a…`, Green `abd8ef06…`), then swap its icon to heroicons-mini
+  information-circle `93fb58bb…` / check-circle `5095203d…` (the default badge icon is an ×).
+  Icons: export the reference illustration with `exportAsync({format:'SVG_STRING'})` in the source file and rebuild it with
+  `createNodeFromSvg` (24 box, `viewBox="12 12 24 24"`). It is the real glyph, not one picked from the library by name.
+- **UK 2.7 containers clip (Contact, Client contact, Phone Number), but MP's don't.** A tooltip, hover chip or cursor taken from MP
+  1.7.2–1.7.5 is cut off. Set `clipsContent=false` from the Value frame up to Contact, and keep Card clipping as MP does.
+  Moving MP's phone "Value" row across pages works without switching pages: `getNodeByIdAsync(mpId).clone()`, then insert it into the UK frame.
+- Cloning a UK CTA can bring a **disabled** General/Button (40 %, arrow). Set `State=Default` on the wrapper AND the inner
+  Button/Primary, and set every `…Icon` boolean to false. The label text survives the variant change.
+- Mobile copy tooltip: centre it above the icon (`x = copy.x + 9 − w/2`, `y = −35`), as the app does. MP (m) has it beside the icon.
+- **The FCA text in "Sandbox / Mobile Footer (UK)" (1702:94609) is ABSOLUTE.** A clone keeps `layoutPositioning='ABSOLUTE'`, so in
+  an auto-layout parent it adds no height and the parent hugs to the pill only. Set `layoutPositioning='AUTO'` (then FIXED width
+  and `textAutoResize='HEIGHT'`), and re-measure the Card in a NEW call before growing the frames.
+- **Comparing icons (2026-12-11):** never compare a 1x Figma screenshot with a 2x app screenshot; the glyph looks smaller and heavier. Compare like this:
+  - Figma: export the icon at 4x with `node.exportAsync({format:'PNG',constraint:{type:'SCALE',value:4}})` and `figma.base64Encode`.
+  - App: screenshot the `<img>`/`<svg>` box at deviceScaleFactor 4.
+  - Compare the dark-pixel bbox and ink count of both.
+  - Get the glyph position from `vector.absoluteRenderBounds` relative to the Modal.
+- **Close X in SD modals:**
+  - The app uses heroicons-mini/x-mark, 20px, filled gray-500. It sits at panel 26,26, or 26,22 in the "how to use" modals.
+  - Learn More (0.1) is the exception: heroicons-outline/x-mark, 24px, stroke 1.5, gray-400, at (panel width − 40, 16).
+  - The library Modal/Header (Type=Only X) cannot resize its nested X. Hide it and add an absolute "Close (x-mark)" instance to the Modal.
+
+- **Card Created card (VCN/Final Screen/Card) is a remote instance whose gradient and radius live on the instance itself** (the inner "Card" frame has no fill). Put the drop shadow and radius overrides on the instance (UK app: `0 20 50 -12 rgba(0,0,0,.25)`, r12). The "Download Card Details" fill sits on the nested `Button/Primary` instance; override its fill (blue-600 variable) and radius there. Searching TEXT with a regex can miss it; walk from the card's parent "Card actions" frame. (2026-12-11)
+
+## Mobile footer components (2026-12-12)
+- UK: component set "Sandbox / Mobile Footer (UK)" 1885:162666, Breakpoint=Mobile 1702:93981 / Tablet 1885:162634 (FCA text 384 wide, like the app at 768). All (t) instances use Tablet. Footer = 144 (terms links text-xs/font-medium, Powered-by row 20 with logo at +1), FCA line at y 144.
+- MP: "Sandbox / Mobile Footer" 878:25524, same fix, 144. MP Footer frames have bottom padding 0: when the instance grows, grow the frame + Footer min height by the same amount; on fixed 812/1024 frames use an instance bottom-padding override instead. Record Next y per frame before, diff after — some frames were already short.
+- Library SD/Footer/Type=Mobile (3:4580) is an older 108-tall layout; not used for new frames.
+- (t) frames cloned from (m) often keep the (m) height; the fill-height Footer then puts the spare space ABOVE Next. Check frame height = content height (never below 1024). Fixed on MP 8.x (t) 2026-12-12.
+- Bordered cards: Figma draws the 1px stroke inside the padding, the app's border adds 2px. Set strokesIncludedInLayout = true on those cards.
+- On the MP page `page.findAll` can fail with "Unknown error"; use findAllWithCriteria({types:['FRAME']}) and audit only connectors near the changed frames.
+
+## UK minimal arrows, sections 0–4 (2026-12-12)
+- **All 47 connectors on the UK page were hidden (`visible=false`)**, not deleted. Before drawing, list hidden ones: re-use
+  (unhide) an existing one when it is the right trigger → target and `auditArrows` is clean; rebuild only the ones that fail.
+  Leave the other hidden ones alone (they are the "too many" set).
+- Rebuild loop that converged every time (5/5, one correction each, incl. both ends inside the same section): clone the US
+  source `1361:67158` (srcW [7312, 2408]) onto the PAGE, `deriveW`, then `req += wanted − got`, max 3 tries, remove failed
+  clones, and remove the old hidden connector only after the new one lands within 8 px.
+- `get_screenshot` of a section shows connectors parented to that section (and some page-level ones crossing it) but NOT
+  page-level arrows like Contact Us / Decline / Done / Bank. For the eye check, also dump frame boxes + `connectorSegments`
+  and render an SVG schematic with playwright-core + system Chrome (scratchpad `arrows/render.mjs` pattern).
+
+- "Country Dropdown" instances were FIXED 312 inside FILL cards (5px wider than fields) — always FILL.
+- Desktop frames can have Content FIXED taller than the frame, hiding a pushed-down CTA; check layoutSizingVertical.
+- exportAsync fails on hidden connectors: skip visible=false in audits. On the MP page, query per section/frame, not the whole page.
+- App measuring: UK pages with the demo "Prototype" pill add max-lg:pb-32 to body — subtract it before comparing page heights.
+
+## UK arrows — Andrian's style (read from his edits, 2026-12-12)
+- Style = MP clone: ELBOWED, stroke 2, blue-400 (variable-bound), radius 24, arrowhead at the target only, label Inter Bold 48.
+- **Fewer arrows:** he deleted the three small info-modal arrows from Choose Payment (Message / Expiration / Contact Us
+  cells). Kept: happy path step to step, branch outcomes (revoked, expired, declined), Learn More, the side-menu
+  Contact Us / Decline Payment. Draw an info/help modal only when he asks for it (he later asked for "How you can use your
+  Virtual Card" and "Can't find sort code?").
+- **Checkbox → state below:** he re-attached "Tick consent" to the checkbox's LEFT magnet: the line leaves left, drops
+  56 px left of the checkbox (inside the frame's margin, clear of text), runs right just above the next frame and enters its
+  top. Use `connectorEnd = {endpointNodeId: checkbox, magnet: 'LEFT'}`, W = (checkbox.x − 56, target.y − 178). The US source
+  clone follows it on the first correction. Only where the column left of the checkbox is empty (on the right-aligned bank
+  consents, exit right instead).
+- **Cross-section horizontals run above the sections** (y ≈ −267 / −331, the free canvas above the top row) when the gap
+  above the target frame is tight; he moved the "Instant Virtual Card" approach from y 199 (inside section 5) to −267.
+  Same idea for row 6: horizontals in the free band between section 5's bottom (30127) and row-6 tops (32175).
+- Entries: target frame top `position {x: 864, y: 0}` (desktop), second arrow into the same frame at x 1000–1100.
+  Exits: `position` at the trigger's right edge, mid-height; several arrows from one button: exits ≥ 9 px apart.
+- Lanes: 48 px right of the desktop column (in-section), or in the 1024 / 2048 gaps between subsections / sections.
+  Parallel bundles 64 px apart, bands 96 px apart, ordered so they nest (top exit → innermost lane → highest band →
+  farthest target); then they never cross.
+- Known unavoidable crossing: anything leaving Bank Details 6.1 downward on the right must cross the CoP bundle that leaves
+  6.3 Next; "Can't find sort code?" crosses it (7 crossings, 2026-12-12). A left route would run over the "Sort Code" label.
+- `get_screenshot` of a section does not draw page-level connectors; check those with the SVG schematic (scratchpad
+  `arrows/render.mjs`).
+
+
+### Label boxes and one-arrow CoP (2026-12-12, UK fix)
+- **Label box:** the connector's `exportAsync({format:'SVG_STRING'})` has `<rect … fill="#60A5FA" transform="translate(x[ y])">`. `translate` may hold only x (y = 0). Absolute box = rect + the tip-anchor offset (ox, oy) used by `connectorSegments`. The label sits at the path's **midpoint**, not on the longest segment. Check every box against frames, other labels and all lines, with an 8 px margin.
+- **Vertical lane labels:** the lane must be at least half the label width plus 16 from the nearest frame edge, and from any other vertical line spanning that y. Narrow gaps (about 1344 px between UK columns) fit about 3 labelled lanes.
+- **CoP:** one "Next (CoP result)" arrow from 6.3 Next to the first scenario column (6.3.6), on band y 31900. Help "Can't find sort code?" (6.1 → 6.4) must cross the 2 Next exit stubs (topologically unavoidable: 6.4 sits below 6.3, whose Next arrows go right and up). "Enter the details" now goes 6.0 → 6.1.
+- **A connector label cannot be moved through the API.** `connectorTextPosition` and `connectorTextOffAxisOffset` exist on the node, but reading them throws "not a supported API". The label sits at the path midpoint. To move it, either change the route (lane or approach) or have Andrian drag the label along the line in the editor.
+
+## Derived pages by cloning sections (2026-12-12, UK Virtual Card / UK FPS & VC simplified)
+- `section.clone()` + `newPage.appendChild(c)` + same x/y: instances keep pointing at the UK page's local components
+  (don't clone the 🧩 section). Connectors INSIDE the cloned section whose both ends are in it are remapped to the clone
+  automatically; ends outside it still point at the old page.
+- Map an old endpoint to its clone by the **name + type + occurrence-among-same-named-siblings** path from the top section,
+  then check the bbox is identical. A plain child-index path fails (clone child order can differ).
+- Collect every mapping BEFORE removing anything (hidden connectors, subsections), or the paths shift and the call rolls back.
+- Page-level arrows: `o.clone()`, append to the new page, same x/y, set both ends to the mapped ids (keep position/magnet).
+  Routes came out with identical bbox and (all but one) byte-identical SVG: no cloneArrow needed when nothing moves.
+- Retargeting a copied arrow to a different frame on the same band (CoP result → single reference frame) keeps the
+  route shape: only the last horizontal/vertical change. Check with connectorSegments + audit.
+- Source sections have no NAVIGATE reactions (234 CHANGE_TO only), so nothing to re-wire after the cross-page move.
+- **Set the label BEFORE measuring a cloned arrow (2026-12-12, simplified page, 5 of 17 arrows):** changing
+  `c.text.characters` after deriveW re-routed some clones (lane jumped ~4800 px left, over frames); deriveW had
+  reported the right W. Set the label right after attaching both ends, then deriveW + correction, then verify the
+  final route (a V segment at the lane x and an H at the approach y, ±10) in the same call. Re-audit at the end.
+- Label boxes: `<rect width height transform="translate(x[ y])">` in the connector SVG + the tip-anchor offset gives the
+  absolute box; the audit can then check labels against frames and each other.
