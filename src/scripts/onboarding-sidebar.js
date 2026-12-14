@@ -100,7 +100,7 @@
 
   function terms() {
     return TERMS.map(function (label) {
-      return '<a href="#" class="text-[11px] leading-4 font-medium text-white hover:underline ' + LINK + '">' + label + '</a>';
+      return '<button type="button" class="cursor-pointer text-[11px] leading-4 font-semibold text-white transition-colors hover:text-white/70 ' + LINK + '">' + label + '</button>';
     }).join('<span aria-hidden="true" class="text-xs leading-4 font-medium text-white">&bull;</span>');
   }
 
@@ -283,8 +283,8 @@
 
   function footerMarkup() {
     var links = TERMS.map(function (label) {
-      return '<a href="#" class="rounded text-xs leading-4 font-semibold text-gray-700 dark:text-gray-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' + label + '</a>';
-    }).join('<span aria-hidden="true" class="text-xs leading-4 font-medium text-gray-500 dark:text-gray-400">&bull;</span>');
+      return '<button type="button" class="inline-flex cursor-pointer items-center justify-center rounded px-1.5 py-0.5 text-xs/4 font-semibold text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:outline-blue-400">' + label + '</button>';
+    }).join('<span aria-hidden="true" class="text-xs leading-4 font-medium text-gray-700 dark:text-gray-400">&bull;</span>');
 
     var powered =
       '<span class="relative block h-[18px] w-[154.123px]" role="img" aria-label="Powered by Transcard">' +

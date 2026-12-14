@@ -684,7 +684,7 @@
       "</p>" +
       '<a href="' +
       esc(launcher) +
-      '" class="inline-flex w-fit items-center gap-1.5 rounded-sm text-sm font-semibold text-blue-600 dark:text-blue-400 transition-colors hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
+      '" class="inline-flex w-fit items-center gap-1.5 rounded-sm text-sm font-semibold text-blue-600 dark:text-blue-400 transition-colors hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:hover:text-blue-300">' +
       "Open the case launcher" +
       '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.19L10.22 5.53a.75.75 0 1 1 1.06-1.06l5 5a.75.75 0 0 1 0 1.06l-5 5a.75.75 0 1 1-1.06-1.06l3.72-3.72H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd" /></svg>' +
       "</a>" +
@@ -1553,8 +1553,8 @@
         note.innerHTML =
           '<img src="../../assets/onboarding/icon-info-circle-blue.svg" alt="" width="20" height="20" class="size-5 shrink-0">' +
           '<p class="min-w-0 flex-1 text-sm leading-5 text-blue-800 dark:text-blue-300">The check will be mailed to the address provided below. If address is wrong, please ' +
-          '<button type="button" data-ob-contact class="cursor-pointer font-semibold underline focus-visible:outline-2 focus-visible:outline-blue-600">contact us</button> or ' +
-          '<a href="payment.html" class="font-semibold underline focus-visible:outline-2 focus-visible:outline-blue-600">select different payment method</a>.</p>';
+          '<button type="button" data-ob-contact class="cursor-pointer font-semibold focus-visible:outline-2 focus-visible:outline-blue-600">contact us</button> or ' +
+          '<a href="payment.html" class="font-semibold focus-visible:outline-2 focus-visible:outline-blue-600">select different payment method</a>.</p>';
         note.hidden = false;
       }
     }

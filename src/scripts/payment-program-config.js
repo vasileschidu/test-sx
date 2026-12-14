@@ -773,7 +773,7 @@
       escapeHtml(programId) +
       '"' +
       (cohortId ? ' data-sup-link-cohort="' + escapeHtml(cohortId) + '"' : "") +
-      ' class="cursor-pointer underline decoration-gray-400 underline-offset-2 hover:text-blue-600 hover:decoration-blue-600 dark:hover:text-blue-400 ' +
+      ' class="cursor-pointer hover:text-blue-600 dark:hover:text-blue-400 ' +
       (cls || "") +
       '">' +
       text +
@@ -2547,7 +2547,7 @@
       key +
       '" aria-expanded="' +
       (open ? "true" : "false") +
-      '" class="mt-2 cursor-pointer text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400">' +
+      '" class="mt-2 cursor-pointer text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">' +
       (open ? "Hide suppliers" : "Show suppliers") +
       "</button>" +
       (open ? bulkNames(list) : "") +

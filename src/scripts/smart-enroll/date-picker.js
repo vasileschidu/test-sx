@@ -3,7 +3,8 @@
  * Andrian 2026-12-01: after comparing five variants (date-of-birth-variants.html) he chose no. 3 "Selects + days",
  * "dar sub stilul nostru".
  *
- *   SEDatePicker.attach(input, { max: Date, button: HTMLElement, start: Date })
+ *   SEDatePicker.attach(input, { max: Date, button: HTMLElement, start: Date, weekStart: 0 | 1 })
+ *   (weekStart: first day of the week, 0 = Sunday (default, US / Enroll), 1 = Monday (SD UK, Andrian 2026-12-10).)
  *   (max defaults to today; `start` = the month shown with no date yet, default 30 years back — Financial PCI date
  *   passes a future max + this month.)
  *
@@ -65,10 +66,10 @@
   function dateOf(k) {
     return new Date(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100);
   }
-  function weekdays() {
+  function weekdays(weekStart) {
     var out = [];
     for (var i = 0; i < 7; i += 1) {
-      var d = new Date(2026, 0, 4 + i); // Sun 4 Jan 2026 … Sat 10 Jan (weeks start on Sunday, US)
+      var d = new Date(2026, 0, 4 + weekStart + i); // Sun 4 Jan 2026 … Sat 10 Jan (weeks start on Sunday, US); +1 = Mon … Sun
       out.push([d.toLocaleDateString("en-US", { weekday: "narrow" }), d.toLocaleDateString("en-US", { weekday: "long" })]);
     }
     return out;
@@ -94,6 +95,9 @@
   function attach(input, opts) {
     if (!input || input._sedp) return null;
     opts = opts || {};
+    var weekStart = opts.weekStart === 1 ? 1 : 0; // 0 = Sunday (default), 1 = Monday
+    /** Column of a date in the week row (0…6), counted from weekStart. */
+    function col(d) { return (d.getDay() - weekStart + 7) % 7; }
     var today = new Date();
     today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     var max = opts.max || today;
@@ -215,7 +219,7 @@
 
     function daysHtml() {
       var pk = key(picked), nk = key(today), mk = key(max);
-      var startDow = new Date(year, month, 1).getDay();
+      var startDow = col(new Date(year, month, 1));
       var days = new Date(year, month + 1, 0).getDate();
       var inMonth = function (kk) { return kk && Math.floor(kk / 100) === year * 100 + month + 1 && kk <= mk; };
       var tabK = inMonth(focusK) ? focusK : inMonth(pk) ? pk : key(new Date(year, month, 1));
@@ -230,7 +234,7 @@
       }
       return (
         '<div class="mt-3 grid grid-cols-7 text-center text-xs/6 font-medium text-gray-500 dark:text-gray-400">' +
-        weekdays().map(function (w) { return '<abbr title="' + w[1] + '" class="no-underline">' + w[0] + "</abbr>"; }).join("") +
+        weekdays(weekStart).map(function (w) { return '<abbr title="' + w[1] + '" class="no-underline">' + w[0] + "</abbr>"; }).join("") +
         "</div>" +
         '<div role="group" aria-label="' + monthName(month) + " " + year + '" class="grid grid-cols-7 gap-y-0.5">' + body + "</div>"
       );
@@ -290,8 +294,8 @@
       else if (keyName === "ArrowRight") d = new Date(y, m, day + 1);
       else if (keyName === "ArrowUp") d = new Date(y, m, day - 7);
       else if (keyName === "ArrowDown") d = new Date(y, m, day + 7);
-      else if (keyName === "Home") d = new Date(y, m, day - d.getDay());
-      else if (keyName === "End") d = new Date(y, m, day + 6 - d.getDay());
+      else if (keyName === "Home") d = new Date(y, m, day - col(d));
+      else if (keyName === "End") d = new Date(y, m, day + 6 - col(d));
       else if (keyName === "PageUp" || keyName === "PageDown") {
         var st = (keyName === "PageUp" ? -1 : 1) * (shift ? 12 : 1);
         d = new Date(y, m + st, Math.min(day, new Date(y, m + st + 1, 0).getDate()));

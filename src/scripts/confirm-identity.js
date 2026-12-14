@@ -18,7 +18,10 @@
 (function () {
   'use strict';
 
-  var DATA_PATH = '../../data/sd-verification.json';
+  // UK (?flow=uk): phone only, a 10-minute code and "+447****56" (src/data/sd-uk-verification.json).
+  var DATA_PATH = window.OBFlow && window.OBFlow.isUK && window.OBFlow.isUK()
+    ? '../../data/sd-uk-verification.json'
+    : '../../data/sd-verification.json';
   var REQUIRED = ['channel', 'codeLength', 'validitySeconds', 'maxAttempts', 'incorrectDemoCode'];
   var ASSETS = '../../assets/onboarding/';
   var NEXT_URL = 'confirm-business-details.html';
@@ -41,11 +44,11 @@
     return parts[0].slice(0, Math.min(4, parts[0].length)) + '****@' + parts[1];
   }
 
-  /** "+1 (512) 555-0182" → "+151****82" */
-  function maskPhone(phone) {
+  /** "+1 (512) 555-0182" → "+151****82"; `lead` 3 (UK): "+44 7912 345656" → "+447****56" */
+  function maskPhone(phone, lead) {
     var digits = String(phone || '').replace(/\D/g, '');
     if (digits.length < 6) return phone || '';
-    return '+' + digits.slice(0, 3) + '****' + digits.slice(-2);
+    return '+' + digits.slice(0, lead || 3) + '****' + digits.slice(-2);
   }
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -109,7 +112,7 @@
       var info = ctx.accountInformation || {};
       var contact = ctx.contact || {};
       var value = channelKey === 'phone'
-        ? maskPhone(contact.phone || info.phoneNumber)
+        ? maskPhone(contact.phone || info.phoneNumber, config.phoneMaskLead)
         : maskEmail(contact.email || info.email);
       if (value) contactEl.textContent = value;
     }

@@ -545,7 +545,7 @@
       (inline
         ? "p-1 text-xs"
         : "self-start px-2.5 py-1.5 text-sm") +
-      ' font-semibold text-blue-600 hover:bg-blue-600/10 dark:bg-blue-600/10 dark:text-blue-400 dark:hover:bg-blue-600/20 cursor-pointer">' +
+      ' font-semibold text-blue-600 dark:text-blue-400 cursor-pointer hover:text-blue-700 dark:hover:text-blue-300">' +
       createRevealIcons() +
       "<span data-reveal-text>Reveal Details</span>" +
       "</button>"

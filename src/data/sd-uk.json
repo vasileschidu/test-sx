@@ -1,0 +1,26 @@
+{
+  "senderName": "Horizon Inc.",
+  "amount": 1000,
+  "currency": "GBP",
+  "payee": {
+    "firstName": "Charles",
+    "lastName": "Calderon",
+    "email": "charles.calderon@example.co.uk",
+    "phone": "+44 7912 345656"
+  },
+  "address": {
+    "addressLine1": "1 Ashley Rd",
+    "addressLine2": "Apt 204",
+    "city": "Altrincham",
+    "zipCode": "WA14 2DT",
+    "country": "United Kingdom of Great Britain and Northern Ireland"
+  },
+  "terms": [
+    "Terms of Use",
+    "Privacy Policy"
+  ],
+  "payeeType": "individual",
+  "business": {
+    "name": "Business Ltd."
+  }
+}

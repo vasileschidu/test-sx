@@ -155,7 +155,7 @@ window.UMInvite = (function () {
       window.OBField.ERROR_TEXT +
       '"></p>' +
       "</fieldset>" +
-      '<div><button type="button" data-umi-create-role class="inline-flex cursor-pointer items-center gap-1.5 rounded-md type-link text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300">' +
+      '<div><button type="button" data-umi-create-role class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400">' +
       '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" /></svg>Create Role</button></div>' +
       "</div>";
     var right =
@@ -233,7 +233,7 @@ window.UMInvite = (function () {
           '<input id="ums-url" type="text" readonly class="' +
           window.OBField.INPUT +
           ' min-w-0 flex-1 truncate font-normal" /><span id="ums-copy" class="inline-flex shrink-0"></span></div>' +
-          '<a id="ums-mailto" href="#" class="inline-flex w-fit items-center gap-1.5 rounded-md type-link text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300">' +
+          '<a id="ums-mailto" href="#" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 w-fit">' +
           '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4"><path d="M3 4a2 2 0 0 0-2 2v1.161l8.441 4.221a1.25 1.25 0 0 0 1.118 0L19 7.162V6a2 2 0 0 0-2-2H3Z" /><path d="m19 8.839-7.77 3.885a2.75 2.75 0 0 1-2.46 0L1 8.839V14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.839Z" /></svg>Open in email app</a>' +
           "</div></div>" +
           '<div class="px-6 pb-6"><button type="button" command="close" commandfor="um-sent-dialog" class="w-full cursor-pointer rounded-md bg-blue-600 px-6 py-3 text-base/6 font-medium text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 active:bg-blue-700 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400">Done</button></div>' +

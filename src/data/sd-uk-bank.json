@@ -1,0 +1,110 @@
+{
+  "sortCodeBanks": {
+    "401255": "Barclays Bank PLC",
+    "200000": "Barclays Bank PLC",
+    "309634": "Lloyds Bank PLC",
+    "601613": "National Westminster Bank PLC",
+    "070116": "Nationwide Building Society"
+  },
+  "defaultBank": "Barclays Bank PLC",
+  "accountTypes": [
+    {
+      "value": "personal",
+      "label": "Personal"
+    },
+    {
+      "value": "business",
+      "label": "Business"
+    }
+  ],
+  "hints": {
+    "sortCode": "A 6-digit number at the bottom of the cheque or on a bank statement.",
+    "account": "An 8-digit number at the bottom of the cheque or on a bank statement."
+  },
+  "messages": {
+    "accountTypeRequired": "The Account Type field is required.",
+    "firstNameRequired": "Account Holder First Name is required",
+    "lastNameRequired": "Account Holder Last Name is required",
+    "sortCodeRequired": "Sort Code is required",
+    "sortCodeInvalid": "Sort Code is not valid",
+    "accountRequired": "Account Number is required",
+    "accountInvalid": "Account Number must be numeric digits between 1 and 17",
+    "accountMismatch": "Account numbers don't match"
+  },
+  "help": {
+    "title": "You will find your sort code and account number:",
+    "items": [
+      "on the bottom of the cheque as issued by your bank (the <b>sort code</b> is on the bottom left and the <b>account number</b> is just to the right of your sort code);",
+      "on your bank statement;",
+      "on your banking application or your bank website."
+    ]
+  },
+  "accountInfo": {
+    "dobPlaceholder": "DD - MM - YYYY",
+    "ninPlaceholder": "AA000000A",
+    "phonePlaceholder": "+44 7700 900000",
+    "emailPlaceholder": "you@email.com",
+    "country": "United Kingdom of Great Britain and Northern Ireland",
+    "countryShort": "United Kingdom"
+  },
+  "finalCopy": {
+    "processingTime": "Instant",
+    "timeZone": "Europe/London"
+  },
+  "agreements": [
+    {
+      "id": "terms",
+      "name": "Terms of Use",
+      "title": "Terms of Use for SMART Suite",
+      "body": [
+        "All products and services provided by Transcard are subject to the Terms of Use and disclaimers of the applicable agreement governing their supply and use. Where country specific Terms of Use conflict with these Transcard Terms of Use, the country specific Terms of Use shall prevail for products and services taken within that country. Please carefully review any of the country specific Terms of Use as outlined within the supplement links.",
+        "## 1. About these Terms",
+        "These Terms & Conditions (these “Terms”) are a legally binding agreement governing access to and use of our Service between you (the “you”, “your”) and Transcard Payments Ltd., a company registered in England and Wales and authorised and regulated by the Financial Conduct Authority (FRN 1007133), its officers, directors, consultants, agents, employees and affiliates (collectively, “Company”, “we”, “our”, “us”) with offices in the United Kingdom (the “Licensee”). For direct communication you can reach us at sales@transcard.com.",
+        "As used in these Terms, “Service” refers to our online platform, website, the App, any software, programs, documentation, tools, and components, and any updates (including software maintenance, service information, help content, bug fixes or maintenance releases) provided to you by us, directly or indirectly. To use the Service, you must agree to all the terms in these Terms. We may present to you an offer from a Bank to open one or more of the following: a Transcard deposit account (“Banking Account”), a Transcard debit card (“Transcard Debit Card”) and, individually and collectively, with the Banking Account and Transcard Card, (the “Bank Products”). Our Services may be provided to you to help you view, manage and access your Bank Products.",
+        "The Bank Products are made available by a UK bank or authorised payment institution (each, a “Bank”), in partnership with us. We operate software that allows you to access services of Bank but we do not provide banking services. All banking, lending and money transmission services are provided by the Bank. The Bank Products are each governed by the Terms of Use you enter into with each Bank (the “Bank Agreement”). The Bank Products are not offered by us, and instead are offered by Bank.",
+        "## 2. Eligibility",
+        "To use the Service you must be at least 18 years old, a resident of the United Kingdom, and able to enter into a legally binding contract. You confirm that the information you provide is true, accurate and complete, and that you will keep it up to date.",
+        "## 3. Receiving your payment",
+        "The Service lets you receive a payment sent to you by a company you have a relationship with (the “Payer”). You can choose how to receive it, for example by Faster Payments to your UK bank account. Available options, processing times and any fees are shown before you confirm.",
+        "Processing times are estimates. Payments may be delayed or returned if the details you provide do not match the records of your bank, if additional verification is required, or if the payment is flagged by our fraud prevention controls.",
+        "## 4. Your responsibilities",
+        "You are responsible for keeping your account details, verification codes confidential. Do not share them with anyone. Tell us immediately at sales@transcard.com if you believe someone has used them without your permission.",
+        "You agree not to use the Service for any unlawful purpose, to provide false information, to interfere with its operation, or to attempt to access accounts or data that are not yours.",
+        "## 5. Fees",
+        "We do not charge you to receive a payment unless a fee is clearly shown before you confirm your payment method. Your bank may charge its own fees, which are not controlled by us.",
+        "## 6. Limitation of liability",
+        "To the fullest extent permitted by law, the Service is provided “as is” and “as available”. We are not liable for indirect, incidental or consequential losses, or for delays or failures caused by events outside our reasonable control, including the actions of banks, payment schemes or the Payer.",
+        "## 7. Ending the Service",
+        "We may suspend or end your access to the Service if you breach these Terms, if required by law, or to protect you, the Payer or us from fraud. Sections that by their nature should survive, including liability limitations, will continue to apply.",
+        "## 8. Governing law",
+        "These Terms are governed by the laws of England and Wales, and the courts of England and Wales have non-exclusive jurisdiction. If you live in Scotland or Northern Ireland, you may also bring proceedings in your local courts.",
+        "## 9. Changes to these Terms",
+        "We may change these Terms from time to time. If we make material changes, we will let you know before they take effect. By continuing to use the Service after the changes take effect, you agree to the updated Terms."
+      ]
+    },
+    {
+      "id": "privacy",
+      "name": "Privacy Policy",
+      "title": "Privacy Policy",
+      "body": [
+        "This Privacy Policy explains how Transcard Payments Ltd. (“we”, “us”) collects, uses and shares personal information when you receive a payment through SMART Disburse.",
+        "## 1. Information we collect",
+        "Information you give us: your name, date of birth, National Insurance Number, postal address, phone number and email address, and the bank account details (sort code and account number) you give us.",
+        "Information we receive from others: details of the payment from the company that sent it to you, and verification results from identity and bank account checks.",
+        "Information collected automatically: device and browser type, IP address, and how you interact with the Service, used to keep it secure and working properly.",
+        "## 2. How we use your information",
+        "We use your information to verify your identity, deliver your payment by the method you choose, send you receipts and service messages, prevent fraud, and meet our legal and regulatory obligations, including anti-money-laundering requirements.",
+        "## 3. How we share your information",
+        "We share your information only with the issuing Bank, the company that sent you the payment, payment schemes and service providers that help us run the Service, and only as needed for those purposes. We may also share information when required by law or to protect our rights. We do not sell your personal information.",
+        "## 4. How long we keep it",
+        "We keep your information for as long as needed to provide the Service and to meet legal, accounting and reporting requirements, which is usually at least five years after your payment.",
+        "## 5. How we protect it",
+        "We use industry-standard safeguards, including encryption in transit and at rest, access controls and regular security reviews. No system is completely secure, so please keep your verification codes and bank details private.",
+        "## 6. Your choices and rights",
+        "You can ask us to access or correct your information, or ask questions about this policy, by contacting sales@transcard.com. Under the UK GDPR and the Data Protection Act 2018 you also have the right to object, to ask us to erase or restrict your information, and to complain to the Information Commissioner’s Office (ico.org.uk).",
+        "## 7. Changes to this policy",
+        "We may update this Privacy Policy from time to time. We will tell you about material changes before they take effect."
+      ]
+    }
+  ]
+}

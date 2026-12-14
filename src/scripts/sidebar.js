@@ -1148,7 +1148,7 @@ function renderAccountInfoFlyout() {
     accountInfoRow("Merchant Services", moreIcon, true) +
     "</div></div>" +
     '<div class="h-px w-full bg-gray-200 dark:bg-white/10"></div>' +
-    '<a href="#" class="flex w-full items-center justify-between rounded-md py-2 pl-2 pr-3 text-base font-medium leading-6 text-blue-600 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-white/10">' +
+    '<a href="#" class="flex w-full items-center justify-between rounded-md py-2 pl-2 pr-3 text-base font-medium leading-6 text-blue-600 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 ">' +
     "<span>Go to enrollment portal</span>" +
     accountInfoIcon("arrow-up-right.svg", "size-5") +
     "</a></div>";
@@ -1316,7 +1316,7 @@ function renderSupportFlyout() {
     '<a href="mailto:support@smart-hub.com" class="rounded-sm transition-colors hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:hover:text-gray-200">support@smart-hub.com</a>' +
     '<a href="tel:8008903128" class="rounded-sm transition-colors hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:hover:text-gray-200">800-890-3128</a>' +
     // Kept from before (not in Figma): the knowledge base, as a small link in the header.
-    '<a href="https://www.transcard.com/en/smart-knowledge-base" target="_blank" rel="noopener noreferrer" data-support-faq class="mt-3 inline-flex items-center gap-1 rounded-sm font-semibold text-blue-600 transition-colors hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300">FAQ &amp; User Guides' +
+    '<a href="https://www.transcard.com/en/smart-knowledge-base" target="_blank" rel="noopener noreferrer" data-support-faq class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-2 py-1 text-sm/5 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400 mt-3">FAQ &amp; User Guides' +
     // Heroicons micro arrow-top-right-on-square (external link)
     '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path d="M6.22 8.72a.75.75 0 0 0 1.06 1.06l5.22-5.22v1.69a.75.75 0 0 0 1.5 0v-3.5a.75.75 0 0 0-.75-.75h-3.5a.75.75 0 0 0 0 1.5h1.69L6.22 8.72Z" /><path d="M3.5 6.75c0-.69.56-1.25 1.25-1.25H7A.75.75 0 0 0 7 4H4.75A2.75 2.75 0 0 0 2 6.75v4.5A2.75 2.75 0 0 0 4.75 14h4.5A2.75 2.75 0 0 0 12 11.25V9a.75.75 0 0 0-1.5 0v2.25c0 .69-.56 1.25-1.25 1.25h-4.5c-.69 0-1.25-.56-1.25-1.25v-4.5Z" /></svg>' +
     '<span class="sr-only">(opens in a new tab)</span></a>' +

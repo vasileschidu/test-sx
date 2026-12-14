@@ -14,7 +14,10 @@
 (function () {
   'use strict';
 
-  var DATA_PATH = '../../data/sd-identity.json';
+  // UK (?flow=uk): claim number and postal code, no SSN (src/data/sd-uk-identity.json).
+  var DATA_PATH = window.OBFlow && window.OBFlow.isUK && window.OBFlow.isUK()
+    ? '../../data/sd-uk-identity.json'
+    : '../../data/sd-identity.json';
   var ASSETS = '../../assets/onboarding/';
   var NEXT_URL = 'review-documents.html';
   var REVOKED_URL = 'payment-closed.html';
@@ -34,12 +37,18 @@
     if (window.SDOnboardingContext) window.SDOnboardingContext.saveState(patch);
   }
 
+  /** What a field accepts: digits, or (format "postcode") letters, digits and spaces, upper-cased. */
+  function clean(field, value) {
+    if (field.format === 'postcode') return value.toUpperCase().replace(/[^A-Z0-9 ]/g, '').replace(/^ +/, '').replace(/ {2,}/g, ' ').slice(0, field.maxLength);
+    return value.replace(/\D/g, '').slice(0, field.maxLength);
+  }
+
   function fieldMarkup(field) {
     var id = 'identity-' + field.id;
     return '<div class="flex w-full flex-col gap-1" data-identity-field="' + field.id + '">' +
       '<label for="' + id + '" class="' + F.LABEL + '">' + field.label + '</label>' +
       '<div class="relative">' +
-        '<input id="' + id + '" type="text" inputmode="numeric" autocomplete="off" maxlength="' + field.maxLength + '" ' +
+        '<input id="' + id + '" type="text" inputmode="' + (field.format === 'postcode' ? 'text' : 'numeric') + '" autocomplete="' + (field.format === 'postcode' ? 'postal-code' : 'off') + '" maxlength="' + field.maxLength + '" ' +
           'placeholder="' + field.placeholder + '" aria-invalid="false" aria-describedby="' + id + '-error" class="' + F.INPUT + '">' +
         '<img data-identity-icon src="' + ASSETS + 'icon-exclamation-circle-error.svg" alt="" width="20" height="20" ' +
           'class="pointer-events-none absolute top-1/2 right-3 hidden size-5 -translate-y-1/2">' +
@@ -75,7 +84,7 @@
       };
     });
 
-    function complete(f) { return f.input.value.length >= Math.max(1, f.config.minLength); }
+    function complete(f) { return f.input.value.trim().length >= Math.max(1, f.config.minLength); }
 
     function setInvalid(f, invalid, message) {
       f.input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
@@ -95,7 +104,7 @@
 
     fields.forEach(function (f) {
       f.input.addEventListener('input', function () {
-        f.input.value = f.input.value.replace(/\D/g, '').slice(0, f.config.maxLength);
+        f.input.value = clean(f.config, f.input.value);
         // Editing clears the wrong-answer look on this field.
         if (f.input.value) setInvalid(f, false);
         if (fields.every(function (x) { return x.input.getAttribute('aria-invalid') !== 'true'; })) setCardError(false);
@@ -110,7 +119,7 @@
     form.addEventListener('submit', function (event) {
       event.preventDefault();
       if (nextBtn.disabled) return;
-      var wrong = fields.filter(function (f) { return /^0+$/.test(f.input.value); });
+      var wrong = fields.filter(function (f) { return /^[0 ]+$/.test(f.input.value); });
       if (wrong.length) {
         attemptsUsed += 1;
         saveState({ identity: { attemptsUsed: attemptsUsed } });

@@ -11,8 +11,45 @@
 (function () {
   'use strict';
 
-  var DATA_PATH = '../../data/sd-payment.json';
+  // UK (?flow=uk, Figma 17977:17172): bank only, "Funds expected instantly" (src/data/sd-uk-payment.json).
+  var UK = !!(window.OBFlow && window.OBFlow.isUK && window.OBFlow.isUK());
+  var DATA_PATH = UK ? '../../data/sd-uk-payment.json' : '../../data/sd-payment.json';
   var ASSETS = '../../assets/onboarding/';
+
+  // UK demo "Receive Payment scenario" (sd-uk-scenario.js): which methods are enabled. `?methods=both|vc|bank`
+  // (vc = only the Virtual Card, bank = only the bank), kept in the session state (`ukPayMethods`).
+  // Value → the method id it disables.
+  var UK_METHODS = { both: null, vc: 'bank-account', bank: 'instant-virtual-card' };
+  var UK_METHOD_LABELS = { both: 'Both methods', vc: 'Bank disabled', bank: 'VC disabled' };
+
+  function ukMethods() {
+    // Not in payableContext: bootstrap() rebuilds that from the payment data.
+    var ctx = window.SDOnboardingContext;
+    var saved = ctx ? ctx.getState().ukPayMethods : null;
+    var param = new URLSearchParams(window.location.search).get('methods');
+    if (param && UK_METHODS.hasOwnProperty(param)) {
+      if (ctx && saved !== param) ctx.saveState({ ukPayMethods: param });
+      return param;
+    }
+    return UK_METHODS.hasOwnProperty(saved) ? saved : 'both';
+  }
+
+  function mountUkScenario(mode) {
+    window.SDUkScenario.mount({
+      id: 'pay',
+      title: 'Receive Payment scenario',
+      label: UK_METHOD_LABELS[mode],
+      sections: [{ name: 'methods', title: 'Payment methods', options: [['both', 'Both'], ['vc', 'Bank disabled'], ['bank', 'VC disabled']], value: mode }],
+      onChange: function (v) {
+        var ctx = window.SDOnboardingContext;
+        if (ctx) ctx.saveState({ ukPayMethods: v.methods });
+        var url = new URL(window.location.href);
+        url.searchParams.set('methods', v.methods);
+        url.hash = '';
+        window.location.replace(url.toString());
+      }
+    });
+  }
 
   function validateData(data, requiredFields) {
     if (!data) return false;
@@ -35,11 +72,11 @@
     return { integer: '$' + fixed[0], decimal: '.' + fixed[1] };
   }
 
-  /** "2026-11-09" → "November 9, 2026" */
-  function longDate(iso) {
+  /** "2026-11-09" → "November 9, 2026" (en-GB: "9 November 2026") */
+  function longDate(iso, locale) {
     var d = new Date(iso + 'T00:00:00');
     if (isNaN(d)) return iso;
-    return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    return d.toLocaleDateString(locale || 'en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   }
 
   /** Message / Expiration dialogs: icon, heading, text and an OK button. */
@@ -60,7 +97,7 @@
     );
   }
 
-  function methodMarkup(method, i) {
+  function methodMarkup(method, i, disabled) {
     var esc = window.OBModal.escapeHtml;
     // On hover/focus the arrow nudges right (as in the previous version) and
     // darkens slightly: #9ca3af → about #7d828c.
@@ -76,22 +113,33 @@
           '<span data-ob-skeleton class="text-gray-500 dark:text-gray-400">' + esc(method.detail) + '</span>' +
         '</span>' + chevron + '</button></li>';
     }
-    return '<li><button type="button" data-pay-method="' + i + '" class="' + cls + '">' +
+    // Disabled (UK demo, Figma 21081:69196): the row at 60% opacity, gray icon, no chevron; not a button, so it
+    // can't be clicked or focused.
+    var open = disabled
+      ? '<li><div role="button" aria-disabled="true" data-pay-method-disabled class="flex w-full cursor-not-allowed items-center gap-4 rounded-lg border border-gray-200 bg-white p-3 text-left opacity-60 dark:border-white/10 dark:bg-gray-900">'
+      : '<li><button type="button" data-pay-method="' + i + '" class="' + cls + '">';
+    return open +
       '<span class="flex min-w-0 flex-1 items-center gap-3">' +
         '<span data-ob-skeleton class="flex size-8 shrink-0 items-center justify-center rounded-md bg-gray-50 dark:bg-white/5">' +
-          '<img src="' + ASSETS + method.icon + '" alt="" width="24" height="24" class="size-6">' +
+          '<img src="' + ASSETS + (disabled ? method.icon.replace(/\.svg$/, '-gray.svg') : method.icon) + '" alt="" width="24" height="24" class="size-6">' +
         '</span>' +
         '<span class="flex min-w-0 flex-col items-start gap-0.5">' +
           '<span data-ob-skeleton class="text-sm leading-5 font-semibold text-gray-900 dark:text-white">' + esc(method.label) + '</span>' +
           '<span data-ob-skeleton class="text-xs leading-4 text-gray-500 dark:text-gray-400">' + esc(method.detail) + '</span>' +
         '</span>' +
-      '</span>' + chevron + '</button></li>';
+      '</span>' + (disabled ? '</div></li>' : chevron + '</button></li>');
   }
 
   function init(data) {
     var M = window.OBModal;
     var list = document.querySelector('[data-pay-methods]');
-    list.innerHTML = data.methods.map(methodMarkup).join('');
+    var off = null;
+    if (UK && window.SDUkScenario) {
+      var mode = ukMethods();
+      off = UK_METHODS[mode];
+      mountUkScenario(mode);
+    }
+    list.innerHTML = data.methods.map(function (method, i) { return methodMarkup(method, i, method.id === off); }).join('');
 
     list.addEventListener('click', function (event) {
       var btn = event.target.closest('[data-pay-method]');
@@ -109,7 +157,7 @@
     document.querySelector('[data-pay-chip="expiration"]').addEventListener('click', function () {
       infoDialog('icon-calendar-lined.svg', 'Expiration',
         '<p class="text-sm leading-5 text-gray-500 dark:text-gray-400">This payment will be available for disbursement to your desired payment method until the date listed below. Funds will not be available after this day.</p>' +
-        '<p class="text-sm leading-5 font-medium text-gray-900 dark:text-white">Expiration Date: ' + M.escapeHtml(longDate(data.expirationDate)) + '</p>');
+        '<p class="text-sm leading-5 font-medium text-gray-900 dark:text-white">Expiration Date: ' + M.escapeHtml(longDate(data.expirationDate, data.dateLocale)) + '</p>');
     });
 
     // Amount and sender from the payment context.

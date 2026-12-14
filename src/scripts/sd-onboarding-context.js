@@ -11,7 +11,53 @@ window.SDOnboardingContext = (function () {
     '/src/data/payees.json',
     './src/data/payees.json'
   ];
+  // UK flow (OBFlow.isUK): the demo payee, sender, address and amount in pounds.
+  var UK_PATHS = [
+    '../../../src/data/sd-uk.json',
+    '/src/data/sd-uk.json',
+    './src/data/sd-uk.json'
+  ];
   var bootstrapPromise = null;
+
+  function isUK() {
+    return !!(window.OBFlow && window.OBFlow.isUK && window.OBFlow.isUK());
+  }
+
+  /**
+   * The UK demo replaces the payee, sender and amount of the US payable it starts from.
+   * Payee type (Virtual Card Account Information: Individual or Business form): `?payee=business` /
+   * `?payee=individual` on any UK page, kept for the session; default sd-uk.json "payeeType".
+   * 3DS: `?3ds=0` (not required: no contact info box) / `?3ds=1`, kept for the session; default required.
+   */
+  function applyUK(context, uk, params, state) {
+    if (!uk || !uk.payee) return context;
+    var p = uk.payee;
+    var type = params.get('payee');
+    if (type !== 'business' && type !== 'individual') {
+      type = (state && state.payableContext && state.payableContext.payeeType) || uk.payeeType || 'individual';
+    }
+    context.payeeType = type;
+    context.business = type === 'business' ? (uk.business || null) : null;
+    // 3-D Secure (Virtual Card Contact Information): `?3ds=0` = not required, `?3ds=1` = required; kept for the session.
+    var tds = params.get('3ds');
+    context.threeDS = tds === '0' ? false : tds === '1' ? true
+      : !(state && state.payableContext && state.payableContext.threeDS === false);
+    var name = (p.firstName + ' ' + p.lastName).trim();
+    context.amount = Number(uk.amount || 0);
+    context.currency = uk.currency || 'GBP';
+    context.amountFormatted = formatMoney(context.amount, context.currency);
+    context.payeeName = name;
+    context.senderName = String(params.get('sender') || uk.senderName || context.senderName).trim();
+    context.contact = { name: name, firstName: p.firstName, lastName: p.lastName, email: p.email, phone: p.phone };
+    context.accountInformation = Object.assign({ state: '' }, uk.address || {}, {
+      firstName: p.firstName,
+      lastName: p.lastName,
+      email: p.email,
+      phoneNumber: p.phone
+    });
+    context.bankAccount = { accountType: '', accountHolderName: name, bankName: '', routingNumber: '', accountNumber: '', verifyAccountNumber: '' };
+    return context;
+  }
 
   function getState() {
     try {
@@ -193,9 +239,11 @@ window.SDOnboardingContext = (function () {
 
   function bootstrap() {
     if (bootstrapPromise) return bootstrapPromise;
+    var uk = isUK();
     bootstrapPromise = Promise.all([
       loadJsonWithFallbacks(PAYABLE_PATHS),
-      loadJsonWithFallbacks(PAYEE_PATHS)
+      loadJsonWithFallbacks(PAYEE_PATHS),
+      uk ? loadJsonWithFallbacks(UK_PATHS) : null
     ]).then(function (results) {
       var state = getState();
       var params = new URLSearchParams(window.location.search || '');
@@ -203,6 +251,7 @@ window.SDOnboardingContext = (function () {
       var payee = findPayee(getArray(results[1]), params, state, payable);
       var context = buildContext(payable, payee, params, state);
       if (!context) return getState();
+      if (uk) context = applyUK(context, results[2], params, state);
       // Multi-Party: the payment screens show the user's own share.
       if (window.OBFlow && window.OBFlow.isMultiParty()) {
         context.amount = window.OBFlow.myShare();

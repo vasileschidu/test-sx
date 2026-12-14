@@ -19,10 +19,12 @@
 (function () {
   'use strict';
 
-  // Multi-Party has its own documents (the claim is shared between co-payees).
+  // Multi-Party has its own documents (the claim is shared between co-payees); so has the UK flow (same
+  // page and behaviour as the US, UK documents). SX pages load this file without OBFlow: the US documents.
+  var UK = !!(window.OBFlow && window.OBFlow.isUK && window.OBFlow.isUK());
   var DATA_PATH = window.OBFlow && window.OBFlow.isMultiParty()
     ? '../../data/sd-documents-mp.json'
-    : '../../data/sd-documents.json';
+    : (UK ? '../../data/sd-uk-documents.json' : '../../data/sd-documents.json');
   var ASSETS = '../../assets/onboarding/';
   var NEXT_URL = 'paywall.html';
   var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
@@ -230,7 +232,7 @@
           // On mobile a long description is cut to two lines ending "… Show more".
           '<p id="doc-viewer-desc" data-doc-desc class="text-sm leading-5 text-gray-500 dark:text-gray-400">' +
             '<span data-doc-desc-text>' + esc(doc.description) + '</span>' +
-            '<button type="button" data-doc-more hidden aria-expanded="false" aria-controls="doc-viewer-desc" class="ml-0.5 cursor-pointer rounded px-1.5 font-semibold whitespace-nowrap text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">Show More</button>' +
+            '<button type="button" data-doc-more hidden aria-expanded="false" aria-controls="doc-viewer-desc" class="ml-0.5 cursor-pointer rounded px-1.5 font-semibold whitespace-nowrap text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">Show More</button>' +
           '</p>' +
         '</div>';
     }

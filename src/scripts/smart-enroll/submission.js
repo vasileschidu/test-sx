@@ -58,7 +58,7 @@
     dangerMd: B("danger", "md"),
   };
   var LINK = "inline-flex cursor-pointer items-center gap-1.5 rounded-sm type-link text-blue-600 hover:text-blue-700 transition-colors " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
-  var LINK_INLINE = "rounded-sm font-medium text-blue-600 hover:text-blue-700 hover:underline " + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
+  var LINK_INLINE = "rounded-sm font-medium text-blue-600 hover:text-blue-700" + FOCUS + " dark:text-blue-400 dark:hover:text-blue-300";
   // Previous / next text button (shell.js BTN_NAV) — "Go back to onboarding".
   var BTN_NAV = B("linkSecondary", "sm");
   // Tailwind Plus small badge (connectors.js), + gray.
@@ -482,10 +482,10 @@
     }
 
     /** Figma R1 "Modal/Illustation" (28676:95742): three tab skeletons, the middle one yellow with the Error mark and
-     *  underline, the others gray at 30 %. Decorative. */
-    function blockerArt() {
-      var dim = function () {
-        return '<div class="flex h-10.5 flex-1 flex-col justify-center opacity-30"><div class="flex items-center gap-2 px-1 py-2.5">' +
+ * , the others gray at 30 %. Decorative. */
+ function blockerArt() {
+ var dim = function () {
+ return '<div class="flex h-10.5 flex-1 flex-col justify-center opacity-30"><div class="flex items-center gap-2 px-1 py-2.5">' +
           '<span class="size-5 shrink-0 rounded-full bg-gray-300 dark:bg-gray-400"></span><span class="h-3 flex-1 rounded-full bg-gray-300 dark:bg-gray-400"></span></div></div>';
       };
       return '<div aria-hidden="true" class="flex w-full items-center gap-3 py-4">' + dim() +
@@ -1205,7 +1205,7 @@
       return TERMS.map(function (t) {
         var cid = "se-sub-agree-" + t.id;
         var reviewed = s.reviewed && s.reviewed[t.id];
-        var link = '<a href="' + esc(t.href) + '" target="_blank" rel="noopener noreferrer" data-sub-review="' + t.id + '" class="rounded-sm text-blue-600 hover:text-blue-700 hover:underline ' + FOCUS + ' dark:text-blue-400 dark:hover:text-blue-300">' + esc(t.label) + '<span class="sr-only"> (opens in a new tab)</span></a>';
+        var link = '<a href="' + esc(t.href) + '" target="_blank" rel="noopener noreferrer" data-sub-review="' + t.id + '" class="rounded-sm text-blue-600 hover:text-blue-700' + FOCUS + ' dark:text-blue-400 dark:hover:text-blue-300">' + esc(t.label) + '<span class="sr-only"> (opens in a new tab)</span></a>';
         var text = "Agree and consent to the " + link + " for SMART Suite.";
         var right = reviewed
           ? '<input type="checkbox" id="' + cid + '" data-sub-agree="' + t.id + '"' + (s.agreed && s.agreed[t.id] ? " checked" : "") + " />"

@@ -57,25 +57,33 @@ window.OBBank = (function () {
     '</span>';
   }
 
-  function check() {
-    return '<div role="img" aria-label="Sample check: the 9-digit routing number is at the bottom left, the 3-17 digit account number just to its right" class="relative h-[182px] w-[343px] max-w-full shrink-0">' +
+  /**
+   * opts (optional, UK opt-in; without it the US check is unchanged):
+   * { label, currency, left, right, leftLabel, rightLabel, rightBracket: 72|109, leftAt, rightAt } – aria label, currency
+   * sign, the two MICR numbers and their callouts.
+   */
+  function check(opts) {
+    var o = opts || {};
+    return '<div role="img" aria-label="' + (o.label || 'Sample check: the 9-digit routing number is at the bottom left, the 3-17 digit account number just to its right') + '" class="relative h-[182px] w-[343px] max-w-full shrink-0">' +
       '<div class="flex w-full flex-col gap-9 rounded-lg border border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-4 shadow-xs">' +
         '<div class="flex w-full flex-col gap-6">' +
           '<div class="flex w-full items-end gap-4"><span class="block h-px flex-1 bg-gray-300 dark:bg-white/20"></span>' +
-            '<span class="flex items-start gap-[7px]"><span class="text-xs leading-4 font-medium tracking-[0.6px] text-gray-300">$</span><span class="block h-6 w-[73px] rounded-[3px] border border-gray-300 dark:border-white/10"></span></span></div>' +
+            '<span class="flex items-start gap-[7px]"><span class="text-xs leading-4 font-medium tracking-[0.6px] text-gray-300">' + (o.currency || '$') + '</span><span class="block h-6 w-[73px] rounded-[3px] border border-gray-300 dark:border-white/10"></span></span></div>' +
           LINE +
         '</div>' +
         '<div class="flex w-full flex-col gap-3.5">' +
           '<div class="flex w-full gap-6"><span class="block h-px flex-1 bg-gray-300 dark:bg-white/20"></span><span class="block h-px flex-1 bg-gray-300 dark:bg-white/20"></span></div>' +
           '<div class="flex items-start gap-4">' +
-            '<span class="flex items-start gap-1">' + symbol(false) + '<span class="' + DIGITS + '">000000000</span></span>' +
+            '<span class="flex items-start gap-1">' + symbol(false) + '<span class="' + DIGITS + '">' + (o.left || '000000000') + '</span></span>' +
             symbol(false) +
-            '<span class="flex items-start gap-1"><span class="' + DIGITS + '">0000000000000</span>' + symbol(true) + '</span>' +
+            '<span class="flex items-start gap-1"><span class="' + DIGITS + '">' + (o.right || '0000000000000') + '</span>' + symbol(true) + '</span>' +
           '</div>' +
         '</div>' +
       '</div>' +
-      bracket('check-bracket-routing.svg', 72, 'left-[9px]', '9-Digit Routing #') +
-      bracket('check-bracket-account.svg', 109, 'left-[132.5px]', '3-17 Digit Account #') +
+      bracket('check-bracket-routing.svg', 72, o.leftAt || 'left-[9px]', o.leftLabel || '9-Digit Routing #') +
+      (o.rightBracket === 72
+        ? bracket('check-bracket-routing.svg', 72, o.rightAt || 'left-[132.5px]', o.rightLabel)
+        : bracket('check-bracket-account.svg', 109, 'left-[132.5px]', o.rightLabel || '3-17 Digit Account #')) +
     '</div>';
   }
 
@@ -86,10 +94,11 @@ window.OBBank = (function () {
     return esc(text).replace(/&lt;b&gt;/g, '<span class="font-semibold">').replace(/&lt;\/b&gt;/g, '</span>');
   }
 
-  function openHelp(data) {
+  /** checkOpts: passed to check() (UK opt-in). */
+  function openHelp(data, checkOpts) {
     window.OBModal.open(
       '<div class="flex flex-col gap-6 px-4 pt-4 pb-6 sm:px-6">' +
-        check() +
+        check(checkOpts) +
         '<div class="flex w-full flex-col gap-2 rounded-md bg-gray-50 dark:bg-white/5 p-4 text-sm leading-5 text-gray-700 dark:text-gray-300">' +
           '<h2 id="bank-help-title" class="font-semibold">' + esc(data.help.title) + '</h2>' +
           '<ul class="list-disc pl-5">' + data.help.items.map(function (item) { return '<li>' + richText(item) + '</li>'; }).join('') + '</ul>' +

@@ -19,6 +19,11 @@
  *   - renders a "Scenario" switcher on the Current Allocation screen so every
  *     state can be shown.
  *
+ * UK (?flow=uk, Figma "⌛️ SD Versioning" page "🇬🇧 UK FPS"): the US screens in
+ * pounds, bank (Faster Payments) only, same steps as the US. OBFlow.isUK()
+ * gates every UK difference; UK content lives in
+ * src/data/sd-uk-*.json and the page chrome in onboarding-uk.js.
+ *
  * Load before onboarding-stepper.js. In the US flow everything here is a no-op.
  */
 window.OBFlow = (function () {
@@ -28,6 +33,7 @@ window.OBFlow = (function () {
   var MP_KEY = 'sd-mp-state';
   var CONTEXT_KEY = 'sd-onboarding-state';
   var MULTI = 'multi-party';
+  var UK = 'uk';
 
   var FINAL_PAGES = ['card-created', 'bank-submitted', 'check-submitted', 'debit-submitted'];
   var METHOD_LABELS = {
@@ -74,8 +80,11 @@ window.OBFlow = (function () {
       setFlow(MULTI);
       // A fresh multi-party link starts a fresh demo.
       sessionStorage.removeItem(MP_KEY);
-    } else if (flow === 'us') {
-      setFlow('us');
+    } else if (flow === 'us' || flow === UK) {
+      // Switching between US and UK starts a fresh demo: the saved details are in the other currency.
+      var was = getFlow();
+      if ((was === UK) !== (flow === UK)) sessionStorage.removeItem(CONTEXT_KEY);
+      setFlow(flow);
       sessionStorage.removeItem(MP_KEY);
     }
     // Applied once: drop ?flow= so a reload (the Scenario switcher reloads)
@@ -88,6 +97,7 @@ window.OBFlow = (function () {
   })();
 
   function isMultiParty() { return getFlow() === MULTI; }
+  function isUK() { return getFlow() === UK; }
 
   function page() {
     return (window.location.pathname.split('/').pop() || '').replace('.html', '');
@@ -395,7 +405,7 @@ window.OBFlow = (function () {
             '<h2 id="mp-demo-title" class="text-sm font-semibold text-gray-900 dark:text-white">Demo scenario</h2>' +
             '<p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Prototype only. Changes reload the page.</p>' +
           '</div>' +
-          '<button type="button" data-mp-demo-reset class="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-900 active:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:active:bg-white/15 dark:focus-visible:outline-blue-400">' + ICON_RESET + 'Reset</button>' +
+          '<button type="button" data-mp-demo-reset class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-1.5 py-0.5 text-xs/4 text-gray-700 hover:bg-gray-100 hover:text-gray-800 disabled:text-gray-500 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:disabled:text-gray-400 dark:disabled:hover:bg-transparent shrink-0">' + ICON_RESET + 'Reset</button>' +
           '<button type="button" data-mp-demo-close aria-label="Close" class="-mr-1 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 active:bg-gray-200 focus-visible:outline-2 focus-visible:outline-blue-600 dark:hover:bg-white/10 dark:hover:text-gray-200 dark:active:bg-white/15 dark:focus-visible:outline-blue-400">' + ICON_X + '</button>' +
         '</div>' +
         '<div class="flex min-h-0 flex-col gap-4 overflow-y-auto px-4 py-4">' +
@@ -487,6 +497,7 @@ window.OBFlow = (function () {
 
   return {
     isMultiParty: isMultiParty,
+    isUK: isUK,
     steps: steps,
     route: route,
     getMp: getMp,

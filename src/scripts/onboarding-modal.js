@@ -190,7 +190,7 @@ window.OBModal = (function () {
     var phone = (contact && contact.phone) || '';
     var email = (contact && contact.email) || '';
     var reference = ctx.billNumber || state.billNumber || '';
-    var link = 'text-sm leading-5 font-medium text-blue-600 dark:text-blue-400 hover:underline';
+    var link = 'text-sm leading-5 font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300';
 
     return '<dl class="flex w-full flex-col gap-2">' +
       '<div><dt class="sr-only">Company</dt>' +

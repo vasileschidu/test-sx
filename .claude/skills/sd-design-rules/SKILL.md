@@ -119,6 +119,66 @@ Dark mode came from main (Vasile, `theme-init.js`, `?theme=dark|light`, class-ba
 - VC "How this works" (6.4 / 6.2.2): header 65 (`px-4 py-3` around the 32 close button), body copy is Figma 13 px auto line height → `text-[13px] leading-4`, 16 px labels `leading-5`, text gap 10. Bullets in Figma are inline "•  " text with no hanging indent → `list-inside list-disc` (no `pl-*`), or the phone list wraps one line more.
 - Fixed-height Figma phone frames (e.g. 1.0 (m) Verification, 830) bottom-anchor the CTA block: compare at the frame height (`--h 830`), not 812, before calling a Δ≈18 a bug.
 
+## UK flow (`?flow=uk`, sd-sandbox, 2026-12-09)
+
+- Gate every UK difference on `OBFlow.isUK()` and `src/data/sd-uk-*.json`; US Default / Multi-Party must stay pixel-identical
+  (`sd-regression` snapshot/compare = 0 changed). Never change shared onboarding-* files for UK: the UK-only sidebar/footer
+  changes (no E-Sign link, FCA line, GB flag) are post-processed by `onboarding-uk.js`, loaded after `onboarding-flow.js`.
+- UK follows the US structure wherever US has a component (Andrian 2026-12-09): same steps (no "Provide Signature"
+  step; signing = the US OBSign dialog from Summary), same viewer, mobile header, dialogs, amount card, chips. Only UK-only
+  screens follow the UK Figma; where a Figma fix would change a shared component, keep the US look and say so.
+- Stricter (Andrian, later 2026-12-09): **every UK page = the US page** (structure, layout, styling, behaviour, copy
+  sentences, row labels, cards, prefill, error wording and punctuation, no preselection). Only data, currency, address
+  fields, phone/postcode/NIN formats, the FCA line, the GB flag and no E-Sign differ. Examples: welcome/questionary use the
+  US sentence with £; summary/receipt rows Full Name · Sort Code · Account Number | Billing Address (2 lines) · DOB ·
+  NIN "ending in …" | Contact Info; country "United Kingdom" (short, like "United States"); phone `+44 7912 345656`
+  (like `+1 (512) 555-0182`). Compare UK vs US with the walk + diff tools (pairs of JSON boxes), not only against Figma.
+- Masked values in a sentence must not be wider than the US one, or the line wraps differently (verify phone at 1280).
+- Headless renders default to dark: add `?theme=light` (or `&theme=dark`) to every render URL for a known theme.
+- No real client names: UK Figma's insurer name is replaced by the demo client (Horizon Inc.).
+- UK client contact = `sd-uk-client-contact.json`, swapped in by `onboarding-uk.js` overriding `OBModal.loadContact`
+  (every page that shows the contact must load onboarding-uk.js after onboarding-modal.js, incl. declined.html).
+- **US must not change at all** (Andrian 2026-12-09), not even bug fixes or load timing: every fix found while doing UK
+  is gated on `OBFlow.isUK()` (or lives in onboarding-uk.js). Keep the US code path byte-identical: `UK ? newPath : <HEAD code>`,
+  not a merged `Promise.all([…, UK ? x : null])`. Only exception agreed: fonts `display=block` on all SD pages.
+  Done = `sd-regression --local --visual` 0 changed (re-run flagged shots against a fresh HEAD worktree: the first
+  "before" run is often flaky — serif font, missing header).
+- Layout jumps on load: the Tailwind CDN builds classes of JS-inserted markup a frame late, so anything JS renders
+  above the h1 (substeps) needs its box from the first paint — in UK via static CSS from onboarding-uk.js
+  (`[data-ob-substeps]{min-height:38px}` ≥ lg); UK-only layout must be set synchronously (static CSS), never after a fetch.
+- An `sr-only` span in a link needs a positioned ancestor (`relative`), or it extends the document under the h-screen
+  shell (bank-summary Edit links: fixed for UK only; the US keeps the stray scroll).
+- UK FCA line on phone/tablet hangs below the footer (absolute, out of flow), so CTAs keep the US y.
+- UK documents are separate PDFs (`documents/uk-*.pdf`, A4, UK content), printed from HTML with headless Chrome
+  (`--print-to-pdf --no-pdf-header-footer`); the US PDFs are never edited. Same type sizes as the US PDFs (10pt body).
+- **UK Virtual Card (TCDM-5306, sd-sandbox 2026-12-10):** UK-only pieces live in `sd-uk-vcard.js` (`window.SDUkVCard`
+  is `null` outside UK) + `src/data/sd-uk-virtual-card.json`; the US pages that need them load `onboarding-uk.js` and
+  `sd-uk-vcard.js` (inert in US). Shared SD scripts take **opt-ins** whose default output is byte-identical
+  (`OBVirtualCardHow.open(data, opts)`: `sampleExp`, `wallet:false`, `terms`, `currency`, `generic`). Payee type = `?payee=business|individual` on any UK page, stored in `payableContext.payeeType`.
+- Canada-layout titled cards: title 16 from the card top (`pt-4`, not the US `pt-6`), title→first label 53 and label
+  rhythm 80, as Figma 16574:29343.
+- The bottom sheet is phone-only (`max-md:`, < 768): add `max-md:items-end max-md:px-0 max-md:pb-0` to
+  `[data-ob-modal-frame]` and `max-md:max-w-none max-md:rounded-b-none` to the panel after `OBModal.open`.
+- CoP in SD reuses `SXUkBank.cop.start/run` (sx-uk-bank.js) unchanged: `start({ fieldsEl, nextBtn, paymentHref,
+  onVerified })` once, `run({ holder, type, sortCode, account })` on Next. start() mounts the SX "Demo: CoP outcome" bar: SD removes it right after (`#sxuk-cop-demo`, Andrian 2026-12-10); outcome via `?cop=` only; without it bank-details.js resets `sx-uk-cop` to match.
+- render.mjs: an `--eval` that navigates (form submit → OBGo) hangs the run; check state before the last submit.
+  For console errors copy render.mjs to the scratchpad and log `Runtime.exceptionThrown` / console errors.
+- UK-only re-layout of a shared US page (card-created Canada receipt): build the new pieces in JS and **move** the US
+  nodes (title, card, buttons) into place inside the UK branch; never edit the US HTML. Hide what UK doesn't use.
+- UK VC summary consents = two standard `<app-checkbox>` lines (box left, 14/20, no bordered list; sd-uk-vcard.js
+  `mountConsents` clears the ul's box classes), not OBConsents (Andrian 2026-12-10). Links inside the label are
+  `<button type="button">`, so they don't tick.
+- Python string edits: never write `\"` inside a `'''` / `"""` replacement meant for JS: it lands as `""` in the file.
+- Shared opt-ins on `OBVirtualCardHow.open`: also `generic` (UK, Andrian 2026-12-10: the US sample card from Figma 19555:31189 with "£", no "debit", "EXP." for "VALID THRU", "CARDHOLDER NAME" for "CARD HOLDER", no Mastercard; no Trademark Disclaimer, no Digital Wallet; title exactly as US: "Here’s a Sample" + "Virtual Card").
+- UK sign dialog: pass `name: ''` to `OBSign.open` in the UK paths only (onboarding-sign.js untouched; US keeps the prefill).
+- Figma "Separator Doted" lines (0 high in auto-layout) take no height: the next section starts on them. In code give the
+  1px line `-mb-px`, or a 3-row receipt ends up 3px taller than Figma. Dash 5/5 #d1d5db = `bg-[linear-gradient(to_right,#d1d5db_50%,transparent_50%)] bg-size-[10px_1px]`.
+- Check text styles with `getStyledTextSegments(['fontName'])` in Figma: `fontName.style` is undefined on mixed nodes, and the dump hides the real weight.
+- "Is another snapshot.mjs running?": use `pgrep -f "^node .*snapshot.mjs"`. `ps aux | grep -c snapshot.mjs` also counts your own wait loop (its command line contains the name), so an until-loop on it never ends.
+- Headless Chrome follows the macOS appearance: set `localStorage.theme='light'` explicitly for light shots.
+- `tools/ui-qa/spec-diff.mjs` is not on feature/sd-uk: `git show andrian-sandbox:tools/ui-qa/spec-diff.mjs` + `browser.mjs`
+  into the scratchpad, symlink the repo `node_modules`, seed the state in `setup` (goto index?flow=uk, saveState, goto page).
+
 ## Usage budget (all agents and the coordinator)
 
 Adapted from the suite `usage-budget` skill. Quality comes first: if a cheaper setup misses things, go back.
@@ -192,3 +252,8 @@ Not done / skipped: <what and why>
 Needs a decision: <questions for the user>
 Lessons: <new pitfalls; also add them to the right skill file>
 ```
+- UK date fields (DOB, Date of Incorporation) get the Enroll SEDatePicker via `sd-uk-dates.js` (UK only). The picker
+  works in MM-DD-YYYY, so it is attached to an invisible proxy input over the field and converts to/from
+  `DD - MM - YYYY`; no calendar icon (Andrian 2026-12-10): click/tap or ArrowDown opens it, Esc/outside/Tab/pick closes.
+  `smart-enroll/date-picker.js` = the andrian-sandbox copy + one approved option `weekStart` (0 Sunday default, 1 Monday,
+  UK; Andrian 2026-12-10). Port that diff to andrian-sandbox; any other adaptation goes in the wrapper, not the picker.
