@@ -344,6 +344,20 @@ Lessons: <new pitfalls; also add them to the right skill file>
   "Unable to verify" grey 203,203,203@10% with "Final attempt" inside, two orange 255,187,41@10% "Limit Reached" sections under it, "Verification unavailable" grey.
   The reference's offsets are kept (100/120/80); sub-sections are widened for m/t/d.
 
+### Derived UK pages (Anna / Andrian, 2026-12-12)
+- Page order: "🇬🇧 UK FPS & Virtual Card" (`1702:93400`, the full page, never edited from here), then
+  "🇬🇧 UK Virtual Card" (`1925:162738`), then "🇬🇧 UK FPS & Virtual Card (simplified)" (`1927:162822`). Both derived
+  pages are clones of the full page's sections at the same positions; components stay on the full page's 🧩 section.
+- VC page: no section 6 / 6.2 / CoP, no arrows into bank screens ("I'd rather send it…" stays on the screen, no arrow);
+  Tokens without "Payment Complete" (it shows Bank Transfer – Faster Payments). The app has no Payment Complete
+  screen at all (payment-closed.html = expired / revoked / disputed only) and the Tokens reference only has a saved-MoP
+  bank variant, so there is no VC copy to clone: don't invent one.
+- Simplified page (Andrian 2026-12-12, final): main path only, one m/t/d row per state, no Tokens / Contact Us /
+  Decline / menu / modals / validations. Rows: 0.0 | 1.2, 1.3 | 2.0 | 3.0, 3.2 | 4.0 | 5.0.4 (Individual, filled) |
+  5.8 (Individual) | Sign Draw, Processing | 5.2.0 (Individual) || 6.3 | 6.10 | 6.16 | 6.2.0 | CoP 6.3.1 row (+ note).
+  17 arrows, desktop frames, lanes in the 2048 gaps, bands at y −267/−331 (row 1) and 4400–4800 (between rows).
+- When the full page changes, the derived pages do not follow: re-clone the changed section.
+
 ### UK Flow page (decision by Andrian, 2026-12-11)
 - "📝 Sign to authorize payment (if Required)" sits between the VC row (6) and the Bank row (8): shared by both paths. Never move or resize it; keep other sections clear of it.
 - Section chips: children start 80 below the parent top, exactly like MP (867:9754). Never 400 (Andrian 2026-12-11, "de ce acolo e 400 px"). Subsection chip sits under the parent chip, as in MP.

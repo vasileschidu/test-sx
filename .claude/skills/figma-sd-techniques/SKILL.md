@@ -416,3 +416,22 @@ reference frame `1545:94795` (and wrapper `1537:101776`) no longer exists; 4.12 
 - **Vertical lane labels:** the lane must be at least half the label width plus 16 from the nearest frame edge, and from any other vertical line spanning that y. Narrow gaps (about 1344 px between UK columns) fit about 3 labelled lanes.
 - **CoP:** one "Next (CoP result)" arrow from 6.3 Next to the first scenario column (6.3.6), on band y 31900. Help "Can't find sort code?" (6.1 → 6.4) must cross the 2 Next exit stubs (topologically unavoidable: 6.4 sits below 6.3, whose Next arrows go right and up). "Enter the details" now goes 6.0 → 6.1.
 - **A connector label cannot be moved through the API.** `connectorTextPosition` and `connectorTextOffAxisOffset` exist on the node, but reading them throws "not a supported API". The label sits at the path midpoint. To move it, either change the route (lane or approach) or have Andrian drag the label along the line in the editor.
+
+## Derived pages by cloning sections (2026-12-12, UK Virtual Card / UK FPS & VC simplified)
+- `section.clone()` + `newPage.appendChild(c)` + same x/y: instances keep pointing at the UK page's local components
+  (don't clone the 🧩 section). Connectors INSIDE the cloned section whose both ends are in it are remapped to the clone
+  automatically; ends outside it still point at the old page.
+- Map an old endpoint to its clone by the **name + type + occurrence-among-same-named-siblings** path from the top section,
+  then check the bbox is identical. A plain child-index path fails (clone child order can differ).
+- Collect every mapping BEFORE removing anything (hidden connectors, subsections), or the paths shift and the call rolls back.
+- Page-level arrows: `o.clone()`, append to the new page, same x/y, set both ends to the mapped ids (keep position/magnet).
+  Routes came out with identical bbox and (all but one) byte-identical SVG: no cloneArrow needed when nothing moves.
+- Retargeting a copied arrow to a different frame on the same band (CoP result → single reference frame) keeps the
+  route shape: only the last horizontal/vertical change. Check with connectorSegments + audit.
+- Source sections have no NAVIGATE reactions (234 CHANGE_TO only), so nothing to re-wire after the cross-page move.
+- **Set the label BEFORE measuring a cloned arrow (2026-12-12, simplified page, 5 of 17 arrows):** changing
+  `c.text.characters` after deriveW re-routed some clones (lane jumped ~4800 px left, over frames); deriveW had
+  reported the right W. Set the label right after attaching both ends, then deriveW + correction, then verify the
+  final route (a V segment at the lane x and an H at the approach y, ±10) in the same call. Re-audit at the end.
+- Label boxes: `<rect width height transform="translate(x[ y])">` in the connector SVG + the tip-anchor offset gives the
+  absolute box; the audit can then check labels against frames and each other.
