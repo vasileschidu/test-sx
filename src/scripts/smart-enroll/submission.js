@@ -609,10 +609,14 @@
       if (tabId === "configuration") {
         var c = readJson("sessionStorage", SE.storageKey(tabId));
         if (!c) return [["Default receiving account", "", true]];
+        // Same currency code as the tab's Min / Max fields (the account's country; Andrian 2026-12-15).
+        var acc = (connState().banks || []).filter(function (x) { return x.id === c.account; })[0];
+        var ui = SE.ui || {};
+        var cur = (acc ? (ui.currencyFor ? ui.currencyFor(acc.country) : "USD") : ui.businessCurrency ? ui.businessCurrency() : "USD") + " ";
         return [
           ["Default receiving account", accountLabel(c.account)],
-          ["Min. invoice amount", c.min ? "$" + c.min : "—", false],
-          ["Max. invoice amount", c.max ? "$" + c.max : "—", false],
+          ["Min. invoice amount", c.min ? cur + c.min : "—", false],
+          ["Max. invoice amount", c.max ? cur + c.max : "—", false],
         ];
       }
       var p = (SE.getProgress().tabs || {})[tabId] || { required: 0, filled: 0 };

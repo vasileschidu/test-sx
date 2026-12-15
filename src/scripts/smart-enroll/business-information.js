@@ -1229,6 +1229,8 @@
   window.SmartEnroll.registerTab(TAB, render);
 
   window.SmartEnrollBusinessInfo = window.SmartEnrollBusinessInfo || {};
+  /** Country code of the current business as this tab shows it ("US" | "CA" | "GB"…; sign-up prefill included), null before boot. */
+  window.SmartEnrollBusinessInfo.country = function () { return data ? model().country : null; };
   window.SmartEnrollBusinessInfo.demo = {
     /** [{ key, group, label, hint, figma, tab }]: group Form | Country | DBA, in panel order; tab = the BI tab icon the preset
      *  gives (empty | progress | attention | complete; null for Country = the Form part decides). */

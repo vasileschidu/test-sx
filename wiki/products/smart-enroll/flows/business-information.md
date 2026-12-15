@@ -61,7 +61,7 @@ Applicant Name, Applicant Business Role, Applicant Email, Applicant Phone Number
 - Uploads take **one file**; "Upload another" replaces it (multi-file is R2).
 
 ## Demo scenarios (`?bi=<form>.<country>.<dba>`, `&biimg=on`, `&biview=ro`; Andrian 2026-12-08)
-**Business Info scenario** panel, Business Information tab only: My data | Demo, then **Form**, **Country**, **DBA**,
+**Business Info scenario** panel, Business Information tab only: My data | Scenario, then **Form**, **Country**, **DBA**,
 **Icon & Logo** and **View** segmented (no Quick scenario). Presets change only this business's Business Information data, run in Pending Enrollment
 Data and stay editable (signed in too); **My data** restores the session byte for byte. One part alone works
 (`?bi=complete` = complete.us, `?bi=ca` = partial.ca); the old `none` / `uploaded` keys are hidden aliases for `us`.

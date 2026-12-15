@@ -673,7 +673,7 @@
     if (opts.suffix) {
       // Money fields show the chosen Currency code, not a fixed "USD" (Andrian 2026-12-07).
       var money = opts.suffix === "USD";
-      pad += money ? " pr-14" : " pr-10";
+      pad += money ? " pr-14 aria-invalid:pr-14" : " pr-10"; // OBField.INPUT's aria-invalid:pr-10 would let digits run under the code
       suffix = '<span' + (money ? " data-ms-cur" : "") + ' class="pointer-events-none absolute inset-y-0 right-3 flex items-center type-body-large text-gray-500 dark:text-gray-400">' +
         (opts.suffix === "percent" ? ICON.percent : esc(money ? curCode() : opts.suffix)) + "</span>";
     }
@@ -1549,6 +1549,85 @@
     if (m) openBpWizard({ at: m[0], sub: m[1] || null });
   }
 
+  /* ---------- Business Plan scenarios (shell "Business Plan scenario" panel, ?bplan=<file>.<creator>.<check>.<view>; 2026-12-15) ---------- */
+
+  // Prototype states, not drawn in Figma: every label is TODO(confirm). The tab's only required answer is the Business Plan
+  // file; "Get Started Now" opens the creator wizard, whose answers + step are kept in the tab storage (it resumes there).
+  // File: Empty | Attached. Plan creator: Not started (no answers) | In progress (Figma sample answers, open at Step 3 of 5) |
+  // Done (open on the Done screen). Validation: None | Errors ("Business Plan is required.", the tab's show-missing message,
+  // + the shell's amber "!"). View: Edit | Read-only (Pending Approval, as after submit). Upper sections win: an attached
+  // plan has nothing missing; read-only needs the plan attached and the creator closed (Get Started Now is disabled there).
+  var BP_SCENARIOS = [
+    { key: "empty", group: "File", label: "Empty" }, // TODO(confirm) label
+    { key: "attached", group: "File", label: "Attached" }, // TODO(confirm) label
+    { key: "notstarted", group: "Creator", label: "Not started" }, // TODO(confirm) label
+    { key: "progress", group: "Creator", label: "In progress", short: "Step 3" }, // TODO(confirm) label
+    { key: "done", group: "Creator", label: "Done" }, // TODO(confirm) label
+    { key: "ok", group: "Validation", label: "None" }, // TODO(confirm) label
+    { key: "errors", group: "Validation", label: "Errors" }, // TODO(confirm) label
+    { key: "edit", group: "View", label: "Edit" }, // TODO(confirm) label
+    { key: "ro", group: "View", label: "Read-only" }, // TODO(confirm) label
+  ];
+  var BP_DEMO_FILE = { name: "Business plan.pdf", size: 318464, type: "PDF" }; // TODO(confirm) sample file
+  var BP_CREATOR_AT = { progress: 3, done: 6 }; // wizard step the preset opens at (0 intro … 5, 6 Done)
+  var bpScn = { fx: null };
+
+  function bpSpecOf(key) {
+    if (!key) return null;
+    var parts = String(key).split(".");
+    var g = {};
+    for (var i = 0; i < parts.length; i++) {
+      var q = BP_SCENARIOS.filter(function (x) { return x.key === parts[i]; })[0];
+      if (!q || g[q.group]) return null;
+      g[q.group] = q.key;
+    }
+    return bpFix({ file: g.File || "empty", creator: g.Creator || "notstarted", check: g.Validation || "ok", view: g.View || "edit" });
+  }
+  function bpFix(sp) {
+    if (sp.file === "attached") sp.check = "ok";
+    if (sp.file !== "attached" || sp.creator !== "notstarted" || sp.check === "errors") sp.view = "edit";
+    return sp;
+  }
+  function bpKeyOf(sp) {
+    return sp ? [sp.file, sp.creator, sp.check, sp.view].join(".") : null;
+  }
+  function bpUrlKey() {
+    return bpKeyOf(bpSpecOf(new URLSearchParams(window.location.search).get("bplan")));
+  }
+
+  /** Writes the preset of ?bplan= over the tab (after restore / seedDemo); the creator / errors show on the first render. */
+  function applyBpScenario() {
+    var sp = bpSpecOf(new URLSearchParams(window.location.search).get("bplan"));
+    if (!sp || !SE.hasAddon(ADDON)) return;
+    S.bp = blankBp(); // no wizard answers: Not started (In progress / Done get the sample answers when the wizard opens)
+    if (sp.file === "attached") S.bp.files.businessPlan = [Object.assign({}, BP_DEMO_FILE)];
+    save("bp");
+    bpScn.fx = { at: BP_CREATOR_AT[sp.creator], errors: sp.check === "errors" };
+  }
+
+  /** After the first render: the errors under the upload, the creator open at its step (not in read-only). */
+  function runBpScenarioFx() {
+    var fx = bpScn.fx;
+    bpScn.fx = null;
+    if (!fx) return;
+    if (fx.errors && !SE.isReadOnly(BP)) {
+      var up = uploads.bp.businessPlan;
+      if (up && up.setError) up.setError("Business Plan is required.");
+    }
+    if (fx.at != null && !new URLSearchParams(window.location.search).has("bp")) openBpWizard({ at: fx.at, sub: null });
+  }
+
+  window.SmartEnrollBusinessPlan = window.SmartEnrollBusinessPlan || {};
+  window.SmartEnrollBusinessPlan.demo = {
+    /** [{ key, group, label, short? }]: group File | Creator | Validation | View, in panel order (short = phone label). */
+    scenarios: BP_SCENARIOS.map(function (q) { return Object.assign({}, q); }),
+    /** Normalised "<file>.<creator>.<check>.<view>" of ?bplan= on this load, null = the user's own data. */
+    demoKey: bpUrlKey,
+    /** Spec { file, creator, check, view } of a key (coerced), null when unknown; specKey(spec) → the normalised key. */
+    spec: bpSpecOf,
+    specKey: function (sp) { return bpKeyOf(bpFix(Object.assign({}, sp))); },
+  };
+
   function renderBp() {
     var root = roots.bp;
     if (!root || !root.isConnected) return;
@@ -2059,6 +2138,7 @@
     renderBp();
     pushProgress();
     bpDemo();
+    runBpScenarioFx();
   }
 
   var loaded = Promise.all([SE.ready, window.DataSource.load(DATA_PATH), window.DataSource.load("../../data/smart-enroll-connectors.json").catch(function () { return null; })]).then(function (res) {
@@ -2068,6 +2148,7 @@
     restore();
     seedDemo();
     applyScenario();
+    applyBpScenario();
     pushProgress();
     if (SE.refreshDemo) SE.refreshDemo(); // the Financial scenario button, if init drew the bar before this script booted
   }).catch(function (err) {

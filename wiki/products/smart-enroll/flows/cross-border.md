@@ -26,8 +26,8 @@ split by foreign currencies."
 | Field | Rule |
 |---|---|
 | Estimated number of transactions for the next 12 months | required, whole number (Figma typo "transcations" fixed) |
-| Average transaction value | required, USD |
-| Highest transaction value | required, USD |
+| Average transaction value | required; currency code at the right of the field (no $ icon) by the Business Information country: US → USD, Canada → CAD, UK → GBP, else USD (Andrian 2026-12-15). TODO(confirm) |
+| Highest transaction value | required, same currency code as Average |
 | Purpose of Transactions | required, textarea, help "Provide a short description, preferably 1 or 2 sentences." |
 | Are you involved in any of the following activities? | required, **one** YES / NO for the list: Dealer of precious stones · Dealer in weapons · Dealer in virtual currency · Controlled substances related · Are you a financial institution |
 
