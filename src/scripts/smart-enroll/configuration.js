@@ -71,9 +71,14 @@
     "inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-sm/5 font-semibold text-blue-600 group-hover/option:text-blue-700 dark:text-blue-400 dark:group-hover/option:text-blue-300";
   var PLUS =
     '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4.5 shrink-0 text-blue-500 dark:text-blue-400"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" /></svg>';
-  // Figma Icon20/Solid/Currency Dollar (28615:40197), 20px gray-400 at the left of the Min / Max fields.
-  var DOLLAR =
-    '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.9999 2C10.9999 1.44772 10.5522 1 9.99988 1C9.44759 1 8.99988 1.44772 8.99988 2V3.07498C6.65825 3.43371 4.99988 5.03858 4.99988 7C4.99988 8.96142 6.65825 10.5663 8.99988 10.925V14.9249C8.28519 14.8122 7.77152 14.5905 7.42483 14.3873C7.17579 14.2413 6.79177 13.8893 6.79177 13.8893C6.45923 13.4578 5.8407 13.3714 5.40227 13.6982C4.95945 14.0283 4.86879 14.6558 5.19884 15.0986C5.19884 15.0986 5.43609 15.3705 5.53528 15.4636C5.73371 15.6498 6.02272 15.8837 6.41344 16.1127C7.02974 16.474 7.88157 16.8126 8.99988 16.9433V18C8.99988 18.5523 9.44759 19 9.99988 19C10.5522 19 10.9999 18.5523 10.9999 18V16.9411C12.1388 16.8009 13.0588 16.4132 13.7409 15.8135C14.6201 15.0405 14.9999 14.0047 14.9999 13C14.9999 12.0588 14.7218 11.007 13.8511 10.2029C13.1686 9.57251 12.2186 9.18454 10.9999 9.05167V5.10673C11.5005 5.22046 11.8712 5.40776 12.1327 5.58205C12.3429 5.72223 12.5402 5.88371 12.6684 6.05562C13 6.5 13.5992 6.63563 14.0546 6.33205C14.5141 6.0257 14.6383 5.40483 14.3319 4.9453C14.2809 4.86873 14.1203 4.67298 14.0316 4.579C13.8543 4.39127 13.5943 4.15277 13.2421 3.91795C12.7031 3.55861 11.9621 3.21778 10.9999 3.07298V2ZM8.99988 5.10182C7.58473 5.41216 6.99988 6.36373 6.99988 7C6.99988 7.63627 7.58473 8.58784 8.99988 8.89818V5.10182ZM10.9999 11.0673V14.9203C11.6836 14.8011 12.1339 14.5634 12.4203 14.3115C12.8207 13.9595 12.9999 13.4953 12.9999 13C12.9999 12.4412 12.8416 11.993 12.4942 11.6721C12.2319 11.4299 11.7783 11.1828 10.9999 11.0673Z" /></svg>';
+  // Min / Max show a currency code (right suffix) instead of the Figma $ icon (28615:40197), Andrian 2026-12-15: the chosen
+  // receiving account's country; no account / "Add New Bank Account" → the Business Information country (shared helper
+  // SmartEnroll.ui.currencyFor / businessCurrency, also used by Cross-Border). TODO(confirm): account vs invoice currency.
+  function currencyOf(accounts, id) {
+    var ui = window.SmartEnroll.ui;
+    var a = id && id !== "__add" ? accounts.filter(function (x) { return x.id === id; })[0] : null;
+    return a ? ui.currencyFor(a.country) : ui.businessCurrency();
+  }
 
   var ERR_ACCOUNT = "Select a default receiving account.";
   var ERR_RANGE = "Max. invoice amount must be greater than Min. invoice amount."; // TODO(confirm): not drawn in Figma
@@ -96,6 +101,7 @@
   }
 
   function load() {
+    demoFromUrl(); // ?cfg= (demo scenario): written over this tab's storage once per page load, before it is read
     try { return JSON.parse(sessionStorage.getItem(window.SmartEnroll.storageKey(TAB))) || null; } catch (e) { return null; }
   }
   function persist(v) {
@@ -126,7 +132,7 @@
       return ((c && c.banks) || []).map(function (b) {
         var digits = String(b.account || "").replace(/\D/g, "");
         // A bank still "Action Required" has no account name yet: label it like the Connectors table (holder).
-        return { id: b.id, name: b.name || b.holder || "Bank account", last4: digits.slice(-4), bankId: b.bankId || "", status: b.status || "" };
+        return { id: b.id, name: b.name || b.holder || "Bank account", last4: digits.slice(-4), bankId: b.bankId || "", status: b.status || "", country: b.country || "United States" };
       });
     } catch (e) { return []; }
   }
@@ -185,14 +191,16 @@
     return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
-  function amountField(id, label, ph) {
+  function amountField(id, label, ph, code) {
     return (
       // Figma 28615:40192: label 14/20 medium gray-900, 16 above the field.
       '<div class="flex min-w-0 flex-col gap-4">' +
       '<label for="' + id + '" class="text-sm/5 font-medium text-gray-900 dark:text-white">' + label + "</label>" +
-      '<div class="flex flex-col gap-1.5"><div class="relative">' + DOLLAR +
-      '<input type="text" id="' + id + '" name="' + id + '" inputmode="decimal" autocomplete="off" placeholder="' + ph + '" aria-describedby="' + id + '-error" class="' + OBField.INPUT + ' pl-10" />' +
-      OBField.errorIcon() +
+      '<div class="flex flex-col gap-1.5"><div class="relative">' +
+      // Currency code at the right = the Merchant Services money suffix ([data-ms-cur], textField opts.suffix): pr-14, no (!)
+      // icon (the code holds that spot; the red outline + message show the error), Andrian 2026-12-15.
+      '<input type="text" id="' + id + '" name="' + id + '" inputmode="decimal" autocomplete="off" placeholder="' + ph + '" aria-describedby="' + id + '-cur ' + id + '-error" class="' + OBField.INPUT + ' pr-14 aria-invalid:pr-14" />' +
+      '<span id="' + id + '-cur" data-cfg-cur class="pointer-events-none absolute inset-y-0 right-3 flex items-center type-body-large text-gray-500 dark:text-gray-400">' + code + "</span>" +
       "</div>" +
       '<p id="' + id + '-error" role="alert" class="hidden ' + OBField.ERROR_TEXT + '"></p></div></div>'
     );
@@ -401,6 +409,7 @@
       if (saved && !ctx.readOnly) { saved.account = ""; persist(saved); progress(false); }
     }
 
+    var code = currencyOf(accounts, cur.account);
     var opts = accounts.map(accountOption).join("");
     opts += '<el-option value="__add" class="' + ADD_OPTION + '"><span class="' + ADD_LINK + '">' + PLUS + "Add New Bank Account</span></el-option>";
 
@@ -432,7 +441,7 @@
       // Figma Invoice Amount Range 28615:40188: rounded-lg gray-50 p-4, two equal columns (min 280) that wrap, gap 16 / 36.
       '<div class="flex flex-wrap gap-x-9 gap-y-4 rounded-lg bg-gray-50 p-4 dark:bg-white/5">' +
       '<p class="min-w-0 grow basis-70 type-description text-tertiary">Please set the minimum and maximum value of each invoice that you would like to be eligible for payment through SMART Exchange. If no values are entered, all invoices will be eligible.</p>' +
-      '<div class="grid min-w-0 grow basis-70 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-3">' + amountField("se-cfg-min", "Min. invoice amount", "0.00") + amountField("se-cfg-max", "Max. invoice amount", "0.00") + "</div>" +
+      '<div class="grid min-w-0 grow basis-70 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-3">' + amountField("se-cfg-min", "Min. invoice amount", "0.00", code) + amountField("se-cfg-max", "Max. invoice amount", "0.00", code) + "</div>" +
       "</div></div></section>" +
       // Early Payment Preferences card (Supply Chain Financing), 24 below (Figma 5138:335519).
       '<div data-cfg-ep class="mt-6" hidden></div>';
@@ -474,6 +483,11 @@
       // Long account names are truncated in the trigger: full text on hover.
       var o = select.value && select.value !== "__add" ? accounts.filter(function (a) { return a.id === select.value; })[0] : null;
       if (o) trigger.title = o.name + ", ending in " + o.last4; else trigger.removeAttribute("title");
+    }
+    // Min / Max currency code follows the chosen account's country, live (typed amounts stay).
+    function syncCurrency() {
+      var c = currencyOf(accounts, select.value);
+      [].forEach.call(el.querySelectorAll("[data-cfg-cur]"), function (n) { n.textContent = c; });
     }
     function syncSave() {
       // SE 5136:333009: Save is disabled until something changes, and again after saving.
@@ -522,6 +536,7 @@
       prev = select.value;
       setAccountError("");
       syncTitle();
+      syncCurrency();
       syncSave();
     });
     // Live money input (Andrian 2026-12-04, raw "10000000000" while typing): the shared SmartEnroll.ui.liveNumber (thousands
@@ -577,7 +592,95 @@
     mounted.dirty = function () { return !same(snapshot(), saved || { account: "", min: "", max: "" }); };
     epPlace(true);
     watchLend();
+    // Demo "Errors" (shell Configuration scenario): values typed but not saved, as right after Save with them — no
+    // account (Empty form only: a Filled one keeps its saved account) and Max below Min; the Early Payment card likewise.
+    // Once per load; focus stays where it is.
+    if (demo.errors && !ctx.readOnly) {
+      demo.errors = false;
+      min.value = DEMO_ERR.min;
+      max.value = DEMO_ERR.max;
+      if (!select.value) setAccountError(ERR_ACCOUNT);
+      validateAmounts();
+      syncSave();
+      var ep = el.querySelector("[data-cfg-ep]");
+      if (ep && !ep.hidden) {
+        [["#se-cfg-ep-rate", DEMO_ERR.rate], ["#se-cfg-ep-min", DEMO_ERR.epMin], ["#se-cfg-ep-max", DEMO_ERR.epMax]].forEach(function (f) {
+          var inp = ep.querySelector(f[0]);
+          if (inp) { inp.value = f[1]; inp.dispatchEvent(new Event("blur")); } // the field's own validate + Save state
+        });
+      }
+    }
   }
+
+  /* ---------- demo scenarios (shell "Configuration scenario" panel, ?cfg=<form>.<check>.<view>; 2026-12-15) ---------- */
+
+  // Prototype states, not drawn in Figma: every label is TODO(confirm). Demo only — the tab's own behaviour is unchanged.
+  // Form: Empty | Filled (the first Connectors bank as default account — the shell adds the demo bank when there is none —,
+  // Min / Max, and Early Payment Preferences while Supply Chain Financing is added). Validation: None | Errors (the tab's own
+  // messages). View: Edit | Read-only (the shell runs it in Pending Approval, as after submit). Upper sections win: an Empty
+  // form or Errors can't be read-only (a submitted Configuration is complete and saved).
+  var DEMO_SCENARIOS = [
+    { key: "empty", group: "Form", label: "Empty" }, // TODO(confirm) label
+    { key: "filled", group: "Form", label: "Filled" }, // TODO(confirm) label
+    { key: "ok", group: "Validation", label: "None" }, // TODO(confirm) label
+    { key: "errors", group: "Validation", label: "Errors" }, // TODO(confirm) label
+    { key: "edit", group: "View", label: "Edit" }, // TODO(confirm) label
+    { key: "ro", group: "View", label: "Read-only" }, // TODO(confirm) label
+  ];
+  var DEMO_FILLED = { min: "100.00", max: "50,000.00" }; // = the shell's complete-application seed
+  var DEMO_EP = { rate: "2.5", min: "10", max: "45" }; // TODO(confirm) sample values
+  var DEMO_ERR = { min: "50,000.00", max: "100.00", rate: "120", epMin: "60", epMax: "30" };
+  var demo = { urlDone: false, errors: false };
+
+  /** Spec of a key ("filled", "empty.errors", "filled.ok.ro"), coerced to a real state; null when unknown. */
+  function demoSpecOf(key) {
+    if (!key) return null;
+    var parts = String(key).split(".");
+    var g = {};
+    for (var i = 0; i < parts.length; i++) {
+      var q = DEMO_SCENARIOS.filter(function (x) { return x.key === parts[i]; })[0];
+      if (!q || g[q.group]) return null;
+      g[q.group] = q.key;
+    }
+    return demoFix({ form: g.Form || "empty", check: g.Validation || "ok", view: g.View || "edit" });
+  }
+  function demoFix(sp) {
+    if (sp.form === "empty" || sp.check === "errors") sp.view = "edit";
+    return sp;
+  }
+  function demoKeyOf(sp) {
+    return sp ? [sp.form, sp.check, sp.view].join(".") : null;
+  }
+  function demoUrlKey() {
+    return demoKeyOf(demoSpecOf(new URLSearchParams(window.location.search).get("cfg")));
+  }
+
+  /** ?cfg= on this load: once, from the first load() (after the shell has kept the user's own copy). */
+  function demoFromUrl() {
+    if (demo.urlDone) return;
+    demo.urlDone = true;
+    var sp = demoSpecOf(new URLSearchParams(window.location.search).get("cfg"));
+    if (!sp) return;
+    var acc = bankAccounts()[0];
+    persist(sp.form === "filled" ? { account: acc ? acc.id : "", min: DEMO_FILLED.min, max: DEMO_FILLED.max } : { account: "", min: "", max: "" });
+    if (epOn()) persistEp(sp.form === "filled" ? Object.assign({}, DEMO_EP) : null);
+    demo.errors = sp.check === "errors";
+  }
+
+  window.SmartEnrollConfiguration = window.SmartEnrollConfiguration || {};
+  window.SmartEnrollConfiguration.demo = {
+    /** [{ key, group, label }]: group Form | Validation | View, in panel order. */
+    scenarios: DEMO_SCENARIOS.map(function (q) { return Object.assign({}, q); }),
+    /** Normalised "<form>.<check>.<view>" of ?cfg= on this load, null = the user's own data. */
+    demoKey: demoUrlKey,
+    /** Spec { form, check, view } of a key (coerced), null when unknown; specKey(spec) → the normalised key. */
+    spec: demoSpecOf,
+    specKey: function (sp) { return demoKeyOf(demoFix(Object.assign({}, sp))); },
+    /** true while Supply Chain Financing is added (the Early Payment card shows and is part of the presets). */
+    earlyPayment: function () { return epOn(); },
+  };
+  /** Currency code ("USD" / "CAD" / "GBP") of a Connectors bank account id, by its country; unknown / none → "USD". */
+  window.SmartEnrollConfiguration.currency = function (accountId) { return currencyOf(bankAccounts(), accountId); };
 
   window.SmartEnroll.registerTab(TAB, { render: render });
   // A bank added / removed / renamed in Connectors shows up here without a reload (the panel is re-rendered only when
@@ -640,5 +743,6 @@
     // Tab status must show without opening it first.
     var v = load();
     progress(!!(v && v.account));
+    if (window.SmartEnroll.refreshDemo) window.SmartEnroll.refreshDemo(); // the scenario button, if init drew the bar before this script booted
   });
 })();

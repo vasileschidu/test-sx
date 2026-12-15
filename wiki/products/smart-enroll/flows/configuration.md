@@ -27,8 +27,8 @@ Save is disabled until something changes and disabled again after saving.
 | Field | Rule |
 |---|---|
 | Select Default Receiving Account | required; lists **only** the bank accounts added in [Connectors](connectors.md) (any status; an Action Required bank without a name shows the account holder, as in the Connectors table), then "Add New Bank Account". No bank yet → the trigger shows the placeholder "Select bank account" and the list holds just "Add New Bank Account" (Andrian 2026-12-03; Figma 30669:28414). **Option rows** (2026-12-08, dropdown of SE Organisational Proposal `yi8Kl6bZ4iFqq34pbmVbsY` 17298:408881; only the dropdown is taken from that file): two lines — 32 px round bank mark (navy / orange / indigo in list order, TODO(confirm) the rule), account name + the Connectors status badge (Connected / Action Required / Pending Verification), then "<Bank>, ending in 1254" (bank brand from the Connectors data). **Chosen value** in the trigger: 24 px mark + name + "ending in 1254" (no Figma frame draws it: TODO(confirm)). Figma shows no chosen-row state; the app keeps the SMART System Dropdown Item one (gray-100 + semibold + green check) and its gray-100 separators (Figma: none between accounts, gray-300 above "Add") |
-| Min. invoice amount | optional, USD |
-| Max. invoice amount | optional, USD, must be ≥ min |
+| Min. invoice amount | optional; currency code at the right of the field (no $ icon): the chosen account's country (US → USD, Canada → CAD, UK → GBP), no account yet → the Business Information country (Andrian 2026-12-15). TODO(confirm): product hasn't confirmed account / business currency vs invoice currency |
+| Max. invoice amount | optional, same currency code as Min, must be ≥ min |
 
 "Please set the minimum and maximum value of each invoice that you would like to be eligible for payment through SMART
 Exchange. If no values are entered, all invoices will be eligible." **Save**.

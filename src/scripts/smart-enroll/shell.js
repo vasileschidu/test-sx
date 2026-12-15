@@ -11,7 +11,8 @@
  * Needs: data-source.js, onboarding-modal.js (OBModal, add-on remove confirm), shared.js (data-tooltip,
  * showGlobalTopToast), @tailwindplus/elements (business switcher, demo status select). The tabs load their own helpers
  * (e.g. file-upload.js for Business Information).
- * Demo status switcher: floating bar bottom-right (#se-demo-bar, prototype only); ?status=<id> too.
+ * Demo controls (prototype only, variant D 2026-12-15): "Demo" switch bottom-right (#se-demo-bar); on = Status pill on the
+ * left card's top edge, scenario pill on the main card's top edge ([data-se-demo-slot]); ?status=<id> too.
  * Connectors demo pill in the same bar (Connectors tab only): ?connectors=<key>, session only, "My data" restores.
  * Card heading: tab.cardTitle || tab.title (smart-enroll.json); the tab strip and prev/next always use tab.title.
  *
@@ -1298,6 +1299,8 @@ window.SmartEnroll = (function () {
   var CB_BACKUP = "se_crossborder_demo_backup_v1";
   var BI_BACKUP = "se_bi_demo_backup_v1"; // Business Information scenario (?bi=), same snapshot as FIN_BACKUP
   var OWN_BACKUP = "se_own_demo_backup_v1"; // Ownership scenario (?own=), same snapshot as BI_BACKUP
+  var CFG_BACKUP = "se_cfg_demo_backup_v1"; // Configuration scenario (?cfg=), same snapshot (syncTabDemo)
+  var BPLAN_BACKUP = "se_bplan_demo_backup_v1"; // Business Plan scenario (?bplan=), same snapshot (syncTabDemo)
   var COMPLETE_STATUSES = { "pending-approval": true, approved: true, declined: true, suspended: true };
   var DEMO_FILE = { name: "resume_back_end_developer.pdf", size: 245760, type: "PDF" };
   var STATE_NAMES = { OR: "Oregon", OH: "Ohio", CT: "Connecticut", CO: "Colorado", TX: "Texas" };
@@ -1518,17 +1521,17 @@ window.SmartEnroll = (function () {
       var owner = store("sessionStorage", APP_OWNER);
       if (!email || !businessId) {
         // Signed out: the saved copy stays in localStorage; this tab drops it (no email = demo, session only).
-        if (owner) { window.sessionStorage.removeItem(APP_OWNER); window.sessionStorage.removeItem(CONN_BACKUP); window.sessionStorage.removeItem(FIN_BACKUP); window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP); clearAppKeys(); }
+        if (owner) { window.sessionStorage.removeItem(APP_OWNER); window.sessionStorage.removeItem(CONN_BACKUP); window.sessionStorage.removeItem(FIN_BACKUP); window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP); window.sessionStorage.removeItem(CFG_BACKUP); window.sessionStorage.removeItem(BPLAN_BACKUP); clearAppKeys(); }
         return;
       }
-      var demo = params.has("connectors") || params.has("financial") || params.has("crossborder") || params.has("bi") || params.has("own") || params.has("fx") || !!submitDemoSpec(params);
+      var demo = params.has("connectors") || params.has("financial") || params.has("crossborder") || params.has("bi") || params.has("own") || params.has("cfg") || params.has("bplan") || params.has("fx") || !!submitDemoSpec(params);
       var wasPaused = !!window.sessionStorage.getItem(APP_PAUSED);
       var mine = owner && owner.email === email && owner.business === businessId;
       // Back to "My data" from a tab demo (Connectors / Financial / Cross-Border / BI / Ownership) of this same owner: its
       // whole-session snapshot puts the session back byte for byte (status-seed backup + seeded tabs included). Loading the
       // saved copy instead lost SEED_BACKUP, so ?status=pending-approval re-seeded the tabs (bug 2026-12-08). Saving was
       // paused during the demo, so the saved copy still equals that snapshot's own data.
-      var tabSnap = mine && wasPaused && !demo && [CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP].some(function (k) { var b = store("sessionStorage", k); return !!(b && b.session); });
+      var tabSnap = mine && wasPaused && !demo && [CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP, CFG_BACKUP, BPLAN_BACKUP].some(function (k) { var b = store("sessionStorage", k); return !!(b && b.session); });
       if (!mine || (wasPaused && !demo && !tabSnap)) {
         if (!owner && !wasPaused && !savedRecord(email, businessId) && appKeys().length) {
           store("sessionStorage", APP_OWNER, { email: email, business: businessId }); // first save: adopt what this tab has
@@ -1536,7 +1539,7 @@ window.SmartEnroll = (function () {
           loadApp(email, businessId);
           window.sessionStorage.removeItem(CONN_BACKUP); // the saved copy is the real one
           window.sessionStorage.removeItem(FIN_BACKUP);
-          window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP);
+          window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP); window.sessionStorage.removeItem(CFG_BACKUP); window.sessionStorage.removeItem(BPLAN_BACKUP);
         }
       }
       if (demo) window.sessionStorage.setItem(APP_PAUSED, "1");
@@ -1561,7 +1564,7 @@ window.SmartEnroll = (function () {
         // seed, the add-on marks and the URL's ?status= — "My data" puts every key back byte for byte; urlStatus = the
         // ?status= the demo started from (scnApply restores it, signed in too).
         cb = { raw: window.sessionStorage.getItem(key), session: {}, urlStatus: params.get("status") };
-        appKeys().concat(SEED_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP).forEach(function (k) { var v = window.sessionStorage.getItem(k); if (v != null) cb.session[k] = v; });
+        appKeys().concat(SEED_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP, CFG_BACKUP, BPLAN_BACKUP).forEach(function (k) { var v = window.sessionStorage.getItem(k); if (v != null) cb.session[k] = v; });
         store("sessionStorage", CONN_BACKUP, cb);
         return;
       }
@@ -1570,7 +1573,7 @@ window.SmartEnroll = (function () {
       if (cb.session) {
         // Back to the snapshot; a tab demo started after this one (FX provider = Cross-Border) ends with it.
         clearAppKeys();
-        [FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP].forEach(function (k) { window.sessionStorage.removeItem(k); });
+        [FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP, CFG_BACKUP, BPLAN_BACKUP].forEach(function (k) { window.sessionStorage.removeItem(k); });
         Object.keys(cb.session).forEach(function (k) { window.sessionStorage.setItem(k, cb.session[k]); });
         return;
       }
@@ -1598,7 +1601,7 @@ window.SmartEnroll = (function () {
           // gives it back byte for byte even after a preset changed the status (a status change re-seeds tabs, drops
           // se_submitted_v1…). fin / bp / left = the user's own values the presets start from.
           fb = { session: {} };
-          appKeys().concat(SEED_BACKUP, CONN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP).forEach(function (k) { var v = window.sessionStorage.getItem(k); if (v != null) fb.session[k] = v; });
+          appKeys().concat(SEED_BACKUP, CONN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP, CFG_BACKUP, BPLAN_BACKUP).forEach(function (k) { var v = window.sessionStorage.getItem(k); if (v != null) fb.session[k] = v; });
           Object.keys(keys).forEach(function (n) { fb[n] = window.sessionStorage.getItem(keys[n]); });
         }
         // Every preset runs in the status its Figma frames show (Andrian 2026-12-07): the form presets in Pending Enrollment
@@ -1633,7 +1636,7 @@ window.SmartEnroll = (function () {
       if (fb.session) {
         clearAppKeys(); // app keys + the status-seed backup
         window.sessionStorage.removeItem(CONN_BACKUP);
-        window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP);
+        window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP); window.sessionStorage.removeItem(CFG_BACKUP); window.sessionStorage.removeItem(BPLAN_BACKUP);
         Object.keys(fb.session).forEach(function (k) { window.sessionStorage.setItem(k, fb.session[k]); });
       } else {
         Object.keys(keys).forEach(function (n) { put(n, fb[n]); }); // backup written by an older version
@@ -1681,7 +1684,7 @@ window.SmartEnroll = (function () {
       if (sp) {
         if (!bb) {
           bb = { session: {} };
-          appKeys().concat(SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, CB_BACKUP, OWN_BACKUP).forEach(function (k) { var v = window.sessionStorage.getItem(k); if (v != null) bb.session[k] = v; });
+          appKeys().concat(SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, CB_BACKUP, OWN_BACKUP, CFG_BACKUP, BPLAN_BACKUP).forEach(function (k) { var v = window.sessionStorage.getItem(k); if (v != null) bb.session[k] = v; });
           bb.left = window.sessionStorage.getItem(KEY.left);
           store("sessionStorage", BI_BACKUP, bb);
         }
@@ -1698,11 +1701,11 @@ window.SmartEnroll = (function () {
         return;
       }
       if (!bb) return;
-      window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP);
+      window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP); window.sessionStorage.removeItem(CFG_BACKUP); window.sessionStorage.removeItem(BPLAN_BACKUP);
       clearAppKeys();
       window.sessionStorage.removeItem(CONN_BACKUP);
       window.sessionStorage.removeItem(FIN_BACKUP);
-      window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP);
+      window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP); window.sessionStorage.removeItem(CFG_BACKUP); window.sessionStorage.removeItem(BPLAN_BACKUP);
       Object.keys(bb.session || {}).forEach(function (k) { window.sessionStorage.setItem(k, bb.session[k]); });
     } catch (e) { /* storage off */ }
   }
@@ -1723,7 +1726,7 @@ window.SmartEnroll = (function () {
       if (on) {
         if (!ob) {
           ob = { session: {} };
-          appKeys().concat(SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP).forEach(function (k) { var v = window.sessionStorage.getItem(k); if (v != null) ob.session[k] = v; });
+          appKeys().concat(SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, CFG_BACKUP, BPLAN_BACKUP).forEach(function (k) { var v = window.sessionStorage.getItem(k); if (v != null) ob.session[k] = v; });
           ob.left = window.sessionStorage.getItem(KEY.left);
           store("sessionStorage", OWN_BACKUP, ob);
         }
@@ -1740,10 +1743,83 @@ window.SmartEnroll = (function () {
         return;
       }
       if (!ob) return;
-      window.sessionStorage.removeItem(OWN_BACKUP);
+      window.sessionStorage.removeItem(OWN_BACKUP); window.sessionStorage.removeItem(CFG_BACKUP); window.sessionStorage.removeItem(BPLAN_BACKUP);
       clearAppKeys();
-      [CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP].forEach(function (k) { window.sessionStorage.removeItem(k); });
+      [CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, CFG_BACKUP, BPLAN_BACKUP].forEach(function (k) { window.sessionStorage.removeItem(k); });
       Object.keys(ob.session || {}).forEach(function (k) { window.sessionStorage.setItem(k, ob.session[k]); });
+    } catch (e) { /* storage off */ }
+  }
+
+  /**
+   * Configuration (?cfg=<form>.<check>.<view>) and Business Plan (?bplan=<file>.<creator>.<check>.<view>) scenarios
+   * (2026-12-15, the Ownership pattern; presets written by configuration.js / merchant-services.js on load). The whole
+   * application as the user had it goes into the tab's backup (once); presets run in Pending Enrollment Data, a read-only
+   * one in Pending Approval; Errors on an incomplete tab also set the leftTabs mark (amber "!"). Back to "My data" (no
+   * param): signed in, syncSaved already reloaded the saved copy; session only, the snapshot goes back byte for byte.
+   */
+  var TAB_DEMOS = {
+    cfg: { tab: "configuration", backup: CFG_BACKUP, parts: 3 },
+    bplan: { tab: "business-plan", backup: BPLAN_BACKUP, parts: 4, addon: "merchant" },
+  };
+  var tabDemoStatus = null;
+  // The coercion of the tab scripts' spec() (they may not have booted yet): read-only only for a complete, closed state.
+  function tabDemoRo(param, parts) {
+    if (parts.indexOf("ro") === -1) return false;
+    if (param === "cfg") return parts.indexOf("filled") !== -1 && parts.indexOf("errors") === -1;
+    return parts.indexOf("attached") !== -1 && parts.indexOf("progress") === -1 && parts.indexOf("done") === -1;
+  }
+  function tabDemoParam(params) {
+    return params.has("cfg") ? "cfg" : params.has("bplan") ? "bplan" : null;
+  }
+  function syncTabDemo(param, params) {
+    var d = TAB_DEMOS[param];
+    try {
+      var bk = store("sessionStorage", d.backup);
+      var val = params.get(param) || "";
+      var re = new RegExp("^[a-z]+(\\.[a-z]+){0," + (d.parts - 1) + "}$");
+      var on = params.has(param) && !submitDemoSpec(params) && re.test(val) && (!d.addon || !!(store("sessionStorage", KEY.addons) || {})[d.addon]);
+      if (on) {
+        if (!bk) {
+          bk = { session: {} };
+          appKeys().concat(SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP, CFG_BACKUP, BPLAN_BACKUP).forEach(function (k) {
+            var v = window.sessionStorage.getItem(k);
+            if (k !== d.backup && v != null) bk.session[k] = v;
+          });
+          bk.left = window.sessionStorage.getItem(KEY.left);
+          store("sessionStorage", d.backup, bk);
+        }
+        var parts = val.split(".");
+        var ro = tabDemoRo(param, parts);
+        tabDemoStatus = ro ? "pending-approval" : "pending-enrollment-data";
+        window.sessionStorage.setItem(KEY.status, JSON.stringify(tabDemoStatus));
+        window.sessionStorage.removeItem(SEED_BACKUP); // init skips seedForStatus while a preset runs (the snapshot holds it)
+        var missing = parts.indexOf("errors") !== -1 && parts.indexOf(param === "cfg" ? "filled" : "attached") === -1;
+        var left = JSON.parse(bk.left || "null") || {};
+        delete left[d.tab];
+        if (missing) left[d.tab] = true;
+        if (Object.keys(left).length || bk.left != null) store("sessionStorage", KEY.left, left);
+        else window.sessionStorage.removeItem(KEY.left);
+        // Business Plan read-only: as submitted with the application (a Merchant Services added after submit stays editable).
+        if (d.addon) {
+          var ownChanges = bk.session[KEY.changes];
+          if (ro) demoAddonMark(ownChanges, d.addon, false);
+          else if (ownChanges != null) window.sessionStorage.setItem(KEY.changes, ownChanges);
+          else window.sessionStorage.removeItem(KEY.changes);
+        }
+        // Configuration Filled picks the first Connectors bank: none → the demo bank of the complete-application seed.
+        if (param === "cfg" && parts.indexOf("filled") !== -1) {
+          var ck = storageKey("connectors"), conn = store("sessionStorage", ck) || { source: null, view: "choices", erp: null, api: null, banks: [] };
+          if (!(conn.banks || []).length) {
+            conn.banks = [{ id: "ba_demo1", bankId: "bofa", name: "Pacific Coast Bank Checking", holder: ((state.data.businesses || [])[0] || {}).legalName || "", address: "", country: "United States", state: "OR", zip: "97209", type: "checking", routing: "021000021", account: "000123454821", companyId: "", status: "connected" }];
+            store("sessionStorage", ck, conn);
+          }
+        }
+        return;
+      }
+      if (!bk) return;
+      clearAppKeys();
+      [CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP, CFG_BACKUP, BPLAN_BACKUP].forEach(function (k) { window.sessionStorage.removeItem(k); });
+      Object.keys(bk.session || {}).forEach(function (k) { window.sessionStorage.setItem(k, bk.session[k]); });
     } catch (e) { /* storage off */ }
   }
 
@@ -1767,7 +1843,7 @@ window.SmartEnroll = (function () {
       if (params.has("crossborder") && !submitDemoSpec(params)) {
         if (!xb) {
           xb = { session: {} };
-          appKeys().concat([SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, BI_BACKUP, OWN_BACKUP]).forEach(function (k) { var v = window.sessionStorage.getItem(k); if (v != null) xb.session[k] = v; });
+          appKeys().concat([SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, BI_BACKUP, OWN_BACKUP, CFG_BACKUP, BPLAN_BACKUP]).forEach(function (k) { var v = window.sessionStorage.getItem(k); if (v != null) xb.session[k] = v; });
           Object.keys(keys).forEach(function (n) { xb[n] = window.sessionStorage.getItem(keys[n]); });
         }
         var ck = params.get("crossborder") || "";
@@ -1798,7 +1874,7 @@ window.SmartEnroll = (function () {
         return;
       }
       if (!xb) return;
-      window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP);
+      window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP); window.sessionStorage.removeItem(CFG_BACKUP); window.sessionStorage.removeItem(BPLAN_BACKUP);
       clearAppKeys(); // app keys + the status-seed backup
       window.sessionStorage.removeItem(CONN_BACKUP);
       window.sessionStorage.removeItem(FIN_BACKUP);
@@ -1891,10 +1967,10 @@ window.SmartEnroll = (function () {
     ["submit", "open", "fx", "status"].forEach(function (p) { url.searchParams.delete(p); });
     url.searchParams.set("connectors", key);
     url.searchParams.set("tab", "connectors");
-    window.history.replaceState(null, "", url);
+    window.history.replaceState(null, "", url); // before the dialog closes: its watcher reads the address
     var M = window.OBModal;
     if (M && M.close) M.close();
-    window.location.reload();
+    scnReload(url);
     return true;
   }
 
@@ -1971,7 +2047,7 @@ window.SmartEnroll = (function () {
   function seedSubmitDemo(sp) {
     // Clean slate: no status seed or Connectors demo underneath (both are in the snapshot).
     tabStorageKeys().forEach(function (k) { window.sessionStorage.removeItem(k); });
-    [SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP].forEach(function (k) { window.sessionStorage.removeItem(k); });
+    [SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP, CFG_BACKUP, BPLAN_BACKUP].forEach(function (k) { window.sessionStorage.removeItem(k); });
     state.addons = Object.assign({}, SUB_ADDONS[sp.addons]);
     store("sessionStorage", KEY.addons, state.addons);
     seedCompleteApplication(); // Merchant Services fills Financial + Business Plan itself (isDemoSeeded)
@@ -2076,7 +2152,7 @@ window.SmartEnroll = (function () {
       clearAppKeys();
       window.sessionStorage.removeItem(CONN_BACKUP);
       window.sessionStorage.removeItem(FIN_BACKUP);
-      window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP);
+      window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP); window.sessionStorage.removeItem(CFG_BACKUP); window.sessionStorage.removeItem(BPLAN_BACKUP);
       Object.keys(rec.session || {}).forEach(function (k) { window.sessionStorage.setItem(k, rec.session[k]); });
     }
     if (rec.sign == null) window.localStorage.removeItem(SIGN_STORE);
@@ -2103,7 +2179,7 @@ window.SmartEnroll = (function () {
       if (rec && rec.key === key && !force) return;
       if (!rec) {
         rec = { session: {}, sign: window.localStorage.getItem(SIGN_STORE) };
-        appKeys().concat(SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP).forEach(function (k) {
+        appKeys().concat(SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP, CFG_BACKUP, BPLAN_BACKUP).forEach(function (k) {
           var v = window.sessionStorage.getItem(k);
           if (v != null) rec.session[k] = v;
         });
@@ -2155,10 +2231,10 @@ window.SmartEnroll = (function () {
       loadApp(accountEmail(), id);
       window.sessionStorage.removeItem(CONN_BACKUP);
       window.sessionStorage.removeItem(FIN_BACKUP);
-      window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP);
+      window.sessionStorage.removeItem(CB_BACKUP); window.sessionStorage.removeItem(BI_BACKUP); window.sessionStorage.removeItem(OWN_BACKUP); window.sessionStorage.removeItem(CFG_BACKUP); window.sessionStorage.removeItem(BPLAN_BACKUP);
     } catch (e) { return false; }
     var url = new URL(window.location.href);
-    ["status", "connectors", "financial", "crossborder", "bi", "biview", "biimg", "own", "ownview", "open", "fx", "submit", "business"].forEach(function (p) { url.searchParams.delete(p); }); // its own status, no demo
+    ["status", "connectors", "financial", "crossborder", "bi", "biview", "biimg", "own", "ownview", "cfg", "bplan", "open", "fx", "submit", "business"].forEach(function (p) { url.searchParams.delete(p); }); // its own status, no demo
     navigateWithLoader(url.toString());
     return true;
   }
@@ -2484,7 +2560,8 @@ window.SmartEnroll = (function () {
   // Rows: Tailwind Plus dropdown items, rounded inside a p-1 list; selected = blue-50 / blue-700 + check (Andrian 2026-12-03).
   var DEMO_ROW =
     "flex w-full cursor-pointer items-start gap-2 rounded-md px-2.5 py-1.5 text-left text-sm/5 text-gray-900 hover:bg-gray-50 focus:bg-gray-50 focus:outline-hidden aria-current:bg-blue-50 aria-current:text-blue-700 dark:text-white dark:hover:bg-white/5 dark:focus:bg-white/5 dark:aria-current:bg-blue-400/10 dark:aria-current:text-blue-300";
-  var DEMO_CHEVRON = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 shrink-0 text-gray-400 transition-transform in-aria-expanded:rotate-180 motion-reduce:transition-none dark:text-gray-500"><path fill-rule="evenodd" d="M11.78 9.78a.75.75 0 0 1-1.06 0L8 7.06 5.28 9.78a.75.75 0 0 1-1.06-1.06l3.25-3.25a.75.75 0 0 1 1.06 0l3.25 3.25a.75.75 0 0 1 0 1.06Z" clip-rule="evenodd" /></svg>';
+  // Chevron down (the Status menu opens downward since variant D, 2026-12-15); turns up while open.
+  var DEMO_CHEVRON = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 shrink-0 text-gray-400 transition-transform in-aria-expanded:rotate-180 motion-reduce:transition-none dark:text-gray-500"><path fill-rule="evenodd" d="M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>';
   var DEMO_CHECK = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-blue-600 dark:text-blue-300"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg>';
   // Status menu: one dot in the status tone (Approved emerald, Rejected / Suspended red…), 8px before the label.
   // Scenario toggle (Andrian 2026-12-08, every panel): sliders + what runs ("My data" or the preset's short label), the
@@ -2616,7 +2693,7 @@ window.SmartEnroll = (function () {
   function scnSegmented(name, title, options, value, cols) {
     cols = cols || { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4", 6: "grid-cols-6" }[options.length];
     // The first control of a group repeats the group title: its legend stays for screen readers only.
-    var same = name === "src" || name === "n" || name === "mode" || name === "sub-mode" || name === "sub-step" || name === "sub-variant" || name === "sub-addons" || name === "sub-info" || name === "fin-mode" || name === "cb-mode" || name === "fx" || name === "fin-proc" || name === "fin-ans" || name === "fin-terms" || name === "cb-tx" || name === "fin-late" || name === "cb-late" || name === "bi-mode" || name === "bi-form" || name === "bi-view" || name === "bi-img" || /^bi-g\d+$/.test(name) || /^own-/.test(name);
+    var same = name === "src" || name === "n" || name === "mode" || name === "sub-mode" || name === "sub-step" || name === "sub-variant" || name === "sub-addons" || name === "sub-info" || name === "fin-mode" || name === "cb-mode" || name === "fx" || name === "fin-proc" || name === "fin-ans" || name === "fin-terms" || name === "cb-tx" || name === "fin-late" || name === "cb-late" || name === "bi-mode" || name === "bi-form" || name === "bi-view" || name === "bi-img" || /^bi-g\d+$/.test(name) || /^own-/.test(name) || /^(cfg|bplan)-/.test(name);
     return '<fieldset data-se-scn-group="' + name + '" class="flex flex-col gap-1.5">' +
       '<legend class="' + (same ? "sr-only " : "") + 'text-xs font-medium text-gray-500 dark:text-gray-400">' + esc(title) + "</legend>" +
       '<div class="grid ' + cols + ' gap-1 rounded-lg bg-gray-100 p-1 dark:bg-white/5">' +
@@ -2769,15 +2846,15 @@ window.SmartEnroll = (function () {
     var T = function (t) { return '<h3 class="text-sm/5 font-semibold text-gray-900 dark:text-white">' + t + "</h3>"; };
     var G = function (t, inner) { return '<section class="flex flex-col gap-2 py-4">' + T(t) + '<div class="flex flex-col gap-3">' + inner + "</div></section>"; };
     var USER = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5.5-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM10 12a5.99 5.99 0 0 0-4.793 2.39A6.483 6.483 0 0 0 10 16.5a6.483 6.483 0 0 0 4.793-2.11A5.99 5.99 0 0 0 10 12Z" clip-rule="evenodd" /></svg>';
-    var modeSeg = scnSegmented("mode", "Data", [["mydata", "My data", USER], ["demo", "Demo", SCN_SLIDERS]], demo ? "demo" : "mydata");
+    var modeSeg = scnSegmented("mode", "Data", [["mydata", "My data", USER], ["demo", "Scenario", SCN_SLIDERS]], demo ? "demo" : "mydata");
     var body = '<section class="flex flex-col gap-2 py-4">' + modeSeg + (!demo ? '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Showing your saved connections.</p>' : "") + "</section>" + (!demo ? "" : G("Data source", scnSegmented("src", "Data source", [["none", "None", SCN_NO_SYMBOL], ["erp", "ERP", ic("erp")], ["batch", "Batch", ic("batch")], ["api", "API", ic("api")]], sp ? cur.src : "") +
       (cur.src === "erp" ? scnSegmented("erp", "ERP status", [["pending", "Pending"], ["connected", "Connected"], ["switching", "Switching"]], cur.erp) : "")) +
       G("Bank account", scnSegmented("n", "Bank accounts", [["0", "0", ic("bank")], ["1", "1", ic("bank")], ["3", "3", ic("bank")]], sp ? String(cur.n) : "") +
       (cur.n === 1 || cur.n === 3 ? scnSegmented("bank", "Bank status", cur.n === 3 ? [["connected", "Connected"], ["action", "Action required", "", "Action"], ["mixed", "Mixed"]] : [["connected", "Connected"], ["action", "Action required"]], cur.bank) : "")) +
       scnFxSection(G) +
       '<section class="flex flex-col gap-2 py-4"><h3 id="se-scn-quick-label" class="text-sm/5 font-semibold text-gray-900 dark:text-white">Quick scenario</h3>' + scnPresetsHtml(sp, c) + "</section>");
-    return '<div data-se-scn class="flex flex-col items-end gap-2">' +
-      '<div data-se-scn-panel role="dialog" aria-labelledby="se-scn-title"' + (isOpen ? "" : " hidden") + ' class="flex max-h-[calc(100dvh-12.5rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
+    return '<div data-se-scn class="relative flex flex-col items-start">' +
+      '<div data-se-scn-panel role="dialog" aria-labelledby="se-scn-title"' + (isOpen ? "" : " hidden") + ' class="absolute top-full left-0 z-10 mt-2 flex max-h-[calc(100dvh-12.5rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
       '<div class="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-white/10">' +
       '<span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-md max-sm:hidden bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300">' + SCN_SLIDERS + "</span>" +
       '<div class="min-w-0 flex-1"><div class="flex items-center gap-2">' +
@@ -2820,7 +2897,7 @@ window.SmartEnroll = (function () {
     var isOpen = false;
     try { isOpen = window.sessionStorage.getItem(SCN_OPEN_KEY) === "1"; } catch (err) { /* private mode */ }
     var USER = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5.5-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM10 12a5.99 5.99 0 0 0-4.793 2.39A6.483 6.483 0 0 0 10 16.5a6.483 6.483 0 0 0 4.793-2.11A5.99 5.99 0 0 0 10 12Z" clip-rule="evenodd" /></svg>';
-    var body = '<section class="flex flex-col gap-2 py-4">' + scnSegmented("fin-mode", "Data", [["mydata", "My data", USER], ["demo", "Demo", SCN_SLIDERS]], cur ? "demo" : "mydata") +
+    var body = '<section class="flex flex-col gap-2 py-4">' + scnSegmented("fin-mode", "Data", [["mydata", "My data", USER], ["demo", "Scenario", SCN_SLIDERS]], cur ? "demo" : "mydata") +
       (!cur ? '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Showing your saved Financial answers.</p>' : "") + "</section>" +
       (!cur ? "" : (function () {
         // Same structure as the Connectors panel: manual sections, then Quick scenario (Andrian 2026-12-08).
@@ -2834,8 +2911,8 @@ window.SmartEnroll = (function () {
           '<section class="flex flex-col gap-2 py-4"><h3 id="se-scn-quick-label" class="text-sm/5 font-semibold text-gray-900 dark:text-white">Quick scenario</h3>' +
           scnGroupedSelect("fin", f.scenarios, cur.key, FIN_TAB_LABEL) + "</section>";
       })());
-    return '<div data-se-scn class="flex flex-col items-end gap-2">' +
-      '<div data-se-scn-panel role="dialog" aria-labelledby="se-scn-title"' + (isOpen ? "" : " hidden") + ' class="flex max-h-[calc(100dvh-12.5rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
+    return '<div data-se-scn class="relative flex flex-col items-start">' +
+      '<div data-se-scn-panel role="dialog" aria-labelledby="se-scn-title"' + (isOpen ? "" : " hidden") + ' class="absolute top-full left-0 z-10 mt-2 flex max-h-[calc(100dvh-12.5rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
       '<div class="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-white/10">' +
       '<span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-md max-sm:hidden bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300">' + SCN_SLIDERS + "</span>" +
       '<div class="min-w-0 flex-1"><div class="flex items-center gap-2">' +
@@ -2852,14 +2929,13 @@ window.SmartEnroll = (function () {
     var url = new URL(window.location.href);
     url.searchParams.delete("open");
     url.searchParams.delete("crossborder"); // one tab demo at a time (cbApply / biApply drop ?financial= the same way)
-    ["bi", "biview", "biimg", "own", "ownview"].forEach(function (k) { url.searchParams.delete(k); });
+    ["bi", "biview", "biimg", "own", "ownview", "cfg", "bplan"].forEach(function (k) { url.searchParams.delete(k); });
     if (!key) url.searchParams.delete("financial");
     else url.searchParams.set("financial", key);
     try { if (key) window.sessionStorage.setItem(FIN_LAST_KEY, key); } catch (err) { /* private mode */ }
     url.searchParams.set("tab", "financial");
     try { window.sessionStorage.setItem(SCN_OPEN_KEY, keepOpen ? "1" : "0"); } catch (err) { /* private mode */ }
-    window.history.replaceState(null, "", url);
-    window.location.reload();
+    scnReload(url);
   }
 
   function finMode(value) {
@@ -2937,7 +3013,7 @@ window.SmartEnroll = (function () {
     try { isOpen = window.sessionStorage.getItem(SCN_OPEN_KEY) === "1"; } catch (err) { /* private mode */ }
     var opts = function (g) { return b.scenarios.filter(function (q) { return q.group === g; }).map(function (q) { return [q.key, q.label.replace(/ fields shown$/, "")]; }); };
     var USER = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5.5-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM10 12a5.99 5.99 0 0 0-4.793 2.39A6.483 6.483 0 0 0 10 16.5a6.483 6.483 0 0 0 4.793-2.11A5.99 5.99 0 0 0 10 12Z" clip-rule="evenodd" /></svg>';
-    var body = '<section class="flex flex-col gap-2 py-4">' + scnSegmented("bi-mode", "Data", [["mydata", "My data", USER], ["demo", "Demo", SCN_SLIDERS]], sp ? "demo" : "mydata") +
+    var body = '<section class="flex flex-col gap-2 py-4">' + scnSegmented("bi-mode", "Data", [["mydata", "My data", USER], ["demo", "Scenario", SCN_SLIDERS]], sp ? "demo" : "mydata") +
       (!sp ? '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Showing your saved Business Information answers.</p>' : "") + "</section>" +
       (!sp ? "" : scnSection("Form", scnSegmented("bi-form", "Form", opts("Form"), sp.form)) +
         sp.groups.map(function (g, i) { return scnSection(esc(g.name), scnSegmented("bi-g" + i, g.name, opts(g.name), g.value)); }).join("") +
@@ -2945,8 +3021,8 @@ window.SmartEnroll = (function () {
         scnSection("Icon &amp; Logo", scnSegmented("bi-img", "Icon & Logo", [["empty", "Empty"], ["uploaded", "Uploaded"]], biImg() ? "uploaded" : "empty")) +
         // View (shell, Andrian 2026-12-08): Read-only = the tab as after submit (Pending Approval, Update My Details).
         scnSection("View", scnSegmented("bi-view", "View", [["edit", "Edit"], ["ro", "Read-only"]], biView() ? "ro" : "edit")));
-    return '<div data-se-scn class="flex flex-col items-end gap-2">' +
-      '<div data-se-scn-panel role="dialog" aria-labelledby="se-scn-title"' + (isOpen ? "" : " hidden") + ' class="flex max-h-[calc(100dvh-12.5rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
+    return '<div data-se-scn class="relative flex flex-col items-start">' +
+      '<div data-se-scn-panel role="dialog" aria-labelledby="se-scn-title"' + (isOpen ? "" : " hidden") + ' class="absolute top-full left-0 z-10 mt-2 flex max-h-[calc(100dvh-12.5rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
       '<div class="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-white/10">' +
       '<span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-md max-sm:hidden bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300">' + SCN_SLIDERS + "</span>" +
       '<div class="min-w-0 flex-1"><div class="flex items-center gap-2">' +
@@ -2967,7 +3043,7 @@ window.SmartEnroll = (function () {
   // view: true = &biview=ro (read-only), false = edit, undefined = keep; img: true = &biimg=on (Icon & Logo uploaded), same.
   function biApply(key, keepOpen, view, img) {
     var url = new URL(window.location.href);
-    ["open", "financial", "crossborder", "own", "ownview"].forEach(function (k) { url.searchParams.delete(k); });
+    ["open", "financial", "crossborder", "own", "ownview", "cfg", "bplan"].forEach(function (k) { url.searchParams.delete(k); });
     if (!key) url.searchParams.delete("bi");
     else url.searchParams.set("bi", key);
     if (!key || view === false) url.searchParams.delete("biview");
@@ -2977,8 +3053,7 @@ window.SmartEnroll = (function () {
     try { if (key) window.sessionStorage.setItem(BI_LAST_KEY, key); } catch (err) { /* private mode */ }
     url.searchParams.set("tab", "business-information");
     try { window.sessionStorage.setItem(SCN_OPEN_KEY, keepOpen ? "1" : "0"); } catch (err) { /* private mode */ }
-    window.history.replaceState(null, "", url);
-    window.location.reload();
+    scnReload(url);
   }
   // Panel state from the API: form, the second section's group name (the first non-Form group: Country, formerly Uploads)
   // and its value (demo.spec's non-form field, so a one-part key shows its default).
@@ -3044,7 +3119,7 @@ window.SmartEnroll = (function () {
     var off = function (html, values) { values.forEach(function (v) { html = html.replace('value="' + v + '" ', 'value="' + v + '" disabled '); }); return html; };
     var note = function (t) { return '<p class="text-xs/4 text-gray-500 dark:text-gray-400">' + t + "</p>"; };
     var USER = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5.5-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM10 12a5.99 5.99 0 0 0-4.793 2.39A6.483 6.483 0 0 0 10 16.5a6.483 6.483 0 0 0 4.793-2.11A5.99 5.99 0 0 0 10 12Z" clip-rule="evenodd" /></svg>';
-    var body = '<section class="flex flex-col gap-2 py-4">' + scnSegmented("own-mode", "Data", [["mydata", "My data", USER], ["demo", "Demo", SCN_SLIDERS]], sp ? "demo" : "mydata") +
+    var body = '<section class="flex flex-col gap-2 py-4">' + scnSegmented("own-mode", "Data", [["mydata", "My data", USER], ["demo", "Scenario", SCN_SLIDERS]], sp ? "demo" : "mydata") +
       (!sp ? note("Showing your saved Ownership answers.") : "") + "</section>";
     var label = "My data";
     if (sp) {
@@ -3076,8 +3151,8 @@ window.SmartEnroll = (function () {
         .concat([sp.doc !== o.defaultDoc(sp) ? q(sp.doc).name : "", ownView() ? "Read-only" : ""])
         .filter(Boolean).join(" · ");
     }
-    return '<div data-se-scn class="flex flex-col items-end gap-2">' +
-      '<div data-se-scn-panel role="dialog" aria-labelledby="se-scn-title"' + (isOpen ? "" : " hidden") + ' class="flex max-h-[calc(100dvh-12.5rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
+    return '<div data-se-scn class="relative flex flex-col items-start">' +
+      '<div data-se-scn-panel role="dialog" aria-labelledby="se-scn-title"' + (isOpen ? "" : " hidden") + ' class="absolute top-full left-0 z-10 mt-2 flex max-h-[calc(100dvh-12.5rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
       '<div class="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-white/10">' +
       '<span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-md max-sm:hidden bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300">' + SCN_SLIDERS + "</span>" +
       '<div class="min-w-0 flex-1"><div class="flex items-center gap-2">' +
@@ -3092,7 +3167,7 @@ window.SmartEnroll = (function () {
   // ends. view: true = &ownview=ro, false = edit, undefined = keep.
   function ownApply(key, keepOpen, view) {
     var url = new URL(window.location.href);
-    ["open", "financial", "crossborder", "bi", "biview", "biimg"].forEach(function (k) { url.searchParams.delete(k); });
+    ["open", "financial", "crossborder", "bi", "biview", "biimg", "cfg", "bplan"].forEach(function (k) { url.searchParams.delete(k); });
     if (!key) url.searchParams.delete("own");
     else url.searchParams.set("own", key);
     if (!key || view === false) url.searchParams.delete("ownview");
@@ -3100,8 +3175,7 @@ window.SmartEnroll = (function () {
     try { if (key) window.sessionStorage.setItem(OWN_LAST_KEY, key); } catch (err) { /* private mode */ }
     url.searchParams.set("tab", "ownership");
     try { window.sessionStorage.setItem(SCN_OPEN_KEY, keepOpen ? "1" : "0"); } catch (err) { /* private mode */ }
-    window.history.replaceState(null, "", url);
-    window.location.reload();
+    scnReload(url);
   }
   function ownMode(value) {
     if (value !== "demo") { ownApply(null, true); return; }
@@ -3125,6 +3199,141 @@ window.SmartEnroll = (function () {
     ownApply(o.specKey(sp), true, view); // specKey coerces an impossible mix (1 owner + Mixed → Individual, …)
   }
 
+  // Configuration and Business Plan scenarios (2026-12-15): the Ownership panel pattern — My data | Demo, then one
+  // segmented per section in the order a user meets them, options the sections above make impossible disabled with a
+  // one-line note; presets from configuration.js (SmartEnrollConfiguration.demo) / merchant-services.js
+  // (SmartEnrollBusinessPlan.demo); every pick reloads with ?cfg=<key> / ?bplan=<key>. Section titles + labels TODO(confirm).
+  var TAB_DEMO_LAST = { cfg: "se_demo_cfg_last", bplan: "se_demo_bplan_last" };
+  var TAB_DEMO_UI = {
+    cfg: { title: "Configuration scenario", name: "Configuration", btn: "se-demo-configuration-btn", saved: "Showing your saved Configuration answers.", first: "empty.ok.edit" },
+    bplan: { title: "Business Plan scenario", name: "Business Plan", btn: "se-demo-business-plan-btn", saved: "Showing your saved Business Plan.", first: "empty.notstarted.ok.edit" },
+  };
+  function tabDemoApi(param) {
+    var w = param === "cfg" ? window.SmartEnrollConfiguration : window.SmartEnrollBusinessPlan;
+    var d = w && w.demo;
+    return d && d.scenarios && d.demoKey && d.spec && d.specKey ? d : null;
+  }
+  // The scenario of the tab on screen (Configuration / Business Plan), null on any other tab.
+  function tabDemoShown() {
+    return state.activeTab === "configuration" ? "cfg" : state.activeTab === "business-plan" ? "bplan" : null;
+  }
+  function tabScenarioDemoHtml() {
+    var param = tabDemoShown();
+    var a = param && tabDemoApi(param);
+    if (!a) return "";
+    var ui = TAB_DEMO_UI[param];
+    var key = a.demoKey(); // null = My data
+    var sp = key ? a.spec(key) : null;
+    var isOpen = false;
+    try { isOpen = window.sessionStorage.getItem(SCN_OPEN_KEY) === "1"; } catch (err) { /* private mode */ }
+    var opts = function (g) { return a.scenarios.filter(function (x) { return x.group === g; }).map(function (x) { return x.short ? [x.key, x.label, "", x.short] : [x.key, x.label]; }); };
+    var lab = function (k) { var q = a.scenarios.filter(function (x) { return x.key === k; })[0]; return q ? q.label : k; };
+    var off = function (html, values) { values.forEach(function (v) { html = html.replace('value="' + v + '" ', 'value="' + v + '" disabled '); }); return html; };
+    var note = function (t) { return '<p class="text-xs/4 text-gray-500 dark:text-gray-400">' + t + "</p>"; };
+    var USER = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5.5-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM10 12a5.99 5.99 0 0 0-4.793 2.39A6.483 6.483 0 0 0 10 16.5a6.483 6.483 0 0 0 4.793-2.11A5.99 5.99 0 0 0 10 12Z" clip-rule="evenodd" /></svg>';
+    var body = '<section class="flex flex-col gap-2 py-4">' + scnSegmented(param + "-mode", "Data", [["mydata", "My data", USER], ["demo", "Scenario", SCN_SLIDERS]], sp ? "demo" : "mydata") +
+      (!sp ? note(ui.saved) : "") + "</section>";
+    var label = "My data";
+    if (sp && param === "cfg") {
+      var roOk = sp.form === "filled" && sp.check !== "errors";
+      body += scnSection("Form", scnSegmented("cfg-form", "Form", opts("Form"), sp.form) +
+          (a.earlyPayment && a.earlyPayment() ? note("Filled includes Early Payment Preferences (Supply Chain Financing).") : "")) +
+        scnSection("Validation", scnSegmented("cfg-check", "Validation", opts("Validation"), sp.check) +
+          note(sp.form === "filled" ? "Errors: Max. below Min. (the saved account stays)." : "Errors: no account and Max. below Min.")) +
+        scnSection("View", (roOk ? scnSegmented("cfg-view", "View", opts("View"), sp.view) : off(scnSegmented("cfg-view", "View", opts("View"), sp.view), ["ro"]) +
+          note("Read-only needs a filled form without errors (as submitted).")));
+      label = [lab(sp.form), sp.check === "errors" ? "Errors" : "", sp.view === "ro" ? "Read-only" : ""].filter(Boolean).join(" · ");
+    }
+    if (sp && param === "bplan") {
+      var att = sp.file === "attached";
+      var roOk2 = att && sp.creator === "notstarted";
+      body += scnSection("Business Plan file", scnSegmented("bplan-file", "Business Plan file", opts("File"), sp.file)) +
+        scnSection("Plan creator", scnSegmented("bplan-creator", "Plan creator", opts("Creator"), sp.creator) +
+          note("In progress opens the creator at Step 3 of 5; Done on its last screen.")) +
+        scnSection("Validation", (att ? off(scnSegmented("bplan-check", "Validation", opts("Validation"), sp.check), ["errors"]) + note("A plan is attached: nothing is missing.")
+          : scnSegmented("bplan-check", "Validation", opts("Validation"), sp.check))) +
+        scnSection("View", (roOk2 ? scnSegmented("bplan-view", "View", opts("View"), sp.view) : off(scnSegmented("bplan-view", "View", opts("View"), sp.view), ["ro"]) +
+          note("Read-only needs the plan attached and the creator closed (as submitted).")));
+      label = [lab(sp.file), sp.creator !== "notstarted" ? "Creator " + lab(sp.creator) : "", sp.check === "errors" ? "Errors" : "", sp.view === "ro" ? "Read-only" : ""].filter(Boolean).join(" · ");
+    }
+    return '<div data-se-scn class="relative flex flex-col items-start">' +
+      '<div data-se-scn-panel role="dialog" aria-labelledby="se-scn-title"' + (isOpen ? "" : " hidden") + ' class="absolute top-full left-0 z-10 mt-2 flex max-h-[calc(100dvh-12.5rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
+      '<div class="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-white/10">' +
+      '<span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-md max-sm:hidden bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300">' + SCN_SLIDERS + "</span>" +
+      '<div class="min-w-0 flex-1"><div class="flex items-center gap-2">' +
+      '<h2 id="se-scn-title" class="truncate text-sm/5 font-semibold text-gray-900 dark:text-white">' + esc(ui.title) + "</h2>" +
+      '<span class="inline-flex shrink-0 items-center rounded-full bg-gray-100 px-2 text-xs/4 font-medium text-gray-600 dark:bg-white/10 dark:text-gray-300">Prototype</span></div>' +
+      '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Simulate states — your data is kept</p></div>' +
+      '<button type="button" data-se-scn-close aria-label="Close" class="' + SCN_CLOSE + '">' + SCN_X + "</button></div>" +
+      '<div class="flex min-h-0 flex-col divide-y divide-gray-200 overflow-y-auto px-4 dark:divide-white/10">' + body + "</div></div>" +
+      scnToggle(ui.btn, isOpen, ui.name, label) + "</div>";
+  }
+  // Reload with ?cfg= / ?bplan= <key> (null = My data); one tab demo at a time: every other tab preset ends. The panel
+  // stays open unless the Business Plan creator opens over the page.
+  function tabDemoApply(param, key, keepOpen) {
+    var url = new URL(window.location.href);
+    ["open", "financial", "crossborder", "bi", "biview", "biimg", "own", "ownview", "cfg", "bplan", "bp"].forEach(function (k) { url.searchParams.delete(k); });
+    if (key) url.searchParams.set(param, key);
+    try { if (key) window.sessionStorage.setItem(TAB_DEMO_LAST[param], key); } catch (err) { /* private mode */ }
+    url.searchParams.set("tab", TAB_DEMOS[param].tab);
+    var creator = param === "bplan" && key && /\.(progress|done)\./.test(key);
+    try { window.sessionStorage.setItem(SCN_OPEN_KEY, keepOpen && !creator ? "1" : "0"); } catch (err) { /* private mode */ }
+    scnReload(url);
+  }
+  function tabDemoMode(param, value) {
+    if (value !== "demo") { tabDemoApply(param, null, true); return; }
+    var a = tabDemoApi(param), last = "";
+    try { last = window.sessionStorage.getItem(TAB_DEMO_LAST[param]) || ""; } catch (err) { /* private mode */ }
+    tabDemoApply(param, a && last && a.spec(last) ? a.specKey(a.spec(last)) : TAB_DEMO_UI[param].first, true);
+  }
+  var TAB_DEMO_PART = { "cfg-form": "form", "cfg-check": "check", "cfg-view": "view", "bplan-file": "file", "bplan-creator": "creator", "bplan-check": "check", "bplan-view": "view" };
+  function tabDemoSegment(name, value) {
+    var seg = name.replace("se-scn-", ""), param = seg.split("-")[0], a = tabDemoApi(param);
+    if (!a) return;
+    var sp = (a.demoKey() && a.spec(a.demoKey())) || a.spec(TAB_DEMO_UI[param].first);
+    sp[TAB_DEMO_PART[seg]] = value;
+    tabDemoApply(param, a.specKey(sp), true); // specKey coerces an impossible mix (Empty + Read-only → Edit, …)
+  }
+
+  // Scenario switches re-show the page with a navigation instead of reload() (2026-12-15: a reload flashed white for
+  // ~100–170 ms and My data jumped to the top). location.replace(url) is a "replace" navigation, so the page's
+  // cross-document view transition (@view-transition in application.html) crossfades old → new; the scroll position (page
+  // and the open panel's list) is kept in SCN_VIEW_KEY and put back once on the next load, only on the same tab — a plain
+  // refresh has no key and starts at the top as before. url: the new address (default: the current one).
+  var SCN_VIEW_KEY = "se_demo_scenario_view";
+  function scnReload(url) {
+    var href = String(url || window.location.href);
+    try {
+      var list = document.querySelector("[data-se-scn-panel]:not([hidden]) .overflow-y-auto, [data-se-sub-panel]:not([hidden]) .overflow-y-auto");
+      var to = new URL(href, window.location.href).searchParams.get("tab") || state.activeTab;
+      window.sessionStorage.setItem(SCN_VIEW_KEY, JSON.stringify({ tab: to, from: state.activeTab, y: window.scrollY, list: list ? list.scrollTop : 0 }));
+    } catch (err) { /* private mode */ }
+    // Same address as now (history already replaced): Chrome treats that as a reload (no view transition), so mark it.
+    if (href === window.location.href) {
+      var u = new URL(href);
+      u.searchParams.set("v", String(Date.now() % 100000));
+      href = u.toString();
+    }
+    window.location.replace(href);
+  }
+  // Once, right after the first render of a load that scnReload started (same tab only); the tab bodies can still grow
+  // (data / late scripts), so it re-applies for a few frames until the page is tall enough.
+  function scnRestoreView() {
+    var job = null;
+    try { job = JSON.parse(window.sessionStorage.getItem(SCN_VIEW_KEY) || "null"); window.sessionStorage.removeItem(SCN_VIEW_KEY); } catch (err) { /* private mode */ }
+    var u = new URL(window.location.href);
+    if (u.searchParams.has("v")) { u.searchParams.delete("v"); window.history.replaceState(null, "", u); }
+    if (!job || job.tab !== state.activeTab || job.from !== state.activeTab) return;
+    var tries = 0;
+    var apply = function () {
+      if (job.y) window.scrollTo(0, job.y);
+      var list = document.querySelector("[data-se-scn-panel]:not([hidden]) .overflow-y-auto, [data-se-sub-panel]:not([hidden]) .overflow-y-auto");
+      if (list && job.list) list.scrollTop = job.list;
+      if (Math.abs(window.scrollY - job.y) > 1 && ++tries < 60) window.requestAnimationFrame(apply);
+    };
+    apply();
+  }
+
   function crossBorderDemoShown() {
     return !!crossBorderDemoApi() && state.activeTab === "transactional";
   }
@@ -3136,13 +3345,13 @@ window.SmartEnroll = (function () {
     var isOpen = false;
     try { isOpen = window.sessionStorage.getItem(SCN_OPEN_KEY) === "1"; } catch (err) { /* private mode */ }
     var USER = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5.5-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM10 12a5.99 5.99 0 0 0-4.793 2.39A6.483 6.483 0 0 0 10 16.5a6.483 6.483 0 0 0 4.793-2.11A5.99 5.99 0 0 0 10 12Z" clip-rule="evenodd" /></svg>';
-    var body = '<section class="flex flex-col gap-2 py-4">' + scnSegmented("cb-mode", "Data", [["mydata", "My data", USER], ["demo", "Demo", SCN_SLIDERS]], cur ? "demo" : "mydata") +
+    var body = '<section class="flex flex-col gap-2 py-4">' + scnSegmented("cb-mode", "Data", [["mydata", "My data", USER], ["demo", "Scenario", SCN_SLIDERS]], cur ? "demo" : "mydata") +
       (!cur ? '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Showing your saved Transactional answers.</p>' : "") + "</section>" +
       // No Quick scenario (Andrian 2026-12-08): the two sections together express every preset.
       (!cur ? "" : scnLateSection("cb", cur.key) +
         scnSection("Transactional", scnSegmented("cb-tx", "Transactional", [["empty", "Empty"], ["partial", "Partial"], ["yes", "Yes"], ["missing", "Missing"], ["complete", "Complete"]], segOf(cur.key)["cb-tx"] || "", "grid-cols-5")));
-    return '<div data-se-scn class="flex flex-col items-end gap-2">' +
-      '<div data-se-scn-panel role="dialog" aria-labelledby="se-scn-title"' + (isOpen ? "" : " hidden") + ' class="flex max-h-[calc(100dvh-12.5rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
+    return '<div data-se-scn class="relative flex flex-col items-start">' +
+      '<div data-se-scn-panel role="dialog" aria-labelledby="se-scn-title"' + (isOpen ? "" : " hidden") + ' class="absolute top-full left-0 z-10 mt-2 flex max-h-[calc(100dvh-12.5rem)] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
       '<div class="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-white/10">' +
       '<span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-md max-sm:hidden bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300">' + SCN_SLIDERS + "</span>" +
       '<div class="min-w-0 flex-1"><div class="flex items-center gap-2">' +
@@ -3167,7 +3376,7 @@ window.SmartEnroll = (function () {
     var url = new URL(window.location.href);
     url.searchParams.delete("open");
     url.searchParams.delete("financial");
-    ["bi", "biview", "biimg", "own", "ownview"].forEach(function (k) { url.searchParams.delete(k); });
+    ["bi", "biview", "biimg", "own", "ownview", "cfg", "bplan"].forEach(function (k) { url.searchParams.delete(k); });
     url.searchParams.delete("fx");
     if (!key) url.searchParams.delete("crossborder");
     else url.searchParams.set("crossborder", key);
@@ -3177,8 +3386,7 @@ window.SmartEnroll = (function () {
     // The panel stays open when the preset stays on this tab (FX rows: Connectors → Connectors; late-left leaves Transactional).
     var stay = !q || cbOpenTab(q) === state.activeTab;
     try { window.sessionStorage.setItem(SCN_OPEN_KEY, keepOpen && stay ? "1" : "0"); } catch (err) { /* private mode */ }
-    window.history.replaceState(null, "", url);
-    window.location.reload();
+    scnReload(url);
   }
 
   function cbMode(value) {
@@ -3193,14 +3401,14 @@ window.SmartEnroll = (function () {
   }
 
   function scnSetOpen(bar, on, noFocus) {
-    var panel = bar.querySelector("[data-se-scn-panel]");
-    var toggle = bar.querySelector("[data-se-scn-toggle]");
+    var panel = demoQ("[data-se-scn-panel]");
+    var toggle = demoQ("[data-se-scn-toggle]");
     if (!panel || !toggle) return;
     panel.hidden = !on;
     toggle.setAttribute("aria-expanded", String(on));
     try { window.sessionStorage.setItem(SCN_OPEN_KEY, on ? "1" : "0"); } catch (err) { /* private mode */ }
     if (on) subSetOpen(bar, false, true); // one scenario panel at a time
-    if (on) demoBarReveal(bar);
+    // The panel opens downward from the main card's top edge (in the page flow at every width): no reveal needed.
     if (!on && !noFocus) toggle.focus();
   }
 
@@ -3228,8 +3436,7 @@ window.SmartEnroll = (function () {
     try { if (key) window.sessionStorage.setItem(SCN_LAST_KEY, key); } catch (err) { /* private mode */ }
     url.searchParams.set("tab", "connectors");
     try { window.sessionStorage.setItem(SCN_OPEN_KEY, keepOpen ? "1" : "0"); } catch (err) { /* private mode */ }
-    window.history.replaceState(null, "", url);
-    window.location.reload();
+    scnReload(url);
   }
 
   function scnChange(input) {
@@ -3394,7 +3601,7 @@ window.SmartEnroll = (function () {
     params = params || new URLSearchParams(window.location.search);
     var sp = submitDemoSpec(params);
     if (sp) return [sp.conn, sp.addons, sp.at === "blocker" ? "b" : "", sp.info].join(".");
-    return params.has("connectors") || params.has("financial") || params.has("crossborder") || params.has("bi") || params.has("own") || params.has("fx") ? "other-demo" : "mine";
+    return params.has("connectors") || params.has("financial") || params.has("crossborder") || params.has("bi") || params.has("own") || params.has("cfg") || params.has("bplan") || params.has("fx") ? "other-demo" : "mine";
   }
   var subLoadSig = null; // set in init
 
@@ -3408,13 +3615,13 @@ window.SmartEnroll = (function () {
     // Waiting for signature: the reload shows it again (last tab + toast) through submission.js applyDemo.
     var sp = submitDemoSpec();
     try { if (sp && sp.at === "waiting") window.sessionStorage.setItem(SUBMIT_FRESH, "open"); } catch (e) { /* storage off */ }
-    window.location.reload();
+    scnReload();
   }
 
   /** Snapshot of the user's own state before the first scenario (see syncSubmitDemo). */
   function submitSnapshot() {
     var rec = { session: {}, sign: window.localStorage.getItem(SIGN_STORE), progress: JSON.parse(JSON.stringify(state.progress)) };
-    appKeys().concat(SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP).forEach(function (k) {
+    appKeys().concat(SEED_BACKUP, CONN_BACKUP, FIN_BACKUP, CB_BACKUP, BI_BACKUP, OWN_BACKUP, CFG_BACKUP, BPLAN_BACKUP).forEach(function (k) {
       var v = window.sessionStorage.getItem(k);
       if (v != null) rec.session[k] = v;
     });
@@ -3551,7 +3758,7 @@ window.SmartEnroll = (function () {
     var G = function (t, inner) { return '<section class="flex flex-col gap-2 py-4">' + T(t) + '<div class="flex flex-col gap-3">' + inner + "</div></section>"; };
     var note = function (t) { return '<p class="text-xs/4 text-gray-500 dark:text-gray-400">' + t + "</p>"; };
     var body = '<section class="flex flex-col gap-2 py-4">' +
-      scnSegmented("sub-mode", "Data", [["mydata", "My data", USER], ["demo", "Demo", SCN_SLIDERS]], applied ? "demo" : "mydata") +
+      scnSegmented("sub-mode", "Data", [["mydata", "My data", USER], ["demo", "Scenario", SCN_SLIDERS]], applied ? "demo" : "mydata") +
       (applied ? "" : note("Showing your own application.")) + "</section>";
     if (applied) {
       var v = cur ? cur.variant : null;
@@ -3586,8 +3793,8 @@ window.SmartEnroll = (function () {
   }
 
   function subSetOpen(bar, on, noFocus) {
-    var panel = bar.querySelector("[data-se-sub-panel]");
-    var toggle = bar.querySelector("[data-se-sub-toggle]");
+    var panel = demoQ("[data-se-sub-panel]");
+    var toggle = demoQ("[data-se-sub-toggle]");
     if (!panel || !toggle) return;
     panel.hidden = !on;
     toggle.setAttribute("aria-expanded", String(on));
@@ -3602,7 +3809,7 @@ window.SmartEnroll = (function () {
   /** Re-renders the bar after a pick and puts focus back on the same control (innerHTML replaces it). */
   function subRefresh(bar, focusSel) {
     renderDemo();
-    var put = function () { var el = focusSel && bar.querySelector(focusSel); if (el) el.focus(); };
+    var put = function () { var el = focusSel && demoQ(focusSel); if (el) el.focus(); };
     put();
     setTimeout(put, 60); // the dialog focuses its step title 30 ms after a swap: the pick in the panel keeps focus
   }
@@ -3642,33 +3849,127 @@ window.SmartEnroll = (function () {
     subApplyInPlace(sp);
   }
 
-  function demoHtml() {
+  // Demo controls, variant D (Andrian 2026-12-15, mock-up tools/se-demo-bar-test.html?v=d): a "Demo" on/off switch
+  // bottom-right; on = the Status pill hangs on the top edge of the left card ("Application Progress"), the scenario pill on
+  // the top edge of the main card (tabs), both 16 px from the card's left edge, centred on its top border, menus / panels
+  // opening downward. Off = only the switch (presets in the URL still apply). The pills are rendered straight into static
+  // slots in application.html ([data-se-demo-slot]) — nothing is moved or measured, so no flash / jump on load.
+  // Phones / tablets (< 1024): the left card is the drawer, so the Status pill sits on it there (open the menu).
+  var DEMO_ON_KEY = "se_demo_on_v1"; // localStorage: every tab + reload; "1" = on
+  // TODO(confirm): default off (Andrian's brief 2026-12-15); a fresh browser shows only the switch.
+  function demoOn() {
+    try { return window.localStorage.getItem(DEMO_ON_KEY) === "1"; } catch (err) { return false; }
+  }
+  var DEMO_SWITCH =
+    "group inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white py-1 pr-1 pl-3 text-xs/4 font-medium text-gray-700 shadow-lg ring-1 ring-gray-900/10 hover:bg-gray-50 hover:text-gray-900 active:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-gray-800 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-gray-700 dark:hover:text-white dark:active:bg-gray-600 dark:focus-visible:outline-blue-400";
+  // 36×20 track (Tailwind Plus toggle, small), 16 px knob; blue when on. Colour fades / knob slides (none with reduced motion).
+  var DEMO_SWITCH_INNER =
+    "<span>Demo</span>" +
+    '<span aria-hidden="true" class="relative inline-flex h-5 w-9 shrink-0 rounded-full bg-gray-200 inset-ring inset-ring-gray-900/5 transition-colors duration-200 ease-in-out group-aria-checked:bg-blue-600 motion-reduce:transition-none dark:bg-white/10 dark:inset-ring-white/10 dark:group-aria-checked:bg-blue-500">' +
+    '<span class="absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow-xs ring-1 ring-gray-900/5 transition-transform duration-200 ease-in-out group-aria-checked:translate-x-4 motion-reduce:transition-none"></span></span>';
+
+  function demoRoots() {
+    return [document.getElementById("se-demo-bar"), document.querySelector('[data-se-demo-slot="status"]'), document.querySelector('[data-se-demo-slot="scenario"]')].filter(Boolean);
+  }
+  /** First demo control matching sel in the bar or a card slot. */
+  function demoQ(sel) {
+    var roots = demoRoots();
+    for (var i = 0; i < roots.length; i++) { var el = roots[i].querySelector(sel); if (el) return el; }
+    return null;
+  }
+
+  /** { status, scenario, submit } HTML of the demo pills ("" where none shows). */
+  function demoParts() {
     var current = statusById(state.status) || { label: state.status };
     var draft = !current.tone; // before the first submission: not a Figma status (Andrian 2026-11-30)
     var rows = (state.data.statuses || []).filter(function (s) { return s.tone; }).map(function (s) {
       return demoRow("data-se-demo-status", s.id, s.label, s.demoHint, s.id === state.status, { dot: s.tone });
     }).join("");
+    // Submit dialog / blocker open: only the Submit scenario pill (Andrian 2026-12-04); the others come back when it closes.
+    if (subDialogOpen) return { status: "", scenario: "", submit: submitDemoHtml() };
     // One scenario panel at a time: Cross-Border (Transactional only), else Connectors (Connectors tab), else Financial.
-    var conn = crossBorderDemoHtml() || connectorsDemoHtml() || financialDemoHtml() || businessInfoDemoHtml() || ownershipDemoHtml();
-    // With the Connectors pill stacked above, phones keep the "Status:" prefix hidden (sr-only) like the Connectors one.
-    // No "Status:" prefix any more (2026-12-08): the full status name fits at 375 next to a scenario pill, so it never truncates.
-    var narrow = "";
-    // Submit dialog / blocker open: only the Submit scenario pill (Andrian 2026-12-04); Status comes back when it closes.
-    if (subDialogOpen) return submitDemoHtml();
-    return conn + submitDemoHtml() + (
+    var conn = crossBorderDemoHtml() || connectorsDemoHtml() || financialDemoHtml() || businessInfoDemoHtml() || ownershipDemoHtml() || tabScenarioDemoHtml();
+    var status =
       '<el-dropdown class="block">' +
       // Andrian 2026-12-08: no "Status:" text — the status's own colour dot (statuses[].tone, as in the menu rows) + its name.
       '<button type="button" id="se-demo-status-btn"' + (draft ? "" : ' aria-label="Status: ' + esc(current.label) + '"') + ' class="' + DEMO_PILL + '">' +
-      (draft ? '<span class="truncate text-default' + narrow + '">Demo status</span>' : '<span aria-hidden="true" class="size-2 shrink-0 rounded-full ' + (DEMO_DOT[current.tone] || DEMO_DOT.blue) + '"></span><span class="max-w-40 truncate text-default' + narrow + '">' + esc(current.label) + "</span>") +
+      (draft ? '<span class="truncate text-default">Demo status</span>' : '<span aria-hidden="true" class="size-2 shrink-0 rounded-full ' + (DEMO_DOT[current.tone] || DEMO_DOT.blue) + '"></span><span class="max-w-40 truncate text-default">' + esc(current.label) + "</span>") +
       DEMO_CHEVRON + "</button>" +
-      '<el-menu anchor="top end" popover class="' + DEMO_MENU + '">' +
+      '<el-menu anchor="bottom start" popover class="' + DEMO_MENU + '">' +
       demoHead("Demo status", "Shows the application in a status set by compliance.") +
       '<div class="p-1">' + rows + "</div>" +
       (draft ? "" : '<div class="border-t border-gray-200 bg-gray-50 px-3.5 py-2 dark:border-white/10 dark:bg-white/5">' +
         '<button type="button" data-se-demo-status="not-submitted" class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 gap-1 rounded px-1.5 py-0.5 text-xs/4 text-blue-600 hover:text-blue-700 disabled:hover:text-blue-600 ' + FOCUS + ' dark:text-blue-400 dark:hover:text-blue-300 dark:disabled:hover:text-blue-400">Back to Before Submission</button>' +
         '<p class="text-xs/4 text-tertiary">' + esc((statusById("not-submitted") || {}).demoHint || "") + "</p></div>") +
-      "</el-menu></el-dropdown>"
-    );
+      "</el-menu></el-dropdown>";
+    return { status: status, scenario: conn, submit: submitDemoHtml() };
+  }
+
+  // Clicks / changes of every demo control, bound once per root (bar + the two card slots).
+  function bindDemoRoot(root, bar) {
+    if (root.hasAttribute("data-se-demo-bound")) return;
+    root.setAttribute("data-se-demo-bound", "");
+    root.addEventListener("click", function (e) {
+      var t = e.target;
+      if (t.closest("[data-se-scn-toggle]")) { scnSetOpen(bar, demoQ("[data-se-scn-panel]").hidden); return; }
+      if (t.closest("[data-se-scn-close]")) { scnSetOpen(bar, false); return; }
+      if (t.closest("[data-se-sub-toggle]")) { subSetOpen(bar, demoQ("[data-se-sub-panel]").hidden); return; }
+      if (t.closest("[data-se-sub-close]")) { subSetOpen(bar, false); return; }
+      var api = window.SmartEnrollSubmission;
+      if (t.closest("[data-se-sub-cancel]")) {
+        // Andrian 2026-12-04 "Vreau să fie my data": Cancel request ends the scenario too — back to My data, then the
+        // user's own pending request (if any) is cancelled and Step 3 starts again.
+        if (submitDemoSpec()) subApplyInPlace(null);
+        if (api && api.cancelRequest) api.cancelRequest();
+        return;
+      }
+      var pre = t.closest("[data-se-sub-preset]");
+      if (pre) { subGo(pre.getAttribute("data-se-sub-preset")); return; }
+      var row = e.target.closest("[data-se-demo-status]");
+      if (!row) return;
+      var menu = row.closest("el-menu");
+      if (menu && menu.hidePopover) { try { menu.hidePopover(); } catch (err) { /* already closed */ } }
+      var id = row.getAttribute("data-se-demo-status");
+      if (id === state.status) return;
+      setStatus(id);
+      var s = statusById(state.status);
+      toast(s.tone ? "Status: " + s.label + (isReadOnly() ? " (read-only)" : "") + "." : "Back to before submission.", "info");
+      var btn = document.getElementById("se-demo-status-btn");
+      if (btn) btn.focus();
+    });
+    root.addEventListener("change", function (e) {
+      if (e.target.name && /^se-scn-(bi-|own-(total|owners|type|share|country|doc|view)$|fin-(ans|terms)$|cb-tx$)/.test(e.target.name)) scnScrollTarget(e.target.name.replace("se-scn-", ""), e.target.value);
+      var quick = e.target.closest && e.target.closest("[data-se-scn-quick]");
+      if (quick) { if (quick.value && quick.value !== new URLSearchParams(window.location.search).get("connectors")) scnApply(quick.value, true); return; }
+      var sel = e.target.closest && e.target.closest("[data-se-scn-select]");
+      if (sel) {
+        var sk = sel.getAttribute("data-se-scn-select"), qp2 = new URLSearchParams(window.location.search);
+        if (sel.value && sel.value !== qp2.get(sk === "fin" ? "financial" : "crossborder")) (sk === "fin" ? finApply : cbApply)(sel.value, true);
+        return;
+      }
+      var segName = e.target.name && e.target.name.replace("se-scn-", "");
+      if (SCN_SEG[segName] && SCN_SEG[segName][e.target.value]) {
+        var segKind = SCN_SEG_KIND[segName], segKey = SCN_SEG[segName][e.target.value];
+        if (/-late$/.test(segName) && e.target.value === "off") {
+          var curK = new URLSearchParams(window.location.search).get(segKind === "fin" ? "financial" : "crossborder");
+          segKey = SCN_LATE_OFF[segKind][curK] || segKey;
+        }
+        (segKind === "fin" ? finApply : cbApply)(segKey, true);
+        return;
+      }
+      var fxName = e.target.name && e.target.name.replace("se-scn-", "");
+      if (CB_FX_KEY[fxName]) { cbApply(CB_FX_KEY[fxName][e.target.value], true); return; }
+      if (e.target.name === "se-scn-fin-mode") { finMode(e.target.value); return; }
+      if (e.target.name === "se-scn-cb-mode") { cbMode(e.target.value); return; }
+      if (e.target.name === "se-scn-bi-mode") { biMode(e.target.value); return; }
+      if (e.target.name === "se-scn-bi-form" || e.target.name === "se-scn-bi-view" || e.target.name === "se-scn-bi-img" || /^se-scn-bi-g\d+$/.test(e.target.name || "")) { biSegment(e.target.name, e.target.value); return; }
+      if (e.target.name === "se-scn-own-mode") { ownMode(e.target.value); return; }
+      if (/^se-scn-own-(total|owners|type|share|country|doc|view)$/.test(e.target.name || "")) { ownSegment(e.target.name, e.target.value); return; }
+      if (e.target.name === "se-scn-cfg-mode" || e.target.name === "se-scn-bplan-mode") { tabDemoMode(e.target.name.replace("se-scn-", "").split("-")[0], e.target.value); return; }
+      if (TAB_DEMO_PART[(e.target.name || "").replace("se-scn-", "")]) { tabDemoSegment(e.target.name, e.target.value); return; }
+      if (e.target.name && e.target.name.indexOf("se-scn-sub-") === 0) { subChange(bar, e.target); return; }
+      if (e.target.name && e.target.name.indexOf("se-scn-") === 0) scnChange(e.target);
+    });
   }
 
   function renderDemo() {
@@ -3680,86 +3981,53 @@ window.SmartEnroll = (function () {
       bar.setAttribute("aria-label", "Demo controls");
       bar.setAttribute("data-toast-avoid", ""); // bottom toasts rise above the pills (shared.js)
       bar.className = "fixed right-4 bottom-4 z-20 flex flex-col items-end gap-2";
+      // Submit scenario pill (+ panel) above the switch; the switch is built once so its knob can slide.
+      var stack = document.createElement("div");
+      stack.setAttribute("data-se-demo-stack", "");
+      stack.className = "flex flex-col items-end gap-2 empty:hidden";
+      var sw = document.createElement("button");
+      sw.type = "button";
+      sw.id = "se-demo-switch";
+      sw.setAttribute("role", "switch");
+      sw.setAttribute("aria-checked", demoOn() ? "true" : "false");
+      sw.className = DEMO_SWITCH;
+      sw.innerHTML = DEMO_SWITCH_INNER;
+      // A native button: Space / Enter click it.
+      sw.addEventListener("click", function () {
+        var next = !demoOn();
+        try { window.localStorage.setItem(DEMO_ON_KEY, next ? "1" : "0"); } catch (err) { /* private mode */ }
+        if (!next) {
+          // Off closes what was open, so turning Demo on again starts with closed pills.
+          try { window.sessionStorage.setItem(SCN_OPEN_KEY, "0"); window.sessionStorage.setItem(SUB_OPEN_KEY, "0"); } catch (err) { /* private mode */ }
+          var m = document.querySelector('[data-se-demo-slot="status"] el-menu');
+          if (m && m.hidePopover) { try { m.hidePopover(); } catch (err) { /* closed */ } }
+        }
+        renderDemo();
+      });
+      bar.append(stack, sw);
       document.body.appendChild(bar);
       // Room under the card so the fixed pill never covers the footer — on the main column, not <body>, so the sticky
       // left panel's container reaches the page end and the panel never shifts at the bottom (Andrian 2026-11-30).
       // Phones (< 640): the bar sits in the page flow after the card (renderDemo), so it needs no room there.
       if (refs.main) refs.main.classList.add("sm:pb-16", "lg:pb-8");
-      bar.addEventListener("click", function (e) {
-        var t = e.target;
-        if (t.closest("[data-se-scn-toggle]")) { scnSetOpen(bar, bar.querySelector("[data-se-scn-panel]").hidden); return; }
-        if (t.closest("[data-se-scn-close]")) { scnSetOpen(bar, false); return; }
-        if (t.closest("[data-se-sub-toggle]")) { subSetOpen(bar, bar.querySelector("[data-se-sub-panel]").hidden); return; }
-        if (t.closest("[data-se-sub-close]")) { subSetOpen(bar, false); return; }
-        var api = window.SmartEnrollSubmission;
-        if (t.closest("[data-se-sub-cancel]")) {
-          // Andrian 2026-12-04 "Vreau să fie my data": Cancel request ends the scenario too — back to My data, then the
-          // user's own pending request (if any) is cancelled and Step 3 starts again.
-          if (submitDemoSpec()) subApplyInPlace(null);
-          if (api && api.cancelRequest) api.cancelRequest();
-          return;
-        }
-        var pre = t.closest("[data-se-sub-preset]");
-        if (pre) { subGo(pre.getAttribute("data-se-sub-preset")); return; }
-        var row = e.target.closest("[data-se-demo-status]");
-        if (!row) return;
-        var menu = row.closest("el-menu");
-        if (menu && menu.hidePopover) { try { menu.hidePopover(); } catch (err) { /* already closed */ } }
-        var id = row.getAttribute("data-se-demo-status");
-        if (id === state.status) return;
-        setStatus(id);
-        var s = statusById(state.status);
-        toast(s.tone ? "Status: " + s.label + (isReadOnly() ? " (read-only)" : "") + "." : "Back to before submission.", "info");
-        var btn = document.getElementById("se-demo-status-btn");
-        if (btn) btn.focus();
-      });
-      bar.addEventListener("change", function (e) {
-        if (e.target.name && /^se-scn-(bi-|own-(total|owners|type|share|country|doc|view)$|fin-(ans|terms)$|cb-tx$)/.test(e.target.name)) scnScrollTarget(e.target.name.replace("se-scn-", ""), e.target.value);
-        var quick = e.target.closest && e.target.closest("[data-se-scn-quick]");
-        if (quick) { if (quick.value && quick.value !== new URLSearchParams(window.location.search).get("connectors")) scnApply(quick.value, true); return; }
-        var sel = e.target.closest && e.target.closest("[data-se-scn-select]");
-        if (sel) {
-          var sk = sel.getAttribute("data-se-scn-select"), qp2 = new URLSearchParams(window.location.search);
-          if (sel.value && sel.value !== qp2.get(sk === "fin" ? "financial" : "crossborder")) (sk === "fin" ? finApply : cbApply)(sel.value, true);
-          return;
-        }
-        var segName = e.target.name && e.target.name.replace("se-scn-", "");
-        if (SCN_SEG[segName] && SCN_SEG[segName][e.target.value]) {
-          var segKind = SCN_SEG_KIND[segName], segKey = SCN_SEG[segName][e.target.value];
-          if (/-late$/.test(segName) && e.target.value === "off") {
-            var curK = new URLSearchParams(window.location.search).get(segKind === "fin" ? "financial" : "crossborder");
-            segKey = SCN_LATE_OFF[segKind][curK] || segKey;
-          }
-          (segKind === "fin" ? finApply : cbApply)(segKey, true);
-          return;
-        }
-        var fxName = e.target.name && e.target.name.replace("se-scn-", "");
-        if (CB_FX_KEY[fxName]) { cbApply(CB_FX_KEY[fxName][e.target.value], true); return; }
-        if (e.target.name === "se-scn-fin-mode") { finMode(e.target.value); return; }
-        if (e.target.name === "se-scn-cb-mode") { cbMode(e.target.value); return; }
-        if (e.target.name === "se-scn-bi-mode") { biMode(e.target.value); return; }
-        if (e.target.name === "se-scn-bi-form" || e.target.name === "se-scn-bi-view" || e.target.name === "se-scn-bi-img" || /^se-scn-bi-g\d+$/.test(e.target.name || "")) { biSegment(e.target.name, e.target.value); return; }
-        if (e.target.name === "se-scn-own-mode") { ownMode(e.target.value); return; }
-        if (/^se-scn-own-(total|owners|type|share|country|doc|view)$/.test(e.target.name || "")) { ownSegment(e.target.name, e.target.value); return; }
-        if (e.target.name && e.target.name.indexOf("se-scn-sub-") === 0) { subChange(bar, e.target); return; }
-        if (e.target.name && e.target.name.indexOf("se-scn-") === 0) scnChange(e.target);
-      });
+      // Another tab switched Demo on / off (storage fires in the other tabs only).
+      window.addEventListener("storage", function (e) { if (e.key === DEMO_ON_KEY) renderDemo(); });
       // Light dismiss: a press anywhere outside the panel and its button closes it (pointerdown, so a re-render can't
       // detach the target first; the event is never stopped, so the clicked control still works; focus stays where it went).
       document.addEventListener("pointerdown", function (e) {
         if (!e.target.closest) return;
-        var panel = bar.querySelector("[data-se-scn-panel]");
+        var panel = demoQ("[data-se-scn-panel]");
         if (panel && !panel.hidden && !panel.contains(e.target) && !e.target.closest("[data-se-scn-toggle]")) scnSetOpen(bar, false, true);
-        var sub = bar.querySelector("[data-se-sub-panel]");
+        var sub = demoQ("[data-se-sub-panel]");
         if (sub && !sub.hidden && !sub.contains(e.target) && !e.target.closest("[data-se-sub-toggle]")) subSetOpen(bar, false, true);
       });
       document.addEventListener("keydown", function (e) {
-        var panel = bar.querySelector("[data-se-scn-panel]");
+        var panel = demoQ("[data-se-scn-panel]");
         if (e.key === "Escape" && panel && !panel.hidden) scnSetOpen(bar, false);
       });
       // Submit panel: capture, so an open Quick scenario list is seen before el-select closes it (that Esc closes the list only).
       document.addEventListener("keydown", function (e) {
-        var sub = bar.querySelector("[data-se-sub-panel]");
+        var sub = demoQ("[data-se-sub-panel]");
         if (e.key !== "Escape" || !sub || sub.hidden) return;
         var listOpen = Array.prototype.some.call(sub.querySelectorAll("el-options"), function (o) { try { return o.matches(":popover-open"); } catch (err) { return false; } });
         if (listOpen) return;
@@ -3769,16 +4037,31 @@ window.SmartEnroll = (function () {
       // Above the Submit dialog its focus trap would pull Tab back into the dialog: Tab inside the bar moves natively.
       bar.addEventListener("keydown", function (e) { if (e.key === "Tab") e.stopPropagation(); });
     }
-    bar.innerHTML = demoHtml();
+    demoRoots().forEach(function (r) { bindDemoRoot(r, bar); });
+    var on = demoOn();
+    document.documentElement.toggleAttribute("data-se-demo", on); // phones: room above the tabs (application.html)
+    var parts = on ? demoParts() : { status: "", scenario: "", submit: "" };
+    var sw2 = document.getElementById("se-demo-switch");
+    if (sw2) sw2.setAttribute("aria-checked", on ? "true" : "false");
+    bar.querySelector("[data-se-demo-stack]").innerHTML = parts.submit;
+    // Card slots: the pill first, its panel / menu below it (DOM order = Tab order; the panel is absolute under the pill).
+    [["status", parts.status], ["scenario", parts.scenario]].forEach(function (p) {
+      var slot = document.querySelector('[data-se-demo-slot="' + p[0] + '"]');
+      if (!slot) return;
+      slot.innerHTML = p[1];
+      var wrap = slot.querySelector("[data-se-scn]"), tg = wrap && wrap.querySelector("[data-se-scn-toggle]");
+      if (tg && wrap.firstElementChild !== tg) wrap.insertBefore(tg, wrap.firstElementChild);
+      slot.hidden = !p[1];
+    });
     bar.classList.toggle("z-20", !subDialogOpen);
     bar.classList.toggle("z-60", subDialogOpen); // above the Submit dialog (OBModal z-50) while the scenario button shows
     // Phones (< 640, Andrian 2026-12-08): a floating stack covered a field / button wherever the page rested (qa:code
     // controls-overlap at 375 / 390), so below sm the pills sit in the page flow after the card, right-aligned — they never
     // cover anything. With the Submit dialog open they float again (above the dialog; the page under it is inert anyway).
     ["max-sm:static", "max-sm:px-2", "max-sm:pb-4"].forEach(function (c) { bar.classList.toggle(c, !subDialogOpen); });
-    // Scenario pills stack above Status: room under the card for each one (Submit on every tab, Connectors on its tab); sm+ only.
+    // Room under the card for each pill in the bar (Demo switch + Submit scenario); sm+ only.
     if (refs.main) {
-      var pills = 1 + bar.querySelectorAll("[data-se-scn-toggle], [data-se-sub-toggle]").length;
+      var pills = 1 + bar.querySelectorAll("[data-se-sub-toggle]").length;
       var pad = { 1: ["sm:pb-16", "lg:pb-8"], 2: ["sm:pb-28", "lg:pb-24"], 3: ["sm:pb-40", "lg:pb-36"] };
       Object.keys(pad).forEach(function (n) { pad[n].forEach(function (c) { refs.main.classList.toggle(c, +n === pills); }); });
     }
@@ -3960,6 +4243,28 @@ window.SmartEnroll = (function () {
     return out;
   }
   function plainNumber(v) { return String(v == null ? "" : v).replace(/,/g, "").trim(); }
+
+  // Currency code shown on Enroll money fields (Andrian 2026-12-15): US → USD, Canada → CAD, UK → GBP, anything else → USD.
+  // Takes a country name ("United Kingdom", Connectors banks) or a code ("GB", Business Information).
+  // TODO(confirm): product hasn't said which currency these amounts are in (account / business country vs invoice currency).
+  var CURRENCY_OF = { us: "USD", "united states": "USD", ca: "CAD", canada: "CAD", gb: "GBP", uk: "GBP", "united kingdom": "GBP" };
+  function currencyFor(country) {
+    var t = String(country || "").trim().toLowerCase();
+    if (CURRENCY_OF[t]) return CURRENCY_OF[t];
+    var A = window.SmartEnrollBIAddress;
+    return (A && CURRENCY_OF[String(A.countryCode(country)).toLowerCase()]) || "USD";
+  }
+  /** Code of the Business Information country (what the BI tab shows, incl. the sign-up prefill; else the saved model / business). */
+  function businessCurrency() {
+    var BI = window.SmartEnrollBusinessInfo;
+    var c = BI && BI.country ? BI.country() : null;
+    if (!c && state.data) {
+      var biz = currentBusiness();
+      var m = (store("sessionStorage", storageKey("business-information")) || {})[biz.id] || {};
+      c = m.country || biz.country;
+    }
+    return currencyFor(c);
+  }
   /** "1234.5" / "1,234.5" → "1,234.50" (decimals 2) or "1,235" (0); "" or junk → the input unchanged. */
   function formatNumber(v, decimals) {
     var raw = plainNumber(v);
@@ -4215,24 +4520,33 @@ window.SmartEnroll = (function () {
       ["own", "ownview"].forEach(function (k) { u3.searchParams.delete(k); });
       window.history.replaceState(null, "", u3);
     }
+    // Configuration / Business Plan scenarios: one at a time, and only without another tab demo (an old link: they end).
+    if ((params.has("cfg") || params.has("bplan")) && (params.has("crossborder") || params.has("financial") || params.has("bi") || params.has("own") || (params.has("cfg") && params.has("bplan")))) {
+      var u4 = new URL(window.location.href);
+      (params.has("crossborder") || params.has("financial") || params.has("bi") || params.has("own") ? ["cfg", "bplan"] : ["bplan"]).forEach(function (k) { params.delete(k); u4.searchParams.delete(k); });
+      window.history.replaceState(null, "", u4);
+    }
+    if (!params.has("cfg")) syncTabDemo("cfg", params); // leaving it: put the user's data back first
+    if (!params.has("bplan")) syncTabDemo("bplan", params);
     if (!params.has("own")) syncOwnershipDemo(params); // leaving it: put the user's data back first
     if (!params.has("bi")) syncBusinessInfoDemo(params); // leaving it: put the user's data back first
     if (params.has("crossborder")) { syncFinancialDemo(params); syncCrossBorderDemo(params); }
     else { syncCrossBorderDemo(params); syncFinancialDemo(params); }
     if (params.has("bi")) syncBusinessInfoDemo(params);
     if (params.has("own")) syncOwnershipDemo(params);
+    if (tabDemoParam(params)) syncTabDemo(tabDemoParam(params), params);
     restoreEditBackup(); // a reload in edit mode drops the unsaved edits
     var fromUrl = params.get("status");
     // No ?status= and nothing chosen yet: open on the first Demo status, Pending Enrollment Data (Andrian 2026-11-30).
     // Sign up → application and Sign in still pass their own ?status= (a new sign-up stays before submission).
     var storedStatus = store("sessionStorage", KEY.status);
-    state.status = finDemoStatus || cbDemoStatus || biDemoStatus || ownDemoStatus || (statusById(fromUrl) ? fromUrl : statusById(storedStatus) ? storedStatus : "pending-enrollment-data");
+    state.status = finDemoStatus || cbDemoStatus || biDemoStatus || ownDemoStatus || tabDemoStatus || (statusById(fromUrl) ? fromUrl : statusById(storedStatus) ? storedStatus : "pending-enrollment-data");
     store("sessionStorage", KEY.status, state.status);
     var roleParam = params.get("role");
     state.role = (roleParam || store("sessionStorage", KEY.role)) === "contributor" ? "contributor" : "applicant";
     store("sessionStorage", KEY.role, state.role);
     state.addons = store("sessionStorage", KEY.addons) || {};
-    if (!finDemoStatus && !cbDemoStatus && !biDemoStatus && !ownDemoStatus) seedForStatus(state.status); // before any tab renders: ?status= applies the same seed
+    if (!finDemoStatus && !cbDemoStatus && !biDemoStatus && !ownDemoStatus && !tabDemoStatus) seedForStatus(state.status); // before any tab renders: ?status= applies the same seed
     (data.tabs || []).forEach(function (t) { if (!state.progress[t.id]) state.progress[t.id] = defaultProgress(t); });
 
     refs.panel = document.getElementById("se-panel");
@@ -4252,6 +4566,7 @@ window.SmartEnroll = (function () {
     // A bare ?crossborder=<key> deep link opens the preset's tab (FX presets: Connectors; the others: Transactional).
     if (!tabParam && params.has("financial") && finDemoStatus) tabParam = "financial";
     if (!tabParam && ownDemoStatus) tabParam = "ownership"; // bare ?own= opens its tab
+    if (!tabParam && tabDemoStatus) tabParam = TAB_DEMOS[tabDemoParam(params)].tab; // bare ?cfg= / ?bplan= opens its tab
     if (!tabParam && biDemoStatus) tabParam = "business-information"; // bare ?bi= opens its tab // bare ?financial= opens its tab, like ?crossborder=
     if (!tabParam && params.has("crossborder") && cbDemoStatus) {
       var cbQ = crossBorderDemoApi() && crossBorderDemoApi().scenarios.filter(function (x) { return x.key === params.get("crossborder"); })[0];
@@ -4270,6 +4585,7 @@ window.SmartEnroll = (function () {
     renderActive();
     renderProgress();
     renderDemo();
+    scnRestoreView(); // a scenario switch: back to where the page was (before the scroll-to-change below)
     scnScrollAfterLoad();
     watchSubmitDialog();
     connFocusAfterHandover();
@@ -4368,6 +4684,8 @@ window.SmartEnroll = (function () {
       CHOICE: CHOICE, choicePill: choicePill, yesNo: yesNo,
       /** Live amount / count fields: liveNumber(input, { decimals, maxInt }) on input, formatNumber(v, decimals) on blur, store plainNumber(v). */
       liveNumber: liveNumber, formatNumber: formatNumber, plainNumber: plainNumber,
+      /** Money-field currency code: currencyFor(country name or code) → USD | CAD | GBP; businessCurrency() = by the BI country. */
+      currencyFor: currencyFor, businessCurrency: businessCurrency,
       /** Product info bubble (sidebar look): infoBubble(product, { id, anchor }); pass an id of your own outside the sidebar. */
       infoBubble: infoBubble,
     },
