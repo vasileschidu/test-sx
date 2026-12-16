@@ -140,7 +140,7 @@ TODO(confirm): link expiry and resend; prototype: Resend from the status box, no
 
 The demo bar shows the **Submit scenario** pill only while the Submit dialog or the blocker is open (then every other demo
 pill — Status, Connectors — is hidden and the bar sits above the dialog) or while a signer request is waiting. Same button,
-panel and controls as the Connectors scenario: header + Prototype badge + close; **Data** = My data | Demo (My data = Reset:
+panel and controls as the Connectors scenario: header + Prototype badge + close; **Data** = My data | Scenario (My data = Reset:
 your application back exactly); in Demo, **Step** (1 · 2 · 3 · 4 · Waiting · Blocker, journey order) and that step's
 **Scenario** as radio rows (title + one-line description). A pick applies at once and **only the dialog content changes**:
 same dialog node, no reload, no tab switch, no scroll; the storage behind is seeded silently with saving paused. Closing the

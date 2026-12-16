@@ -92,8 +92,6 @@ window.SmartEnrollCrossBorder = (function () {
   var ICON = {
     userPlus: svg(P.userPlus, "size-5 text-blue-500 dark:text-blue-400"),
     arrowRight: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4.5 text-blue-500 dark:text-blue-400"><path fill-rule="evenodd" d="M2 8a.75.75 0 0 1 .75-.75h8.69L8.22 4.03a.75.75 0 0 1 1.06-1.06l4.5 4.5a.75.75 0 0 1 0 1.06l-4.5 4.5a.75.75 0 0 1-1.06-1.06l3.22-3.22H2.75A.75.75 0 0 1 2 8Z" clip-rule="evenodd" /></svg>',
-    // Amount filter prefix (components skill: Figma Icon20/Solid "$", bills-and-payables.html).
-    dollar: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.9999 2C10.9999 1.44772 10.5522 1 9.99988 1C9.44759 1 8.99988 1.44772 8.99988 2V3.07498C6.65825 3.43371 4.99988 5.03858 4.99988 7C4.99988 8.96142 6.65825 10.5663 8.99988 10.925V14.9249C8.28519 14.8122 7.77152 14.5905 7.42483 14.3873C7.17579 14.2413 6.79177 13.8893 6.79177 13.8893C6.45923 13.4578 5.8407 13.3714 5.40227 13.6982C4.95945 14.0283 4.86879 14.6558 5.19884 15.0986C5.19884 15.0986 5.43609 15.3705 5.53528 15.4636C5.73371 15.6498 6.02272 15.8837 6.41344 16.1127C7.02974 16.474 7.88157 16.8126 8.99988 16.9433V18C8.99988 18.5523 9.44759 19 9.99988 19C10.5522 19 10.9999 18.5523 10.9999 18V16.9411C12.1388 16.8009 13.0588 16.4132 13.7409 15.8135C14.6201 15.0405 14.9999 14.0047 14.9999 13C14.9999 12.0588 14.7218 11.007 13.8511 10.2029C13.1686 9.57251 12.2186 9.18454 10.9999 9.05167V5.10673C11.5005 5.22046 11.8712 5.40776 12.1327 5.58205C12.3429 5.72223 12.5402 5.88371 12.6684 6.05562C13 6.5 13.5992 6.63563 14.0546 6.33205C14.5141 6.0257 14.6383 5.40483 14.3319 4.9453C14.2809 4.86873 14.1203 4.67298 14.0316 4.579C13.8543 4.39127 13.5943 4.15277 13.2421 3.91795C12.7031 3.55861 11.9621 3.21778 10.9999 3.07298V2ZM8.99988 5.10182C7.58473 5.41216 6.99988 6.36373 6.99988 7C6.99988 7.63627 7.58473 8.58784 8.99988 8.89818V5.10182ZM10.9999 11.0673V14.9203C11.6836 14.8011 12.1339 14.5634 12.4203 14.3115C12.8207 13.9595 12.9999 13.4953 12.9999 13C12.9999 12.4412 12.8416 11.993 12.4942 11.6721C12.2319 11.4299 11.7783 11.1828 10.9999 11.0673Z" /></svg>',
     // shell.js "in progress" mark (dashed ring).
     dashed: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-dasharray="2.6 2.6" aria-hidden="true" class="size-3.5 text-gray-400"><circle cx="10" cy="10" r="7.25" /></svg>',
   };
@@ -128,6 +126,10 @@ window.SmartEnrollCrossBorder = (function () {
       else window.sessionStorage.setItem(SE.storageKey(tabId), JSON.stringify(value));
     } catch (e) { /* private mode */ }
   }
+
+  // Money fields show a currency code at the right instead of a $ icon (Andrian 2026-12-15): the Business Information
+  // country (shared SmartEnroll.ui.businessCurrency, same as Configuration with no account). TODO(confirm).
+  function curCode() { return SE.ui.businessCurrency(); }
 
   function providerById(id) { return (data.fx.providers || []).filter(function (p) { return p.id === id; })[0]; }
 
@@ -167,10 +169,11 @@ window.SmartEnrollCrossBorder = (function () {
       var money = f.kind === "money";
       control =
         '<div class="relative">' +
-        (money ? '<span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-3 z-10 flex items-center text-gray-400 dark:text-gray-500">' + ICON.dollar + "</span>" : "") +
         '<input id="' + id + '" name="' + f.id + '" type="text" inputmode="' + (money ? "decimal" : "numeric") + '" autocomplete="off"' +
-        ' placeholder="' + esc(f.placeholder) + '" value="' + esc(v) + '" aria-invalid="false" aria-describedby="' + described + '" class="' + F().INPUT + (money ? " pl-10" : "") + '" />' +
-        F().errorIcon() + "</div>";
+        ' placeholder="' + esc(f.placeholder) + '" value="' + esc(v) + '" aria-invalid="false" aria-describedby="' + (money ? id + "-cur " : "") + described + '" class="' + F().INPUT + (money ? " pr-14 aria-invalid:pr-14" : "") + '" />' +
+        // Currency code = the Merchant Services money suffix ([data-ms-cur]): right-3, pr-14, no (!) icon next to it.
+        (money ? '<span id="' + id + '-cur" class="pointer-events-none absolute inset-y-0 right-3 flex items-center type-body-large text-gray-500 dark:text-gray-400">' + curCode() + "</span>" : F().errorIcon()) +
+        "</div>";
     }
     return (
       // Number fields: a 2-row subgrid from md (label | field + error) so the inputs line up when one label wraps.

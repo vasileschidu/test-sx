@@ -20,6 +20,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block" rel="stylesheet" /><!-- block, not swap: no flash of the fallback font on refresh (Andrian 2026-12-01) -->
     <script src="../../scripts/theme-init.js?v=20261211lt"></script>
+    <!-- Demo switch state before the first paint (shell.js DEMO_ON_KEY): on phones the tab strip makes room for the scenario
+         pill on the card's top edge, so nothing shifts when the pills draw. -->
+    <script>try { if (localStorage.getItem("se_demo_on_v1") === "1") document.documentElement.setAttribute("data-se-demo", ""); } catch (e) {}</script>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <!-- Hard-refresh flash (Andrian 2026-12-07): the business menu popover showed top-left for a moment. Cause: shell.js
          injects it while the Tailwind CDN hasn't generated `not-open:hidden` yet, but `.flex` already exists and beats the
@@ -28,6 +31,14 @@
     <style>
       [popover]:not(:popover-open):not([data-leave]):not([data-closed]) { display: none; }
       el-popover:not(:defined), el-options:not(:defined), el-menu:not(:defined), el-dialog:not(:defined) { display: none; }
+      /* Demo scenario switches navigate with location.replace (shell.js scnReload): crossfade old → new page instead of a
+         white flash (2026-12-15). Same-origin only; nothing with reduced motion. The new page is live under the
+         transition but draws its tab ~100 ms after the first frame (data fetched first): the old page holds for 150 ms,
+         then the crossfade (150 ms), so the empty shell frame is never seen. */
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition { navigation: auto; }
+        ::view-transition-old(root), ::view-transition-new(root) { animation-delay: 150ms; animation-duration: 150ms; }
+      }
     </style>
     <style type="text/tailwindcss">
       @custom-variant dark (&:where(.dark, .dark *));
@@ -53,18 +64,18 @@
     <script src="../../scripts/shared.js?v=20261208td3" defer></script>
     <script src="../../scripts/smart-enroll/buttons.js?v=20261204lib3" defer></script>
     <script src="../../scripts/smart-enroll/file-upload.js?v=20261207fuhas1" defer></script>
-    <script src="../../scripts/smart-enroll/shell.js?v=20261210uw" defer></script>
+    <script src="../../scripts/smart-enroll/shell.js?v=20261215demod2" defer></script>
     <!-- Tab scripts: each registers its tab with SmartEnroll.registerTab -->
     <script src="../../scripts/smart-enroll/invite.js?v=20261204lib3" defer></script>
-    <script src="../../scripts/smart-enroll/business-information.js?v=20261210uw" defer></script>
+    <script src="../../scripts/smart-enroll/business-information.js?v=20261215cur2" defer></script>
     <script src="../../scripts/smart-enroll/date-picker.js?v=20261207start1" defer></script>
     <script src="../../scripts/smart-enroll/ownership.js?v=20261208pr1" defer></script>
     <script src="../../scripts/smart-enroll/connectors.js?v=20261210uy" defer></script>
-    <script src="../../scripts/smart-enroll/configuration.js?v=20261208ep2" defer></script>
-    <script src="../../scripts/smart-enroll/merchant-services.js?v=20261208rm1" defer></script>
-    <script src="../../scripts/smart-enroll/cross-border.js?v=20261210uw" defer></script>
+    <script src="../../scripts/smart-enroll/configuration.js?v=20261215cur2" defer></script>
+    <script src="../../scripts/smart-enroll/merchant-services.js?v=20261215cur2" defer></script>
+    <script src="../../scripts/smart-enroll/cross-border.js?v=20261215cur2" defer></script>
     <!-- Submission (T11): blockers, Submit modal, authorized signer -->
-    <script src="../../scripts/smart-enroll/submission.js?v=20261210uw" defer></script>
+    <script src="../../scripts/smart-enroll/submission.js?v=20261215cur2" defer></script>
   </head>
   <body class="min-h-full font-['Inter'] antialiased">
 
@@ -105,7 +116,9 @@
         </div>
         <div data-se-business="drawer" class="sm:hidden"></div>
 
-        <div class="flex flex-col gap-6 rounded-lg bg-white p-4 shadow-sm dark:bg-gray-900 dark:shadow-none dark:ring-1 dark:ring-white/10">
+        <div class="relative flex flex-col gap-6 rounded-lg bg-white p-4 shadow-sm dark:bg-gray-900 dark:shadow-none dark:ring-1 dark:ring-white/10">
+          <!-- Demo "Status" pill (prototype, Demo switch on): on the card's top edge, 16px in, centred on the border (shell.js renderDemo) -->
+          <div data-se-demo-slot="status" hidden class="absolute top-0 left-4 z-10 -translate-y-1/2"></div>
           <!-- Application Progress -->
           <section aria-labelledby="se-progress-title" class="flex flex-col gap-3">
             <div class="flex items-center justify-between gap-2">
@@ -147,7 +160,10 @@
       </aside>
 
       <!-- Main card -->
-      <main id="se-main" tabindex="-1" class="min-w-0 flex-1 focus:outline-none lg:max-w-256">
+      <main id="se-main" tabindex="-1" class="relative min-w-0 flex-1 focus:outline-none lg:max-w-256">
+        <!-- Demo scenario pill ("My data" / preset, Demo switch on): on the main card's top edge, 16px in, its panel opens
+             downward (shell.js renderDemo). Outside the card: the card clips (overflow-hidden). -->
+        <div data-se-demo-slot="scenario" hidden class="absolute top-0 left-4 z-20 -translate-y-1/2"></div>
         <div class="overflow-hidden rounded-lg bg-white shadow-sm dark:bg-gray-900 dark:shadow-none dark:ring-1 dark:ring-white/10">
           <div class="border-b border-gray-200 px-4 sm:px-6 dark:border-white/10">
             <!-- Tab bar scrolls sideways when the tabs don't fit (Andrian 2026-12-07 "arată că se poate face scroll"): fade + arrow on the
@@ -155,7 +171,7 @@
             <!-- Strip bleeds to the card edges (Andrian 2026-12-08 "scoate din padding"): tabs scroll under the fade at the card's
                  edge, the first / last tab still start at the card padding. Fade only, no arrows (2026-12-08). -->
             <div class="relative -mx-4 sm:-mx-6">
-              <div data-se-tabs role="tablist" aria-label="Application sections" class="relative -mb-px flex gap-6 overflow-x-auto scroll-px-4 px-4 pt-2 sm:scroll-px-6 sm:px-6 [scrollbar-width:none] sm:pt-4 [&::-webkit-scrollbar]:hidden"></div>
+              <div data-se-tabs role="tablist" aria-label="Application sections" class="relative -mb-px flex gap-6 overflow-x-auto scroll-px-4 px-4 pt-2 sm:scroll-px-6 sm:px-6 [scrollbar-width:none] in-data-se-demo:pt-4 sm:pt-4 [&::-webkit-scrollbar]:hidden"></div>
               <div data-se-tabs-edge="left" aria-hidden="true" class="pointer-events-none absolute top-0 bottom-px z-10 w-12 opacity-0 transition-opacity duration-200 data-on:opacity-100 left-0 bg-linear-to-r from-white to-transparent dark:from-gray-900">
                 <span data-se-tabs-edge-dot hidden class="absolute top-1/2 left-1.5 size-2 -translate-y-1/2 rounded-full bg-blue-500 dark:bg-blue-400"></span>
               </div>

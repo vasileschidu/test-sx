@@ -17,7 +17,7 @@ if (arg("capture")) {
   const browser = await launch();
   for (const dark of flag("dark") ? [false, true] : [false]) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
-    if (dark) await ctx.addInitScript(() => { try { localStorage.setItem("theme", "dark"); } catch (e) {} });
+    if (dark) await ctx.addInitScript(() => { try { localStorage.setItem("theme", "dark"); sessionStorage.setItem("theme-link", "dark"); } catch (e) {} });
     const page = await ctx.newPage();
     for (const [i, p] of list("pages").entries()) {
       await page.goto(`${BASE}/${p}`);

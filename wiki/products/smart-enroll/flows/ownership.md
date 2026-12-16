@@ -78,7 +78,7 @@ kept the same way across a tab switch / reload (form reopens, Save changes enabl
 opening another owner or Add owner drop them.
 
 ## Demo scenarios (prototype only, Andrian 2026-12-08)
-"Ownership scenario" panel (bottom-right pill, Ownership tab only): **My data | Demo**, then seven sections in the order a
+"Ownership scenario" panel (scenario pill on the main card, Ownership tab only): **My data | Scenario**, then seven sections in the order a
 user builds the breakdown; each section's options follow from the ones above (an impossible one is disabled with a
 one-line note, and a deep link with that mix is coerced to the nearest real state). Every pick reloads with
 `?own=<owners>.<type>.<share>.<total>.<country>.<doc>` (+ `&ownview=ro`); **My data** puts the user's own application back
