@@ -8,7 +8,7 @@
         "/src/scripts/date-range-calendar.js?v=20261116m2",
         "/src/scripts/column-filter.js?v=20261120cf11",
         "/src/scripts/onboarding-modal.js?v=20261204sf",
-        "/src/scripts/sx-ca-vcard.js?v=20261208cn",
+        "/src/scripts/sx-ca-vcard.js?v=20261216fa",
         "/src/scripts/exchanges-table.js?v=20261208co",
       ],
       init: "initSmartExchangePage",

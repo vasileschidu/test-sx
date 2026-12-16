@@ -1537,11 +1537,6 @@
         .join("");
       bankBox.hidden = false;
     }
-    // Canada Virtual Card (TCDM-5284): no other fields, then the mandatory fee display.
-    if (bankBox && window.SXCaVCard && window.SXCaVCard.isCa() && paymentMethod() === "virtual-card") {
-      bankBox.innerHTML = window.SXCaVCard.feesHtml(((getState().vcard || {}).address || c.supplier.uk || {}).state);
-      bankBox.hidden = false;
-    }
     // UK / Canada check (TCDM-5271): Billing Address + the "check will be mailed" banner.
     var chk = getState().check;
     if (bankBox && hasBankStep() && paymentMethod() === "check" && chk) {

@@ -1,7 +1,7 @@
 /**
  * sx-ca-vcard.js
  * Canada "Instant Virtual Card" rail of the SMART Exchange token flows, Preboarding and Onboarding with
- * payment (TCDM-5283 modal + Trademark Disclaimer, TCDM-5284 page + fees on Almost Done, TCDM-5285 card art /
+ * payment (TCDM-5283 modal + Trademark Disclaimer, TCDM-5284 page, TCDM-5285 card art /
  * labels / receipt, TCDM-5286 successful submission). Canada region only (`?region=ca`, sx-region.js).
  * The texts are written in English and French here (EN/FR copy from the tickets), picked from
  * SXRegion.language, so they do not go through the sx-*-regions/ca.json packs.
@@ -11,14 +11,13 @@
  *   SXCaVCard.withTerms(agreements, method) Canada + Virtual Card: puts "Virtual Card Terms & Conditions" (placeholder text) first
  *   SXCaVCard.openHow()                    "Here's a Virtual Card Sample" modal (TCDM-5283)
  *   SXCaVCard.howLinkHtml()                the "How you can use your Virtual Card" link (data-vcard-how)
- *   SXCaVCard.feesHtml(province)           "Virtual Card usage fees:" block / "no fees" line (TCDM-5284)
  *   SXCaVCard.cardArt()                    card image: default art, CVC / EXP: MM/YY labels, no "debit" (TCDM-5285)
  *   SXCaVCard.disclaimerHtml()             Trademark Disclaimer toggle for the receipt screen
  *   SXCaVCard.receiptLines()               text lines for the receipt file (disclaimer included)
  *   SXCaVCard.bind(root)                   wires [data-vcard-how] / [data-vcard-tm] inside root
  *
  * TODO(confirm): no Figma for the page, the card art source (businessId in SMART Configurator) or the Terms &
- * Conditions files; the fee configuration is the Xodus example from the ticket.
+ * Conditions files.
  */
 window.SXCaVCard = (function () {
   "use strict";
@@ -81,11 +80,6 @@ window.SXCaVCard = (function () {
       "il n’est pas possible de retirer de l’argent liquide de votre carte virtuelle ou de transférer de l’argent vers des comptes bancaires.",
     ],
     terms: ["Terms & Conditions", "Modalités et conditions"],
-    feesTitle: ["Virtual Card usage fees:", "Frais d’utilisation de la carte virtuelle:"],
-    noFees: ["This Virtual Card comes with no fees.", "Cette carte virtuelle est sans frais."],
-    fxFee: ["Foreign exchange fee", "Frais de conversion de devises"],
-    inactivityFee: ["Inactivity fee (after 12 months)", "Frais d’inactivité (après 12 mois)"],
-    inactivityCharge: ["$4.95/month", "4,95 $ /mois"],
     info: ["Account Information", "Renseignements sur le compte"],
     cardLabel: ["Virtual Card", "Carte virtuelle"],
     // SMART Disburse "Instant with a Virtual Card" step (Account Information).
@@ -98,41 +92,6 @@ window.SXCaVCard = (function () {
   function t(key) {
     var v = TEXT[key];
     return v ? v[fr() ? 1 : 0] : key;
-  }
-
-  // ---- Fees (TCDM-5284, example configuration "for Xodus") ----------------------
-
-  /** Configuration-driven in the real product; here the example of the ticket. exceptProvinces: no fee there. */
-  var FEES = [
-    { name: "fxFee", charge: function () { return "3%"; } },
-    { name: "inactivityFee", charge: function () { return t("inactivityCharge"); }, exceptProvinces: ["SK", "QC"] },
-  ];
-
-  function feesFor(province) {
-    return FEES.filter(function (f) {
-      return !(f.exceptProvinces && f.exceptProvinces.indexOf(String(province || "").toUpperCase()) !== -1);
-    });
-  }
-
-  function feesHtml(province) {
-    var list = feesFor(province);
-    if (!list.length)
-      return '<p data-vcard-fees class="text-sm leading-5 text-gray-700 dark:text-gray-300">' + esc(t("noFees")) + "</p>";
-    return (
-      '<div data-vcard-fees class="flex flex-col gap-2">' +
-      '<h2 class="text-base leading-6 font-normal text-gray-700 dark:text-gray-300">' + esc(t("feesTitle")) + "</h2>" +
-      list
-        .map(function (f) {
-          return (
-            '<div class="grid grid-cols-2 gap-4 self-stretch">' +
-            '<span class="text-sm font-medium text-gray-900 dark:text-white">' + esc(t(f.name)) + "</span>" +
-            '<span class="min-w-0 text-sm font-normal break-words text-gray-700 dark:text-gray-300">' + esc(f.charge()) + "</span>" +
-            "</div>"
-          );
-        })
-        .join("") +
-      "</div>"
-    );
   }
 
   // ---- Card art (TCDM-5285) ------------------------------------------------------
@@ -428,7 +387,6 @@ window.SXCaVCard = (function () {
     howLinkHtml: howLinkHtml,
     mountPage: mountPage,
     mountForm: mountForm,
-    feesHtml: feesHtml,
     cardArt: cardArt,
     disclaimerHtml: disclaimerHtml,
     receiptLines: receiptLines,
