@@ -2304,7 +2304,7 @@
     if (IS_SUPPLIER_PORTAL && pb && pb.locked(entry, "documents")) {
       var chips = attachments
         .map(function (att) {
-          return pb.lockedChip(att.name || "");
+          return pb.lockedSample(att.name || "");
         })
         .join("");
       return (
@@ -2313,7 +2313,7 @@
         DETAIL_LABEL +
         '">Attachments</div>' +
         '<div class="flex-1 p-4 flex flex-col items-start gap-3">' +
-        '<div class="flex flex-wrap items-center gap-2">' +
+        '<div class="flex flex-wrap items-start gap-3">' +
         chips +
         "</div>" +
         pb.lockedNotice({

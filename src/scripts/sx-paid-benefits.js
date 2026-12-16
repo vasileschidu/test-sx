@@ -16,6 +16,7 @@
  *   locked(entry, feature)    is this Paid Benefit Feature locked on this payment? feature: "documents" (phase 1)
  *   lockedNotice(opts)        generic locked block (TCDM-5314): lock icon, title, text, "Unlock access" button
  *   lockedChip(label)         a locked item (document name, …): lock icon, not clickable
+ *   lockedSample(label)       a locked document as a blurred sample page + name (TCDM-5315)
  *   unlockDialogId            id of the placeholder purchase dialog the button opens (TCDM-5316 fills it in)
  *
  * All copy is TODO(confirm): there is no Figma for Paid Benefits yet.
@@ -107,6 +108,31 @@
   }
 
   /**
+   * Blurred sample of a locked document (TCDM-5315, Cristian 2026-12-16: "Blurred"). The page is a generic
+   * illustration (heading, lines, a small table) blurred behind a lock — never the real document, so nothing
+   * readable leaks. Shows the file name under it. Not clickable.
+   */
+  function lockedSample(label) {
+    var line = function (w) { return '<span class="block h-1 rounded-full bg-gray-300 dark:bg-white/20 ' + w + '"></span>'; };
+    return (
+      '<figure data-pb-locked-sample aria-disabled="true" class="flex w-28 shrink-0 cursor-not-allowed flex-col gap-2">' +
+        '<div class="relative aspect-[3/4] w-full overflow-hidden rounded-md bg-white shadow-xs outline-1 -outline-offset-1 outline-gray-200 dark:bg-gray-800 dark:outline-white/10">' +
+          '<div aria-hidden="true" class="flex h-full flex-col gap-1.5 p-3 blur-xs select-none">' +
+            '<span class="block h-1.5 w-1/2 rounded-full bg-gray-400 dark:bg-white/30"></span>' +
+            line("w-full") + line("w-5/6") + line("w-full") + line("w-2/3") +
+            '<span class="mt-1 grid grid-cols-2 gap-1">' + line("w-full") + line("w-full") + line("w-full") + line("w-full") + "</span>" +
+            line("w-full") + line("w-3/4") +
+          "</div>" +
+          '<span class="absolute inset-0 flex items-center justify-center bg-white/40 dark:bg-gray-900/40">' +
+            '<span class="flex size-8 items-center justify-center rounded-full bg-white text-gray-500 shadow-xs inset-ring inset-ring-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:inset-ring-white/10">' + icon("size-4") + "</span>" +
+          "</span>" +
+        "</div>" +
+        '<figcaption class="truncate text-xs/4 font-medium text-gray-700 dark:text-gray-300" title="' + esc(label) + '">' + esc(label) + '<span class="sr-only"> (locked)</span></figcaption>' +
+      "</figure>"
+    );
+  }
+
+  /**
    * Placeholder purchase dialog (TCDM-5316 is open: per-payment fee, tokens or both).
    * Same el-dialog pattern, backdrop, motion and close X as the Supplier Portal "Decline Payment" dialog.
    */
@@ -147,6 +173,7 @@
     locked: locked,
     lockedNotice: lockedNotice,
     lockedChip: lockedChip,
+    lockedSample: lockedSample,
     unlockDialogId: DIALOG_ID,
   };
 })();
