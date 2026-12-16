@@ -57,6 +57,7 @@ Numbers alone miss things. Every check here is done by **looking at a full-frame
   and the message **below** the field in red. The message is never inside the field.
 - Long messages must not wrap inside an input.
 - A disabled field keeps its content legible. The UK flag in Country stays full colour.
+  - Exception (Andrian 2026-12-16): in the UK **phone prefix** the flag is at 50 % and the chevron is gray-300, with no grey box (see sd-design-rules).
 
 **Layout vs app**
 - Gaps match the app: e.g. 56 above the CTA, 36 above "Finish and Close".

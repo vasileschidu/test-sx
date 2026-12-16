@@ -23,13 +23,13 @@
   },
   "messages": {
     "accountTypeRequired": "The Account Type field is required.",
-    "firstNameRequired": "Account Holder First Name is required",
-    "lastNameRequired": "Account Holder Last Name is required",
-    "sortCodeRequired": "Sort Code is required",
-    "sortCodeInvalid": "Sort Code is not valid",
-    "accountRequired": "Account Number is required",
-    "accountInvalid": "Account number must be 8 digits",
-    "accountMismatch": "Account numbers don't match"
+    "firstNameRequired": "Account Holder First Name is required.",
+    "lastNameRequired": "Account Holder Last Name is required.",
+    "sortCodeRequired": "Sort Code is required.",
+    "sortCodeInvalid": "Sort Code is not valid.",
+    "accountRequired": "Account Number is required.",
+    "accountInvalid": "Account number must be 8 digits.",
+    "accountMismatch": "Account numbers don't match."
   },
   "help": {
     "title": "You will find your sort code and account number:",

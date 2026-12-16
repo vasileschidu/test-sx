@@ -531,7 +531,8 @@
         item('Sort Code', [lastFour(ukBank.sortCode)]) +
         item('Account Number', [lastFour(ukBank.account)]) +
         LINE +
-        item('Billing Address', [ukInfo.address1 + (ukInfo.address2 ? ' ' + ukInfo.address2 : ''), ukInfo.city + ' ' + ukInfo.postcode]) +
+        // One line each, empty Address Line 2 skipped; the country is locked to the UK (Anna review 2026-12-16, Figma 6.2.0).
+        item('Billing Address', [ukInfo.address1, ukInfo.address2, ukInfo.city, ukInfo.postcode, 'United Kingdom']) +
         item('Date of Birth', [ukInfo.dob]) +
         item('National Insurance Number (NIN)', ['ending in ' + String(ukInfo.nin || '').replace(/\s/g, '').slice(-4)]) +
         LINE +

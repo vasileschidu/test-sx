@@ -97,10 +97,8 @@
         B.notice('info', '', data.info)
       ) +
       group(
-        item('Billing Address', [
-          info.address1 + (info.address2 ? ' ' + info.address2 : ''),
-          info.city + ' ' + info.postcode
-        ]) +
+        // One line each, empty Address Line 2 skipped (Anna review, Andrian 2026-12-16, Figma 6.13).
+        item('Billing Address', [info.address1, info.address2, info.city, info.postcode, uk.accountInfo.countryShort]) +
         item('Date of Birth', [info.dob]) +
         item('National Insurance Number (NIN)', ['ending in ' + String(info.nin || '').slice(-4)]),
         INFO_URL + '#address', 'address'

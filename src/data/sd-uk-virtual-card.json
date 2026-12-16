@@ -31,6 +31,7 @@
   "terms": {
     "id": "vc-terms",
     "name": "Virtual Card Terms & Conditions",
+    "linkName": "Terms & Conditions",
     "title": "Virtual Card Terms & Conditions",
     "body": [
       "TODO(confirm): placeholder text. The UK Virtual Card Terms & Conditions document has not been supplied yet.",
@@ -41,7 +42,7 @@
   "consents": [
     {
       "id": "vcTerms",
-      "text": "By ordering this you agree to {vc-terms}."
+      "text": "By ordering this you agree to Virtual Card {vc-terms}."
     },
     {
       "id": "termsPrivacy",

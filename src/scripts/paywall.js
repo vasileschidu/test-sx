@@ -16,11 +16,13 @@
   var DATA_PATH = UK ? '../../data/sd-uk-payment.json' : '../../data/sd-payment.json';
   var ASSETS = '../../assets/onboarding/';
 
-  // UK demo "Receive Payment scenario" (sd-uk-scenario.js): which methods are enabled. `?methods=both|vc|bank`
-  // (vc = only the Virtual Card, bank = only the bank), kept in the session state (`ukPayMethods`).
-  // Value → the method id it disables.
-  var UK_METHODS = { both: null, vc: 'bank-account', bank: 'instant-virtual-card' };
-  var UK_METHOD_LABELS = { both: 'Both methods', vc: 'Bank disabled', bank: 'VC disabled' };
+  // UK demo "Receive Payment scenario" (sd-uk-scenario.js): which methods are offered. `?methods=both|vc-only|bank-only|vc|bank`
+  // (vc-only / bank-only = the other row is not listed at all, Figma "🇬🇧 UK Virtual Card" 4.0, Andrian 2026-12-16;
+  // vc / bank = the other row is shown disabled), kept in the session state (`ukPayMethods`).
+  // Value → the method id it removes (UK_HIDDEN) or disables.
+  var UK_METHODS = { both: null, 'vc-only': 'bank-account', 'bank-only': 'instant-virtual-card', vc: 'bank-account', bank: 'instant-virtual-card' };
+  var UK_HIDDEN = { 'vc-only': true, 'bank-only': true };
+  var UK_METHOD_LABELS = { both: 'Both methods', 'vc-only': 'VC only', 'bank-only': 'Bank only', vc: 'Bank disabled', bank: 'VC disabled' };
 
   function ukMethods() {
     // Not in payableContext: bootstrap() rebuilds that from the payment data.
@@ -39,7 +41,11 @@
       id: 'pay',
       title: 'Receive Payment scenario',
       label: UK_METHOD_LABELS[mode],
-      sections: [{ name: 'methods', title: 'Payment methods', options: [['both', 'Both'], ['vc', 'Bank disabled'], ['bank', 'VC disabled']], value: mode }],
+      // "Single method" is part of the same choice (one radio group): picking there clears "Payment methods" and back.
+      sections: [
+        { name: 'methods', title: 'Payment methods', options: [['both', 'Both'], ['vc', 'Bank disabled'], ['bank', 'VC disabled']], value: mode },
+        { name: 'single', group: 'methods', title: 'Single method', options: [['vc-only', 'VC only'], ['bank-only', 'Bank only']], value: mode }
+      ],
       onChange: function (v) {
         var ctx = window.SDOnboardingContext;
         if (ctx) ctx.saveState({ ukPayMethods: v.methods });
@@ -134,12 +140,15 @@
     var M = window.OBModal;
     var list = document.querySelector('[data-pay-methods]');
     var off = null;
+    var hidden = false;
     if (UK && window.SDUkScenario) {
       var mode = ukMethods();
       off = UK_METHODS[mode];
+      hidden = !!UK_HIDDEN[mode];
       mountUkScenario(mode);
     }
-    list.innerHTML = data.methods.map(function (method, i) { return methodMarkup(method, i, method.id === off); }).join('');
+    // The index stays the one in data.methods (the click handler reads it), also when a row is left out.
+    list.innerHTML = data.methods.map(function (method, i) { return hidden && method.id === off ? '' : methodMarkup(method, i, method.id === off); }).join('');
 
     list.addEventListener('click', function (event) {
       var btn = event.target.closest('[data-pay-method]');

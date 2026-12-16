@@ -11,6 +11,8 @@
  *     title: 'Account Information scenario',
  *     label: 'Individual · 3DS',                 // pill text (the current scenario)
  *     sections: [{ name: 'payee', title: 'Payee', options: [['individual', 'Individual'], …], value: 'individual' }],
+ *                                                // group: 'x' on a section = its options belong to section 'x' (one radio
+ *                                                // group shown as two sections: a pick in one clears the other)
  *     onChange: function (values) { … }          // { payee: 'business', … } after any pick (usually saves + reloads)
  *   });
  *
@@ -35,7 +37,7 @@ window.SDUkScenario = (function () {
       '<legend class="sr-only text-xs font-medium text-gray-500 dark:text-gray-400">' + esc(s.title) + '</legend>' +
       '<div class="grid ' + (COLS[s.options.length] || 'grid-cols-2') + ' gap-1 rounded-lg bg-gray-100 p-1 dark:bg-white/5">' +
         s.options.map(function (o) {
-          return '<label class="' + SCN_OPTION + '"><input type="radio" name="sd-scn-' + id + '-' + s.name + '" value="' + esc(o[0]) + '"' + (o[0] === s.value ? ' checked' : '') + ' class="sr-only">' + esc(o[1]) + '</label>';
+          return '<label class="' + SCN_OPTION + '"><input type="radio" name="sd-scn-' + id + '-' + (s.group || s.name) + '" value="' + esc(o[0]) + '"' + (o[0] === s.value ? ' checked' : '') + ' class="sr-only">' + esc(o[1]) + '</label>';
         }).join('') +
       '</div></fieldset>';
   }
@@ -109,6 +111,7 @@ window.SDUkScenario = (function () {
     panel.addEventListener('change', function () {
       var values = {};
       cfg.sections.forEach(function (s) {
+        if (s.group) return; // its pick is read with the section it belongs to
         values[s.name] = panel.querySelector('[name="sd-scn-' + id + '-' + s.name + '"]:checked').value;
       });
       cfg.onChange(values);

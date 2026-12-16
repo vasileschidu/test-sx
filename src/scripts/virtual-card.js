@@ -177,36 +177,36 @@
   function validateUK(field, v) {
     if (field.mask === 'dobUK') {
       var p = digits(v);
-      if (p.length !== 8) return 'Enter your date of birth as DD-MM-YYYY';
+      if (p.length !== 8) return 'Enter your date of birth as DD-MM-YYYY.';
       var d = Number(p.slice(0, 2)), m = Number(p.slice(2, 4)), y = Number(p.slice(4));
       var date = new Date(y, m - 1, d);
-      if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d || y < 1900) return 'Enter a valid date of birth';
-      if (new Date(y + 18, m - 1, d) > new Date()) return 'You must be at least 18 years old';
+      if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d || y < 1900) return 'Enter a valid date of birth.';
+      if (new Date(y + 18, m - 1, d) > new Date()) return 'You must be at least 18 years old.';
     }
-    if (field.mask === 'nin' && !/^[A-Z]{2}\d{6}[A-D]$/.test(v)) return 'Enter a valid National Insurance Number';
-    if (field.mask === 'postcode' && !/^[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}$/.test(v)) return 'Enter a valid postcode';
-    if (field.mask === 'phoneUK' && digits(v).length !== 12) return 'Enter a 10-digit phone number';
+    if (field.mask === 'nin' && !/^[A-Z]{2}\d{6}[A-D]$/.test(v)) return 'Enter a valid National Insurance Number.';
+    if (field.mask === 'postcode' && !/^[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}$/.test(v)) return 'Enter a valid postcode.';
+    if (field.mask === 'phoneUK' && digits(v).length !== 12) return 'Enter a 10-digit phone number.';
     if (field.mask === 'dateUK') {
       var q = digits(v);
-      if (q.length !== 8) return 'Enter the date of incorporation as DD-MM-YYYY';
+      if (q.length !== 8) return 'Enter the date of incorporation as DD-MM-YYYY.';
       var qd = Number(q.slice(0, 2)), qm = Number(q.slice(2, 4)), qy = Number(q.slice(4));
       var inc = new Date(qy, qm - 1, qd);
-      if (inc.getFullYear() !== qy || inc.getMonth() !== qm - 1 || inc.getDate() !== qd || qy < 1800) return 'Enter a valid date of incorporation';
-      if (inc > new Date()) return 'The date of incorporation can’t be in the future';
+      if (inc.getFullYear() !== qy || inc.getMonth() !== qm - 1 || inc.getDate() !== qd || qy < 1800) return 'Enter a valid date of incorporation.';
+      if (inc > new Date()) return 'The date of incorporation can’t be in the future.';
     }
     // CRN and phone messages as in SX UK (sx-region.js / sx-uk-business.js).
-    if (field.mask === 'crn' && !/^[A-Z0-9]{2}\d{6}$/.test(v)) return 'Enter the 8-character Company Registration Number';
+    if (field.mask === 'crn' && !/^[A-Z0-9]{2}\d{6}$/.test(v)) return 'Enter the 8-character Company Registration Number.';
     if (field.mask === 'phoneUKLocal') {
-      if (digits(v)[0] === '0') return 'Phone number can’t start with 0';
-      if (digits(v).length !== 10) return 'Enter a 10-digit phone number';
+      if (digits(v)[0] === '0') return 'Phone number can’t start with 0.';
+      if (digits(v).length !== 10) return 'Enter a 10-digit phone number.';
     }
-    if (field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'Enter a valid email address';
+    if (field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'Enter a valid email address.';
     return '';
   }
 
   function validate(field, value, data) {
     var v = String(value || '').trim();
-    if (!v) return field.optional ? '' : (field.requiredLabel || field.label) + ' is required';
+    if (!v) return field.optional ? '' : (field.requiredLabel || field.label) + ' is required' + (UK ? '.' : ''); // UK: every message ends with "." (Anna review 2026-12-16)
     if (UK) {
       if (field.allowed && !new RegExp(data.allowedPattern).test(v)) return data.allowedMessage;
       return validateUK(field, v);
@@ -260,8 +260,10 @@
       control = (field.prefix
           ? '<span aria-hidden="true" class="pointer-events-none absolute top-1/2 left-3 flex -translate-y-1/2 items-center gap-1 text-base leading-6 text-gray-500 dark:text-gray-400">' +
               (field.prefixFlag // UK: flag instead of the "UK" text (Andrian 2026-12-10); US keeps "US"
-                ? '<span class="relative block h-[15px] w-5 overflow-hidden rounded-[1.5px] drop-shadow-[0px_1px_1.5px_rgba(0,0,0,0.1)]"><img src="' + ASSETS + field.prefixFlag + '" alt="" width="20" height="15" class="block size-full"><span class="absolute inset-0 bg-gradient-to-b from-white/70 to-black/30 mix-blend-overlay"></span></span>'
-                : esc(field.prefix)) + '<img src="' + ASSETS + 'icon-chevron-down-addon.svg" alt="" width="20" height="20" class="size-5"></span>'
+                // Locked +44 (Anna review, Andrian 2026-12-16): flag at 50 %, chevron gray-300, no box; the number stays editable.
+                ? '<span class="relative block h-[15px] w-5 overflow-hidden rounded-[1.5px] opacity-50 drop-shadow-[0px_1px_1.5px_rgba(0,0,0,0.1)]"><img src="' + ASSETS + field.prefixFlag + '" alt="" width="20" height="15" class="block size-full"><span class="absolute inset-0 bg-gradient-to-b from-white/70 to-black/30 mix-blend-overlay"></span></span>' +
+                  '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 text-gray-300 dark:text-gray-600"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.29288 7.29289C5.68341 6.90237 6.31657 6.90237 6.7071 7.29289L9.99998 10.5858L13.2929 7.29289C13.6834 6.90237 14.3166 6.90237 14.7071 7.29289C15.0976 7.68342 15.0976 8.31658 14.7071 8.70711L10.7071 12.7071C10.3166 13.0976 9.6834 13.0976 9.29288 12.7071L5.29288 8.70711C4.90236 8.31658 4.90236 7.68342 5.29288 7.29289Z"/></svg></span>'
+                : esc(field.prefix) + '<img src="' + ASSETS + 'icon-chevron-down-addon.svg" alt="" width="20" height="20" class="size-5"></span>')
           : '') +
         '<input id="' + id + '" name="' + field.id + '" data-vc-field="' + field.id + '" data-ob-skeleton type="' + (field.type === 'email' ? 'email' : 'text') + '"' +
           (field.inputmode ? ' inputmode="' + field.inputmode + '"' : '') +

@@ -3,11 +3,13 @@
    "Link" button classes, which SX keeps. SD keeps the pre-audit look (Andrian 2026-12-11/12), so this file is
    loaded only by src/pages/onboarding/*.html. It is unlayered, so it wins over the Tailwind utilities (in
    @layer utilities) on the same elements. Hover is gated on (hover: hover), like Tailwind's hover: variant;
-   dark mode is the html.dark class (theme-init.js). Selectors stay inside the components' own containers. */
+   dark mode is the html.dark class (theme-init.js). Selectors stay inside the components' own containers.
+   a[data-sd-ext] = the same Terms of Use / Privacy Policy links swapped to <a> by sd-terms-links.js (2026-12-16). */
 
 /* 1. Footer terms (phone/tablet footer, footerMarkup): text-xs/4 font-medium, no padding or hover fill,
    gray-700 → hover gray-900; dark gray-400 → hover white. Bullets gray-500 (dark gray-400). */
-[data-ob-footer] .flex-wrap > button {
+[data-ob-footer] .flex-wrap > button,
+[data-ob-footer] .flex-wrap > a[data-sd-ext] {
   display: inline-block;
   padding: 0;
   font-weight: 500;
@@ -15,26 +17,30 @@
   background-color: transparent;
 }
 [data-ob-footer] .flex-wrap > span[aria-hidden="true"] { color: var(--color-gray-500, #6b7280); }
-.dark [data-ob-footer] .flex-wrap > button { color: var(--color-gray-400, #9ca3af); }
+.dark [data-ob-footer] .flex-wrap > button,
+.dark [data-ob-footer] .flex-wrap > a[data-sd-ext] { color: var(--color-gray-400, #9ca3af); }
 .dark [data-ob-footer] .flex-wrap > span[aria-hidden="true"] { color: var(--color-gray-400, #9ca3af); }
 @media (hover: hover) {
-  [data-ob-footer] .flex-wrap > button:hover { color: var(--color-gray-900, #111827); background-color: transparent; }
-  .dark [data-ob-footer] .flex-wrap > button:hover { color: #fff; background-color: transparent; }
+  [data-ob-footer] .flex-wrap > button:hover,
+  [data-ob-footer] .flex-wrap > a[data-sd-ext]:hover { color: var(--color-gray-900, #111827); background-color: transparent; }
+  .dark [data-ob-footer] .flex-wrap > button:hover,
+  .dark [data-ob-footer] .flex-wrap > a[data-sd-ext]:hover { color: #fff; background-color: transparent; }
 }
 
 /* Desktop menu terms (terms()): font-medium, as before. */
-[data-ob-sidebar] .flex-wrap.opacity-80 > button { font-weight: 500; }
+[data-ob-sidebar] .flex-wrap.opacity-80 > button,
+[data-ob-sidebar] .flex-wrap.opacity-80 > a[data-sd-ext] { font-weight: 500; }
 
 /* 2. Summary consents (OBConsents list): the agreement name and "Review" are inline links again:
    no padding, same colour on hover, underline on hover. */
-li > [data-vcs-review], li > p > [data-vcs-review] { transition-property: none; }
+li > [data-vcs-review], li > p > [data-vcs-review], li > p > a[data-sd-ext] { transition-property: none; }
 li > [data-vcs-review] { display: inline-block; padding: 0; }
 @media (hover: hover) {
-  li > [data-vcs-review]:hover, li > p > [data-vcs-review]:hover {
+  li > [data-vcs-review]:hover, li > p > [data-vcs-review]:hover, li > p > a[data-sd-ext]:hover {
     color: var(--color-blue-600, #2563eb);
     text-decoration-line: underline;
   }
-  .dark li > [data-vcs-review]:hover, .dark li > p > [data-vcs-review]:hover { color: var(--color-blue-400, #60a5fa); }
+  .dark li > [data-vcs-review]:hover, .dark li > p > [data-vcs-review]:hover, .dark li > p > a[data-sd-ext]:hover { color: var(--color-blue-400, #60a5fa); }
 }
 
 /* 3. Signature pad "Clear" (OBSign): hidden until there is a stroke (the audit's inline-flex beat `hidden`),
