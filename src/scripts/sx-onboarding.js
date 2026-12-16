@@ -89,6 +89,8 @@
 
   /** Payment methods per region (TCDM-5267): US = Card; UK = FPS (bank) + External Check; Canada = EFT (bank) + External Check + Virtual Card. */
   function methodsOffered() {
+    // SX Paid Benefits (TCDM-5310, PB-16, ?pb=1): the four methods Card, ACH (free), ACH Plus, Check.
+    if (window.SXPaidBenefits && window.SXPaidBenefits.on()) return ["card", "bank-account", "ach-plus", "check"];
     var region = (window.SXRegion && window.SXRegion.region) || "us";
     return { us: ["card"], uk: ["bank-account", "check"], ca: ["virtual-card", "bank-account", "check"] }[region] || ["card"];
   }
@@ -1160,11 +1162,14 @@
       // Canada (TCDM-5283 / 5284): Instant Virtual Card, the Account Information page.
       "virtual-card": "virtual-card.html",
     };
+    // Paid Benefits: ACH Plus is a bank payment with full portal access (fee netted), same next step as the bank.
+    NEXT["ach-plus"] = NEXT["bank-account"];
+    var PB = window.SXPaidBenefits && window.SXPaidBenefits.on() ? window.SXPaidBenefits : null;
     var group = document.querySelector("[data-sx-methods]");
     var offered = methodsOffered();
-    ["card", "bank-account", "check", "virtual-card"].forEach(function (v) {
+    ["card", "bank-account", "ach-plus", "check", "virtual-card"].forEach(function (v) {
       var r = group.querySelector('input[value="' + v + '"]');
-      if (r && r.closest("label") && offered.indexOf(v) === -1) r.closest("label").hidden = true;
+      if (r && r.closest("label")) r.closest("label").hidden = offered.indexOf(v) === -1;
     });
     var radios = group.querySelectorAll('input[name="sx-payment-method"]');
     var nextBtn = document.querySelector("[data-sx-next]");
@@ -1183,7 +1188,7 @@
       go(NEXT[picked.value]);
     });
     // US (card is the only method): selecting it goes straight to the next step, no Next button.
-    if (!window.SXRegion || window.SXRegion.region === "us") {
+    if ((!window.SXRegion || window.SXRegion.region === "us") && !PB) {
       nextBtn.style.display = "none";
       for (var j = 0; j < radios.length; j += 1) {
         radios[j].checked = false;
@@ -1195,6 +1200,8 @@
         });
       }
     }
+    // Paid Benefits: fee next to each method, "Full portal access" tags and the fee explainer (TCDM-5310 / 5311).
+    if (PB) PB.decorateMethods(group, { amount: c.payment.amount, currency: c.payment.currency, payer: c.payer.name });
     sync();
   });
 
@@ -1509,6 +1516,7 @@
     // check summaries (Figma Multi-Party Flow); no card, so no cardholder block.
     var ETA = {
       "bank-account": { label: "Up to 3 Days", bg: "bg-amber-500", icon: "icon-check-circle-badge.svg" },
+      "ach-plus": { label: "Up to 3 Days", bg: "bg-amber-500", icon: "icon-check-circle-badge.svg" },
       check: { label: "7-10 Days", bg: "bg-red-500", icon: "icon-exclamation-circle-badge.svg" },
       // Canada Virtual Card: instant, keeps the green chip; no cardholder block.
       "virtual-card": { label: "Instant", bg: "bg-emerald-500", icon: "icon-check-circle-badge.svg" },

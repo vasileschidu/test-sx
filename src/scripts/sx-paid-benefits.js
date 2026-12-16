@@ -17,6 +17,8 @@
  *   lockedNotice(opts)        generic locked block (TCDM-5314): lock icon, title, text, "Unlock access" button
  *   lockedChip(label)         a locked item (document name, …): lock icon, not clickable
  *   lockedSample(label)       a locked document as a blurred sample page + name (TCDM-5315)
+ *   decorateMethods(group, ctx) method of payment panel: fee per method, "Full portal access" tags, ⓘ (TCDM-5310)
+ *   openFeeInfo(ctx)          fee explainer dialog (OBModal, TCDM-5311). Demo: ?pbcheck=payor, ?pbfees=off
  *   unlockDialogId            id of the placeholder purchase dialog the button opens (TCDM-5316 fills it in)
  *
  * All copy is TODO(confirm): there is no Figma for Paid Benefits yet.
@@ -167,6 +169,137 @@
     document.body.appendChild(wrap.firstChild);
   }
 
+  // ---- Method of payment panel (TCDM-5310) + fee explainer (TCDM-5311) ------------------------------------
+
+  // Demo fee table (PB-17 back office; values are placeholders, Fee levels not set — TODO(confirm)).
+  // ?pbcheck=payor = the payor bears the Check fee, so the supplier sees "No fee" (PB-19).
+  // ?pbfees=off   = the fee display setting is off (section 4): no fee labels, tags and explainer stay.
+  function param(name) {
+    try { return new URLSearchParams(window.location.search).get(name) || ""; } catch (e) { return ""; }
+  }
+  var CHECK_PAYOR = param("pbcheck") === "payor";
+  var FEES_SHOWN = param("pbfees") !== "off";
+  var METHODS = {
+    card: { name: "Accept Card Payment", fee: null, full: true },
+    "bank-account": { name: "Send to Bank Account", fee: null, full: false },
+    "ach-plus": { name: "ACH Plus", fee: { type: "percent", value: 3 }, full: true },
+    check: { name: "Request External Check", fee: CHECK_PAYOR ? null : { type: "flat", value: 25 }, full: false },
+  };
+
+  function money(amount, currency) {
+    try {
+      return new Intl.NumberFormat("en-US", { style: "currency", currency: currency || "USD" }).format(amount);
+    } catch (e) {
+      return "$" + Number(amount || 0).toFixed(2);
+    }
+  }
+  function feeAmount(fee, amount) {
+    if (!fee) return 0;
+    return fee.type === "percent" ? Math.round(amount * fee.value) / 100 : fee.value;
+  }
+  function feeLabel(fee, currency) {
+    if (!fee) return "No fee";
+    return fee.type === "percent" ? fee.value + "% fee" : money(fee.value, currency) + " fee";
+  }
+
+  // Badge (Tailwind Plus small badge) + dark mode.
+  var FULL_TAG =
+    '<span data-pb-full class="inline-flex shrink-0 items-center rounded-md bg-blue-50 px-1.5 py-0.5 text-xs/4 font-medium text-blue-700 inset-ring inset-ring-blue-700/10 dark:bg-blue-400/10 dark:text-blue-400 dark:inset-ring-blue-400/30">Full portal access</span>';
+  var INFO_ICON =
+    '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" clip-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z"/></svg>';
+
+  /**
+   * Adds the fee (or "No fee") to the right of each method row, a "Full portal access" tag on Card and ACH Plus,
+   * and one information button next to the panel title that opens the fee explainer. Nothing else: no popups or
+   * reminders (section 6.2). ctx = { amount, currency, payer }.
+   */
+  function decorateMethods(group, ctx) {
+    if (!group || group.hasAttribute("data-pb-decorated")) return;
+    group.setAttribute("data-pb-decorated", "");
+    ctx = ctx || {};
+    var radios = group.querySelectorAll('input[name="sx-payment-method"]');
+    for (var i = 0; i < radios.length; i += 1) {
+      var m = METHODS[radios[i].value];
+      var row = radios[i].closest("label");
+      if (!m || !row) continue;
+      var title = row.querySelector(".font-semibold");
+      if (title && m.full) {
+        // Title + tag on one line (wraps under on narrow phones).
+        var line = document.createElement("span");
+        line.className = "flex flex-wrap items-center gap-x-2 gap-y-1";
+        title.parentNode.insertBefore(line, title);
+        line.appendChild(title);
+        line.insertAdjacentHTML("beforeend", FULL_TAG);
+      }
+      if (FEES_SHOWN) {
+        radios[i].insertAdjacentHTML(
+          "beforebegin",
+          '<span data-pb-fee="' + radios[i].value + '" class="shrink-0 text-right text-xs/4 font-medium ' +
+            (m.fee ? "text-gray-900 dark:text-white" : "text-emerald-700 dark:text-emerald-400") + '">' +
+            esc(feeLabel(m.fee, ctx.currency)) + "</span>",
+        );
+      }
+    }
+    var heading = document.getElementById(group.getAttribute("aria-labelledby"));
+    if (heading && !heading.parentNode.querySelector("[data-pb-fee-info]")) {
+      var head = document.createElement("div");
+      head.className = "flex items-center justify-between gap-3";
+      heading.parentNode.insertBefore(head, heading);
+      head.appendChild(heading);
+      head.insertAdjacentHTML(
+        "beforeend",
+        '<button type="button" data-pb-fee-info aria-label="How payment method fees work" class="shrink-0 cursor-pointer rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 active:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:active:bg-white/15 dark:focus-visible:outline-blue-400">' +
+          INFO_ICON + "</button>",
+      );
+      head.querySelector("[data-pb-fee-info]").addEventListener("click", function () { openFeeInfo(ctx); });
+    }
+  }
+
+  /** Fee explainer (TCDM-5311): how the fee is calculated, the amount for this payment, what is included. */
+  function openFeeInfo(ctx) {
+    var M = window.OBModal;
+    if (!M) return;
+    var amount = Number(ctx.amount || 0);
+    var rows = ["card", "bank-account", "ach-plus", "check"].map(function (key) {
+      var m = METHODS[key];
+      var fee = feeAmount(m.fee, amount);
+      return (
+        '<tr class="border-t border-gray-200 dark:border-white/10">' +
+          '<td class="py-2.5 pr-3 align-top"><span class="block text-sm/5 font-medium text-gray-900 dark:text-white">' + esc(m.name) + "</span>" +
+            '<span class="block text-xs/4 text-gray-500 dark:text-gray-400">' + (m.full ? "Full portal access" : "Payment only") + "</span></td>" +
+          '<td class="py-2.5 pr-3 align-top text-sm/5 text-gray-700 dark:text-gray-300">' +
+            (m.fee ? esc(m.fee.type === "percent" ? m.fee.value + "% of the payment" : "Flat " + money(m.fee.value, ctx.currency)) : "No fee") + "</td>" +
+          '<td class="py-2.5 text-right align-top text-sm/5 font-medium whitespace-nowrap text-gray-900 tabular-nums dark:text-white">' + esc(money(amount - fee, ctx.currency)) + "</td>" +
+        "</tr>"
+      );
+    }).join("");
+    M.open(
+      '<div class="flex flex-col gap-4 px-6 pb-6">' +
+        '<div class="flex flex-col gap-2">' +
+          '<h2 id="pb-fee-title" class="text-lg/6 font-medium text-gray-900 dark:text-white">Payment method fees</h2>' +
+          // TODO(confirm) all copy: no Figma yet.
+          '<p class="text-sm/5 text-gray-500 dark:text-gray-400">A fee is taken from the payment, so you receive the payment amount minus the fee. Send to Bank Account is always free.</p>' +
+        "</div>" +
+        '<table class="w-full text-left">' +
+          '<caption class="sr-only">Fees for this payment</caption>' +
+          '<thead><tr>' +
+            '<th scope="col" class="pb-2 pr-3 text-xs/4 font-medium text-gray-500 dark:text-gray-400">Method</th>' +
+            '<th scope="col" class="pb-2 pr-3 text-xs/4 font-medium text-gray-500 dark:text-gray-400">Fee</th>' +
+            '<th scope="col" class="pb-2 text-right text-xs/4 font-medium text-gray-500 dark:text-gray-400">You receive</th>' +
+          "</tr></thead>" +
+          "<tbody>" + rows + "</tbody>" +
+        "</table>" +
+        '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Based on this payment of ' + esc(money(amount, ctx.currency)) +
+          '. Full portal access includes viewing and downloading your payment documents in SMART Exchange.</p>' +
+      "</div>",
+      "pb-fee-title",
+      {
+        footer:
+          '<div class="flex flex-col px-6 pb-6"><button type="button" data-ob-modal-close class="' + M.PRIMARY_BUTTON + '">OK</button></div>',
+      },
+    );
+  }
+
   window.SXPaidBenefits = {
     on: function () { return ON; },
     previewOnly: function () { return ON; },
@@ -174,6 +307,8 @@
     lockedNotice: lockedNotice,
     lockedChip: lockedChip,
     lockedSample: lockedSample,
+    decorateMethods: decorateMethods,
+    openFeeInfo: openFeeInfo,
     unlockDialogId: DIALOG_ID,
   };
 })();
