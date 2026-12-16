@@ -1,0 +1,4 @@
+/* SD UK CoP tooltips clamped to the viewport by src/scripts/sd-uk-cop-tip.js (bank-details.html only).
+   Unlayered, so it wins over the Tailwind utilities left-[-12px] / before:left-4 of sx-uk-bank.js. */
+[data-sd-cop-tip] { left: var(--sd-cop-tip-x); }
+[data-sd-cop-tip]::before { left: var(--sd-cop-tip-arrow); }

@@ -6,7 +6,8 @@
  *   - Menu and footer stay as in the US flow (Andrian 2026-12-09: "păstrezi menu cum e la US"), with the UK
  *     flag in the language selector ("flag să fie uk") and the FCA line (Figma SD Footer/Destop(2.1)
  *     19427:77755: 10/14, Medium company name, white, centred, 8px under Powered by) "Transcard Payments Ltd. is authorised and regulated by the
- *     Financial Conduct Authority (FRN 1007133)." (the FCA constant below), after Powered by.
+ *     Financial Conduct Authority (FRN 1007133)." (the FCA constant below), after Powered by; on the closed
+ *     screens (payment-closed, declined) under the language pill.
  *
  * The footer markup itself comes from onboarding-sidebar.js (shared): this file
  * only reshapes it, after it is rendered, so the shared script is unchanged.
@@ -33,6 +34,9 @@
       '[data-ob-footer]>*{position:relative}' +
       '[data-uk-fca="footer"]{position:absolute;top:100%;left:0;right:0;max-width:calc(24rem + 32px);margin:0 auto;padding:0 16px 24px}' +
       '[data-uk-fca]>span{font-weight:500}' +
+      // Closed / status screens (payment-closed, declined): in the card's flow, 16px under the language pill
+      // (the card's gap-8 minus 16, Figma UK closed screens 2026-12-11), centred, 343 wide at 375 / 384 at md+.
+      '[data-uk-fca="closed"]{align-self:center;max-width:24rem;margin-top:-16px}' +
       // UK only: the desktop substeps bar (JS-rendered, Tailwind classes a frame late) keeps its 38px from the
       // first paint, so the h1 below doesn't jump. US keeps its own load behaviour (Andrian: no US changes).
       '@media (min-width:1024px){[data-ob-substeps]{min-height:38px}}';
@@ -92,6 +96,17 @@
     return fca;
   }
 
+  /** Closed / status screens (no menu, no footer): the footer's FCA line right under the language pill
+   *  (Andrian 2026-12-11: every UK screen shows it). Same classes as the phone/tablet footer line. */
+  function closed(slot) {
+    if (slot.closest('[data-ob-footer], [data-ob-sidebar]') || !slot.parentElement) return null;
+    var fca = document.createElement('p');
+    fca.setAttribute('data-uk-fca', 'closed');
+    fca.className = 'max-w-sm text-center text-[10px] leading-[14px] text-gray-600 dark:text-gray-400';
+    slot.parentElement.insertBefore(fca, slot.nextSibling);
+    return fca;
+  }
+
   function init() {
     var lines = [];
     Array.prototype.forEach.call(document.querySelectorAll('[data-ob-sidebar]'), function (slot) {
@@ -106,6 +121,10 @@
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-ob-footer]'), function (slot) {
       var fca = footer(slot);
+      if (fca) lines.push({ el: fca, strong: 'font-medium text-gray-700 dark:text-gray-300' });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ob-language]'), function (slot) {
+      var fca = closed(slot);
       if (fca) lines.push({ el: fca, strong: 'font-medium text-gray-700 dark:text-gray-300' });
     });
     lines.forEach(function (line) {

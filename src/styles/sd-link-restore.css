@@ -1,0 +1,56 @@
+/* SMART Disburse: inline links as they were before main's link/button audit (965c5386, 313a197a, 243fc90e).
+   The shared scripts (onboarding-sidebar.js, onboarding-consents.js, onboarding-sign.js) now render the suite
+   "Link" button classes, which SX keeps. SD keeps the pre-audit look (Andrian 2026-12-11/12), so this file is
+   loaded only by src/pages/onboarding/*.html. It is unlayered, so it wins over the Tailwind utilities (in
+   @layer utilities) on the same elements. Hover is gated on (hover: hover), like Tailwind's hover: variant;
+   dark mode is the html.dark class (theme-init.js). Selectors stay inside the components' own containers. */
+
+/* 1. Footer terms (phone/tablet footer, footerMarkup): text-xs/4 font-medium, no padding or hover fill,
+   gray-700 → hover gray-900; dark gray-400 → hover white. Bullets gray-500 (dark gray-400). */
+[data-ob-footer] .flex-wrap > button {
+  display: inline-block;
+  padding: 0;
+  font-weight: 500;
+  color: var(--color-gray-700, #374151);
+  background-color: transparent;
+}
+[data-ob-footer] .flex-wrap > span[aria-hidden="true"] { color: var(--color-gray-500, #6b7280); }
+.dark [data-ob-footer] .flex-wrap > button { color: var(--color-gray-400, #9ca3af); }
+.dark [data-ob-footer] .flex-wrap > span[aria-hidden="true"] { color: var(--color-gray-400, #9ca3af); }
+@media (hover: hover) {
+  [data-ob-footer] .flex-wrap > button:hover { color: var(--color-gray-900, #111827); background-color: transparent; }
+  .dark [data-ob-footer] .flex-wrap > button:hover { color: #fff; background-color: transparent; }
+}
+
+/* Desktop menu terms (terms()): font-medium, as before. */
+[data-ob-sidebar] .flex-wrap.opacity-80 > button { font-weight: 500; }
+
+/* 2. Summary consents (OBConsents list): the agreement name and "Review" are inline links again:
+   no padding, same colour on hover, underline on hover. */
+li > [data-vcs-review], li > p > [data-vcs-review] { transition-property: none; }
+li > [data-vcs-review] { display: inline-block; padding: 0; }
+@media (hover: hover) {
+  li > [data-vcs-review]:hover, li > p > [data-vcs-review]:hover {
+    color: var(--color-blue-600, #2563eb);
+    text-decoration-line: underline;
+  }
+  .dark li > [data-vcs-review]:hover, .dark li > p > [data-vcs-review]:hover { color: var(--color-blue-400, #60a5fa); }
+}
+
+/* 3. Signature pad "Clear" (OBSign): hidden until there is a stroke (the audit's inline-flex beat `hidden`),
+   and the pre-audit look: rounded-md px-2 py-1, gray-500 → hover gray-700 on gray-100;
+   dark gray-400 → hover gray-200 on white/10; focus outline without offset. */
+[data-sign-pad] > [data-sign-clear] {
+  display: block;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+  color: var(--color-gray-500, #6b7280);
+  outline-offset: 0;
+  transition-property: none;
+}
+[data-sign-pad] > [data-sign-clear].hidden { display: none; }
+.dark [data-sign-pad] > [data-sign-clear] { color: var(--color-gray-400, #9ca3af); }
+@media (hover: hover) {
+  [data-sign-pad] > [data-sign-clear]:hover { background-color: var(--color-gray-100, #f3f4f6); color: var(--color-gray-700, #374151); }
+  .dark [data-sign-pad] > [data-sign-clear]:hover { background-color: rgb(255 255 255 / 0.1); color: var(--color-gray-200, #e5e7eb); }
+}
