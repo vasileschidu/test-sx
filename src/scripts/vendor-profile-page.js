@@ -15,6 +15,24 @@
   var PREFS_KEY = "sx_vendor_profile_prefs_v1";
   var DEFAULT_VENDOR = "likangs-bakery";
 
+  // TCDM-5321 concept (Global Party Data Sharing, delivery method 3 = SMART Hub vendor tab).
+  // A vendor with `globalParty: { xref: true, hasUpdates: true }` in vendors-network.json shows the
+  // "updated data" alert; Access opens #vp-gd-dialog. Global data never overrides Local on its own.
+  // Demo URL params: ?globaldata=on (alert on any vendor) · off (hide it) · reset (forget enabled vendors).
+  var GLOBAL_DATA_KEY = "sx_vendor_global_data_v1"; // sessionStorage: { [vendorId]: { plan, at } }
+  // PLACEHOLDER amounts — Finance / Product set the final pricing. TODO(confirm)
+  var GLOBAL_DATA_PRICING = {
+    access: 49, // one-time access fee, always applies
+    subscription: 29, // per month, all linked vendors
+    flat: 9, // per vendor, this vendor only
+  };
+  var GLOBAL_DATA_PLANS = {
+    // note = [before, recurring (emphasised), after]; recurring "" when the plan has no repeat charge.
+    subscription: { label: "Subscription", note: ["Then ", "$29.00 per month", "."] },
+    flat: { label: "Flat Fee", note: ["Covers this vendor only.", "", ""] },
+  };
+  var globalDataMode = ""; // "", "on" or "off" from ?globaldata=
+
   // Same network statuses as the Vendors table, as the soft badge in the
   // Activity & History header.
   var NETWORK_BADGES = {
@@ -47,6 +65,7 @@
     expanded: {},
     revealed: {},
     editingEmail: false,
+    gdBusy: false,
   };
   var root = null;
   var bound = false;
@@ -518,8 +537,214 @@
     );
   }
 
+  // ── Global data updates (TCDM-5321 concept; copy TODO(confirm)) ──
+  // Info Box with action = SMART Enroll tab alert markup (shell.js renderTabAlert), blue / green tones.
+
+  var GD_ICON_INFO =
+    '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="mt-0.5 size-5 shrink-0 text-blue-400 dark:text-blue-300"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" clip-rule="evenodd" /></svg>';
+  var GD_ICON_CHECK =
+    '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="mt-0.5 size-5 shrink-0 text-green-500 dark:text-green-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" /></svg>';
+  // Secondary sm (components skill › Buttons) + active / disabled.
+  var GD_BTN =
+    "shrink-0 cursor-pointer self-start whitespace-nowrap rounded-sm bg-white px-2 py-1 text-sm/5 font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 active:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 max-sm:ml-8 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20 dark:active:bg-white/15 dark:disabled:hover:bg-white/10 dark:focus-visible:outline-blue-400";
+
+  function money(n) {
+    return "$" + Number(n).toFixed(2);
+  }
+
+  function readGlobalData() {
+    try {
+      return JSON.parse(window.sessionStorage.getItem(GLOBAL_DATA_KEY) || "{}") || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function writeGlobalData(value) {
+    try {
+      window.sessionStorage.setItem(GLOBAL_DATA_KEY, JSON.stringify(value));
+    } catch (e) {
+      // Kept for this visit only.
+    }
+  }
+
+  // null = no alert, "available" = updates to access, { plan } = service enabled.
+  function globalDataStatus() {
+    var v = state.vendor;
+    if (!v || globalDataMode === "off") return null;
+    var enabled = readGlobalData()[v.id];
+    if (enabled) return enabled;
+    var gp = v.globalParty || {};
+    if (globalDataMode === "on" || (gp.xref && gp.hasUpdates)) return "available";
+    return null;
+  }
+
+  function gdBox(tone, icon, title, text, button) {
+    var c =
+      tone === "green"
+        ? { box: "bg-green-50 dark:bg-green-400/10", title: "text-green-800 dark:text-green-200", text: "text-green-700 dark:text-green-300" }
+        : { box: "bg-blue-50 dark:bg-blue-400/10", title: "text-blue-800 dark:text-blue-200", text: "text-blue-700 dark:text-blue-300" };
+    return (
+      '<div class="px-6 pt-6"><div data-vp-gd-box tabindex="-1" class="flex flex-col gap-3 rounded-md px-4 py-3 focus:outline-none sm:flex-row sm:items-start ' +
+      c.box +
+      '"><div class="flex min-w-0 flex-1 gap-3">' +
+      icon +
+      '<div class="flex min-w-0 flex-col gap-2"><p class="type-label ' +
+      c.title +
+      '">' +
+      escapeHtml(title) +
+      '</p><p class="type-body ' +
+      c.text +
+      '">' +
+      escapeHtml(text) +
+      "</p></div></div>" +
+      button +
+      "</div></div>"
+    );
+  }
+
+  function renderGlobalData() {
+    var status = globalDataStatus();
+    if (!status) return "";
+    if (status === "available") {
+      return gdBox(
+        "blue",
+        GD_ICON_INFO,
+        "This vendor has updated their data",
+        "Updated company details are available from the vendor\u2019s global profile. Access them for a fee to review and apply what you need.",
+        '<button type="button" data-vp-gd-access aria-haspopup="dialog" class="' + GD_BTN + '">Access</button>',
+      );
+    }
+    var plan = GLOBAL_DATA_PLANS[status.plan] || GLOBAL_DATA_PLANS.subscription;
+    // The side-by-side Global vs Local comparison is a later iteration: Review Changes stays disabled. TODO(confirm)
+    // Body copy (TCDM-5321). TODO(confirm)
+    return gdBox(
+      "green",
+      GD_ICON_CHECK,
+      "Global data updates enabled",
+      plan.label + " plan active. Review the vendor\u2019s updates and apply only what you need.",
+      '<button type="button" disabled title="Available in a later iteration" class="' + GD_BTN + '">Review Changes</button>',
+    );
+  }
+
+  function gdDialog() {
+    return document.getElementById("vp-gd-dialog");
+  }
+
+  function gdSelectedPlan() {
+    var d = gdDialog();
+    var checked = d && d.querySelector('input[name="vp-gd-plan"]:checked');
+    return checked ? checked.value : "";
+  }
+
+  function gdUpdateSummary() {
+    var d = gdDialog();
+    if (!d) return;
+    var plan = gdSelectedPlan();
+    var due = GLOBAL_DATA_PRICING.access + (plan ? GLOBAL_DATA_PRICING[plan] : 0);
+    d.querySelector("[data-vp-gd-due]").textContent = money(due);
+    var noteEl = d.querySelector("[data-vp-gd-due-note]");
+    if (!plan) {
+      noteEl.textContent = "Access fee. Choose a plan to see the total.";
+    } else {
+      // DOM nodes, not innerHTML: the recurring amount is emphasised, the rest stays gray.
+      var note = GLOBAL_DATA_PLANS[plan].note;
+      noteEl.textContent = "Access fee + first " + GLOBAL_DATA_PLANS[plan].label + " charge. " + note[0];
+      if (note[1]) {
+        var strong = document.createElement("span");
+        strong.className = "font-medium text-gray-900 dark:text-white";
+        strong.textContent = note[1];
+        noteEl.appendChild(strong);
+        noteEl.appendChild(document.createTextNode(note[2]));
+      }
+    }
+    if (!state.gdBusy) d.querySelector("[data-vp-gd-enable]").disabled = !plan;
+  }
+
+  function gdSetBusy(busy) {
+    var d = gdDialog();
+    state.gdBusy = busy;
+    var enable = d.querySelector("[data-vp-gd-enable]");
+    enable.disabled = busy || !gdSelectedPlan();
+    enable.setAttribute("aria-busy", busy ? "true" : "false");
+    enable.innerHTML = busy
+      ? '<svg class="size-4 animate-spin motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4Z"></path></svg><span>Enabling\u2026</span>'
+      : "Enable Service";
+    d.querySelector("[data-vp-gd-form]").disabled = busy;
+    Array.prototype.forEach.call(d.querySelectorAll("[data-vp-gd-close]"), function (b) {
+      b.disabled = busy;
+    });
+  }
+
+  function gdOpen() {
+    var d = gdDialog();
+    if (!d || typeof d.showModal !== "function") return;
+    d.querySelector("[data-vp-gd-vendor]").textContent = state.vendor.name;
+    Object.keys(GLOBAL_DATA_PRICING).forEach(function (key) {
+      var el = d.querySelector('[data-vp-gd-price="' + key + '"]');
+      if (el) el.textContent = money(GLOBAL_DATA_PRICING[key]);
+    });
+    Array.prototype.forEach.call(d.querySelectorAll('input[name="vp-gd-plan"]'), function (r) {
+      r.checked = false;
+    });
+    gdSetBusy(false);
+    gdUpdateSummary();
+    if (!d.open) d.showModal();
+  }
+
+  function gdEnable() {
+    var plan = gdSelectedPlan();
+    if (!plan || state.gdBusy) return;
+    var vendorId = state.vendor.id;
+    gdSetBusy(true);
+    // Demo: the enable request takes a moment.
+    window.setTimeout(function () {
+      var all = readGlobalData();
+      all[vendorId] = { plan: plan, at: new Date().toISOString() };
+      writeGlobalData(all);
+      var d = gdDialog();
+      // Focus the confirmation once el-dialog has released the page (its trigger is gone after render).
+      d.addEventListener(
+        "close",
+        function () {
+          window.setTimeout(function () {
+            var box = root && root.querySelector("[data-vp-gd-box]");
+            if (box) box.focus();
+          }, 0);
+        },
+        { once: true },
+      );
+      gdSetBusy(false);
+      d.close();
+      render();
+      toast("Global data updates enabled.");
+    }, 900);
+  }
+
+  function readGlobalDataParam() {
+    var params = new URLSearchParams(window.location.search);
+    var mode = (params.get("globaldata") || "").toLowerCase();
+    if (mode === "reset") {
+      try {
+        window.sessionStorage.removeItem(GLOBAL_DATA_KEY);
+      } catch (e) {
+        // Nothing stored.
+      }
+      params.delete("globaldata");
+      var qs = params.toString();
+      try {
+        window.history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : "") + window.location.hash);
+      } catch (e) {
+        // URL stays as is.
+      }
+      mode = "";
+    }
+    globalDataMode = mode === "on" || mode === "off" ? mode : "";
+  }
+
   function renderOverview() {
     return (
+      renderGlobalData() +
       '<div class="flex flex-col gap-6 p-6 lg:flex-row lg:items-start">' +
       '<div class="flex min-w-0 flex-col gap-6 lg:flex-[760_1_0%]">' +
       renderVendorDetails() +
@@ -604,6 +829,16 @@
   function bindEvents() {
     if (bound) return;
     bound = true;
+    var gd = gdDialog();
+    if (gd) {
+      gd.addEventListener("change", function (event) {
+        if (event.target && event.target.name === "vp-gd-plan") gdUpdateSummary();
+      });
+      // No Esc while the enable request runs.
+      gd.addEventListener("cancel", function (event) {
+        if (state.gdBusy) event.preventDefault();
+      });
+    }
     document.addEventListener("click", function (event) {
       if (!root || !document.body.contains(root) || !state.vendor) return;
       var t = event.target;
@@ -611,6 +846,12 @@
       if (tab) {
         state.tab = tab.getAttribute("data-vp-tab");
         rerenderKeepFocus('[data-vp-tab="' + state.tab + '"][role="tab"]');
+        return;
+      }
+      if (t.closest("[data-vp-gd-access]")) return gdOpen();
+      if (t.closest("[data-vp-gd-enable]")) return gdEnable();
+      if (t.closest("[data-vp-gd-close]")) {
+        if (!state.gdBusy) gdDialog().close();
         return;
       }
       var copy = t.closest("[data-vp-copy]");
@@ -705,6 +946,7 @@
     state.expanded = {};
     state.revealed = {};
     state.editingEmail = false;
+    readGlobalDataParam();
     bindEvents();
     window.DataSource.load(DATA_PATHS)
       .then(function (payload) {
