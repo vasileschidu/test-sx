@@ -26,6 +26,9 @@
     ? '../../data/sd-documents-mp.json'
     : (UK ? '../../data/sd-uk-documents.json' : '../../data/sd-documents.json');
   var ASSETS = '../../assets/onboarding/';
+  // SX Paid Benefits (TCDM-5309, PB-06): onboarding with a payment shows documents as preview only, no download.
+  // SX pages only (they load this file without OBFlow); SMART Disburse never changes.
+  var PREVIEW_ONLY = !window.OBFlow && !!(window.SXPaidBenefits && window.SXPaidBenefits.previewOnly());
   var NEXT_URL = 'paywall.html';
   var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
   var pdfjsPromise = null;
@@ -79,7 +82,10 @@
       })
       .catch(function (error) {
         console.error('[documents]', error);
-        container.innerHTML = '<iframe src="' + url + '" title="Document" class="h-full min-h-[60vh] w-full rounded-sm bg-white"></iframe>';
+        // Preview only: no fallback to the browser's own PDF viewer, which has a download button.
+        container.innerHTML = PREVIEW_ONLY
+          ? '<p class="py-10 text-center text-sm leading-5 text-gray-500 dark:text-gray-400">The preview can\u2019t be shown right now.</p>'
+          : '<iframe src="' + url + '" title="Document" class="h-full min-h-[60vh] w-full rounded-sm bg-white"></iframe>';
       });
   }
 
@@ -241,14 +247,15 @@
       var doc = docs[index];
       return '' +
         '<div class="relative flex min-h-0 flex-1 flex-col p-6">' +
-          '<div data-doc-preview tabindex="0" aria-label="' + esc(doc.name) + ' document" class="min-h-0 flex-1 overflow-y-auto rounded border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-4 [scrollbar-color:rgba(17,24,39,0.5)_#f3f4f6] [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 max-md:cursor-pointer">' +
+          '<div data-doc-preview tabindex="0" aria-label="' + esc(doc.name) + ' document" class="min-h-0 flex-1 overflow-y-auto rounded border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-4 [scrollbar-color:rgba(17,24,39,0.5)_#f3f4f6] [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 ' + (PREVIEW_ONLY ? '' : 'max-md:cursor-pointer') + '">' +
             '<div data-doc-pages class="flex flex-col gap-4">' +
               '<p class="py-10 text-center text-sm leading-5 text-gray-500 dark:text-gray-400">Loading document…</p>' +
             '</div>' +
           '</div>' +
-          // Phones: the preview is small, so a tap opens the PDF full screen.
-          '<span aria-hidden="true" class="pointer-events-none absolute bottom-9 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-gray-900/80 px-3 py-1.5 text-xs leading-4 font-medium whitespace-nowrap text-white shadow-lg md:hidden">' +
-            '<img src="' + ASSETS + 'icon-expand.svg" alt="" width="16" height="16" class="size-4">Tap to open full screen</span>' +
+          // Phones: the preview is small, so a tap opens the PDF full screen (not when preview only: the phone's
+          // own PDF viewer would offer a download).
+          (PREVIEW_ONLY ? '' : '<span aria-hidden="true" class="pointer-events-none absolute bottom-9 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-gray-900/80 px-3 py-1.5 text-xs leading-4 font-medium whitespace-nowrap text-white shadow-lg md:hidden">' +
+            '<img src="' + ASSETS + 'icon-expand.svg" alt="" width="16" height="16" class="size-4">Tap to open full screen</span>') +
         '</div>';
     }
 
@@ -257,10 +264,16 @@
       var last = index === docs.length - 1;
       return '' +
         '<div class="flex items-center gap-2.5 border-t border-gray-200 dark:border-white/10 px-6 py-5">' +
-          '<div class="flex flex-1">' +
-            '<a href="' + esc(doc.file) + '" download="' + esc(doc.name) + '.pdf" class="inline-flex cursor-pointer items-center justify-center gap-1 rounded-md px-2.5 py-1.5 text-base leading-5 font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 lg:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
-              '<img src="' + ASSETS + 'icon-download.svg" alt="" width="18" height="18" class="size-[18px]">Download' +
-            '</a>' +
+          '<div class="flex min-w-0 flex-1">' +
+            (PREVIEW_ONLY
+              // TODO(confirm) copy: no Figma for Paid Benefits yet.
+              ? '<p data-doc-preview-only class="inline-flex min-w-0 items-center gap-1.5 text-sm leading-5 font-medium text-gray-500 dark:text-gray-400">' +
+                  '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0 text-gray-400 dark:text-gray-500"><path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M.664 10.59a1.651 1.651 0 0 1 0-1.186A10.004 10.004 0 0 1 10 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0 1 10 17c-4.257 0-7.893-2.66-9.336-6.41ZM14 10a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/></svg>' +
+                  '<span class="truncate">Preview only</span>' +
+                '</p>'
+              : '<a href="' + esc(doc.file) + '" download="' + esc(doc.name) + '.pdf" class="inline-flex cursor-pointer items-center justify-center gap-1 rounded-md px-2.5 py-1.5 text-base leading-5 font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 lg:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
+                  '<img src="' + ASSETS + 'icon-download.svg" alt="" width="18" height="18" class="size-[18px]">Download' +
+                '</a>') +
           '</div>' +
           '<button type="button" data-doc-prev ' + (index === 0 ? 'disabled ' : '') +
             'class="' + SMALL_BTN + ' border border-gray-300 dark:border-white/10 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 shadow-xs disabled:shadow-none hover:bg-gray-50 dark:hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white dark:disabled:hover:bg-gray-900">Previous</button>' +
@@ -315,6 +328,7 @@
 
     /** Mobile only (≤ 767px): tapping the preview opens the PDF in the phone's own viewer (zoom, scroll). */
     function bindFullScreen(backdrop, doc) {
+      if (PREVIEW_ONLY) return;
       var preview = backdrop.querySelector('[data-doc-preview]');
       var mobile = window.matchMedia('(max-width: 767px)');
       function open() { window.open(doc.file, '_blank', 'noopener'); }

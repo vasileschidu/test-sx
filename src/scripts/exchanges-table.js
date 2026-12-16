@@ -2298,6 +2298,34 @@
     var attachments = entry.details.attachments;
     if (!attachments || !attachments.length) return "";
 
+    // SX Paid Benefits (TCDM-5315, PB-08 / PB-10): free ACH or Check from a Paid Benefit Payor — the documents
+    // still show that they exist, but view and download are locked, with the option to purchase (TCDM-5314).
+    var pb = window.SXPaidBenefits;
+    if (IS_SUPPLIER_PORTAL && pb && pb.locked(entry, "documents")) {
+      var chips = attachments
+        .map(function (att) {
+          return pb.lockedChip(att.name || "");
+        })
+        .join("");
+      return (
+        '<div class="flex">' +
+        '<div class="' +
+        DETAIL_LABEL +
+        '">Attachments</div>' +
+        '<div class="flex-1 p-4 flex flex-col items-start gap-3">' +
+        '<div class="flex flex-wrap items-center gap-2">' +
+        chips +
+        "</div>" +
+        pb.lockedNotice({
+          feature: "documents",
+          title: "Documents are locked", // TODO(confirm)
+          text: "Viewing and downloading documents is included with Card and ACH Plus payments.", // TODO(confirm)
+        }) +
+        "</div>" +
+        "</div>"
+      );
+    }
+
     var badges = "";
     attachments.forEach(function (att, idx) {
       badges +=

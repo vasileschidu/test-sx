@@ -1,0 +1,152 @@
+/**
+ * sx-paid-benefits.js — SX Paid Benefits (TCDM-5308, requirements v0.3), phase 1.
+ *
+ * Demo switch: `?pb=1` turns the scenario on for this tab (a Paid Benefit Payor paying a Paid Benefit Payee),
+ * `?pb=0` turns it off. Off = today's experience, nothing changes (PB-05).
+ *
+ * Rules while on:
+ *   - SX onboarding with a payment: documents are preview only, no download (PB-06, TCDM-5309).
+ *   - SX portal: a payment paid by free ACH or Check shows everything except Paid Benefit Features, which are
+ *     locked with an option to purchase (PB-08, PB-10). Card and ACH Plus keep full access (PB-09).
+ *     Phase 1 features: document view and document download.
+ *
+ * API (window.SXPaidBenefits):
+ *   on()                      scenario on?
+ *   previewOnly()             onboarding documents are preview only
+ *   locked(entry, feature)    is this Paid Benefit Feature locked on this payment? feature: "documents" (phase 1)
+ *   lockedNotice(opts)        generic locked block (TCDM-5314): lock icon, title, text, "Unlock access" button
+ *   lockedChip(label)         a locked item (document name, …): lock icon, not clickable
+ *   unlockDialogId            id of the placeholder purchase dialog the button opens (TCDM-5316 fills it in)
+ *
+ * All copy is TODO(confirm): there is no Figma for Paid Benefits yet.
+ */
+(function () {
+  "use strict";
+
+  var KEY = "sx_paid_benefits_v1";
+  var DIALOG_ID = "pb-unlock-dialog";
+
+  function readOn() {
+    try {
+      var q = new URLSearchParams(window.location.search).get("pb");
+      if (q === "1" || q === "0") sessionStorage.setItem(KEY, q);
+      return sessionStorage.getItem(KEY) === "1";
+    } catch (e) {
+      return false;
+    }
+  }
+  var ON = readOn();
+
+  // Methods that do NOT include full portal access (section 3). Card and ACH Plus do.
+  var LIMITED = { ach: true, "ach (free)": true, check: true };
+  // Phase 1 Paid Benefit Features (PB-01). A later phase flags more here, nothing else changes.
+  var FEATURES = { documents: true };
+
+  function methodOf(entry) {
+    if (!entry) return "";
+    if (entry.paidBenefitMethod) return String(entry.paidBenefitMethod).toLowerCase();
+    return String(entry.paymentMethod || "").toLowerCase();
+  }
+
+  // A pending payment has not been accepted yet (the method is chosen in Get Paid), so nothing is locked on it.
+  function locked(entry, feature) {
+    if (!ON || !FEATURES[feature || "documents"] || !entry) return false;
+    if (String(entry.status || "").toLowerCase() === "pending") return false;
+    return !!LIMITED[methodOf(entry)];
+  }
+
+  var LOCK_ICON =
+    '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="SIZE shrink-0"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z"/></svg>';
+
+  function icon(size) {
+    return LOCK_ICON.replace("SIZE", size);
+  }
+
+  function esc(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // Secondary sm button (components skill) + dark mode.
+  var SECONDARY_SM =
+    "inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 active:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/5 dark:hover:bg-white/20 dark:active:bg-white/15 dark:focus-visible:outline-blue-400";
+
+  /** Generic locked state for any Paid Benefit Feature (TCDM-5314). */
+  function lockedNotice(opts) {
+    opts = opts || {};
+    ensureDialog();
+    var title = opts.title || "Locked"; // TODO(confirm)
+    var text = opts.text || "Included with Card and ACH Plus payments."; // TODO(confirm)
+    var cta = opts.cta || "Unlock access"; // TODO(confirm)
+    return (
+      '<div data-pb-locked="' + esc(opts.feature || "documents") + '" class="flex w-full items-start gap-3 rounded-md bg-gray-50 p-4 outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/5 dark:outline-white/10">' +
+        '<span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-gray-500 inset-ring inset-ring-gray-200 dark:bg-white/10 dark:text-gray-400 dark:inset-ring-white/10">' + icon("size-4") + "</span>" +
+        '<div class="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">' +
+          '<div class="flex min-w-0 flex-col">' +
+            '<p class="text-sm/5 font-medium text-gray-900 dark:text-white">' + esc(title) + "</p>" +
+            '<p class="text-sm/5 text-gray-500 dark:text-gray-400">' + esc(text) + "</p>" +
+          "</div>" +
+          '<button type="button" command="show-modal" commandfor="' + DIALOG_ID + '" data-pb-unlock="' + esc(opts.feature || "documents") + '" class="' + SECONDARY_SM + ' shrink-0 self-start sm:self-center">' + esc(cta) + "</button>" +
+        "</div>" +
+      "</div>"
+    );
+  }
+
+  /** A locked item: shows that it exists (PB-08), but can't be opened. */
+  function lockedChip(label) {
+    return (
+      '<span data-pb-locked-item aria-disabled="true" class="inline-flex cursor-not-allowed items-center gap-1.5 rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-sm font-medium text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400">' +
+        icon("size-4 text-gray-400 dark:text-gray-500") +
+        esc(label) +
+        '<span class="sr-only"> (locked)</span>' +
+      "</span>"
+    );
+  }
+
+  /**
+   * Placeholder purchase dialog (TCDM-5316 is open: per-payment fee, tokens or both).
+   * Same el-dialog pattern, backdrop, motion and close X as the Supplier Portal "Decline Payment" dialog.
+   */
+  function ensureDialog() {
+    if (document.getElementById(DIALOG_ID) || !document.body) return;
+    var X_BTN =
+      '<button type="button" command="close" commandfor="' + DIALOG_ID + '" class="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
+        '<span class="sr-only">Close</span>' +
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>' +
+      "</button>";
+    var wrap = document.createElement("div");
+    wrap.innerHTML =
+      "<el-dialog>" +
+        '<dialog id="' + DIALOG_ID + '" aria-labelledby="' + DIALOG_ID + '-title" class="fixed inset-0 size-auto max-h-none max-w-none overflow-y-auto bg-transparent backdrop:bg-transparent">' +
+          '<el-dialog-backdrop class="fixed inset-0 bg-gray-900/75 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"></el-dialog-backdrop>' +
+          '<div tabindex="0" class="flex min-h-full items-end justify-center p-4 text-center focus:outline-none sm:items-center sm:p-6">' +
+            '<el-dialog-panel class="relative w-full transform rounded-lg bg-white text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:max-w-lg data-closed:sm:translate-y-0 data-closed:sm:scale-95 dark:bg-gray-900 dark:ring-1 dark:ring-white/10">' +
+              '<div class="flex flex-col items-end px-4 pt-4">' + X_BTN + "</div>" +
+              '<div class="flex flex-col items-center gap-2 px-6 pb-6 text-center">' +
+                '<span class="flex size-11 items-center justify-center rounded-full bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400">' + icon("size-5") + "</span>" +
+                '<h2 id="' + DIALOG_ID + '-title" class="mt-4 text-lg/6 font-semibold text-gray-900 dark:text-white">Unlock access</h2>' +
+                // TODO(confirm): what the purchase offers (per-payment fee, tokens or both) — TCDM-5316, open question 4.
+                '<p class="text-sm/5 text-gray-500 dark:text-gray-400">Purchase options for this payment will be shown here.</p>' +
+              "</div>" +
+              '<div class="flex w-full border-t border-gray-200 px-6 py-5 dark:border-white/10">' +
+                '<button type="button" command="close" commandfor="' + DIALOG_ID + '" class="w-full cursor-pointer rounded-md bg-white px-3.5 py-2.5 text-sm font-semibold text-gray-700 shadow-xs ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/5 dark:text-white dark:ring-white/10 dark:hover:bg-white/10 dark:focus-visible:outline-blue-400">Close</button>' +
+              "</div>" +
+            "</el-dialog-panel>" +
+          "</div>" +
+        "</dialog>" +
+      "</el-dialog>";
+    document.body.appendChild(wrap.firstChild);
+  }
+
+  window.SXPaidBenefits = {
+    on: function () { return ON; },
+    previewOnly: function () { return ON; },
+    locked: locked,
+    lockedNotice: lockedNotice,
+    lockedChip: lockedChip,
+    unlockDialogId: DIALOG_ID,
+  };
+})();
