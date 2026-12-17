@@ -88,7 +88,7 @@
     var text = opts.text || "Included with Card and ACH Plus payments."; // TODO(confirm)
     var cta = opts.cta || "Unlock access"; // TODO(confirm)
     return (
-      '<div data-pb-locked="' + esc(opts.feature || "documents") + '" class="flex w-full items-start gap-3 rounded-md bg-gray-50 p-4 outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/5 dark:outline-white/10">' +
+      '<div data-pb-locked="' + esc(opts.feature || "documents") + '" class="flex w-full max-w-2xl items-start gap-3 rounded-md bg-gray-50 p-4 outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/5 dark:outline-white/10">' +
         '<span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-gray-500 inset-ring inset-ring-gray-200 dark:bg-white/10 dark:text-gray-400 dark:inset-ring-white/10">' + icon("size-4") + "</span>" +
         '<div class="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">' +
           '<div class="flex min-w-0 flex-col">' +
