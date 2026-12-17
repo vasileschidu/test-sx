@@ -7715,6 +7715,8 @@
   var GP_PB_METHOD = { "payers-card": "card", "bank-account": "bank-account", "ach-plus": "ach-plus", "paper-check": "check" };
   var GP_SUBMIT_LABEL = "Submit and Get Paid";
   var GP_FEE_LABEL = "Accept with Fee"; // PB-15, TODO(confirm)
+  // Portal Primary button (OK in the fees explainer).
+  var GP_OK_CLASS = "cursor-pointer rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 active:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-500";
 
   function gpPaidBenefits() {
     var pb = window.SXPaidBenefits;
@@ -7727,11 +7729,15 @@
     return opt ? String(opt.getAttribute("value") || "") : "";
   }
 
-  /** ACH Plus option (a copy of Bank Account) + "· fee" on every option's description, only while Paid Benefits is on. */
-  function ensureGpPaidBenefitsOptions(sel) {
+  /**
+   * Paid Benefits on: ACH Plus option (a copy of Bank Account); on every option the short line, the blue
+   * "Benefits included" badge (Card, ACH Plus) and the fee for this payment on the right of the title
+   * (same as the onboarding panel, TCDM-5310 / 5312). The badge also shows in the selected value; the fee does not.
+   */
+  function ensureGpPaidBenefitsOptions(sel, entry) {
     var pb = gpPaidBenefits();
     var ach = sel.querySelector('el-option[value="ach-plus"]');
-    sel.querySelectorAll("[data-pb-gp-fee]").forEach(function (el) { el.remove(); });
+    sel.querySelectorAll("[data-pb-gp-fee], [data-pb-badge]").forEach(function (el) { el.remove(); });
     if (!pb) {
       if (ach) ach.remove();
       return;
@@ -7744,21 +7750,30 @@
         ach.removeAttribute("aria-selected");
         var title = ach.querySelector("span.font-semibold");
         if (title) title.textContent = "ACH Plus"; // TODO(confirm)
-        var d = ach.querySelector("span.font-normal");
-        if (d) d.textContent = "Bank transfer with full portal access"; // TODO(confirm)
         bank.after(ach);
       }
     }
-    if (!pb.feesShown()) return;
+    var amount = entry ? Number(entry.amount) || 0 : 0;
     sel.querySelectorAll("el-option").forEach(function (opt) {
       var key = GP_PB_METHOD[opt.getAttribute("value")];
+      var title = opt.querySelector("span.font-semibold");
       var desc = opt.querySelector("span.font-normal");
-      if (!key || !desc) return;
-      desc.insertAdjacentHTML(
-        "beforeend",
-        ' <span data-pb-gp-fee class="whitespace-nowrap"><span aria-hidden="true">· </span><span class="text-gray-700 dark:text-gray-300">' +
-          escapeHtml(pb.feeFor(key, 0).label) + "</span></span>",
-      );
+      if (!key || !title) return;
+      if (desc && pb.shortLine(key)) desc.textContent = pb.shortLine(key);
+      var line = title.parentNode;
+      line.classList.remove("items-baseline");
+      line.classList.add("items-center", "flex-wrap", "gap-y-1");
+      var optRow = line.parentNode && line.parentNode.parentNode; // div.flex.items-start: icon | text | fee
+      var fee = pb.feeFor(key, amount);
+      if (fee.has || key === "card") title.insertAdjacentHTML("afterend", key === "card" || key === "ach-plus" ? pb.badge() : "");
+      if (pb.feesShown()) {
+        (optRow || line).insertAdjacentHTML(
+          "beforeend",
+          '<span data-pb-gp-fee class="ml-auto shrink-0 pl-2 text-sm/5 whitespace-nowrap tabular-nums in-[el-selectedcontent]:hidden ' +
+            (fee.has ? "font-medium text-gray-900 dark:text-white" : "font-normal text-gray-500 dark:text-gray-400") + '">' +
+            escapeHtml(pb.rowFee(key, amount, entry && entry.currency)) + "</span>",
+        );
+      }
     });
   }
 
@@ -7790,6 +7805,7 @@
           '<div class="flex flex-col items-start self-stretch">' +
             '<div class="flex items-center justify-between self-stretch px-4 py-2 rounded-t-md border border-gray-200 bg-gray-100 dark:border-white/10 dark:bg-white/10">' +
               '<span class="text-sm font-semibold text-gray-900 dark:text-gray-100">Amount you receive</span>' +
+              pb.infoButton() +
             "</div>" +
             '<div class="flex flex-col items-start gap-2 self-stretch p-4 rounded-b-md border-r border-b border-l border-gray-200 bg-gray-50 dark:border-white/10 dark:bg-white/5">' +
               row("Payment amount", pb.money(info.gross, cur)) +
@@ -7798,6 +7814,9 @@
               row("You receive", pb.money(info.net, cur), true) +
             "</div>" +
           "</div>";
+        card.querySelector("[data-pb-fee-info]").addEventListener("click", function () {
+          pb.openFeeInfo({ amount: entry.amount, currency: entry.currency, okClass: GP_OK_CLASS });
+        });
       }
     }
     ["gp-submit-btn", "gp-submit-btn-footer"].forEach(function (id) {
@@ -10032,7 +10051,7 @@
 
     var sel = document.querySelector('el-select[name="paymentMethod"]');
     if (!sel) return;
-    ensureGpPaidBenefitsOptions(sel);
+    ensureGpPaidBenefitsOptions(sel, entry);
 
     // Reset select to placeholder state
     sel.querySelectorAll("el-option").forEach(function (opt) {
