@@ -348,7 +348,8 @@
       bar.setAttribute("role", "region");
       bar.setAttribute("aria-label", "Demo controls");
       bar.setAttribute("data-toast-avoid", "");
-      bar.className = "fixed right-4 bottom-4 z-20 flex flex-col items-end gap-2";
+      // Phones (< 640): in the page flow after the content (like SMART Enroll), so it never covers the footer.
+      bar.className = "z-20 flex flex-col items-center gap-2 p-4 sm:fixed sm:right-4 sm:bottom-4 sm:items-end sm:p-0";
       bar.innerHTML =
         '<div data-pb-demo-panel class="w-64 rounded-lg bg-white p-2 shadow-lg ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
           '<p class="px-2 pt-1 pb-2 text-xs/4 font-semibold text-gray-900 dark:text-white">Paid Benefits demo</p>' +
