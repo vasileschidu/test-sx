@@ -7750,7 +7750,9 @@
         ach.removeAttribute("aria-selected");
         var title = ach.querySelector("span.font-semibold");
         if (title) title.textContent = "ACH Plus"; // TODO(confirm)
-        bank.after(ach);
+        // Methods with benefits first: Card, then ACH Plus.
+        var cardOpt = sel.querySelector('el-option[value="payers-card"]');
+        (cardOpt || bank).after(ach);
       }
     }
     var amount = entry ? Number(entry.amount) || 0 : 0;
@@ -7769,8 +7771,8 @@
       if (pb.feesShown()) {
         (optRow || line).insertAdjacentHTML(
           "beforeend",
-          '<span data-pb-gp-fee class="ml-auto shrink-0 pl-2 text-sm/5 whitespace-nowrap tabular-nums in-[el-selectedcontent]:hidden ' +
-            (fee.has ? "font-medium text-gray-900 dark:text-white" : "font-normal text-gray-500 dark:text-gray-400") + '">' +
+          '<span data-pb-gp-fee class="ml-auto shrink-0 pl-2 text-xs/5 font-medium whitespace-nowrap tabular-nums in-[el-selectedcontent]:hidden ' +
+            (fee.has ? "text-gray-900 dark:text-white" : "text-gray-700 dark:text-gray-300") + '">' +
             escapeHtml(pb.rowFee(key, amount, entry && entry.currency)) + "</span>",
         );
       }

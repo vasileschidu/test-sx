@@ -255,6 +255,10 @@
     group.setAttribute("data-pb-decorated", "");
     ctx = ctx || {};
     var amount = Number(ctx.amount || 0);
+    // Methods with benefits first: Card, then ACH Plus, then the payment-only ones.
+    var labelOf = function (v) { var el = group.querySelector('input[name="sx-payment-method"][value="' + v + '"]'); return el && el.closest("label"); };
+    var cardRow = labelOf("card"), achPlusRow = labelOf("ach-plus");
+    if (cardRow && achPlusRow) cardRow.after(achPlusRow);
     var radios = group.querySelectorAll('input[name="sx-payment-method"]');
     for (var i = 0; i < radios.length; i += 1) {
       var key = radios[i].value;
@@ -280,28 +284,41 @@
       if (FEES_SHOWN) {
         radios[i].insertAdjacentHTML(
           "beforebegin",
-          '<span data-pb-fee="' + key + '" class="shrink-0 text-right text-sm/5 whitespace-nowrap tabular-nums ' +
-            (m.fee ? "font-medium text-gray-900 dark:text-white" : "text-gray-500 dark:text-gray-400") + '">' +
+          '<span data-pb-fee="' + key + '" class="shrink-0 text-right text-xs/4 font-medium whitespace-nowrap tabular-nums ' +
+            (m.fee ? "text-gray-900 dark:text-white" : "text-gray-700 dark:text-gray-300") + '">' +
             esc(rowFee(key, amount, ctx.currency)) + "</span>",
         );
       }
     }
-    // Details of the selected method only, in a gray box inside its row (keeps the rows short): what the benefits
-    // are (or that the method is payment only), then gross − fee = You receive (7.3 order) and the ⓘ.
+    // Details of the selected method only, in a gray box UNDER its row (the row itself does not grow): what the
+    // benefits are (or that the method is payment only), then gross − fee = You receive (7.3 order) and the ⓘ.
+    // Opens and closes smoothly (grid rows 0fr → 1fr + fade, 300 ms ease-out). The wrapper's -mt-2 cancels the list
+    // gap while closed; the box's own mt-2 restores it when open.
+    var wraps = [];
     for (var j = 0; j < radios.length; j += 1) {
       var r = radios[j];
       var lab = r.closest("label");
-      if (!lab || !METHODS[r.value] || lab.querySelector("[data-pb-details]")) continue;
-      var rowEl = document.createElement("span");
-      rowEl.className = "flex w-full items-center gap-4";
-      while (lab.firstChild) rowEl.appendChild(lab.firstChild);
-      lab.appendChild(rowEl);
-      lab.classList.remove("items-center", "gap-4");
-      lab.classList.add("flex-col", "items-stretch", "gap-3");
-      lab.insertAdjacentHTML("beforeend", detailsHtml(r.value, amount, ctx.currency));
-      var info = lab.querySelector("[data-pb-fee-info]");
-      if (info) info.addEventListener("click", function (e) { e.preventDefault(); openFeeInfo(ctx); });
+      if (!lab || !METHODS[r.value]) continue;
+      var wrap = document.createElement("div");
+      wrap.setAttribute("data-pb-details-wrap", r.value);
+      wrap.className = "-mt-2 grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none data-open:grid-rows-[1fr] data-open:opacity-100";
+      wrap.innerHTML = '<div class="min-h-0 overflow-hidden">' + detailsHtml(r.value, amount, ctx.currency) + "</div>";
+      lab.after(wrap);
+      wraps.push(wrap);
+      var info = wrap.querySelector("[data-pb-fee-info]");
+      if (info) info.addEventListener("click", function () { openFeeInfo(ctx); });
     }
+    var syncDetails = function () {
+      var picked = group.querySelector('input[name="sx-payment-method"]:checked');
+      wraps.forEach(function (w) {
+        var open = !!picked && !picked.closest("label").hidden && w.getAttribute("data-pb-details-wrap") === picked.value;
+        w.toggleAttribute("data-open", open);
+        w.setAttribute("aria-hidden", open ? "false" : "true");
+        w.querySelectorAll("button").forEach(function (btn) { btn.tabIndex = open ? 0 : -1; });
+      });
+    };
+    group.addEventListener("change", syncDetails);
+    syncDetails();
   }
 
   var CHECK_ICON =
@@ -328,12 +345,12 @@
           '<span class="font-semibold text-gray-900 tabular-nums dark:text-white">You receive ' + esc(money(info.net, currency)) + "</span>"
         : '<span class="font-semibold text-gray-900 tabular-nums dark:text-white">You receive ' + esc(money(info.gross, currency)) + "</span>";
     }
-    return '<span data-pb-details class="hidden flex-col gap-2 rounded-md bg-gray-100 p-3 text-xs/4 text-gray-600 group-has-checked:flex dark:bg-white/5 dark:text-gray-300">' +
+    return '<div data-pb-details class="mt-2 flex flex-col gap-2 rounded-md bg-gray-50 p-3 text-xs/4 text-gray-600 dark:bg-white/5 dark:text-gray-300">' +
       '<ul class="flex flex-col gap-1.5">' + list + "</ul>" +
       '<span class="flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-gray-200 pt-2 text-gray-500 dark:border-white/10 dark:text-gray-400">' +
         receive + infoButton() +
       "</span>" +
-    "</span>";
+    "</div>";
   }
 
   /**
