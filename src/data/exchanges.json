@@ -1655,6 +1655,7 @@
       "currency": "USD",
       "vendorEntry": "FlowTrack Analytics",
       "invoice": "FT-8844",
+      "paidBenefitMethod": "ach-plus",
       "customer": "FlowTrack",
       "dateInitiated": "2024-06-22",
       "paymentMethod": "ACH",

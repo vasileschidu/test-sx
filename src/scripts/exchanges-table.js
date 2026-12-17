@@ -1587,6 +1587,9 @@
         typeof entry.paymentMethodEnding === "string"
           ? entry.paymentMethodEnding
           : "",
+      // SX Paid Benefits demo: "ach-plus" | "check" (net-settled / limited access, sx-paid-benefits.js).
+      paidBenefitMethod:
+        typeof entry.paidBenefitMethod === "string" ? entry.paidBenefitMethod : "",
       status: normalizeStatusValue(entry.status),
       payeeId:
         typeof entry.payeeId === "string"
@@ -1791,6 +1794,9 @@
   function renderCellValue(col, entry) {
     switch (col.type) {
       case "paymentMethod":
+        // SX Paid Benefits: an ACH Plus payment says so (net-settled, full access).
+        if (IS_SUPPLIER_PORTAL && entry.paidBenefitMethod === "ach-plus" && window.SXPaidBenefits && window.SXPaidBenefits.on())
+          return '<span class="truncate text-sm font-medium text-gray-900 dark:text-white">ACH Plus</span>';
         return renderPaymentMethod(entry);
       case "status":
         return renderStatus(getDisplayStatus(entry));
@@ -1801,12 +1807,18 @@
     switch (col.key) {
       case "amount":
         if (IS_SUPPLIER_PORTAL) {
+          // SX Paid Benefits (TCDM-5313): a net-settled payment shows the net amount under the gross one.
+          var pbNet = window.SXPaidBenefits && window.SXPaidBenefits.netSettled ? window.SXPaidBenefits.netSettled(entry) : null;
           return (
             '<span class="font-medium text-gray-900 dark:text-white">' +
             formatCurrency(entry.amount, entry.currency) +
             '</span> <span class="font-normal text-gray-500 dark:text-gray-400">' +
             escapeHtml(entry.currency) +
-            "</span>"
+            "</span>" +
+            (pbNet
+              ? '<span data-pb-net class="block text-xs/4 font-normal text-gray-500 dark:text-gray-400">Net ' +
+                formatCurrency(pbNet.net, entry.currency) + "</span>"
+              : "")
           );
         }
         return (
@@ -2289,6 +2301,35 @@
           '">' +
           escapeHtml(getStatusLabel(displayStatus)) +
           "</span>") +
+      "</div>" +
+      "</div>"
+    );
+  }
+
+  /**
+   * SX Paid Benefits (TCDM-5313, PB-13 / PB-14): a net-settled payment gets an Amount section with the fee as its own
+   * line item, Gross → Fee → Net, even when the payment came with no line items. Copy TODO(confirm).
+   */
+  function buildPaidBenefitAmountSection(entry) {
+    var pb = window.SXPaidBenefits;
+    var info = IS_SUPPLIER_PORTAL && pb && pb.netSettled ? pb.netSettled(entry) : null;
+    if (!info) return "";
+    var cur = entry.currency;
+    var row = function (label, value, strong) {
+      return '<div class="grid grid-cols-2 gap-4 self-stretch">' +
+        '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">' + escapeHtml(label) + "</span>" +
+        '<span class="text-right text-sm ' + (strong ? "font-semibold text-gray-900 dark:text-white" : "font-normal text-gray-700 dark:text-gray-300") + '">' + escapeHtml(value) + "</span></div>";
+    };
+    return (
+      '<div class="flex" data-pb-amount>' +
+      '<div class="' + DETAIL_LABEL + '">Amount</div>' +
+      '<div class="flex-1 p-4">' +
+        '<div class="flex w-full max-w-md flex-col gap-2 rounded-md bg-gray-50 p-4 outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/5 dark:outline-white/10">' +
+          row("Payment amount", formatCurrency(info.gross, cur)) +
+          row(info.name, "−" + formatCurrency(info.fee, cur)) +
+          '<div class="self-stretch border-t border-gray-200 dark:border-white/10"></div>' +
+          row("You received", formatCurrency(info.net, cur), true) +
+        "</div>" +
       "</div>" +
       "</div>"
     );
@@ -3351,6 +3392,7 @@
       '">' +
       buildNotesSection(entry) +
       buildStatusSection(entry) +
+      buildPaidBenefitAmountSection(entry) +
       buildAttachmentsSection(entry) +
       (paymentSection
         ? DETAIL_SEPARATOR + paymentSection + DETAIL_SEPARATOR

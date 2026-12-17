@@ -23,6 +23,7 @@
  * Demo controls: floating "Demo" switch bottom-right (like SMART Enroll); on = panel with Paid Benefits / Show fees /
  * Payor pays Check fee. Saved for the tab, page reloads. ?pbdemo=0 hides it.
  *   feeFor(method, amount)    { has, label, name, fee, gross, net } for one method on one payment (TCDM-5312 / 5313)
+ *   netSettled(entry)         fee breakdown of a paid ACH Plus / payee-paid Check payment, else null (TCDM-5313)
  *   feesShown()               fee display setting on
  *   unlockDialogId            id of the placeholder purchase dialog the button opens (TCDM-5316 fills it in)
  *
@@ -409,8 +410,22 @@
     };
   }
 
+  /**
+   * A paid, net-settled payment (ACH Plus, or Check when the payee bears the fee) → its feeFor() breakdown, else null
+   * (TCDM-5313). Demo data: entry.paidBenefitMethod = "ach-plus" | "check".
+   */
+  function netSettled(entry) {
+    if (!ON || !entry || String(entry.status || "").toLowerCase() !== "paid") return null;
+    var m = methodOf(entry);
+    var key = m === "ach-plus" || m === "ach plus" ? "ach-plus" : m === "check" ? "check" : "";
+    if (!key) return null;
+    var info = feeFor(key, entry.amount);
+    return info.has ? info : null;
+  }
+
   window.SXPaidBenefits = {
     feeFor: feeFor,
+    netSettled: netSettled,
     feesShown: function () { return FEES_SHOWN; },
     money: money,
     on: function () { return ON; },
