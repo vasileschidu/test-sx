@@ -190,12 +190,13 @@
   }
   var CHECK_KEY = "sx_pb_check_v1";
   var FEES_KEY = "sx_pb_fees_v1";
-  var CHECK_PAYOR = setting("pbcheck", CHECK_KEY, "payee") === "payor";
+  // Cristian 2026-12-17: only ACH Plus has a fee for now, so Check defaults to "payor pays" (no fee for the payee).
+  var CHECK_PAYOR = setting("pbcheck", CHECK_KEY, "payor") === "payor";
   var FEES_SHOWN = setting("pbfees", FEES_KEY, "on") !== "off";
   var METHODS = {
     card: { name: "Accept Card Payment", fee: null, full: true },
     "bank-account": { name: "Send to Bank Account", fee: null, full: false },
-    "ach-plus": { name: "ACH Plus", fee: { type: "percent", value: 3 }, full: true },
+    "ach-plus": { name: "ACH Plus", fee: { type: "flat", value: 10 }, full: true }, // Cristian 2026-12-17: flat $10 (was 3%). TODO(confirm)
     check: { name: "Request External Check", fee: CHECK_PAYOR ? null : { type: "flat", value: 25 }, full: false },
   };
 
@@ -231,7 +232,7 @@
     "ach-plus": "Bank transfer, 1-3 business days",
     check: "Mailed check, 7-10 days",
   };
-  /** Fee for this payment, right of the row: "$30.00 fee" (or "3% fee" with no amount), "No fee". */
+  /** Fee for this payment, right of the row: "$10.00 fee" (a percentage fee shows "$30.00 fee", or "3% fee" with no amount), "No fee". */
   function rowFee(method, amount, currency) {
     var m = METHODS[method];
     if (!m || !m.fee) return "No fee";
