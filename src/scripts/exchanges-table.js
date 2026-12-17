@@ -7595,10 +7595,10 @@
   }
 
   // Collapsible Get Paid details card (Vasile 2026-12-17: rarely needed when getting paid often, so collapsed by
-  // default): the bank Account Details. The title (kept as the span JS renames) goes inside a
+  // default): the bank Account Details and the check Mailing Address. The title (kept as the span JS renames) goes inside a
   // button with a chevron; the card body is the header's next sibling. Each time the card is shown it starts collapsed.
   // Cardholder Details stays open (Vasile 2026-12-17: it matters); only the bank Account Details collapses.
-  var GP_COLLAPSE_TITLES = ["gp-pmc-bank-header-title"];
+  var GP_COLLAPSE_TITLES = ["gp-pmc-bank-header-title", "gp-pmc-check-header-title"];
   function gpCollapseButton(titleId) {
     var title = document.getElementById(titleId);
     if (!title) return null;
@@ -9364,6 +9364,7 @@
     pmcSetText("gp-pmc-check-address", addr.address);
 
     details.classList.remove("hidden");
+    setGpCollapsed(gpCollapseButton("gp-pmc-check-header-title"), false); // every address pick starts collapsed
     updateGetPaidStepStates();
   }
 
