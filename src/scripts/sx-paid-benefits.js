@@ -292,7 +292,7 @@
     }
     // Details of the selected method only, in a gray box UNDER its row (the row itself does not grow): what the
     // benefits are (or that the method is payment only), then gross − fee = You receive (7.3 order) and the ⓘ.
-    // Opens and closes smoothly (grid rows 0fr → 1fr + fade, 300 ms ease-out). The wrapper's -mt-2 cancels the list
+    // Opens smoothly (grid rows 0fr → 1fr, 200 ms ease-out; the box then fades in and drops 4px, 75 ms later); the box being left closes at once. The wrapper's -mt-2 cancels the list
     // gap while closed; the box's own mt-2 restores it when open.
     var wraps = [];
     for (var j = 0; j < radios.length; j += 1) {
@@ -301,7 +301,7 @@
       if (!lab || !METHODS[r.value]) continue;
       var wrap = document.createElement("div");
       wrap.setAttribute("data-pb-details-wrap", r.value);
-      wrap.className = "-mt-2 grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none data-open:grid-rows-[1fr] data-open:opacity-100";
+      wrap.className = "group/pbd -mt-2 grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none data-open:grid-rows-[1fr]";
       wrap.innerHTML = '<div class="min-h-0 overflow-hidden">' + detailsHtml(r.value, amount, ctx.currency) + "</div>";
       lab.after(wrap);
       wraps.push(wrap);
@@ -312,6 +312,13 @@
       var picked = group.querySelector('input[name="sx-payment-method"]:checked');
       wraps.forEach(function (w) {
         var open = !!picked && !picked.closest("label").hidden && w.getAttribute("data-pb-details-wrap") === picked.value;
+        if (!open && w.hasAttribute("data-open")) {
+          // The box being left closes at once, so only the new one moves the rows below.
+          w.style.transition = "none";
+          w.removeAttribute("data-open");
+          void w.offsetHeight;
+          w.style.transition = "";
+        }
         w.toggleAttribute("data-open", open);
         w.setAttribute("aria-hidden", open ? "false" : "true");
         w.querySelectorAll("button").forEach(function (btn) { btn.tabIndex = open ? 0 : -1; });
@@ -345,7 +352,7 @@
           '<span class="font-semibold text-gray-900 tabular-nums dark:text-white">You receive ' + esc(money(info.net, currency)) + "</span>"
         : '<span class="font-semibold text-gray-900 tabular-nums dark:text-white">You receive ' + esc(money(info.gross, currency)) + "</span>";
     }
-    return '<div data-pb-details class="mt-2 flex flex-col gap-2 rounded-md bg-gray-50 p-3 text-xs/4 text-gray-600 dark:bg-white/5 dark:text-gray-300">' +
+    return '<div data-pb-details class="mt-2 flex -translate-y-1 flex-col gap-2 rounded-md bg-gray-50 p-3 text-xs/4 text-gray-600 opacity-0 transition duration-200 ease-out group-data-open/pbd:translate-y-0 group-data-open/pbd:opacity-100 group-data-open/pbd:delay-75 motion-reduce:transition-none dark:bg-white/5 dark:text-gray-300">' +
       '<ul class="flex flex-col gap-1.5">' + list + "</ul>" +
       '<span class="flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-gray-200 pt-2 text-gray-500 dark:border-white/10 dark:text-gray-400">' +
         receive + infoButton() +
@@ -364,25 +371,38 @@
     ctx = ctx || {};
     var amount = Number(ctx.amount || 0);
     var cur = ctx.currency;
-    var feeLine = function (key, label) {
+    // Two short sections (pattern: Square plan details, Gusto features, Flodesk "Features you'll love"):
+    // 1. what the benefits are, with checks; 2. the fee for this payment per method, as label / value rows.
+    var section = function (title, body) {
+      return '<div class="flex flex-col gap-3"><h3 class="text-sm/5 font-semibold text-gray-900 dark:text-white">' + title + "</h3>" + body + "</div>";
+    };
+    var feeRow = function (key, label) {
       var m = METHODS[key];
-      if (!m.fee) return '<li><span class="font-medium text-gray-900 dark:text-white">' + label + ":</span> no fee.</li>";
-      var how = m.fee.type === "percent" ? m.fee.value + "% of the payment" : "a flat " + money(m.fee.value, cur);
-      var forThis = amount > 0 ? " For this payment: " + money(feeAmount(m.fee, amount), cur) + ", you receive " + money(amount - feeAmount(m.fee, amount), cur) + "." : "";
-      return '<li><span class="font-medium text-gray-900 dark:text-white">' + label + ":</span> " + esc(how) + ", taken from the payment." + esc(forThis) + "</li>";
+      var value = !m.fee ? (key === "bank-account" ? "Free" : "No fee") : amount > 0 ? money(feeAmount(m.fee, amount), cur) : feeLabel(m.fee, cur);
+      var how = m.fee ? (m.fee.type === "percent" ? m.fee.value + "% of the payment" : "Flat fee") : "";
+      return '<div class="flex items-start justify-between gap-4 py-2.5">' +
+        '<span class="flex flex-col"><span class="flex flex-wrap items-center gap-2 text-sm/5 font-medium text-gray-900 dark:text-white">' + esc(label) + (m.full ? badge() : "") + "</span>" +
+          (how ? '<span class="text-xs/4 text-gray-500 dark:text-gray-400">' + esc(how) + "</span>" : "") + "</span>" +
+        '<span class="shrink-0 text-sm/5 tabular-nums ' + (m.fee ? "font-medium text-gray-900 dark:text-white" : "text-gray-500 dark:text-gray-400") + '">' + esc(value) + "</span>" +
+      "</div>";
     };
     M.open(
-      '<div class="flex flex-col gap-4 px-6 pb-6">' +
+      '<div class="flex flex-col gap-6 px-6 pb-6">' +
         // TODO(confirm) all copy: no Figma yet.
-        '<h2 id="pb-fee-title" class="text-lg/6 font-medium text-gray-900 dark:text-white">Fees and benefits</h2>' +
-        '<div class="flex flex-col gap-2 text-sm/5 text-gray-500 dark:text-gray-400">' +
-          '<p class="flex flex-wrap items-center gap-2">' + badge() + "<span>Card and ACH Plus</span></p>" +
-          "<p>Includes full SMART Exchange features for this payment, such as viewing and downloading your payment documents. With the other methods you can unlock them later.</p>" +
+        '<div class="flex flex-col gap-1">' +
+          '<h2 id="pb-fee-title" class="text-lg/6 font-medium text-gray-900 dark:text-white">Fees and benefits</h2>' +
+          '<p class="text-sm/5 text-gray-500 dark:text-gray-400">Card and ACH Plus include benefits. Send to Bank Account is always free.</p>' +
         "</div>" +
-        '<ul class="flex list-disc flex-col gap-1.5 pl-5 text-sm/5 text-gray-500 marker:text-gray-300 dark:text-gray-400 dark:marker:text-gray-600">' +
-          feeLine("card", "Card") + feeLine("ach-plus", "ACH Plus") + feeLine("check", "Check") +
-          '<li><span class="font-medium text-gray-900 dark:text-white">Send to Bank Account:</span> always free.</li>' +
-        "</ul>" +
+        section("Benefits included",
+          '<ul class="flex flex-col gap-2 text-sm/5 text-gray-700 dark:text-gray-300">' +
+            BENEFITS.map(function (t) { return '<li class="flex items-start gap-2">' + CHECK_ICON + "<span>" + esc(t) + "</span></li>"; }).join("") +
+          "</ul>" +
+          '<p class="text-xs/4 text-gray-500 dark:text-gray-400">With Send to Bank Account or Check you can unlock them later in SMART Exchange.</p>') +
+        section(amount > 0 ? "Fees for this payment of " + esc(money(amount, cur)) : "Fees",
+          '<div class="divide-y divide-gray-200 border-y border-gray-200 dark:divide-white/10 dark:border-white/10">' +
+            feeRow("card", "Card") + feeRow("ach-plus", "ACH Plus") + feeRow("bank-account", "Send to Bank Account") + feeRow("check", "Check") +
+          "</div>" +
+          '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Fees are taken from the payment, so you receive the payment minus the fee.</p>') +
       "</div>",
       "pb-fee-title",
       {
