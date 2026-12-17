@@ -10015,7 +10015,33 @@
     });
     _pmcObserver = observer;
     updateGetPaidStepStates();
+
+    // Demo deep link ?gpmethod=ach-plus|check|bank-account|payers-card: preselects that method once
+    // (the panel rewrites the URL, so the value is read when the script loads) and scrolls to its details.
+    if (GP_DEMO_METHOD && sel.querySelector('el-option[value="' + GP_DEMO_METHOD + '"]')) {
+      var demoMethod = GP_DEMO_METHOD;
+      GP_DEMO_METHOD = null;
+      setTimeout(function () {
+        sel.value = demoMethod;
+        var opt = sel.querySelector('el-option[value="' + demoMethod + '"]');
+        if (opt && opt.getAttribute("aria-selected") !== "true") opt.click();
+        // Next step too: the first bank account (ACH Plus / Bank) or mailing address (Check).
+        var nextId = demoMethod === "paper-check" ? "gp-check-address-select"
+          : (demoMethod === "ach-plus" || demoMethod === "bank-account") ? "gp-bank-account-select" : null;
+        setTimeout(function () {
+          var next = nextId && document.getElementById(nextId);
+          var first = next && next.querySelector("el-option:not([disabled])");
+          if (first && first.getAttribute("aria-selected") !== "true") first.click();
+        }, 300);
+        setTimeout(function () {
+          var target = document.getElementById("gp-pb-fee-summary");
+          if (!target || target.classList.contains("hidden")) target = document.getElementById("gp-payment-method-details");
+          if (target) target.scrollIntoView({ block: "center", behavior: "smooth" });
+        }, 700);
+      }, 500);
+    }
   }
+  var GP_DEMO_METHOD = new URLSearchParams(location.search).get("gpmethod");
 
   // The STP walkthrough instance (?case=, sx-demo-case.js) keeps its case
   // when the Get paid panel rewrites the URL.

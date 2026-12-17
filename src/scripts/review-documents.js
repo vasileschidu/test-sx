@@ -278,7 +278,7 @@
               ? '<button type="button" data-doc-preview-only aria-describedby="doc-preview-only-tip" class="group relative -mx-1.5 -my-1 inline-flex min-w-0 cursor-default items-center gap-1.5 rounded-md px-1.5 py-1 text-sm leading-5 font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:focus-visible:outline-blue-400">' +
                   '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0 text-gray-400 dark:text-gray-500"><path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M.664 10.59a1.651 1.651 0 0 1 0-1.186A10.004 10.004 0 0 1 10 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0 1 10 17c-4.257 0-7.893-2.66-9.336-6.41ZM14 10a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/></svg>' +
                   '<span class="truncate">Preview only</span>' +
-                  '<span id="doc-preview-only-tip" role="tooltip" class="pointer-events-none invisible absolute bottom-full left-0 z-10 mb-2 w-60 max-w-[calc(100vw-3rem)] translate-y-1 rounded-lg bg-gray-900 p-3 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-xs transition duration-150 ease-out group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus:visible group-focus:translate-y-0 group-focus:opacity-100 motion-reduce:transition-none dark:bg-gray-950 dark:ring-1 dark:ring-white/10">' +
+                  '<span id="doc-preview-only-tip" role="tooltip" class="pointer-events-none invisible absolute bottom-full left-0 z-10 mb-2 w-60 max-w-[calc(100vw-3rem)] translate-y-1 rounded-lg bg-gray-900 p-3 text-left text-sm/5 font-normal text-gray-100 opacity-0 shadow-xs transition duration-150 ease-out group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus:visible group-focus:translate-y-0 group-focus:opacity-100 group-data-show:visible group-data-show:translate-y-0 group-data-show:opacity-100 motion-reduce:transition-none dark:bg-gray-950 dark:ring-1 dark:ring-white/10">' +
                     'Download it in the portal once you\u2019re paid by Card or ACH Plus.' +
                   '</span>' +
                 '</button>'
@@ -402,6 +402,20 @@
     });
 
     renderList();
+
+    // Demo deep link ?pbtip=1: opens the first document with the "Preview only" tooltip already shown,
+    // until the first click or the pointer leaves it.
+    if (PREVIEW_ONLY && docs.length && new URLSearchParams(location.search).get('pbtip') === '1') {
+      openViewer(0);
+      setTimeout(function () {
+        var tipBtn = document.querySelector('[data-doc-preview-only]');
+        if (!tipBtn) return;
+        tipBtn.setAttribute('data-show', '');
+        var hide = function () { tipBtn.removeAttribute('data-show'); document.removeEventListener('pointerdown', hide, true); };
+        tipBtn.addEventListener('mouseleave', hide, { once: true });
+        document.addEventListener('pointerdown', hide, true);
+      }, 400);
+    }
   }
 
   document.addEventListener('DOMContentLoaded', function () {
