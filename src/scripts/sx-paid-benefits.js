@@ -281,7 +281,16 @@
       line.className = "flex flex-wrap items-center gap-x-2 gap-y-1";
       title.parentNode.insertBefore(line, title);
       line.appendChild(title);
-      if (m.full) line.insertAdjacentHTML("beforeend", badge());
+      if (m.full) {
+        line.insertAdjacentHTML("beforeend", badge());
+        // Rows with benefits get a soft blue gradient (left → right) and a light blue border, so they stand out from
+        // the payment-only rows. Hover deepens the gradient; selected keeps the normal blue border + ring.
+        ["bg-white", "dark:bg-gray-900", "hover:bg-gray-50", "dark:hover:bg-white/5", "border-gray-200", "dark:border-white/10"].forEach(function (c) { row.classList.remove(c); });
+        row.classList.add("border-blue-200", "bg-linear-to-r", "from-blue-50", "via-blue-50/40", "to-white", "hover:from-blue-100/80", "hover:via-blue-50/70",
+          "dark:border-blue-400/25", "dark:from-blue-500/15", "dark:via-blue-500/5", "dark:to-gray-900", "dark:hover:from-blue-500/25", "dark:hover:via-blue-500/10");
+        var tile = row.querySelector(".rounded-md.bg-gray-50");
+        if (tile) { tile.classList.remove("bg-gray-50", "dark:bg-white/5"); tile.classList.add("bg-white", "ring-1", "ring-blue-100", "dark:bg-white/10", "dark:ring-blue-400/20"); }
+      }
       if (FEES_SHOWN) {
         radios[i].insertAdjacentHTML(
           "beforebegin",
