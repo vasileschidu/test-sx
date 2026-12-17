@@ -7552,6 +7552,29 @@
     return value === "ach-plus" ? "bank-account" : value;
   }
 
+  // "How accepting a card works" under the Payer's Card details (was a dead "How this works →" inside the option).
+  // OBModal (onboarding-modal.js is on the page). All copy TODO(confirm): no Figma for this text.
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest || !e.target.closest("[data-gp-card-how]") || !window.OBModal) return;
+    var M = window.OBModal;
+    var step = function (n, text) {
+      return '<li class="flex gap-3"><span class="inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-gray-100 text-xs font-medium text-gray-800 dark:border-white/10 dark:bg-white/10 dark:text-gray-300">' + n + '</span><span class="text-sm/5 text-gray-700 dark:text-gray-300">' + text + "</span></li>";
+    };
+    M.open(
+      '<div class="flex flex-col gap-4 px-6 pb-6">' +
+        '<h2 id="gp-card-how-title" class="text-lg/6 font-medium text-gray-900 dark:text-white">How accepting a card works</h2>' +
+        '<ol class="flex flex-col gap-3">' +
+          step(1, "Your customer pays with a virtual card. You see its details here.") +
+          step(2, "Submit and Get Paid: the card is processed for the payment amount.") +
+          step(3, "The money is paid out to you. No bank account details needed.") +
+        "</ol>" +
+      "</div>",
+      "gp-card-how-title",
+      // Portal Primary button (not the onboarding one).
+      { footer: '<div class="flex justify-end px-6 pb-6"><button type="button" data-ob-modal-close class="cursor-pointer rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 active:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-500">OK</button></div>' },
+    );
+  });
+
   // ---- SX Paid Benefits in Get Paid (TCDM-5312) ----------------------------------------------------------
   // Get Paid value → Paid Benefits method key.
   var GP_PB_METHOD = { "payers-card": "card", "bank-account": "bank-account", "ach-plus": "ach-plus", "paper-check": "check" };
@@ -8033,14 +8056,6 @@
           escapeHtml(label) +
           "</span>" +
           "</span>";
-      } else if (value === "paper-check") {
-        // Same check icon as the option in the list.
-        selectedContent.innerHTML =
-          '<span class="flex min-w-0 items-center gap-2"><span class="shrink-0 text-gray-400 dark:text-gray-500">' +
-          '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M3 4C3 2.89543 3.89543 2 5 2H15C16.1046 2 17 2.89543 17 4V18L13.5 16L10 18L6.5 16L3 18V4ZM6 6C6 5.44772 6.44772 5 7 5H13C13.5523 5 14 5.44772 14 6C14 6.55228 13.5523 7 13 7H7C6.44772 7 6 6.55228 6 6ZM6 10C6 9.44772 6.44772 9 7 9H13C13.5523 9 14 9.44772 14 10C14 10.5523 13.5523 11 13 11H7C6.44772 11 6 10.5523 6 10Z"/></svg>' +
-          '</span><span class="truncate font-medium text-gray-900 dark:text-white">' +
-          escapeHtml(label) +
-          "</span></span>";
       } else {
         selectedContent.innerHTML =
           '<span class="truncate font-medium text-gray-900 dark:text-white">' +

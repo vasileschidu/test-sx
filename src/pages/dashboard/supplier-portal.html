@@ -608,10 +608,6 @@
                                         class="font-semibold text-gray-900 dark:text-white"
                                         >Accept Payer's Card</span
                                       >
-                                      <span
-                                        class="font-semibold whitespace-nowrap text-blue-600 in-[el-selectedcontent]:hidden dark:text-blue-400"
-                                        >How this works &rarr;</span
-                                      >
                                     </div>
                                     <span
                                       class="font-normal text-gray-500 in-[el-selectedcontent]:hidden dark:text-gray-400"
@@ -688,10 +684,6 @@
                                 class="group/option relative block cursor-default select-none px-4 py-3 pr-11 text-gray-900 aria-selected:bg-gray-50 focus:bg-gray-50 focus:outline-hidden dark:text-white dark:aria-selected:bg-white/10 dark:focus:bg-white/10"
                               >
                                 <div class="flex items-start gap-3">
-                                  <!-- Check icon of the Consumer Portal's Get paid dropdown (TCDM-5274) -->
-                                  <div class="shrink-0 py-0.5 text-gray-500 in-[el-selectedcontent]:py-0 dark:text-gray-400">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M3 4C3 2.89543 3.89543 2 5 2H15C16.1046 2 17 2.89543 17 4V18L13.5 16L10 18L6.5 16L3 18V4ZM6 6C6 5.44772 6.44772 5 7 5H13C13.5523 5 14 5.44772 14 6C14 6.55228 13.5523 7 13 7H7C6.44772 7 6 6.55228 6 6ZM6 10C6 9.44772 6.44772 9 7 9H13C13.5523 9 14 9.44772 14 10C14 10.5523 13.5523 11 13 11H7C6.44772 11 6 10.5523 6 10Z"/></svg>
-                                  </div>
                                   <div
                                     class="flex min-w-0 flex-1 flex-col gap-1 text-sm leading-5"
                                   >
@@ -816,6 +808,11 @@
                                 </button>
                               </div>
                               <app-checkbox id="gp-pmc-card-default-wrap" class="mt-4" checked>Set card as default for future payments</app-checkbox>
+                              <!-- "How this works" moved out of the dropdown option (a click there only picked the option). Quiet gray link. -->
+                              <button type="button" data-gp-card-how class="mt-3 -ml-1 inline-flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs/4 font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700 active:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-200 dark:active:bg-white/15 dark:focus-visible:outline-blue-400">
+                                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4"><path fill-rule="evenodd" d="M15 8A7 7 0 1 1 1 8a7 7 0 0 1 14 0ZM9 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM6.75 8a.75.75 0 0 0 0 1.5h.75v1.75a.75.75 0 0 0 1.5 0v-2.5A.75.75 0 0 0 8.25 8h-1.5Z" clip-rule="evenodd" /></svg>
+                                How accepting a card works
+                              </button>
                             </div>
 
                             <!-- Send to Bank Account -->
@@ -3498,7 +3495,7 @@
     <script src="../../../src/scripts/card-network.js?v=20261203cvv"></script>
     <script src="../../../src/scripts/onboarding-modal.js?v=20261210uw"></script>
     <script src="../../../src/scripts/sx-ca-vcard.js?v=20261216fa"></script>
-    <script src="../../../src/scripts/exchanges-table.js?v=20261217pb4"></script>
+    <script src="../../../src/scripts/exchanges-table.js?v=20261217pb6"></script>
 
     <script src="../../../src/scripts/review-modal.js?v=20261112pj"></script>
   </body>
