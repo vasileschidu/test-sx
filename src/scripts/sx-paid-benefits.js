@@ -223,7 +223,10 @@
   // Generic wording ("benefits"), never "documents", so it holds when more features are flagged. TODO(confirm) copy.
   var BADGE_TEXT = "Benefits included";
   function badge() {
-    return '<span data-pb-badge class="inline-flex shrink-0 items-center gap-1 rounded border border-blue-200 bg-blue-100 px-2 py-0.5 text-xs/4 font-medium whitespace-nowrap text-blue-800 dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-400">' + BADGE_TEXT + "</span>";
+    // Badge icon variant (components skill: gap-0.5 py-0.5 pl-1 pr-2) with a sparkle (Heroicons mini sparkles).
+    return '<span data-pb-badge class="inline-flex shrink-0 items-center gap-0.5 rounded border border-blue-200 bg-blue-100 py-0.5 pr-2 pl-1 text-xs/4 font-medium whitespace-nowrap text-blue-800 dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-400">' +
+      '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-3.5 shrink-0 text-blue-600 dark:text-blue-400"><path d="M7.53 1.282a.5.5 0 0 1 .94 0l.478 1.306a7.492 7.492 0 0 0 4.464 4.464l1.305.478a.5.5 0 0 1 0 .94l-1.305.478a7.492 7.492 0 0 0-4.464 4.464l-.478 1.305a.5.5 0 0 1-.94 0l-.478-1.305a7.492 7.492 0 0 0-4.464-4.464L1.282 8.47a.5.5 0 0 1 0-.94l1.306-.478a7.492 7.492 0 0 0 4.464-4.464L7.53 1.282Z"/></svg>' +
+      BADGE_TEXT + "</span>";
   }
   // One short line per method under the title. TODO(confirm) copy.
   var SHORT = {
@@ -281,16 +284,7 @@
       line.className = "flex flex-wrap items-center gap-x-2 gap-y-1";
       title.parentNode.insertBefore(line, title);
       line.appendChild(title);
-      if (m.full) {
-        line.insertAdjacentHTML("beforeend", badge());
-        // Rows with benefits get a soft blue gradient (left → right) and a light blue border, so they stand out from
-        // the payment-only rows. Hover deepens the gradient; selected keeps the normal blue border + ring.
-        ["bg-white", "dark:bg-gray-900", "hover:bg-gray-50", "dark:hover:bg-white/5", "border-gray-200", "dark:border-white/10"].forEach(function (c) { row.classList.remove(c); });
-        row.classList.add("border-blue-200", "bg-linear-to-r", "from-blue-50", "via-blue-50/40", "to-white", "hover:from-blue-100/80", "hover:via-blue-50/70",
-          "dark:border-blue-400/25", "dark:from-blue-500/15", "dark:via-blue-500/5", "dark:to-gray-900", "dark:hover:from-blue-500/25", "dark:hover:via-blue-500/10");
-        var tile = row.querySelector(".rounded-md.bg-gray-50");
-        if (tile) { tile.classList.remove("bg-gray-50", "dark:bg-white/5"); tile.classList.add("bg-white", "ring-1", "ring-blue-100", "dark:bg-white/10", "dark:ring-blue-400/20"); }
-      }
+      if (m.full) line.insertAdjacentHTML("beforeend", badge());
       if (FEES_SHOWN) {
         radios[i].insertAdjacentHTML(
           "beforebegin",
