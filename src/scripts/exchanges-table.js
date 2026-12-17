@@ -11028,6 +11028,17 @@
           if (shouldOpenActionGuide) {
             startActionColumnGuide();
           }
+          // Demo deep link: ?expand=<invoice> opens that row's details (e.g. ?tab=paid&expand=MV-3302 for the
+          // Paid Benefits locked documents). Only rows on the first page.
+          var expandId = params.get("expand");
+          if (expandId) {
+            var expandRow = table.querySelector('tr[data-row][data-invoice="' + expandId.replace(/"/g, "") + '"]');
+            var expandBtn = expandRow && expandRow.querySelector("[data-row-toggle]");
+            if (expandBtn && expandBtn.getAttribute("aria-expanded") !== "true") {
+              toggleRow(expandBtn);
+              expandRow.scrollIntoView({ block: "center", behavior: "auto" });
+            }
+          }
           if (params.get("view") === "get-paid") {
             var invoiceId = params.get("id");
             for (var j = 0; j < paginationState.sourceEntries.length; j++) {
