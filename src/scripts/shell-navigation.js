@@ -9,7 +9,7 @@
         "/src/scripts/column-filter.js?v=20261120cf11",
         "/src/scripts/onboarding-modal.js?v=20261204sf",
         "/src/scripts/sx-ca-vcard.js?v=20261216fa",
-        "/src/scripts/exchanges-table.js?v=20261217pb6",
+        "/src/scripts/exchanges-table.js?v=20261217pb8",
       ],
       init: "initSmartExchangePage",
     },

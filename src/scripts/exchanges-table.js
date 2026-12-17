@@ -7552,6 +7552,52 @@
     return value === "ach-plus" ? "bank-account" : value;
   }
 
+  // Collapsible Get Paid details card (Vasile 2026-12-17: rarely needed when getting paid often, so collapsed by
+  // default): the bank Account Details. The title (kept as the span JS renames) goes inside a
+  // button with a chevron; the card body is the header's next sibling. Each time the card is shown it starts collapsed.
+  // Cardholder Details stays open (Vasile 2026-12-17: it matters); only the bank Account Details collapses.
+  var GP_COLLAPSE_TITLES = ["gp-pmc-bank-header-title"];
+  function gpCollapseButton(titleId) {
+    var title = document.getElementById(titleId);
+    if (!title) return null;
+    var btn = title.closest("[data-gp-collapse]");
+    if (btn) return btn;
+    var head = title.parentElement;
+    var body = head && head.nextElementSibling;
+    if (!body) return null;
+    if (!body.id) body.id = titleId.replace("-header-title", "-body");
+    head.setAttribute("data-gp-collapse-head", "");
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.setAttribute("data-gp-collapse", "");
+    btn.setAttribute("aria-controls", body.id);
+    btn.className =
+      "group -my-1 -ml-2 inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left hover:bg-gray-200 active:bg-gray-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:hover:bg-white/15 dark:active:bg-white/20 dark:focus-visible:outline-blue-400";
+    btn.innerHTML =
+      '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 shrink-0 text-gray-500 transition-transform duration-150 group-aria-expanded:rotate-90 motion-reduce:transition-none dark:text-gray-400"><path fill-rule="evenodd" d="M6.22 4.22a.75.75 0 0 1 1.06 0l3.25 3.25a.75.75 0 0 1 0 1.06l-3.25 3.25a.75.75 0 0 1-1.06-1.06L8.94 8 6.22 5.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>';
+    head.insertBefore(btn, title);
+    btn.appendChild(title);
+    return btn;
+  }
+  function setGpCollapsed(btn, open) {
+    if (!btn) return;
+    var body = document.getElementById(btn.getAttribute("aria-controls"));
+    var head = btn.closest("[data-gp-collapse-head]");
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (body) body.hidden = !open;
+    if (head) {
+      head.classList.toggle("rounded-md", !open);
+      head.classList.toggle("rounded-t-md", open);
+    }
+  }
+  function collapseGpDetails() {
+    GP_COLLAPSE_TITLES.forEach(function (id) { setGpCollapsed(gpCollapseButton(id), false); });
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest && e.target.closest("[data-gp-collapse]");
+    if (btn) setGpCollapsed(btn, btn.getAttribute("aria-expanded") !== "true");
+  });
+
   // "How accepting a card works" under the Payer's Card details (was a dead "How this works →" inside the option).
   // OBModal (onboarding-modal.js is on the page). All copy TODO(confirm): no Figma for this text.
   document.addEventListener("click", function (e) {
@@ -8908,6 +8954,7 @@
     }
 
     if (wrapper) wrapper.classList.remove("hidden");
+    collapseGpDetails();
     updateGetPaidStpInlineUi();
     syncGpFee(entry);
   }
@@ -8974,7 +9021,15 @@
     }
 
     details.classList.remove("hidden");
+    setGpCollapsed(gpCollapseButton("gp-pmc-bank-header-title"), false); // every bank pick starts collapsed
     initRevealToggle(account);
+    // The card is collapsed, so opening it already means "show me": numbers shown in full (copy works), no
+    // Reveal / Hide Details action (Vasile 2026-12-17).
+    var revealBtn = document.getElementById("gp-pmc-reveal-btn");
+    if (revealBtn) {
+      if (revealBtn.getAttribute("data-revealed") !== "true" && revealBtn.onclick) revealBtn.onclick();
+      revealBtn.style.display = "none"; // inline-flex beats the hidden class
+    }
     updateGetPaidStepStates();
   }
 
