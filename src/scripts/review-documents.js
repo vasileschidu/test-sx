@@ -10,7 +10,7 @@
  *   - Reviewed attachments show a green check instead of the chevron.
  *   - Next on the page continues only when every attachment is reviewed;
  *     otherwise the missing ones turn red and a red box lists them.
- * Reviewed documents reset each time the page loads.
+ * Reviewed documents reset each time the page loads (SMART Disburse); SX onboarding keeps them for the tab.
  *
  * The viewer renders each attachment's real PDF (src/assets/onboarding/documents/)
  * with pdf.js, so it also works on phones, where browsers often can't show a
@@ -143,10 +143,17 @@
     var alertEl = document.querySelector('[data-docs-alert]');
     var missingEl = document.querySelector('[data-docs-missing]');
     var nextBtn = document.querySelector('[data-docs-next]');
-    // Every visit starts fresh: nothing is marked reviewed until it's opened
-    // and marked Done again on this page.
+    // SMART Disburse: every visit starts fresh (nothing is reviewed until it's opened and marked Done again).
+    // SX onboarding (no OBFlow): coming Back keeps what was already reviewed, so Next works straight away
+    // (Vasile 2026-12-17: a step you already finished stays done). Kept for the tab.
+    // Read from the SX session state (per case, cleared by a new case / Reset demo).
     var reviewed = [];
-    saveState({ documents: { reviewed: [] } });
+    if (!window.OBFlow && window.SDOnboardingContext && window.SDOnboardingContext.getState) {
+      var kept = ((window.SDOnboardingContext.getState() || {}).documents || {}).reviewed;
+      var ids = docs.map(function (d) { return d.id; });
+      reviewed = Array.isArray(kept) ? kept.filter(function (id) { return ids.indexOf(id) !== -1; }) : [];
+    }
+    saveState({ documents: { reviewed: reviewed.slice() } });
     var showErrors = false;
 
     // Header + client message

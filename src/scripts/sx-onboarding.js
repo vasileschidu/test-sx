@@ -1395,13 +1395,14 @@
         after:
           '<svg viewBox="0 0 20 20" fill="currentColor" aria-label="Verified" role="img" class="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-green-600"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg>',
       }) +
-      textField("sx-password", "Create Password", "", {
+      // Demo only: the password typed before is kept for the tab, so Back from Summary keeps this step done.
+      textField("sx-password", "Create Password", getState().demoPassword || "", {
         type: "password",
         autocomplete: "new-password",
         inputClass: "pr-10 aria-invalid:pr-10",
         after: eyeButton("sx-password"),
       }) +
-      textField("sx-confirm", "Confirm Password", "", {
+      textField("sx-confirm", "Confirm Password", getState().demoPassword || "", {
         type: "password",
         autocomplete: "new-password",
         inputClass: "pr-10 aria-invalid:pr-10",
@@ -1483,6 +1484,7 @@
         supplier: { contactFirst: first.value.trim(), contactLast: last.value.trim() },
       };
       update(patch);
+      saveState({ demoPassword: password.value });
       go("summary.html");
     });
     sync();
