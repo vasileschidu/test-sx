@@ -22,6 +22,8 @@
  *
  * Demo controls: floating "Demo" switch bottom-right (like SMART Enroll); on = panel with Paid Benefits / Show fees /
  * Payor pays Check fee. Saved for the tab, page reloads. ?pbdemo=0 hides it.
+ *   feeFor(method, amount)    { has, label, name, fee, gross, net } for one method on one payment (TCDM-5312 / 5313)
+ *   feesShown()               fee display setting on
  *   unlockDialogId            id of the placeholder purchase dialog the button opens (TCDM-5316 fills it in)
  *
  * All copy is TODO(confirm): there is no Figma for Paid Benefits yet.
@@ -357,6 +359,8 @@
         "</div>" +
         '<button type="button" id="pb-demo-switch" role="switch" class="' + DEMO_SWITCH + '"><span>Demo</span>' + toggleTrack() + "</button>";
       document.body.appendChild(bar);
+      // Room at the page end (sm+) so the fixed switch never covers the last row / footer once scrolled down.
+      document.body.classList.add("sm:pb-16");
       bar.querySelector("#pb-demo-switch").addEventListener("click", function () {
         try { localStorage.setItem(DEMO_ON_KEY, demoOpen() ? "0" : "1"); } catch (e) { /* private mode */ }
         renderDemo();
@@ -385,7 +389,30 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderDemo);
   else renderDemo();
 
+  /**
+   * Fee for one method on one payment (TCDM-5312 / 5313). method: card | bank-account | ach-plus | check.
+   * → { has, label ("3% fee" / "No fee"), name (fee line label), fee, gross, net } (fee/gross/net are numbers).
+   */
+  function feeFor(method, amount) {
+    var m = METHODS[method];
+    var gross = Number(amount) || 0;
+    var fee = 0;
+    if (m && m.fee) fee = m.fee.type === "percent" ? Math.round(gross * m.fee.value) / 100 : m.fee.value;
+    return {
+      has: !!(m && m.fee),
+      label: feeLabel(m && m.fee),
+      // [Fee Name TBD] in the requirements (7.3). TODO(confirm)
+      name: m && m.fee ? (method === "check" ? "Check fee" : "ACH Plus fee") + (m.fee.type === "percent" ? " (" + m.fee.value + "%)" : "") : "",
+      fee: fee,
+      gross: gross,
+      net: Math.max(0, gross - fee),
+    };
+  }
+
   window.SXPaidBenefits = {
+    feeFor: feeFor,
+    feesShown: function () { return FEES_SHOWN; },
+    money: money,
     on: function () { return ON; },
     previewOnly: function () { return ON; },
     locked: locked,

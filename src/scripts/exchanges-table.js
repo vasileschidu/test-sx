@@ -7546,7 +7546,109 @@
   function getSelectedOptionValue(sel) {
     if (!sel) return "";
     var selected = sel.querySelector('el-option[aria-selected="true"]');
-    return selected ? String(selected.getAttribute("value") || "") : "";
+    var value = selected ? String(selected.getAttribute("value") || "") : "";
+    // SX Paid Benefits: ACH Plus is a bank payment everywhere in the flow (bank account step, success, …);
+    // only the fee summary and the Accept with Fee label read the raw value (gpRawMethod).
+    return value === "ach-plus" ? "bank-account" : value;
+  }
+
+  // ---- SX Paid Benefits in Get Paid (TCDM-5312) ----------------------------------------------------------
+  // Get Paid value → Paid Benefits method key.
+  var GP_PB_METHOD = { "payers-card": "card", "bank-account": "bank-account", "ach-plus": "ach-plus", "paper-check": "check" };
+  var GP_SUBMIT_LABEL = "Submit and Get Paid";
+  var GP_FEE_LABEL = "Accept with Fee"; // PB-15, TODO(confirm)
+
+  function gpPaidBenefits() {
+    var pb = window.SXPaidBenefits;
+    return IS_SUPPLIER_PORTAL && pb && pb.on() && pb.feeFor ? pb : null;
+  }
+
+  function gpRawMethod() {
+    var sel = document.querySelector('el-select[name="paymentMethod"]');
+    var opt = sel && sel.querySelector('el-option[aria-selected="true"]');
+    return opt ? String(opt.getAttribute("value") || "") : "";
+  }
+
+  /** ACH Plus option (a copy of Bank Account) + "· fee" on every option's description, only while Paid Benefits is on. */
+  function ensureGpPaidBenefitsOptions(sel) {
+    var pb = gpPaidBenefits();
+    var ach = sel.querySelector('el-option[value="ach-plus"]');
+    sel.querySelectorAll("[data-pb-gp-fee]").forEach(function (el) { el.remove(); });
+    if (!pb) {
+      if (ach) ach.remove();
+      return;
+    }
+    if (!ach) {
+      var bank = sel.querySelector('el-option[value="bank-account"]');
+      if (bank) {
+        ach = bank.cloneNode(true);
+        ach.setAttribute("value", "ach-plus");
+        ach.removeAttribute("aria-selected");
+        var title = ach.querySelector("span.font-semibold");
+        if (title) title.textContent = "ACH Plus"; // TODO(confirm)
+        var d = ach.querySelector("span.font-normal");
+        if (d) d.textContent = "Bank transfer with full portal access"; // TODO(confirm)
+        bank.after(ach);
+      }
+    }
+    if (!pb.feesShown()) return;
+    sel.querySelectorAll("el-option").forEach(function (opt) {
+      var key = GP_PB_METHOD[opt.getAttribute("value")];
+      var desc = opt.querySelector("span.font-normal");
+      if (!key || !desc) return;
+      desc.insertAdjacentHTML(
+        "beforeend",
+        ' <span data-pb-gp-fee class="whitespace-nowrap"><span aria-hidden="true">· </span><span class="text-gray-700 dark:text-gray-300">' +
+          escapeHtml(pb.feeFor(key, 0).label) + "</span></span>",
+      );
+    });
+  }
+
+  /** Gross → fee → net card under the method details, and "Accept with Fee" on both submit buttons (PB-14 / PB-15). */
+  function syncGpFee(entry) {
+    var pb = gpPaidBenefits();
+    var raw = gpRawMethod();
+    var info = pb && raw ? pb.feeFor(GP_PB_METHOD[raw], entry && entry.amount) : null;
+    var withFee = !!(info && info.has && entry && entry.status === "pending");
+    var card = document.getElementById("gp-pb-fee-summary");
+    var details = document.getElementById("gp-payment-method-details");
+    if (!card && details) {
+      card = document.createElement("div");
+      card.id = "gp-pb-fee-summary";
+      card.className = "mt-4 w-full max-w-[512px]";
+      details.after(card);
+    }
+    if (card) {
+      card.hidden = !withFee;
+      if (withFee) {
+        var cur = entry.currency;
+        var row = function (label, value, strong) {
+          return '<div class="grid grid-cols-2 gap-4 self-stretch">' +
+            '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">' + escapeHtml(label) + "</span>" +
+            '<span class="text-sm text-right ' + (strong ? "font-semibold text-gray-900 dark:text-white" : "font-normal text-gray-700 dark:text-gray-300") + '">' + escapeHtml(value) + "</span></div>";
+        };
+        // @details card + description list (components skill). All copy TODO(confirm).
+        card.innerHTML =
+          '<div class="flex flex-col items-start self-stretch">' +
+            '<div class="flex items-center justify-between self-stretch px-4 py-2 rounded-t-md border border-gray-200 bg-gray-100 dark:border-white/10 dark:bg-white/10">' +
+              '<span class="text-sm font-semibold text-gray-900 dark:text-gray-100">Amount you receive</span>' +
+            "</div>" +
+            '<div class="flex flex-col items-start gap-2 self-stretch p-4 rounded-b-md border-r border-b border-l border-gray-200 bg-gray-50 dark:border-white/10 dark:bg-white/5">' +
+              row("Payment amount", pb.money(info.gross, cur)) +
+              row(info.name, "−" + pb.money(info.fee, cur)) +
+              '<div class="self-stretch border-t border-gray-200 dark:border-white/10"></div>' +
+              row("You receive", pb.money(info.net, cur), true) +
+            "</div>" +
+          "</div>";
+      }
+    }
+    ["gp-submit-btn", "gp-submit-btn-footer"].forEach(function (id) {
+      var btn = document.getElementById(id);
+      if (!btn) return;
+      var text = btn.textContent.trim();
+      if (text !== GP_SUBMIT_LABEL && text !== GP_FEE_LABEL) return; // other states (Mark as Paid…) keep their label
+      btn.textContent = withFee ? GP_FEE_LABEL : GP_SUBMIT_LABEL;
+    });
   }
 
   function findEntryByInvoice(invoice) {
@@ -8714,6 +8816,7 @@
   }
 
   function updatePaymentMethodDetails(value, entry) {
+    if (value === "ach-plus") value = "bank-account"; // Paid Benefits: ACH Plus uses the bank account details
     if (PAGE_CONFIG.region === "uk" && value === "payers-card") value = "bank-account";
     var wrapper = document.getElementById("gp-payment-method-details");
     var cardPanel = document.getElementById("gp-pmc-payers-card");
@@ -8791,6 +8894,7 @@
 
     if (wrapper) wrapper.classList.remove("hidden");
     updateGetPaidStpInlineUi();
+    syncGpFee(entry);
   }
 
   function updateBankDetails(bankId) {
@@ -9768,6 +9872,7 @@
 
     var sel = document.querySelector('el-select[name="paymentMethod"]');
     if (!sel) return;
+    ensureGpPaidBenefitsOptions(sel);
 
     // Reset select to placeholder state
     sel.querySelectorAll("el-option").forEach(function (opt) {
@@ -9779,6 +9884,7 @@
         '<span class="truncate text-gray-400 dark:text-gray-500">Select payment method</span>';
     }
     updateGetPaidStpInlineUi();
+    syncGpFee(entry);
 
     // Watch for aria-selected changes on options
     var observer = new MutationObserver(function () {
@@ -9954,7 +10060,7 @@
         if (dateEl)
           dateEl.textContent = formatDate(_activeGetPaidEntry.dateInitiated);
         if (methodEl)
-          methodEl.textContent = methodLabels[paymentValue] || paymentValue;
+          methodEl.textContent = gpRawMethod() === "ach-plus" ? "ACH Plus" : methodLabels[paymentValue] || paymentValue;
         // UK / Canada: one row, "Bank account •••• 5615" (same as the onboarding Complete page, Figma Regions file).
         var singleBankRow = (PAGE_CURRENCY === "GBP" || PAGE_CURRENCY === "CAD") && paymentValue === "bank-account";
         if (cardLast4El) cardLast4El.textContent = cardLast4 || "0000";
