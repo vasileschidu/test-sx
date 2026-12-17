@@ -17,7 +17,7 @@
  *   lockedNotice(opts)        generic locked block (TCDM-5314): lock icon, title, text, "Unlock access" button
  *   lockedChip(label)         a locked item (document name, …): lock icon, not clickable
  *   lockedSample(label)       a locked document as a blurred sample page + name (TCDM-5315)
- *   decorateMethods(group, ctx) method of payment panel: fee per method, "Full portal access" tags, ⓘ (TCDM-5310)
+ *   decorateMethods(group, ctx) method of payment panel: fee per method, ⓘ (TCDM-5310)
  *   openFeeInfo(ctx)          fee explainer dialog (OBModal, TCDM-5311). Demo: ?pbcheck=payor, ?pbfees=off
  *   unlockDialogId            id of the placeholder purchase dialog the button opens (TCDM-5316 fills it in)
  *
@@ -202,15 +202,11 @@
     return fee.type === "percent" ? fee.value + "% fee" : money(fee.value, currency) + " fee";
   }
 
-  // Badge (Tailwind Plus small badge) + dark mode.
-  var FULL_TAG =
-    '<span data-pb-full class="inline-flex shrink-0 items-center rounded-md bg-blue-50 px-1.5 py-0.5 text-xs/4 font-medium text-blue-700 inset-ring inset-ring-blue-700/10 dark:bg-blue-400/10 dark:text-blue-400 dark:inset-ring-blue-400/30">Full portal access</span>';
   var INFO_ICON =
     '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" clip-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z"/></svg>';
 
   /**
-   * Adds the fee (or "No fee") to the right of each method row, a "Full portal access" tag on Card and ACH Plus,
-   * and one information button next to the panel title that opens the fee explainer. Nothing else: no popups or
+   * Adds the fee (or "No fee") to the right of each method row and one information button next to the panel title that opens the fee explainer. Nothing else: no popups or
    * reminders (section 6.2). ctx = { amount, currency, payer }.
    */
   function decorateMethods(group, ctx) {
@@ -222,15 +218,6 @@
       var m = METHODS[radios[i].value];
       var row = radios[i].closest("label");
       if (!m || !row) continue;
-      var title = row.querySelector(".font-semibold");
-      if (title && m.full) {
-        // Title + tag on one line (wraps under on narrow phones).
-        var line = document.createElement("span");
-        line.className = "flex flex-wrap items-center gap-x-2 gap-y-1";
-        title.parentNode.insertBefore(line, title);
-        line.appendChild(title);
-        line.insertAdjacentHTML("beforeend", FULL_TAG);
-      }
       if (FEES_SHOWN) {
         radios[i].insertAdjacentHTML(
           "beforebegin",
