@@ -218,11 +218,11 @@
   var INFO_ICON =
     '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" clip-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z"/></svg>';
 
-  // Methods that include the Paid Benefit Features carry one blue badge (components skill Badge, blue, small).
+  // Methods that include the Paid Benefit Features carry one blue badge (components skill Badge, blue, small, Square).
   // Generic wording ("benefits"), never "documents", so it holds when more features are flagged. TODO(confirm) copy.
   var BADGE_TEXT = "Benefits included";
   function badge() {
-    return '<span data-pb-badge class="inline-flex shrink-0 items-center gap-1 rounded-full border border-blue-200 bg-blue-100 px-2 py-0.5 text-xs/4 font-medium whitespace-nowrap text-blue-800 dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-400">' + BADGE_TEXT + "</span>";
+    return '<span data-pb-badge class="inline-flex shrink-0 items-center gap-1 rounded border border-blue-200 bg-blue-100 px-2 py-0.5 text-xs/4 font-medium whitespace-nowrap text-blue-800 dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-400">' + BADGE_TEXT + "</span>";
   }
   // One short line per method under the title. TODO(confirm) copy.
   var SHORT = {
@@ -286,29 +286,54 @@
         );
       }
     }
-    // One line under the list: what you receive for the chosen method, then the ⓘ (the only extra element).
-    var receive = document.createElement("p");
-    receive.setAttribute("data-pb-receive", "");
-    receive.setAttribute("aria-live", "polite");
-    receive.className = "flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm/5 text-gray-500 dark:text-gray-400";
-    group.after(receive);
-    var render = function () {
-      var picked = group.querySelector('input[name="sx-payment-method"]:checked');
-      var html;
-      if (!picked || !METHODS[picked.value] || !(amount > 0)) {
-        html = "<span>Send to Bank Account is always free.</span>"; // TODO(confirm)
-      } else {
-        var info = feeFor(picked.value, amount);
-        html = info.has && FEES_SHOWN
-          ? '<span class="tabular-nums">' + esc(money(info.gross, ctx.currency)) + " − " + esc(money(info.fee, ctx.currency)) + " fee =</span>" +
-            '<span class="font-semibold text-gray-900 tabular-nums dark:text-white">You receive ' + esc(money(info.net, ctx.currency)) + "</span>"
-          : '<span class="font-semibold text-gray-900 tabular-nums dark:text-white">You receive ' + esc(money(info.gross, ctx.currency)) + "</span>";
-      }
-      receive.innerHTML = html + infoButton();
-      receive.querySelector("[data-pb-fee-info]").addEventListener("click", function () { openFeeInfo(ctx); });
+    // Details of the selected method only, in a gray box inside its row (keeps the rows short): what the benefits
+    // are (or that the method is payment only), then gross − fee = You receive (7.3 order) and the ⓘ.
+    for (var j = 0; j < radios.length; j += 1) {
+      var r = radios[j];
+      var lab = r.closest("label");
+      if (!lab || !METHODS[r.value] || lab.querySelector("[data-pb-details]")) continue;
+      var rowEl = document.createElement("span");
+      rowEl.className = "flex w-full items-center gap-4";
+      while (lab.firstChild) rowEl.appendChild(lab.firstChild);
+      lab.appendChild(rowEl);
+      lab.classList.remove("items-center", "gap-4");
+      lab.classList.add("flex-col", "items-stretch", "gap-3");
+      lab.insertAdjacentHTML("beforeend", detailsHtml(r.value, amount, ctx.currency));
+      var info = lab.querySelector("[data-pb-fee-info]");
+      if (info) info.addEventListener("click", function (e) { e.preventDefault(); openFeeInfo(ctx); });
+    }
+  }
+
+  var CHECK_ICON =
+    '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-blue-600 dark:text-blue-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z"/></svg>';
+  var LOCK_MINI =
+    '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" clip-rule="evenodd" d="M8 1a3.5 3.5 0 0 0-3.5 3.5V7A1.5 1.5 0 0 0 3 8.5v5A1.5 1.5 0 0 0 4.5 15h7a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 11.5 7V4.5A3.5 3.5 0 0 0 8 1Zm2 6V4.5a2 2 0 1 0-4 0V7h4Z"/></svg>';
+  // What the benefits are, phase 1. TODO(confirm) copy.
+  var BENEFITS = ["View and download your payment documents", "Full access to SMART Exchange features for this payment"];
+
+  /** Gray details box shown only in the selected row (CSS group-has-checked). */
+  function detailsHtml(key, amount, currency) {
+    var m = METHODS[key];
+    var item = function (iconHtml, text) {
+      return '<li class="flex items-start gap-2">' + iconHtml + "<span>" + esc(text) + "</span></li>";
     };
-    group.addEventListener("change", render);
-    render();
+    var list = m.full
+      ? BENEFITS.map(function (t) { return item(CHECK_ICON, t); }).join("")
+      : item(LOCK_MINI, "Payment only. Benefits such as viewing your payment documents can be unlocked later in SMART Exchange.");
+    var receive = "";
+    if (amount > 0) {
+      var info = feeFor(key, amount);
+      receive = info.has && FEES_SHOWN
+        ? '<span class="tabular-nums">' + esc(money(info.gross, currency)) + " − " + esc(money(info.fee, currency)) + " fee =</span>" +
+          '<span class="font-semibold text-gray-900 tabular-nums dark:text-white">You receive ' + esc(money(info.net, currency)) + "</span>"
+        : '<span class="font-semibold text-gray-900 tabular-nums dark:text-white">You receive ' + esc(money(info.gross, currency)) + "</span>";
+    }
+    return '<span data-pb-details class="hidden flex-col gap-2 rounded-md bg-gray-100 p-3 text-xs/4 text-gray-600 group-has-checked:flex dark:bg-white/5 dark:text-gray-300">' +
+      '<ul class="flex flex-col gap-1.5">' + list + "</ul>" +
+      '<span class="flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-gray-200 pt-2 text-gray-500 dark:border-white/10 dark:text-gray-400">' +
+        receive + infoButton() +
+      "</span>" +
+    "</span>";
   }
 
   /**
