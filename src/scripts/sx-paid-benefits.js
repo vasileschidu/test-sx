@@ -19,6 +19,9 @@
  *   lockedSample(label)       a locked document as a blurred sample page + name (TCDM-5315)
  *   decorateMethods(group, ctx) method of payment panel: fee per method, ⓘ (TCDM-5310)
  *   openFeeInfo(ctx)          fee explainer dialog (OBModal, TCDM-5311). Demo: ?pbcheck=payor, ?pbfees=off
+ *
+ * Demo controls: floating "Demo" switch bottom-right (like SMART Enroll); on = panel with Paid Benefits / Show fees /
+ * Payor pays Check fee. Saved for the tab, page reloads. ?pbdemo=0 hides it.
  *   unlockDialogId            id of the placeholder purchase dialog the button opens (TCDM-5316 fills it in)
  *
  * All copy is TODO(confirm): there is no Figma for Paid Benefits yet.
@@ -174,11 +177,18 @@
   // Demo fee table (PB-17 back office; values are placeholders, Fee levels not set — TODO(confirm)).
   // ?pbcheck=payor = the payor bears the Check fee, so the supplier sees "No fee" (PB-19).
   // ?pbfees=off   = the fee display setting is off (section 4): no fee labels, tags and explainer stay.
-  function param(name) {
-    try { return new URLSearchParams(window.location.search).get(name) || ""; } catch (e) { return ""; }
+  // Both are kept for the tab (sessionStorage) like ?pb, so the demo panel can set them.
+  function setting(name, key, fallback) {
+    try {
+      var q = new URLSearchParams(window.location.search).get(name);
+      if (q) sessionStorage.setItem(key, q);
+      return sessionStorage.getItem(key) || fallback;
+    } catch (e) { return fallback; }
   }
-  var CHECK_PAYOR = param("pbcheck") === "payor";
-  var FEES_SHOWN = param("pbfees") !== "off";
+  var CHECK_KEY = "sx_pb_check_v1";
+  var FEES_KEY = "sx_pb_fees_v1";
+  var CHECK_PAYOR = setting("pbcheck", CHECK_KEY, "payee") === "payor";
+  var FEES_SHOWN = setting("pbfees", FEES_KEY, "on") !== "off";
   var METHODS = {
     card: { name: "Accept Card Payment", fee: null, full: true },
     "bank-account": { name: "Send to Bank Account", fee: null, full: false },
@@ -288,6 +298,89 @@
       },
     );
   }
+
+  // ---- Demo controls (prototype only) ----------------------------------------------------------------------
+  // Same pattern as SMART Enroll (shell.js #se-demo-bar): a "Demo" switch bottom-right; on = a small panel above it with
+  // the Paid Benefits settings. A change is saved for the tab and the page reloads, so every screen reads the same state.
+  // ?pbdemo=0 hides the whole thing (clean screenshots / client demos).
+  var DEMO_ON_KEY = "sx_pb_demo_on_v1"; // localStorage, "1" = panel open
+  var DEMO_HIDDEN = (function () {
+    try { return new URLSearchParams(window.location.search).get("pbdemo") === "0"; } catch (e) { return false; }
+  })();
+  function demoOpen() {
+    try { return localStorage.getItem(DEMO_ON_KEY) === "1"; } catch (e) { return false; }
+  }
+  // Switch + small toggle: copied from shell.js (DEMO_SWITCH / DEMO_SWITCH_INNER).
+  var DEMO_SWITCH =
+    "group inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white py-1 pr-1 pl-3 text-xs/4 font-medium text-gray-700 shadow-lg ring-1 ring-gray-900/10 hover:bg-gray-50 hover:text-gray-900 active:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-gray-800 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-gray-700 dark:hover:text-white dark:active:bg-gray-600 dark:focus-visible:outline-blue-400";
+  function toggleTrack() {
+    return '<span aria-hidden="true" class="relative inline-flex h-5 w-9 shrink-0 rounded-full bg-gray-200 inset-ring inset-ring-gray-900/5 transition-colors duration-200 ease-in-out group-aria-checked:bg-blue-600 motion-reduce:transition-none dark:bg-white/10 dark:inset-ring-white/10 dark:group-aria-checked:bg-blue-500">' +
+      '<span class="absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow-xs ring-1 ring-gray-900/5 transition-transform duration-200 ease-in-out group-aria-checked:translate-x-4 motion-reduce:transition-none"></span></span>';
+  }
+  var ROW =
+    "group flex w-full cursor-pointer items-center justify-between gap-4 rounded-md px-2 py-1.5 text-left text-xs/4 text-gray-700 hover:bg-gray-50 active:bg-gray-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent dark:text-gray-300 dark:hover:bg-white/5 dark:active:bg-white/10 dark:focus-visible:outline-blue-400";
+
+  function demoRows() {
+    return [
+      { id: "pb", label: "Paid Benefits", hint: "Payor and payee both flagged", on: ON, set: function (v) { sessionStorage.setItem(KEY, v ? "1" : "0"); } },
+      { id: "fees", label: "Show fees", hint: "Fee next to each method", on: FEES_SHOWN, needsPb: true, set: function (v) { sessionStorage.setItem(FEES_KEY, v ? "on" : "off"); } },
+      { id: "check", label: "Payor pays Check fee", hint: "Check shows No fee", on: CHECK_PAYOR, needsPb: true, set: function (v) { sessionStorage.setItem(CHECK_KEY, v ? "payor" : "payee"); } },
+    ];
+  }
+
+  // Drop the PB params from the URL on reload, otherwise they would override the panel.
+  function reloadClean() {
+    try {
+      var u = new URL(window.location.href);
+      ["pb", "pbfees", "pbcheck"].forEach(function (k) { u.searchParams.delete(k); });
+      window.location.replace(u.toString());
+    } catch (e) { window.location.reload(); }
+  }
+
+  function renderDemo() {
+    if (DEMO_HIDDEN || !document.body) return;
+    var bar = document.getElementById("pb-demo-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "pb-demo-bar";
+      bar.setAttribute("role", "region");
+      bar.setAttribute("aria-label", "Demo controls");
+      bar.setAttribute("data-toast-avoid", "");
+      bar.className = "fixed right-4 bottom-4 z-20 flex flex-col items-end gap-2";
+      bar.innerHTML =
+        '<div data-pb-demo-panel class="w-64 rounded-lg bg-white p-2 shadow-lg ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
+          '<p class="px-2 pt-1 pb-2 text-xs/4 font-semibold text-gray-900 dark:text-white">Paid Benefits demo</p>' +
+          '<div data-pb-demo-rows class="flex flex-col"></div>' +
+        "</div>" +
+        '<button type="button" id="pb-demo-switch" role="switch" class="' + DEMO_SWITCH + '"><span>Demo</span>' + toggleTrack() + "</button>";
+      document.body.appendChild(bar);
+      bar.querySelector("#pb-demo-switch").addEventListener("click", function () {
+        try { localStorage.setItem(DEMO_ON_KEY, demoOpen() ? "0" : "1"); } catch (e) { /* private mode */ }
+        renderDemo();
+      });
+      bar.querySelector("[data-pb-demo-rows]").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-pb-demo-row]");
+        if (!btn || btn.disabled) return;
+        var row = demoRows().filter(function (r) { return r.id === btn.getAttribute("data-pb-demo-row"); })[0];
+        if (!row) return;
+        try { row.set(!row.on); } catch (err) { /* private mode */ }
+        reloadClean();
+      });
+      window.addEventListener("storage", function (e) { if (e.key === DEMO_ON_KEY) renderDemo(); });
+    }
+    var open = demoOpen();
+    bar.querySelector("#pb-demo-switch").setAttribute("aria-checked", open ? "true" : "false");
+    var panel = bar.querySelector("[data-pb-demo-panel]");
+    panel.hidden = !open;
+    panel.querySelector("[data-pb-demo-rows]").innerHTML = demoRows().map(function (r) {
+      var off = r.needsPb && !ON;
+      return '<button type="button" role="switch" data-pb-demo-row="' + r.id + '" aria-checked="' + (r.on ? "true" : "false") + '"' + (off ? " disabled" : "") + ' class="' + ROW + '">' +
+        '<span class="flex min-w-0 flex-col"><span class="font-medium text-gray-900 dark:text-white">' + esc(r.label) + "</span>" +
+        '<span class="text-gray-500 dark:text-gray-400">' + esc(r.hint) + "</span></span>" + toggleTrack() + "</button>";
+    }).join("");
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderDemo);
+  else renderDemo();
 
   window.SXPaidBenefits = {
     on: function () { return ON; },
