@@ -218,88 +218,176 @@
   var INFO_ICON =
     '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" clip-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z"/></svg>';
 
+  // Methods that include the Paid Benefit Features carry one blue badge (components skill Badge, blue, small, Square).
+  // Generic wording ("benefits"), never "documents", so it holds when more features are flagged. TODO(confirm) copy.
+  var BADGE_TEXT = "Benefits included";
+  function badge() {
+    return '<span data-pb-badge class="inline-flex shrink-0 items-center gap-1 rounded border border-blue-200 bg-blue-100 px-2 py-0.5 text-xs/4 font-medium whitespace-nowrap text-blue-800 dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-400">' + BADGE_TEXT + "</span>";
+  }
+  // One short line per method under the title. TODO(confirm) copy.
+  var SHORT = {
+    card: "Paid by card, immediate",
+    "bank-account": "Free bank transfer, 1-3 business days",
+    "ach-plus": "Bank transfer, 1-3 business days",
+    check: "Mailed check, 7-10 days",
+  };
+  /** Fee for this payment, right of the row: "$30.00 fee" (or "3% fee" with no amount), "No fee". */
+  function rowFee(method, amount, currency) {
+    var m = METHODS[method];
+    if (!m || !m.fee) return "No fee";
+    return amount > 0 ? money(feeAmount(m.fee, amount), currency) + " fee" : feeLabel(m.fee, currency);
+  }
+  var INFO_BTN_CLASS =
+    "-m-1 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:focus-visible:outline-blue-400";
+  function infoButton() {
+    return '<button type="button" data-pb-fee-info aria-haspopup="dialog" class="' + INFO_BTN_CLASS + '">' +
+      INFO_ICON.replace('class="size-5"', 'class="size-4"') + '<span class="sr-only">How fees and benefits work</span></button>';
+  }
+
   /**
-   * Adds the fee (or "No fee") to the right of each method row and one information button next to the panel title that opens the fee explainer. Nothing else: no popups or
-   * reminders (section 6.2). ctx = { amount, currency, payer }.
+   * Method of payment panel (TCDM-5310 / 5311, research 2026-12-17: one marker per row, fee on the right in dollars,
+   * one net line, one info button). Each row: title + blue "Benefits included" badge (Card, ACH Plus), one short line,
+   * fee on the right. Under the list one line: gross − fee = You receive (section 7.3 order) + the ⓘ.
+   * ctx = { amount, currency, payer }.
    */
   function decorateMethods(group, ctx) {
     if (!group || group.hasAttribute("data-pb-decorated")) return;
     group.setAttribute("data-pb-decorated", "");
     ctx = ctx || {};
+    var amount = Number(ctx.amount || 0);
+    // Methods with benefits first: Card, then ACH Plus, then the payment-only ones.
+    var labelOf = function (v) { var el = group.querySelector('input[name="sx-payment-method"][value="' + v + '"]'); return el && el.closest("label"); };
+    var cardRow = labelOf("card"), achPlusRow = labelOf("ach-plus");
+    if (cardRow && achPlusRow) cardRow.after(achPlusRow);
     var radios = group.querySelectorAll('input[name="sx-payment-method"]');
     for (var i = 0; i < radios.length; i += 1) {
-      var m = METHODS[radios[i].value];
+      var key = radios[i].value;
+      var m = METHODS[key];
       var row = radios[i].closest("label");
       if (!m || !row) continue;
-      // Fee goes at the end of the row's description, after a middle dot, so it takes no extra space.
-      var desc = row.querySelectorAll(".text-gray-500");
-      desc = desc[desc.length - 1];
-      if (FEES_SHOWN && desc) {
-        desc.insertAdjacentHTML(
-          "beforeend",
-          ' <span class="whitespace-nowrap"><span aria-hidden="true">· </span><span data-pb-fee="' + radios[i].value + '" class="text-gray-700 dark:text-gray-300">' +
-            esc(feeLabel(m.fee, ctx.currency)) + "</span></span>",
+      var title = row.querySelector(".font-semibold");
+      if (!title) continue;
+      var desc = title.nextElementSibling;
+      // Check row is the compact one-line row: make it title + line like the others.
+      var wrap = title.parentNode;
+      if (wrap.classList.contains("flex-wrap")) {
+        wrap.className = "flex min-w-0 flex-1 flex-col items-start gap-0.5";
+        title.className = "text-sm leading-5 font-semibold text-gray-900 dark:text-white";
+        if (desc) desc.className = "text-xs leading-4 text-gray-500 dark:text-gray-400";
+      }
+      if (desc && SHORT[key]) desc.textContent = SHORT[key];
+      var line = document.createElement("span");
+      line.className = "flex flex-wrap items-center gap-x-2 gap-y-1";
+      title.parentNode.insertBefore(line, title);
+      line.appendChild(title);
+      if (m.full) line.insertAdjacentHTML("beforeend", badge());
+      if (FEES_SHOWN) {
+        radios[i].insertAdjacentHTML(
+          "beforebegin",
+          '<span data-pb-fee="' + key + '" class="shrink-0 text-right text-xs/4 font-medium whitespace-nowrap tabular-nums ' +
+            (m.fee ? "text-gray-900 dark:text-white" : "text-gray-700 dark:text-gray-300") + '">' +
+            esc(rowFee(key, amount, ctx.currency)) + "</span>",
         );
       }
     }
-    var heading = document.getElementById(group.getAttribute("aria-labelledby"));
-    if (heading && !heading.parentNode.querySelector("[data-pb-fee-info]")) {
-      var head = document.createElement("div");
-      head.className = "flex items-center justify-between gap-3";
-      heading.parentNode.insertBefore(head, heading);
-      head.appendChild(heading);
-      head.insertAdjacentHTML(
-        "beforeend",
-        // Small gray text button (hover gray bg) with the info icon + a word, so it reads as "fees" at a glance
-        // (pattern: Upwork "Learn about fees", Contra "fee breakdown"). TODO(confirm) label.
-        '<button type="button" data-pb-fee-info aria-haspopup="dialog" class="-my-1 -mr-1.5 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs/4 font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-700 active:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-200 dark:active:bg-white/15 dark:focus-visible:outline-blue-400">' +
-          INFO_ICON.replace('class="size-5"', 'class="size-4"') + "About fees</button>",
-      );
-      head.querySelector("[data-pb-fee-info]").addEventListener("click", function () { openFeeInfo(ctx); });
+    // Details of the selected method only, in a gray box UNDER its row (the row itself does not grow): what the
+    // benefits are (or that the method is payment only), then gross − fee = You receive (7.3 order) and the ⓘ.
+    // Opens and closes smoothly (grid rows 0fr → 1fr + fade, 300 ms ease-out). The wrapper's -mt-2 cancels the list
+    // gap while closed; the box's own mt-2 restores it when open.
+    var wraps = [];
+    for (var j = 0; j < radios.length; j += 1) {
+      var r = radios[j];
+      var lab = r.closest("label");
+      if (!lab || !METHODS[r.value]) continue;
+      var wrap = document.createElement("div");
+      wrap.setAttribute("data-pb-details-wrap", r.value);
+      wrap.className = "-mt-2 grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none data-open:grid-rows-[1fr] data-open:opacity-100";
+      wrap.innerHTML = '<div class="min-h-0 overflow-hidden">' + detailsHtml(r.value, amount, ctx.currency) + "</div>";
+      lab.after(wrap);
+      wraps.push(wrap);
+      var info = wrap.querySelector("[data-pb-fee-info]");
+      if (info) info.addEventListener("click", function () { openFeeInfo(ctx); });
     }
+    var syncDetails = function () {
+      var picked = group.querySelector('input[name="sx-payment-method"]:checked');
+      wraps.forEach(function (w) {
+        var open = !!picked && !picked.closest("label").hidden && w.getAttribute("data-pb-details-wrap") === picked.value;
+        w.toggleAttribute("data-open", open);
+        w.setAttribute("aria-hidden", open ? "false" : "true");
+        w.querySelectorAll("button").forEach(function (btn) { btn.tabIndex = open ? 0 : -1; });
+      });
+    };
+    group.addEventListener("change", syncDetails);
+    syncDetails();
   }
 
-  /** Fee explainer (TCDM-5311): how the fee is calculated, the amount for this payment, what is included. */
+  var CHECK_ICON =
+    '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-blue-600 dark:text-blue-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z"/></svg>';
+  var LOCK_MINI =
+    '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" clip-rule="evenodd" d="M8 1a3.5 3.5 0 0 0-3.5 3.5V7A1.5 1.5 0 0 0 3 8.5v5A1.5 1.5 0 0 0 4.5 15h7a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 11.5 7V4.5A3.5 3.5 0 0 0 8 1Zm2 6V4.5a2 2 0 1 0-4 0V7h4Z"/></svg>';
+  // What the benefits are, phase 1. TODO(confirm) copy.
+  var BENEFITS = ["View and download your payment documents", "Full access to SMART Exchange features for this payment"];
+
+  /** Gray details box shown only in the selected row (CSS group-has-checked). */
+  function detailsHtml(key, amount, currency) {
+    var m = METHODS[key];
+    var item = function (iconHtml, text) {
+      return '<li class="flex items-start gap-2">' + iconHtml + "<span>" + esc(text) + "</span></li>";
+    };
+    var list = m.full
+      ? BENEFITS.map(function (t) { return item(CHECK_ICON, t); }).join("")
+      : item(LOCK_MINI, "Payment only. Benefits such as viewing your payment documents can be unlocked later in SMART Exchange.");
+    var receive = "";
+    if (amount > 0) {
+      var info = feeFor(key, amount);
+      receive = info.has && FEES_SHOWN
+        ? '<span class="tabular-nums">' + esc(money(info.gross, currency)) + " − " + esc(money(info.fee, currency)) + " fee =</span>" +
+          '<span class="font-semibold text-gray-900 tabular-nums dark:text-white">You receive ' + esc(money(info.net, currency)) + "</span>"
+        : '<span class="font-semibold text-gray-900 tabular-nums dark:text-white">You receive ' + esc(money(info.gross, currency)) + "</span>";
+    }
+    return '<div data-pb-details class="mt-2 flex flex-col gap-2 rounded-md bg-gray-50 p-3 text-xs/4 text-gray-600 dark:bg-white/5 dark:text-gray-300">' +
+      '<ul class="flex flex-col gap-1.5">' + list + "</ul>" +
+      '<span class="flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-gray-200 pt-2 text-gray-500 dark:border-white/10 dark:text-gray-400">' +
+        receive + infoButton() +
+      "</span>" +
+    "</div>";
+  }
+
+  /**
+   * Fee and benefits explainer (TCDM-5311): what "Benefits included" means, how each fee is calculated, the amounts
+   * for this payment, and that the bank transfer is always free. Short list, no table. ctx.okClass = the page's
+   * primary button classes (portal); default OBModal.PRIMARY_BUTTON (onboarding).
+   */
   function openFeeInfo(ctx) {
     var M = window.OBModal;
     if (!M) return;
+    ctx = ctx || {};
     var amount = Number(ctx.amount || 0);
-    var rows = ["card", "bank-account", "ach-plus", "check"].map(function (key) {
+    var cur = ctx.currency;
+    var feeLine = function (key, label) {
       var m = METHODS[key];
-      var fee = feeAmount(m.fee, amount);
-      return (
-        '<tr class="border-t border-gray-200 dark:border-white/10">' +
-          '<td class="py-2.5 pr-3 align-top"><span class="block text-sm/5 font-medium text-gray-900 dark:text-white">' + esc(m.name) + "</span>" +
-            '<span class="block text-xs/4 text-gray-500 dark:text-gray-400">' + (m.full ? "Full portal access" : "Payment only") + "</span></td>" +
-          '<td class="py-2.5 pr-3 align-top text-sm/5 text-gray-700 dark:text-gray-300">' +
-            (m.fee ? esc(m.fee.type === "percent" ? m.fee.value + "% of the payment" : "Flat " + money(m.fee.value, ctx.currency)) : "No fee") + "</td>" +
-          '<td class="py-2.5 text-right align-top text-sm/5 font-medium whitespace-nowrap text-gray-900 tabular-nums dark:text-white">' + esc(money(amount - fee, ctx.currency)) + "</td>" +
-        "</tr>"
-      );
-    }).join("");
+      if (!m.fee) return '<li><span class="font-medium text-gray-900 dark:text-white">' + label + ":</span> no fee.</li>";
+      var how = m.fee.type === "percent" ? m.fee.value + "% of the payment" : "a flat " + money(m.fee.value, cur);
+      var forThis = amount > 0 ? " For this payment: " + money(feeAmount(m.fee, amount), cur) + ", you receive " + money(amount - feeAmount(m.fee, amount), cur) + "." : "";
+      return '<li><span class="font-medium text-gray-900 dark:text-white">' + label + ":</span> " + esc(how) + ", taken from the payment." + esc(forThis) + "</li>";
+    };
     M.open(
       '<div class="flex flex-col gap-4 px-6 pb-6">' +
-        '<div class="flex flex-col gap-2">' +
-          '<h2 id="pb-fee-title" class="text-lg/6 font-medium text-gray-900 dark:text-white">Payment method fees</h2>' +
-          // TODO(confirm) all copy: no Figma yet.
-          '<p class="text-sm/5 text-gray-500 dark:text-gray-400">A fee is taken from the payment, so you receive the payment amount minus the fee. Send to Bank Account is always free.</p>' +
+        // TODO(confirm) all copy: no Figma yet.
+        '<h2 id="pb-fee-title" class="text-lg/6 font-medium text-gray-900 dark:text-white">Fees and benefits</h2>' +
+        '<div class="flex flex-col gap-2 text-sm/5 text-gray-500 dark:text-gray-400">' +
+          '<p class="flex flex-wrap items-center gap-2">' + badge() + "<span>Card and ACH Plus</span></p>" +
+          "<p>Includes full SMART Exchange features for this payment, such as viewing and downloading your payment documents. With the other methods you can unlock them later.</p>" +
         "</div>" +
-        '<table class="w-full text-left">' +
-          '<caption class="sr-only">Fees for this payment</caption>' +
-          '<thead><tr>' +
-            '<th scope="col" class="pb-2 pr-3 text-xs/4 font-medium text-gray-500 dark:text-gray-400">Method</th>' +
-            '<th scope="col" class="pb-2 pr-3 text-xs/4 font-medium text-gray-500 dark:text-gray-400">Fee</th>' +
-            '<th scope="col" class="pb-2 text-right text-xs/4 font-medium text-gray-500 dark:text-gray-400">You receive</th>' +
-          "</tr></thead>" +
-          "<tbody>" + rows + "</tbody>" +
-        "</table>" +
-        '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Based on this payment of ' + esc(money(amount, ctx.currency)) +
-          '. Full portal access includes viewing and downloading your payment documents in SMART Exchange.</p>' +
+        '<ul class="flex list-disc flex-col gap-1.5 pl-5 text-sm/5 text-gray-500 marker:text-gray-300 dark:text-gray-400 dark:marker:text-gray-600">' +
+          feeLine("card", "Card") + feeLine("ach-plus", "ACH Plus") + feeLine("check", "Check") +
+          '<li><span class="font-medium text-gray-900 dark:text-white">Send to Bank Account:</span> always free.</li>' +
+        "</ul>" +
       "</div>",
       "pb-fee-title",
       {
         footer:
-          '<div class="flex flex-col px-6 pb-6"><button type="button" data-ob-modal-close class="' + M.PRIMARY_BUTTON + '">OK</button></div>',
+          '<div class="flex flex-col px-6 pb-6 ' + (ctx.okClass ? "sm:items-end" : "") + '"><button type="button" data-ob-modal-close class="' + (ctx.okClass || M.PRIMARY_BUTTON) + '">OK</button></div>',
       },
     );
   }
@@ -436,6 +524,10 @@
     lockedSample: lockedSample,
     decorateMethods: decorateMethods,
     openFeeInfo: openFeeInfo,
+    badge: badge,
+    shortLine: function (key) { return SHORT[key] || ""; },
+    rowFee: rowFee,
+    infoButton: infoButton,
     unlockDialogId: DIALOG_ID,
   };
 })();
