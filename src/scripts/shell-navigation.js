@@ -10,7 +10,7 @@
         "/src/scripts/onboarding-modal.js?v=20261204sf",
         "/src/scripts/sx-ca-vcard.js?v=20261216fa",
         "/src/scripts/sx-paid-benefits.js?v=20261217pb16",
-        "/src/scripts/exchanges-table.js?v=20261217pb14",
+        "/src/scripts/exchanges-table.js?v=20261217pb15",
       ],
       init: "initSmartExchangePage",
     },

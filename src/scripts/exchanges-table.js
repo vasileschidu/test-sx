@@ -4053,6 +4053,53 @@
     syncActionColumnGuide();
   }
 
+  // Get Paid panel Refresh: the icon turns half a turn (same as the table Refresh) while a skeleton
+  // covers the panel body for a moment; the form keeps what was filled in. Then the "Data synced" toast.
+  var gpRefreshHalfTurns = 0;
+  function gpSkeletonBar(cls) {
+    return '<div class="animate-pulse rounded-md bg-gray-200 motion-reduce:animate-none dark:bg-white/10 ' + cls + '"></div>';
+  }
+  function gpPanelSkeletonHtml() {
+    var section = function (w) {
+      return '<div class="flex flex-col gap-3 border-t border-gray-200 pt-6 dark:border-white/10">' +
+        gpSkeletonBar("h-5 " + w) + gpSkeletonBar("h-4 w-full max-w-xl") + gpSkeletonBar("h-4 w-2/3 max-w-md") + '</div>';
+    };
+    return '<div data-gp-skeleton aria-hidden="true" class="absolute inset-0 z-10 flex flex-col gap-6 overflow-hidden bg-white p-6 dark:bg-gray-900">' +
+      '<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">' +
+        '<div class="flex items-center gap-3">' + gpSkeletonBar("h-8 w-40") + gpSkeletonBar("h-5 w-16 rounded-full") + '</div>' +
+        gpSkeletonBar("h-9 w-36") +
+      '</div>' +
+      section("w-40") + section("w-32") + section("w-48") +
+    '</div>';
+  }
+  function initGpRefreshButton() {
+    var btn = document.getElementById("gp-refresh-btn");
+    var body = document.getElementById("gp-panel-body");
+    if (!btn || !body) return;
+    btn.addEventListener("click", function () {
+      if (btn.getAttribute("aria-disabled") === "true") return;
+      btn.setAttribute("aria-disabled", "true");
+      body.setAttribute("aria-busy", "true");
+      body.insertAdjacentHTML("beforeend", gpPanelSkeletonHtml());
+      gpRefreshHalfTurns += 1;
+      var icon = btn.querySelector("svg");
+      if (icon) {
+        icon.style.transition = "transform 800ms ease-out";
+        icon.style.transform = "rotate(" + gpRefreshHalfTurns * 180 + "deg)";
+      }
+      window.setTimeout(function () {
+        var sk = body.querySelector("[data-gp-skeleton]");
+        if (sk) sk.remove();
+        body.removeAttribute("aria-busy");
+        btn.removeAttribute("aria-disabled");
+        if (icon) icon.style.transition = "";
+        if (typeof window.showGlobalTopToast === "function") {
+          window.showGlobalTopToast("Data synced. You're up to date.");
+        }
+      }, 1000);
+    });
+  }
+
   function initTableRefreshButton() {
     var refreshBtn = document.getElementById("sx-table-refresh-btn");
     if (!refreshBtn) return;
@@ -11168,6 +11215,7 @@
     initSubmitSuccessModalCopy();
     initCardDetailsDialogGuards();
     initTableRefreshButton();
+    initGpRefreshButton();
     initTableSearchInput();
     var shouldOpenActionGuide = shouldShowActionColumnGuide();
     if (shouldOpenActionGuide) removeGuideUrlParam();
