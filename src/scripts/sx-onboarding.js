@@ -89,6 +89,8 @@
 
   /** Payment methods per region (TCDM-5267): US = Card; UK = FPS (bank) + External Check; Canada = EFT (bank) + External Check + Virtual Card. */
   function methodsOffered() {
+    // SX Paid Benefits (TCDM-5310, PB-16, ?pb=1): the four methods Card, ACH (free), ACH Plus, Check.
+    if (window.SXPaidBenefits && window.SXPaidBenefits.on()) return ["card", "bank-account", "ach-plus", "check"];
     var region = (window.SXRegion && window.SXRegion.region) || "us";
     return { us: ["card"], uk: ["bank-account", "check"], ca: ["virtual-card", "bank-account", "check"] }[region] || ["card"];
   }
@@ -1160,11 +1162,14 @@
       // Canada (TCDM-5283 / 5284): Instant Virtual Card, the Account Information page.
       "virtual-card": "virtual-card.html",
     };
+    // Paid Benefits: ACH Plus is a bank payment with full portal access (fee netted), same next step as the bank.
+    NEXT["ach-plus"] = NEXT["bank-account"];
+    var PB = window.SXPaidBenefits && window.SXPaidBenefits.on() ? window.SXPaidBenefits : null;
     var group = document.querySelector("[data-sx-methods]");
     var offered = methodsOffered();
-    ["card", "bank-account", "check", "virtual-card"].forEach(function (v) {
+    ["card", "bank-account", "ach-plus", "check", "virtual-card"].forEach(function (v) {
       var r = group.querySelector('input[value="' + v + '"]');
-      if (r && r.closest("label") && offered.indexOf(v) === -1) r.closest("label").hidden = true;
+      if (r && r.closest("label")) r.closest("label").hidden = offered.indexOf(v) === -1;
     });
     var radios = group.querySelectorAll('input[name="sx-payment-method"]');
     var nextBtn = document.querySelector("[data-sx-next]");
@@ -1182,19 +1187,14 @@
       saveState({ paymentMethod: picked.value });
       go(NEXT[picked.value]);
     });
-    // US (card is the only method): selecting it goes straight to the next step, no Next button.
-    if (!window.SXRegion || window.SXRegion.region === "us") {
-      nextBtn.style.display = "none";
-      for (var j = 0; j < radios.length; j += 1) {
-        radios[j].checked = false;
-        radios[j].addEventListener("click", function (e) {
-          if (leaving || !NEXT[e.target.value]) return;
-          leaving = true;
-          saveState({ paymentMethod: e.target.value });
-          go(NEXT[e.target.value]);
-        });
-      }
+    // Only one method offered (US today: card): it is preselected and Next shows; the user still presses Next
+    // (Vasile 2026-12-17, replaces the old auto-advance on click).
+    if (offered.length === 1) {
+      var only = group.querySelector('input[name="sx-payment-method"][value="' + offered[0] + '"]');
+      if (only) only.checked = true;
     }
+    // Paid Benefits: fee in each method description and the fee explainer (TCDM-5310 / 5311).
+    if (PB) PB.decorateMethods(group, { amount: c.payment.amount, currency: c.payment.currency, payer: c.payer.name });
     sync();
   });
 
@@ -1395,13 +1395,14 @@
         after:
           '<svg viewBox="0 0 20 20" fill="currentColor" aria-label="Verified" role="img" class="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-green-600"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg>',
       }) +
-      textField("sx-password", "Create Password", "", {
+      // Demo only: the password typed before is kept for the tab, so Back from Summary keeps this step done.
+      textField("sx-password", "Create Password", getState().demoPassword || "", {
         type: "password",
         autocomplete: "new-password",
         inputClass: "pr-10 aria-invalid:pr-10",
         after: eyeButton("sx-password"),
       }) +
-      textField("sx-confirm", "Confirm Password", "", {
+      textField("sx-confirm", "Confirm Password", getState().demoPassword || "", {
         type: "password",
         autocomplete: "new-password",
         inputClass: "pr-10 aria-invalid:pr-10",
@@ -1483,6 +1484,7 @@
         supplier: { contactFirst: first.value.trim(), contactLast: last.value.trim() },
       };
       update(patch);
+      saveState({ demoPassword: password.value });
       go("summary.html");
     });
     sync();
@@ -1509,6 +1511,7 @@
     // check summaries (Figma Multi-Party Flow); no card, so no cardholder block.
     var ETA = {
       "bank-account": { label: "Up to 3 Days", bg: "bg-amber-500", icon: "icon-check-circle-badge.svg" },
+      "ach-plus": { label: "Up to 3 Days", bg: "bg-amber-500", icon: "icon-check-circle-badge.svg" },
       check: { label: "7-10 Days", bg: "bg-red-500", icon: "icon-exclamation-circle-badge.svg" },
       // Canada Virtual Card: instant, keeps the green chip; no cardholder block.
       "virtual-card": { label: "Instant", bg: "bg-emerald-500", icon: "icon-check-circle-badge.svg" },

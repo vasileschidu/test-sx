@@ -1,0 +1,441 @@
+/**
+ * sx-paid-benefits.js — SX Paid Benefits (TCDM-5308, requirements v0.3), phase 1.
+ *
+ * Demo switch: `?pb=1` turns the scenario on for this tab (a Paid Benefit Payor paying a Paid Benefit Payee),
+ * `?pb=0` turns it off. Off = today's experience, nothing changes (PB-05).
+ *
+ * Rules while on:
+ *   - SX onboarding with a payment: documents are preview only, no download (PB-06, TCDM-5309).
+ *   - SX portal: a payment paid by free ACH or Check shows everything except Paid Benefit Features, which are
+ *     locked with an option to purchase (PB-08, PB-10). Card and ACH Plus keep full access (PB-09).
+ *     Phase 1 features: document view and document download.
+ *
+ * API (window.SXPaidBenefits):
+ *   on()                      scenario on?
+ *   previewOnly()             onboarding documents are preview only
+ *   locked(entry, feature)    is this Paid Benefit Feature locked on this payment? feature: "documents" (phase 1)
+ *   lockedNotice(opts)        generic locked block (TCDM-5314): lock icon, title, text, "Unlock access" button
+ *   lockedChip(label)         a locked item (document name, …): lock icon, not clickable
+ *   lockedSample(label)       a locked document as a blurred sample page + name (TCDM-5315)
+ *   decorateMethods(group, ctx) method of payment panel: fee per method, ⓘ (TCDM-5310)
+ *   openFeeInfo(ctx)          fee explainer dialog (OBModal, TCDM-5311). Demo: ?pbcheck=payor, ?pbfees=off
+ *
+ * Demo controls: floating "Demo" switch bottom-right (like SMART Enroll); on = panel with Paid Benefits / Show fees /
+ * Payor pays Check fee. Saved for the tab, page reloads. ?pbdemo=0 hides it.
+ *   feeFor(method, amount)    { has, label, name, fee, gross, net } for one method on one payment (TCDM-5312 / 5313)
+ *   netSettled(entry)         fee breakdown of a paid ACH Plus / payee-paid Check payment, else null (TCDM-5313)
+ *   feesShown()               fee display setting on
+ *   unlockDialogId            id of the placeholder purchase dialog the button opens (TCDM-5316 fills it in)
+ *
+ * All copy is TODO(confirm): there is no Figma for Paid Benefits yet.
+ */
+(function () {
+  "use strict";
+
+  var KEY = "sx_paid_benefits_v1";
+  var DIALOG_ID = "pb-unlock-dialog";
+
+  function readOn() {
+    try {
+      var q = new URLSearchParams(window.location.search).get("pb");
+      if (q === "1" || q === "0") sessionStorage.setItem(KEY, q);
+      return sessionStorage.getItem(KEY) === "1";
+    } catch (e) {
+      return false;
+    }
+  }
+  var ON = readOn();
+
+  // Methods that do NOT include full portal access (section 3). Card and ACH Plus do.
+  var LIMITED = { ach: true, "ach (free)": true, check: true };
+  // Phase 1 Paid Benefit Features (PB-01). A later phase flags more here, nothing else changes.
+  var FEATURES = { documents: true };
+
+  function methodOf(entry) {
+    if (!entry) return "";
+    if (entry.paidBenefitMethod) return String(entry.paidBenefitMethod).toLowerCase();
+    return String(entry.paymentMethod || "").toLowerCase();
+  }
+
+  // A pending payment has not been accepted yet (the method is chosen in Get Paid), so nothing is locked on it.
+  function locked(entry, feature) {
+    if (!ON || !FEATURES[feature || "documents"] || !entry) return false;
+    if (String(entry.status || "").toLowerCase() === "pending") return false;
+    return !!LIMITED[methodOf(entry)];
+  }
+
+  var LOCK_ICON =
+    '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="SIZE shrink-0"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z"/></svg>';
+
+  function icon(size) {
+    return LOCK_ICON.replace("SIZE", size);
+  }
+
+  function esc(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // Secondary sm button (components skill) + dark mode.
+  var SECONDARY_SM =
+    "inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 active:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/5 dark:hover:bg-white/20 dark:active:bg-white/15 dark:focus-visible:outline-blue-400";
+
+  /** Generic locked state for any Paid Benefit Feature (TCDM-5314). */
+  function lockedNotice(opts) {
+    opts = opts || {};
+    ensureDialog();
+    var title = opts.title || "Locked"; // TODO(confirm)
+    var text = opts.text || "Included with Card and ACH Plus payments."; // TODO(confirm)
+    var cta = opts.cta || "Unlock access"; // TODO(confirm)
+    return (
+      '<div data-pb-locked="' + esc(opts.feature || "documents") + '" class="flex w-full max-w-2xl items-start gap-3 rounded-md bg-gray-50 p-4 outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/5 dark:outline-white/10">' +
+        '<span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-gray-500 inset-ring inset-ring-gray-200 dark:bg-white/10 dark:text-gray-400 dark:inset-ring-white/10">' + icon("size-4") + "</span>" +
+        '<div class="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">' +
+          '<div class="flex min-w-0 flex-col">' +
+            '<p class="text-sm/5 font-medium text-gray-900 dark:text-white">' + esc(title) + "</p>" +
+            '<p class="text-sm/5 text-gray-500 dark:text-gray-400">' + esc(text) + "</p>" +
+          "</div>" +
+          '<button type="button" command="show-modal" commandfor="' + DIALOG_ID + '" data-pb-unlock="' + esc(opts.feature || "documents") + '" class="' + SECONDARY_SM + ' shrink-0 self-start sm:self-center">' + esc(cta) + "</button>" +
+        "</div>" +
+      "</div>"
+    );
+  }
+
+  /** A locked item: shows that it exists (PB-08), but can't be opened. */
+  function lockedChip(label) {
+    return (
+      '<span data-pb-locked-item aria-disabled="true" class="inline-flex cursor-not-allowed items-center gap-1.5 rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-sm font-medium text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400">' +
+        icon("size-4 text-gray-400 dark:text-gray-500") +
+        esc(label) +
+        '<span class="sr-only"> (locked)</span>' +
+      "</span>"
+    );
+  }
+
+  /**
+   * Blurred sample of a locked document (TCDM-5315, Cristian 2026-12-16: "Blurred"). The page is a generic
+   * illustration (heading, lines, a small table) blurred behind a lock — never the real document, so nothing
+   * readable leaks. Shows the file name under it. Not clickable.
+   */
+  function lockedSample(label) {
+    var line = function (w) { return '<span class="block h-1 rounded-full bg-gray-300 dark:bg-white/20 ' + w + '"></span>'; };
+    return (
+      '<figure data-pb-locked-sample aria-disabled="true" class="flex w-28 shrink-0 cursor-not-allowed flex-col gap-2">' +
+        '<div class="relative aspect-[3/4] w-full overflow-hidden rounded-md bg-white shadow-xs outline-1 -outline-offset-1 outline-gray-200 dark:bg-gray-800 dark:outline-white/10">' +
+          '<div aria-hidden="true" class="flex h-full flex-col gap-1.5 p-3 blur-xs select-none">' +
+            '<span class="block h-1.5 w-1/2 rounded-full bg-gray-400 dark:bg-white/30"></span>' +
+            line("w-full") + line("w-5/6") + line("w-full") + line("w-2/3") +
+            '<span class="mt-1 grid grid-cols-2 gap-1">' + line("w-full") + line("w-full") + line("w-full") + line("w-full") + "</span>" +
+            line("w-full") + line("w-3/4") +
+          "</div>" +
+          '<span class="absolute inset-0 flex items-center justify-center bg-white/40 dark:bg-gray-900/40">' +
+            '<span class="flex size-8 items-center justify-center rounded-full bg-white text-gray-500 shadow-xs inset-ring inset-ring-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:inset-ring-white/10">' + icon("size-4") + "</span>" +
+          "</span>" +
+        "</div>" +
+        '<figcaption class="truncate text-xs/4 font-medium text-gray-700 dark:text-gray-300" title="' + esc(label) + '">' + esc(label) + '<span class="sr-only"> (locked)</span></figcaption>' +
+      "</figure>"
+    );
+  }
+
+  /**
+   * Placeholder purchase dialog (TCDM-5316 is open: per-payment fee, tokens or both).
+   * Same el-dialog pattern, backdrop, motion and close X as the Supplier Portal "Decline Payment" dialog.
+   */
+  function ensureDialog() {
+    if (document.getElementById(DIALOG_ID) || !document.body) return;
+    var X_BTN =
+      '<button type="button" command="close" commandfor="' + DIALOG_ID + '" class="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">' +
+        '<span class="sr-only">Close</span>' +
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>' +
+      "</button>";
+    var wrap = document.createElement("div");
+    wrap.innerHTML =
+      "<el-dialog>" +
+        '<dialog id="' + DIALOG_ID + '" aria-labelledby="' + DIALOG_ID + '-title" class="fixed inset-0 size-auto max-h-none max-w-none overflow-y-auto bg-transparent backdrop:bg-transparent">' +
+          '<el-dialog-backdrop class="fixed inset-0 bg-gray-900/75 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"></el-dialog-backdrop>' +
+          '<div tabindex="0" class="flex min-h-full items-end justify-center p-4 text-center focus:outline-none sm:items-center sm:p-6">' +
+            '<el-dialog-panel class="relative w-full transform rounded-lg bg-white text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:max-w-lg data-closed:sm:translate-y-0 data-closed:sm:scale-95 dark:bg-gray-900 dark:ring-1 dark:ring-white/10">' +
+              '<div class="flex flex-col items-end px-4 pt-4">' + X_BTN + "</div>" +
+              '<div class="flex flex-col items-center gap-2 px-6 pb-6 text-center">' +
+                '<span class="flex size-11 items-center justify-center rounded-full bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400">' + icon("size-5") + "</span>" +
+                '<h2 id="' + DIALOG_ID + '-title" class="mt-4 text-lg/6 font-semibold text-gray-900 dark:text-white">Unlock access</h2>' +
+                // TODO(confirm): what the purchase offers (per-payment fee, tokens or both) — TCDM-5316, open question 4.
+                '<p class="text-sm/5 text-gray-500 dark:text-gray-400">Purchase options for this payment will be shown here.</p>' +
+              "</div>" +
+              '<div class="flex w-full border-t border-gray-200 px-6 py-5 dark:border-white/10">' +
+                '<button type="button" command="close" commandfor="' + DIALOG_ID + '" class="w-full cursor-pointer rounded-md bg-white px-3.5 py-2.5 text-sm font-semibold text-gray-700 shadow-xs ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/5 dark:text-white dark:ring-white/10 dark:hover:bg-white/10 dark:focus-visible:outline-blue-400">Close</button>' +
+              "</div>" +
+            "</el-dialog-panel>" +
+          "</div>" +
+        "</dialog>" +
+      "</el-dialog>";
+    document.body.appendChild(wrap.firstChild);
+  }
+
+  // ---- Method of payment panel (TCDM-5310) + fee explainer (TCDM-5311) ------------------------------------
+
+  // Demo fee table (PB-17 back office; values are placeholders, Fee levels not set — TODO(confirm)).
+  // ?pbcheck=payor = the payor bears the Check fee, so the supplier sees "No fee" (PB-19).
+  // ?pbfees=off   = the fee display setting is off (section 4): no fee labels, tags and explainer stay.
+  // Both are kept for the tab (sessionStorage) like ?pb, so the demo panel can set them.
+  function setting(name, key, fallback) {
+    try {
+      var q = new URLSearchParams(window.location.search).get(name);
+      if (q) sessionStorage.setItem(key, q);
+      return sessionStorage.getItem(key) || fallback;
+    } catch (e) { return fallback; }
+  }
+  var CHECK_KEY = "sx_pb_check_v1";
+  var FEES_KEY = "sx_pb_fees_v1";
+  var CHECK_PAYOR = setting("pbcheck", CHECK_KEY, "payee") === "payor";
+  var FEES_SHOWN = setting("pbfees", FEES_KEY, "on") !== "off";
+  var METHODS = {
+    card: { name: "Accept Card Payment", fee: null, full: true },
+    "bank-account": { name: "Send to Bank Account", fee: null, full: false },
+    "ach-plus": { name: "ACH Plus", fee: { type: "percent", value: 3 }, full: true },
+    check: { name: "Request External Check", fee: CHECK_PAYOR ? null : { type: "flat", value: 25 }, full: false },
+  };
+
+  function money(amount, currency) {
+    try {
+      return new Intl.NumberFormat("en-US", { style: "currency", currency: currency || "USD" }).format(amount);
+    } catch (e) {
+      return "$" + Number(amount || 0).toFixed(2);
+    }
+  }
+  function feeAmount(fee, amount) {
+    if (!fee) return 0;
+    return fee.type === "percent" ? Math.round(amount * fee.value) / 100 : fee.value;
+  }
+  function feeLabel(fee, currency) {
+    if (!fee) return "No fee";
+    return fee.type === "percent" ? fee.value + "% fee" : money(fee.value, currency) + " fee";
+  }
+
+  var INFO_ICON =
+    '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" clip-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z"/></svg>';
+
+  /**
+   * Adds the fee (or "No fee") to the right of each method row and one information button next to the panel title that opens the fee explainer. Nothing else: no popups or
+   * reminders (section 6.2). ctx = { amount, currency, payer }.
+   */
+  function decorateMethods(group, ctx) {
+    if (!group || group.hasAttribute("data-pb-decorated")) return;
+    group.setAttribute("data-pb-decorated", "");
+    ctx = ctx || {};
+    var radios = group.querySelectorAll('input[name="sx-payment-method"]');
+    for (var i = 0; i < radios.length; i += 1) {
+      var m = METHODS[radios[i].value];
+      var row = radios[i].closest("label");
+      if (!m || !row) continue;
+      // Fee goes at the end of the row's description, after a middle dot, so it takes no extra space.
+      var desc = row.querySelectorAll(".text-gray-500");
+      desc = desc[desc.length - 1];
+      if (FEES_SHOWN && desc) {
+        desc.insertAdjacentHTML(
+          "beforeend",
+          ' <span class="whitespace-nowrap"><span aria-hidden="true">· </span><span data-pb-fee="' + radios[i].value + '" class="text-gray-700 dark:text-gray-300">' +
+            esc(feeLabel(m.fee, ctx.currency)) + "</span></span>",
+        );
+      }
+    }
+    var heading = document.getElementById(group.getAttribute("aria-labelledby"));
+    if (heading && !heading.parentNode.querySelector("[data-pb-fee-info]")) {
+      var head = document.createElement("div");
+      head.className = "flex items-center justify-between gap-3";
+      heading.parentNode.insertBefore(head, heading);
+      head.appendChild(heading);
+      head.insertAdjacentHTML(
+        "beforeend",
+        // Small gray text button (hover gray bg) with the info icon + a word, so it reads as "fees" at a glance
+        // (pattern: Upwork "Learn about fees", Contra "fee breakdown"). TODO(confirm) label.
+        '<button type="button" data-pb-fee-info aria-haspopup="dialog" class="-my-1 -mr-1.5 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs/4 font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-700 active:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-200 dark:active:bg-white/15 dark:focus-visible:outline-blue-400">' +
+          INFO_ICON.replace('class="size-5"', 'class="size-4"') + "About fees</button>",
+      );
+      head.querySelector("[data-pb-fee-info]").addEventListener("click", function () { openFeeInfo(ctx); });
+    }
+  }
+
+  /** Fee explainer (TCDM-5311): how the fee is calculated, the amount for this payment, what is included. */
+  function openFeeInfo(ctx) {
+    var M = window.OBModal;
+    if (!M) return;
+    var amount = Number(ctx.amount || 0);
+    var rows = ["card", "bank-account", "ach-plus", "check"].map(function (key) {
+      var m = METHODS[key];
+      var fee = feeAmount(m.fee, amount);
+      return (
+        '<tr class="border-t border-gray-200 dark:border-white/10">' +
+          '<td class="py-2.5 pr-3 align-top"><span class="block text-sm/5 font-medium text-gray-900 dark:text-white">' + esc(m.name) + "</span>" +
+            '<span class="block text-xs/4 text-gray-500 dark:text-gray-400">' + (m.full ? "Full portal access" : "Payment only") + "</span></td>" +
+          '<td class="py-2.5 pr-3 align-top text-sm/5 text-gray-700 dark:text-gray-300">' +
+            (m.fee ? esc(m.fee.type === "percent" ? m.fee.value + "% of the payment" : "Flat " + money(m.fee.value, ctx.currency)) : "No fee") + "</td>" +
+          '<td class="py-2.5 text-right align-top text-sm/5 font-medium whitespace-nowrap text-gray-900 tabular-nums dark:text-white">' + esc(money(amount - fee, ctx.currency)) + "</td>" +
+        "</tr>"
+      );
+    }).join("");
+    M.open(
+      '<div class="flex flex-col gap-4 px-6 pb-6">' +
+        '<div class="flex flex-col gap-2">' +
+          '<h2 id="pb-fee-title" class="text-lg/6 font-medium text-gray-900 dark:text-white">Payment method fees</h2>' +
+          // TODO(confirm) all copy: no Figma yet.
+          '<p class="text-sm/5 text-gray-500 dark:text-gray-400">A fee is taken from the payment, so you receive the payment amount minus the fee. Send to Bank Account is always free.</p>' +
+        "</div>" +
+        '<table class="w-full text-left">' +
+          '<caption class="sr-only">Fees for this payment</caption>' +
+          '<thead><tr>' +
+            '<th scope="col" class="pb-2 pr-3 text-xs/4 font-medium text-gray-500 dark:text-gray-400">Method</th>' +
+            '<th scope="col" class="pb-2 pr-3 text-xs/4 font-medium text-gray-500 dark:text-gray-400">Fee</th>' +
+            '<th scope="col" class="pb-2 text-right text-xs/4 font-medium text-gray-500 dark:text-gray-400">You receive</th>' +
+          "</tr></thead>" +
+          "<tbody>" + rows + "</tbody>" +
+        "</table>" +
+        '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Based on this payment of ' + esc(money(amount, ctx.currency)) +
+          '. Full portal access includes viewing and downloading your payment documents in SMART Exchange.</p>' +
+      "</div>",
+      "pb-fee-title",
+      {
+        footer:
+          '<div class="flex flex-col px-6 pb-6"><button type="button" data-ob-modal-close class="' + M.PRIMARY_BUTTON + '">OK</button></div>',
+      },
+    );
+  }
+
+  // ---- Demo controls (prototype only) ----------------------------------------------------------------------
+  // Same pattern as SMART Enroll (shell.js #se-demo-bar): a "Demo" switch bottom-right; on = a small panel above it with
+  // the Paid Benefits settings. A change is saved for the tab and the page reloads, so every screen reads the same state.
+  // ?pbdemo=0 hides the whole thing (clean screenshots / client demos).
+  var DEMO_ON_KEY = "sx_pb_demo_on_v1"; // localStorage, "1" = panel open
+  var DEMO_HIDDEN = (function () {
+    try { return new URLSearchParams(window.location.search).get("pbdemo") === "0"; } catch (e) { return false; }
+  })();
+  function demoOpen() {
+    try { return localStorage.getItem(DEMO_ON_KEY) === "1"; } catch (e) { return false; }
+  }
+  // Switch + small toggle: copied from shell.js (DEMO_SWITCH / DEMO_SWITCH_INNER).
+  var DEMO_SWITCH =
+    "group inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white py-1 pr-1 pl-3 text-xs/4 font-medium text-gray-700 shadow-lg ring-1 ring-gray-900/10 hover:bg-gray-50 hover:text-gray-900 active:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-gray-800 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-gray-700 dark:hover:text-white dark:active:bg-gray-600 dark:focus-visible:outline-blue-400";
+  function toggleTrack() {
+    return '<span aria-hidden="true" class="relative inline-flex h-5 w-9 shrink-0 rounded-full bg-gray-200 inset-ring inset-ring-gray-900/5 transition-colors duration-200 ease-in-out group-aria-checked:bg-blue-600 motion-reduce:transition-none dark:bg-white/10 dark:inset-ring-white/10 dark:group-aria-checked:bg-blue-500">' +
+      '<span class="absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow-xs ring-1 ring-gray-900/5 transition-transform duration-200 ease-in-out group-aria-checked:translate-x-4 motion-reduce:transition-none"></span></span>';
+  }
+  var ROW =
+    "group flex w-full cursor-pointer items-center justify-between gap-4 rounded-md px-2 py-1.5 text-left text-xs/4 text-gray-700 hover:bg-gray-50 active:bg-gray-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent dark:text-gray-300 dark:hover:bg-white/5 dark:active:bg-white/10 dark:focus-visible:outline-blue-400";
+
+  function demoRows() {
+    return [
+      { id: "pb", label: "Paid Benefits", hint: "Payor and payee both flagged", on: ON, set: function (v) { sessionStorage.setItem(KEY, v ? "1" : "0"); } },
+      { id: "fees", label: "Show fees", hint: "Fee next to each method", on: FEES_SHOWN, needsPb: true, set: function (v) { sessionStorage.setItem(FEES_KEY, v ? "on" : "off"); } },
+      { id: "check", label: "Payor pays Check fee", hint: "Check shows No fee", on: CHECK_PAYOR, needsPb: true, set: function (v) { sessionStorage.setItem(CHECK_KEY, v ? "payor" : "payee"); } },
+    ];
+  }
+
+  // Drop the PB params from the URL on reload, otherwise they would override the panel.
+  function reloadClean() {
+    try {
+      var u = new URL(window.location.href);
+      ["pb", "pbfees", "pbcheck"].forEach(function (k) { u.searchParams.delete(k); });
+      window.location.replace(u.toString());
+    } catch (e) { window.location.reload(); }
+  }
+
+  function renderDemo() {
+    if (DEMO_HIDDEN || !document.body) return;
+    var bar = document.getElementById("pb-demo-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "pb-demo-bar";
+      bar.setAttribute("role", "region");
+      bar.setAttribute("aria-label", "Demo controls");
+      bar.setAttribute("data-toast-avoid", "");
+      // Phones (< 640): in the page flow after the content (like SMART Enroll), so it never covers the footer.
+      bar.className = "z-20 flex flex-col items-center gap-2 p-4 sm:fixed sm:right-4 sm:bottom-4 sm:items-end sm:p-0";
+      bar.innerHTML =
+        '<div data-pb-demo-panel class="w-64 rounded-lg bg-white p-2 shadow-lg ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10">' +
+          '<p class="px-2 pt-1 pb-2 text-xs/4 font-semibold text-gray-900 dark:text-white">Paid Benefits demo</p>' +
+          '<div data-pb-demo-rows class="flex flex-col"></div>' +
+        "</div>" +
+        '<button type="button" id="pb-demo-switch" role="switch" class="' + DEMO_SWITCH + '"><span>Demo</span>' + toggleTrack() + "</button>";
+      document.body.appendChild(bar);
+      // Room at the page end (sm+) so the fixed switch never covers the last row / footer once scrolled down.
+      document.body.classList.add("sm:pb-16");
+      bar.querySelector("#pb-demo-switch").addEventListener("click", function () {
+        try { localStorage.setItem(DEMO_ON_KEY, demoOpen() ? "0" : "1"); } catch (e) { /* private mode */ }
+        renderDemo();
+      });
+      bar.querySelector("[data-pb-demo-rows]").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-pb-demo-row]");
+        if (!btn || btn.disabled) return;
+        var row = demoRows().filter(function (r) { return r.id === btn.getAttribute("data-pb-demo-row"); })[0];
+        if (!row) return;
+        try { row.set(!row.on); } catch (err) { /* private mode */ }
+        reloadClean();
+      });
+      window.addEventListener("storage", function (e) { if (e.key === DEMO_ON_KEY) renderDemo(); });
+    }
+    var open = demoOpen();
+    bar.querySelector("#pb-demo-switch").setAttribute("aria-checked", open ? "true" : "false");
+    var panel = bar.querySelector("[data-pb-demo-panel]");
+    panel.hidden = !open;
+    panel.querySelector("[data-pb-demo-rows]").innerHTML = demoRows().map(function (r) {
+      var off = r.needsPb && !ON;
+      return '<button type="button" role="switch" data-pb-demo-row="' + r.id + '" aria-checked="' + (r.on ? "true" : "false") + '"' + (off ? " disabled" : "") + ' class="' + ROW + '">' +
+        '<span class="flex min-w-0 flex-col"><span class="font-medium text-gray-900 dark:text-white">' + esc(r.label) + "</span>" +
+        '<span class="text-gray-500 dark:text-gray-400">' + esc(r.hint) + "</span></span>" + toggleTrack() + "</button>";
+    }).join("");
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderDemo);
+  else renderDemo();
+
+  /**
+   * Fee for one method on one payment (TCDM-5312 / 5313). method: card | bank-account | ach-plus | check.
+   * → { has, label ("3% fee" / "No fee"), name (fee line label), fee, gross, net } (fee/gross/net are numbers).
+   */
+  function feeFor(method, amount) {
+    var m = METHODS[method];
+    var gross = Number(amount) || 0;
+    var fee = 0;
+    if (m && m.fee) fee = m.fee.type === "percent" ? Math.round(gross * m.fee.value) / 100 : m.fee.value;
+    return {
+      has: !!(m && m.fee),
+      label: feeLabel(m && m.fee),
+      // [Fee Name TBD] in the requirements (7.3). TODO(confirm)
+      name: m && m.fee ? (method === "check" ? "Check fee" : "ACH Plus fee") + (m.fee.type === "percent" ? " (" + m.fee.value + "%)" : "") : "",
+      fee: fee,
+      gross: gross,
+      net: Math.max(0, gross - fee),
+    };
+  }
+
+  /**
+   * A paid, net-settled payment (ACH Plus, or Check when the payee bears the fee) → its feeFor() breakdown, else null
+   * (TCDM-5313). Demo data: entry.paidBenefitMethod = "ach-plus" | "check".
+   */
+  function netSettled(entry) {
+    if (!ON || !entry || String(entry.status || "").toLowerCase() !== "paid") return null;
+    var m = methodOf(entry);
+    var key = m === "ach-plus" || m === "ach plus" ? "ach-plus" : m === "check" ? "check" : "";
+    if (!key) return null;
+    var info = feeFor(key, entry.amount);
+    return info.has ? info : null;
+  }
+
+  window.SXPaidBenefits = {
+    feeFor: feeFor,
+    netSettled: netSettled,
+    feesShown: function () { return FEES_SHOWN; },
+    money: money,
+    on: function () { return ON; },
+    previewOnly: function () { return ON; },
+    locked: locked,
+    lockedNotice: lockedNotice,
+    lockedChip: lockedChip,
+    lockedSample: lockedSample,
+    decorateMethods: decorateMethods,
+    openFeeInfo: openFeeInfo,
+    unlockDialogId: DIALOG_ID,
+  };
+})();

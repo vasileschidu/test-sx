@@ -1140,6 +1140,35 @@
     );
   }
 
+  /**
+   * SX Paid Benefits (TCDM-5313, PB-13 / PB-14), payor view: the payee took this payment as ACH Plus (or a Check
+   * with a payee fee), so the fee is netted from what they received. Gross → Fee → Net. Copy TODO(confirm).
+   */
+  function buildPaidBenefitAmountSection(row) {
+    var pb = window.SXPaidBenefits;
+    var info = pb && pb.netSettled ? pb.netSettled(row) : null;
+    if (!info) return "";
+    var cur = row.currency;
+    var line = function (label, value, strong) {
+      return '<div class="grid grid-cols-[1fr_auto] gap-4 self-stretch">' +
+        '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">' + escapeHtml(label) + "</span>" +
+        '<span class="text-right text-sm ' + (strong ? "font-semibold text-gray-900 dark:text-white" : "font-normal text-gray-700 dark:text-gray-300") + '">' + escapeHtml(value) + "</span></div>";
+    };
+    return (
+      '<div class="flex" data-pb-amount>' +
+      '<div class="' + DETAIL_LABEL + '">Amount</div>' +
+      '<div class="flex-1 p-4">' +
+        '<div class="flex w-full max-w-md flex-col gap-2 rounded-md bg-gray-50 p-4 outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/5 dark:outline-white/10">' +
+          line("Amount paid", formatMoney(info.gross, cur)) +
+          line(info.name + ", paid by payee", "−" + formatMoney(info.fee, cur)) +
+          '<div class="self-stretch border-t border-gray-200 dark:border-white/10"></div>' +
+          line("Payee received", formatMoney(info.net, cur), true) +
+        "</div>" +
+      "</div>" +
+      "</div>"
+    );
+  }
+
   function buildAttachmentsSection(row) {
     var attachments = row && row.details && row.details.attachments;
     if (!attachments || !attachments.length) return "";
@@ -1412,7 +1441,7 @@
     var attachments = buildAttachmentsSection(row);
     var paymentMethodDetails = buildPaymentMethodDetailsSection(row);
     var activity = buildActivityLogSection(row);
-    var sections = [notes, status, attachments].filter(Boolean);
+    var sections = [notes, status, buildPaidBenefitAmountSection(row), attachments].filter(Boolean);
     if (paymentMethodDetails)
       sections.push(DETAIL_SEPARATOR + paymentMethodDetails);
     if (activity) sections.push(DETAIL_SEPARATOR + activity);
@@ -1751,6 +1780,9 @@
         next.bankLast4 = bankLast4;
         next.paymentMethod =
           (methodType === "wire" ? "Wire" : "Bank") + " •••• " + bankLast4;
+        // SX Paid Benefits (TCDM-5313): the payee took this payment as ACH Plus (net-settled).
+        if (next.paidBenefitMethod === "ach-plus" && window.SXPaidBenefits && window.SXPaidBenefits.on())
+          next.paymentMethod = "ACH Plus •••• " + bankLast4;
       } else if (methodType === "smart_exchange") {
         next.paymentMethod = "SMART Exchange";
       } else if (methodType === "smart_disburse") {
@@ -4056,7 +4088,17 @@
                 "</span>" +
                 '<span class="text-sm font-normal text-gray-500 dark:text-gray-400">' +
                 escapeHtml(row.currency || "USD") +
-                "</span></span></td>"
+                "</span></span>" +
+                // SX Paid Benefits (TCDM-5313): what the payee received after the fee.
+                (function () {
+                  var pb = window.SXPaidBenefits;
+                  var info = pb && pb.netSettled ? pb.netSettled(row) : null;
+                  return info
+                    ? '<span data-pb-net class="block text-xs/4 font-normal text-gray-500 dark:text-gray-400">Payee got ' +
+                        escapeHtml(formatMoney(info.net, row.currency)) + "</span>"
+                    : "";
+                })() +
+                "</td>"
               );
             }
             if (col.key === "dueDate") {

@@ -4113,6 +4113,7 @@
       "amount": 6241,
       "currency": "USD",
       "billNumber": "VR-01129",
+      "paidBenefitMethod": "ach-plus",
       "payeeName": "TechNova Solutions LLC",
       "source": "Sage (ERP)",
       "dueDate": "2026-04-02",

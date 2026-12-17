@@ -41,6 +41,7 @@
     ></script>
     <!-- Region (TCDM-5296): ?region=us|uk, remembered for the tab. The UK portal is these same pages. -->
     <script src="../../../src/scripts/sx-region.js?v=20261208cg"></script>
+    <script src="../../../src/scripts/sx-paid-benefits.js?v=20261217pb16"></script>
     <script src="../../../src/scripts/sx-portal-region.js?v=20261208cg"></script>
     <script src="../../../src/scripts/sidebar-boot.js?v=20261112cmp"></script>
     <!-- STP walkthrough: ?case=<id> turns this page into the demo case's portal. -->
@@ -55,7 +56,7 @@
     <script src="../../../src/scripts/sidebar.js?v=20261210uz" defer></script>
     <script src="../../../src/scripts/data-source.js"></script>
     <script src="../../../src/scripts/shared.js?v=20261208td3" defer></script>
-    <script src="../../../src/scripts/shell-navigation.js?v=20261208pc" defer></script>
+    <script src="../../../src/scripts/shell-navigation.js?v=20261217pb" defer></script>
     <script src="../../../src/scripts/table-skeleton.js" defer></script>
     <script>
       // Show "SMART Exchange" (not a dash) before a payment method is chosen.
@@ -120,16 +121,11 @@
                     </h2>
                   </div>
                   <button
+                    id="gp-refresh-btn"
                     type="button"
-                    class="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-gray-100 px-2.5 py-1.5 text-sm leading-5 font-semibold text-gray-600 transition-colors hover:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20"
+                    class="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-gray-100 px-2.5 py-1.5 text-sm leading-5 font-semibold text-gray-600 transition-colors hover:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 aria-disabled:cursor-default aria-disabled:opacity-60 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20"
                   >
-                    <img
-                      src="../../assets/get-paid/refresh-18.svg"
-                      alt=""
-                      width="18"
-                      height="18"
-                      class="size-[18px]"
-                    />
+                    <svg viewBox="0 0 18 18" width="18" height="18" fill="none" aria-hidden="true" class="shrink-0 text-gray-500 dark:text-gray-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M3.6 1.8C4.09706 1.8 4.5 2.20294 4.5 2.7V4.59113C5.64308 3.4244 7.23647 2.7 9 2.7C11.7445 2.7 14.0769 4.45439 14.9413 6.90008C15.1069 7.36872 14.8613 7.88291 14.3927 8.04856C13.924 8.2142 13.4098 7.96857 13.2442 7.49992C12.626 5.75092 10.9579 4.5 9 4.5C7.52856 4.5 6.22083 5.20652 5.39942 6.3H8.1C8.59706 6.3 9 6.70294 9 7.2C9 7.69706 8.59706 8.1 8.1 8.1H3.6C3.10294 8.1 2.7 7.69706 2.7 7.2V2.7C2.7 2.20294 3.10294 1.8 3.6 1.8ZM3.60735 9.95144C4.07599 9.7858 4.59018 10.0314 4.75583 10.5001C5.37401 12.2491 7.04208 13.5 9 13.5C10.4714 13.5 11.7792 12.7935 12.6006 11.7L9.9 11.7C9.40294 11.7 9 11.2971 9 10.8C9 10.3029 9.40294 9.9 9.9 9.9H14.4C14.6387 9.9 14.8676 9.99482 15.0364 10.1636C15.2052 10.3324 15.3 10.5613 15.3 10.8V15.3C15.3 15.7971 14.8971 16.2 14.4 16.2C13.9029 16.2 13.5 15.7971 13.5 15.3V13.4089C12.3569 14.5756 10.7635 15.3 9 15.3C6.25553 15.3 3.92314 13.5456 3.05871 11.0999C2.89307 10.6313 3.1387 10.1171 3.60735 9.95144Z" fill="currentColor"/></svg>
                     Refresh
                   </button>
                 </div>
@@ -137,7 +133,7 @@
               </div>
 
               <!-- Panel Body -->
-              <div class="grid grid-cols-1 p-6">
+              <div id="gp-panel-body" class="relative grid grid-cols-1 p-6">
                 <!-- Main content -->
                 <div>
                   <!-- Amount + Badge + Button (single row) -->
@@ -564,22 +560,27 @@
                           >
                             <button
                               type="button"
-                              class="grid h-10 w-full cursor-default grid-cols-1 items-center rounded-md bg-white px-3 text-left text-base leading-6 text-gray-900 shadow-xs outline-1 -outline-offset-1 outline-gray-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 aria-expanded:outline-2 aria-expanded:-outline-offset-2 aria-expanded:outline-blue-600 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:aria-expanded:outline-blue-500 dark:focus-visible:outline-blue-500 aria-invalid:outline-red-300 aria-invalid:focus:outline-red-600 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus:outline-red-500 hover:outline-gray-400 dark:hover:outline-white/20"
+                              class="grid w-full cursor-default grid-cols-1 rounded-md bg-white py-1.5 pr-2 pl-3 text-left text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:focus-visible:outline-blue-500 aria-invalid:outline-red-300 aria-invalid:focus:outline-red-600 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus:outline-red-500 hover:outline-gray-400 dark:hover:outline-white/20"
                             >
                               <el-selectedcontent
-                                class="col-start-1 row-start-1 flex min-w-0 items-center gap-2 pr-7 text-gray-900 dark:text-white"
+                                class="col-start-1 row-start-1 flex min-h-6 min-w-0 items-center gap-2 pr-6 text-gray-900 dark:text-white"
                                 ><span
                                   class="truncate text-gray-400 dark:text-gray-500"
                                   >Select payment method</span
                                 ></el-selectedcontent
                               >
-                              <img
-                                src="../../assets/get-paid/selector-20.svg"
-                                alt=""
-                                width="20"
-                                height="20"
-                                class="col-start-1 row-start-1 size-5 self-center justify-self-end"
-                              />
+                              <svg
+                                viewBox="0 0 16 16"
+                                fill="currentColor"
+                                aria-hidden="true"
+                                class="col-start-1 row-start-1 size-5 self-center justify-self-end text-gray-500 sm:size-4 dark:text-gray-400"
+                              >
+                                <path
+                                  d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z"
+                                  clip-rule="evenodd"
+                                  fill-rule="evenodd"
+                                />
+                              </svg>
                             </button>
                             <el-options
                               anchor="bottom start"
@@ -604,12 +605,8 @@
                                   >
                                     <div class="flex items-baseline gap-2">
                                       <span
-                                        class="font-semibold text-gray-900 dark:text-white"
+                                        class="font-semibold text-gray-900 in-[el-selectedcontent]:font-medium dark:text-white"
                                         >Accept Payer's Card</span
-                                      >
-                                      <span
-                                        class="font-semibold whitespace-nowrap text-blue-600 in-[el-selectedcontent]:hidden dark:text-blue-400"
-                                        >How this works &rarr;</span
                                       >
                                     </div>
                                     <span
@@ -653,7 +650,7 @@
                                   >
                                     <div class="flex items-baseline gap-2">
                                       <span
-                                        class="font-semibold text-gray-900 dark:text-white"
+                                        class="font-semibold text-gray-900 in-[el-selectedcontent]:font-medium dark:text-white"
                                         >Bank Account</span
                                       >
                                     </div>
@@ -687,16 +684,12 @@
                                 class="group/option relative block cursor-default select-none px-4 py-3 pr-11 text-gray-900 aria-selected:bg-gray-50 focus:bg-gray-50 focus:outline-hidden dark:text-white dark:aria-selected:bg-white/10 dark:focus:bg-white/10"
                               >
                                 <div class="flex items-start gap-3">
-                                  <!-- Check icon of the Consumer Portal's Get paid dropdown (TCDM-5274) -->
-                                  <div class="shrink-0 py-0.5 text-gray-500 in-[el-selectedcontent]:py-0 dark:text-gray-400">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M3 4C3 2.89543 3.89543 2 5 2H15C16.1046 2 17 2.89543 17 4V18L13.5 16L10 18L6.5 16L3 18V4ZM6 6C6 5.44772 6.44772 5 7 5H13C13.5523 5 14 5.44772 14 6C14 6.55228 13.5523 7 13 7H7C6.44772 7 6 6.55228 6 6ZM6 10C6 9.44772 6.44772 9 7 9H13C13.5523 9 14 9.44772 14 10C14 10.5523 13.5523 11 13 11H7C6.44772 11 6 10.5523 6 10Z"/></svg>
-                                  </div>
                                   <div
                                     class="flex min-w-0 flex-1 flex-col gap-1 text-sm leading-5"
                                   >
                                     <div class="flex items-baseline gap-2">
                                       <span
-                                        class="font-semibold text-gray-900 dark:text-white"
+                                        class="font-semibold text-gray-900 in-[el-selectedcontent]:font-medium dark:text-white"
                                         >Request a Paper Check</span
                                       >
                                     </div>
@@ -747,6 +740,11 @@
                                     class="text-sm font-semibold text-gray-900 dark:text-gray-100"
                                     >Cardholder Details</span
                                   >
+                                  <!-- "How this works" (was a dead link inside the dropdown option): quiet gray button in the card header. -->
+                              <button type="button" data-gp-card-how class="-my-0.5 -mr-1 inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-xs/4 font-medium text-gray-500 hover:bg-gray-200 hover:text-gray-700 active:bg-gray-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-400 dark:hover:bg-white/15 dark:hover:text-gray-200 dark:active:bg-white/20 dark:focus-visible:outline-blue-400">
+                                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4"><path fill-rule="evenodd" d="M15 8A7 7 0 1 1 1 8a7 7 0 0 1 14 0ZM9 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM6.75 8a.75.75 0 0 0 0 1.5h.75v1.75a.75.75 0 0 0 1.5 0v-2.5A.75.75 0 0 0 8.25 8h-1.5Z" clip-rule="evenodd" /></svg>
+                                How accepting a card works
+                              </button>
                                 </div>
                                 <!-- body -->
                                 <div
@@ -830,7 +828,7 @@
                                   class="grid w-full cursor-default grid-cols-1 rounded-md bg-white py-1.5 pr-2 pl-3 text-left text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:focus-visible:outline-blue-500 aria-invalid:outline-red-300 aria-invalid:focus:outline-red-600 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus:outline-red-500 hover:outline-gray-400 dark:hover:outline-white/20"
                                 >
                                   <el-selectedcontent
-                                    class="col-start-1 row-start-1 flex items-center gap-2 pr-6 text-gray-900 dark:text-white"
+                                    class="col-start-1 row-start-1 flex min-h-6 items-center gap-2 pr-6 text-gray-900 dark:text-white"
                                     ><span
                                       class="truncate text-gray-400 dark:text-gray-500"
                                       >Select bank account</span
@@ -1041,7 +1039,7 @@
                                   class="grid w-full cursor-default grid-cols-1 rounded-md bg-white py-1.5 pr-2 pl-3 text-left text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:focus-visible:outline-blue-500 aria-invalid:outline-red-300 aria-invalid:focus:outline-red-600 dark:aria-invalid:outline-red-400/50 dark:aria-invalid:focus:outline-red-500 hover:outline-gray-400 dark:hover:outline-white/20"
                                 >
                                   <el-selectedcontent
-                                    class="col-start-1 row-start-1 flex items-center gap-2 pr-6 text-gray-900 dark:text-white"
+                                    class="col-start-1 row-start-1 flex min-h-6 items-center gap-2 pr-6 text-gray-900 dark:text-white"
                                     ><span
                                       class="truncate text-gray-400 dark:text-gray-500"
                                       >Select mailing address</span
@@ -1225,6 +1223,7 @@
                                     class="flex items-center justify-between self-stretch px-4 py-2 rounded-t-md border border-gray-200 bg-gray-100 dark:border-white/10 dark:bg-white/10"
                                   >
                                     <span
+                                      id="gp-pmc-check-header-title"
                                       class="text-sm font-semibold text-gray-900 dark:text-gray-100"
                                       >Mailing Address</span
                                     >
@@ -3497,7 +3496,7 @@
     <script src="../../../src/scripts/card-network.js?v=20261203cvv"></script>
     <script src="../../../src/scripts/onboarding-modal.js?v=20261210uw"></script>
     <script src="../../../src/scripts/sx-ca-vcard.js?v=20261216fa"></script>
-    <script src="../../../src/scripts/exchanges-table.js?v=20261210vd"></script>
+    <script src="../../../src/scripts/exchanges-table.js?v=20261217pb18"></script>
 
     <script src="../../../src/scripts/review-modal.js?v=20261112pj"></script>
   </body>
