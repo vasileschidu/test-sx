@@ -218,12 +218,14 @@
       var m = METHODS[radios[i].value];
       var row = radios[i].closest("label");
       if (!m || !row) continue;
-      if (FEES_SHOWN) {
-        radios[i].insertAdjacentHTML(
-          "beforebegin",
-          '<span data-pb-fee="' + radios[i].value + '" class="shrink-0 text-right text-xs/4 font-medium ' +
-            (m.fee ? "text-gray-900 dark:text-white" : "text-emerald-700 dark:text-emerald-400") + '">' +
-            esc(feeLabel(m.fee, ctx.currency)) + "</span>",
+      // Fee goes at the end of the row's description, after a middle dot, so it takes no extra space.
+      var desc = row.querySelectorAll(".text-gray-500");
+      desc = desc[desc.length - 1];
+      if (FEES_SHOWN && desc) {
+        desc.insertAdjacentHTML(
+          "beforeend",
+          ' <span class="whitespace-nowrap"><span aria-hidden="true">· </span><span data-pb-fee="' + radios[i].value + '" class="text-gray-700 dark:text-gray-300">' +
+            esc(feeLabel(m.fee, ctx.currency)) + "</span></span>",
         );
       }
     }
