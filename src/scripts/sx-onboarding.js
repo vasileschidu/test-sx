@@ -1187,20 +1187,13 @@
       saveState({ paymentMethod: picked.value });
       go(NEXT[picked.value]);
     });
-    // US (card is the only method): selecting it goes straight to the next step, no Next button.
-    if ((!window.SXRegion || window.SXRegion.region === "us") && !PB) {
-      nextBtn.style.display = "none";
-      for (var j = 0; j < radios.length; j += 1) {
-        radios[j].checked = false;
-        radios[j].addEventListener("click", function (e) {
-          if (leaving || !NEXT[e.target.value]) return;
-          leaving = true;
-          saveState({ paymentMethod: e.target.value });
-          go(NEXT[e.target.value]);
-        });
-      }
+    // Only one method offered (US today: card): it is preselected and Next shows; the user still presses Next
+    // (Vasile 2026-12-17, replaces the old auto-advance on click).
+    if (offered.length === 1) {
+      var only = group.querySelector('input[name="sx-payment-method"][value="' + offered[0] + '"]');
+      if (only) only.checked = true;
     }
-    // Paid Benefits: fee next to each method, "Full portal access" tags and the fee explainer (TCDM-5310 / 5311).
+    // Paid Benefits: fee in each method description and the fee explainer (TCDM-5310 / 5311).
     if (PB) PB.decorateMethods(group, { amount: c.payment.amount, currency: c.payment.currency, payer: c.payer.name });
     sync();
   });
