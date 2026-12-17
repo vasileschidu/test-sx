@@ -396,24 +396,34 @@
         '<span class="shrink-0 text-sm/5 tabular-nums ' + (m.fee ? "font-medium text-gray-900 dark:text-white" : "text-gray-500 dark:text-gray-400") + '">' + esc(value) + "</span>" +
       "</div>";
     };
-    var group = function (tone, head, rows, foot) {
-      return '<div class="flex flex-col gap-3 rounded-lg p-4 ' + tone + '">' + head +
-        '<div class="flex flex-col gap-2">' + rows + "</div>" + foot + "</div>";
+    // Each group reads as a sentence: "When you choose X or Y" → what you get → the fee for this payment.
+    var group = function (tone, line, title, badgeHtml, what, rows) {
+      return '<div class="flex flex-col gap-3 rounded-lg p-4 ' + tone + '">' +
+        '<div class="flex items-start justify-between gap-3">' +
+          '<h3 class="text-sm/5 font-semibold text-gray-900 dark:text-white">' + title + "</h3>" + badgeHtml +
+        "</div>" +
+        what +
+        '<div class="flex flex-col gap-2 border-t pt-3 ' + line + '">' + rows + "</div>" +
+      "</div>";
     };
     var withBenefits = group(
       "bg-blue-50 ring-1 ring-blue-200 ring-inset dark:bg-blue-400/10 dark:ring-blue-400/20",
-      '<div class="flex items-center justify-between gap-3">' + badge() + "</div>",
-      feeRow("card", "Card") + feeRow("ach-plus", "ACH Plus"),
-      '<ul class="flex flex-col gap-1.5 border-t border-blue-200 pt-3 text-xs/4 text-gray-700 dark:border-blue-400/20 dark:text-gray-300">' +
+      "border-blue-200 dark:border-blue-400/20",
+      "When you choose Card or ACH Plus",
+      badge(),
+      '<div class="flex flex-col gap-1.5 text-xs/4 text-gray-700 dark:text-gray-300"><p>You get paid and you get:</p><ul class="flex flex-col gap-1.5">' +
         BENEFITS.map(function (t) { return '<li class="flex items-start gap-2">' + CHECK_ICON.replace("mt-0.5 ", "") + "<span>" + esc(t) + "</span></li>"; }).join("") +
-      "</ul>"
+      "</ul></div>",
+      feeRow("card", "Card") + feeRow("ach-plus", "ACH Plus")
     );
     var paymentOnly = group(
       "bg-gray-50 ring-1 ring-gray-200 ring-inset dark:bg-white/5 dark:ring-white/10",
-      '<span class="inline-flex w-fit items-center rounded border border-gray-200 bg-gray-100 px-2 py-0.5 text-xs/4 font-medium text-gray-700 dark:border-white/15 dark:bg-white/10 dark:text-gray-300">Payment only</span>',
-      feeRow("bank-account", "Send to Bank Account") + feeRow("check", "Check"),
-      '<p class="flex items-start gap-2 border-t border-gray-200 pt-3 text-xs/4 text-gray-600 dark:border-white/10 dark:text-gray-400">' + LOCK_MINI.replace("mt-0.5 ", "") +
-        "<span>Benefits are locked. You can unlock them later in SMART Exchange.</span></p>"
+      "border-gray-200 dark:border-white/10",
+      "When you choose Send to Bank Account or Check",
+      '<span class="inline-flex shrink-0 items-center rounded border border-gray-200 bg-gray-100 px-2 py-0.5 text-xs/4 font-medium whitespace-nowrap text-gray-700 dark:border-white/15 dark:bg-white/10 dark:text-gray-300">Payment only</span>',
+      '<p class="flex items-start gap-2 text-xs/4 text-gray-700 dark:text-gray-300">' + LOCK_MINI.replace("mt-0.5 ", "") +
+        "<span>You get paid. Benefits stay locked, and you can unlock them later in SMART Exchange.</span></p>",
+      feeRow("bank-account", "Send to Bank Account") + feeRow("check", "Check")
     );
     M.open(
       '<div class="flex flex-col gap-4 px-6 pb-6">' +
