@@ -247,9 +247,9 @@
       head.appendChild(heading);
       head.insertAdjacentHTML(
         "beforeend",
-        // Small link (Link primary, xs) with the info icon + a word, so it reads as "fees" at a glance
+        // Small gray text button (hover gray bg) with the info icon + a word, so it reads as "fees" at a glance
         // (pattern: Upwork "Learn about fees", Contra "fee breakdown"). TODO(confirm) label.
-        '<button type="button" data-pb-fee-info aria-haspopup="dialog" class="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm text-xs/4 font-semibold text-blue-600 hover:text-blue-700 active:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:active:text-blue-200 dark:focus-visible:outline-blue-400">' +
+        '<button type="button" data-pb-fee-info aria-haspopup="dialog" class="-my-1 -mr-1.5 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs/4 font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-700 active:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-200 dark:active:bg-white/15 dark:focus-visible:outline-blue-400">' +
           INFO_ICON.replace('class="size-5"', 'class="size-4"') + "About fees</button>",
       );
       head.querySelector("[data-pb-fee-info]").addEventListener("click", function () { openFeeInfo(ctx); });
