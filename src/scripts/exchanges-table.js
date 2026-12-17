@@ -10068,24 +10068,50 @@
     if (GP_DEMO_METHOD && sel.querySelector('el-option[value="' + GP_DEMO_METHOD + '"]')) {
       var demoMethod = GP_DEMO_METHOD;
       GP_DEMO_METHOD = null;
-      setTimeout(function () {
-        sel.value = demoMethod;
-        var opt = sel.querySelector('el-option[value="' + demoMethod + '"]');
-        if (opt && opt.getAttribute("aria-selected") !== "true") opt.click();
-        // Next step too: the first bank account (ACH Plus / Bank) or mailing address (Check).
-        var nextId = demoMethod === "paper-check" ? "gp-check-address-select"
-          : (demoMethod === "ach-plus" || demoMethod === "bank-account") ? "gp-bank-account-select" : null;
+      // Played slowly, like a person doing it: scroll to the field, open the list, pick, close.
+      var demoPick = function (select, value, done) {
+        if (!select) { if (done) done(); return; }
+        var trigger = select.querySelector("button");
+        select.scrollIntoView({ block: "center", behavior: "smooth" });
         setTimeout(function () {
-          var next = nextId && document.getElementById(nextId);
-          var first = next && next.querySelector("el-option:not([disabled])");
-          if (first && first.getAttribute("aria-selected") !== "true") first.click();
-        }, 300);
-        setTimeout(function () {
-          var target = document.getElementById("gp-pb-fee-summary");
-          if (!target || target.classList.contains("hidden")) target = document.getElementById("gp-payment-method-details");
-          if (target) target.scrollIntoView({ block: "center", behavior: "smooth" });
-        }, 700);
-      }, 500);
+          var list = select.querySelector("el-options");
+          try { if (list && list.showPopover && !list.matches(":popover-open")) list.showPopover(); } catch (e) { if (trigger) trigger.click(); }
+          setTimeout(function () {
+            var opt = value ? select.querySelector('el-option[value="' + value + '"]')
+              : select.querySelector("el-option:not([disabled])");
+            if (opt) {
+              if (opt.focus) opt.focus({ preventScroll: true }); // highlight the option about to be picked
+              setTimeout(function () {
+                if (opt.getAttribute("aria-selected") !== "true") opt.click();
+                var pop = select.querySelector("el-options");
+                if (pop && pop.matches(":popover-open") && pop.hidePopover) pop.hidePopover();
+                if (done) setTimeout(done, 1000);
+              }, 700);
+            } else if (done) done();
+          }, 900);
+        }, 800);
+      };
+      // Next step too: the first bank account (ACH Plus / Bank) or mailing address (Check).
+      var nextId = demoMethod === "paper-check" ? "gp-check-address-select"
+        : (demoMethod === "ach-plus" || demoMethod === "bank-account") ? "gp-bank-account-select" : null;
+      // Start only once the loading skeletons (table, panel) are gone, then a short pause.
+      var t0 = Date.now();
+      var waitLoaded = function (cb) {
+        var busy = [].some.call(document.querySelectorAll(".animate-pulse, [data-gp-skeleton]"), function (el) {
+          return el.offsetParent !== null;
+        });
+        if (busy && Date.now() - t0 < 10000) { setTimeout(function () { waitLoaded(cb); }, 150); return; }
+        setTimeout(cb, 1000);
+      };
+      waitLoaded(function () {
+        demoPick(sel, demoMethod, function () {
+          demoPick(nextId && document.getElementById(nextId), null, function () {
+            var target = document.getElementById("gp-pb-fee-summary");
+            if (!target || target.classList.contains("hidden")) target = document.getElementById("gp-payment-method-details");
+            if (target) target.scrollIntoView({ block: "center", behavior: "smooth" });
+          });
+        });
+      });
     }
   }
   var GP_DEMO_METHOD = new URLSearchParams(location.search).get("gpmethod");

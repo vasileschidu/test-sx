@@ -406,15 +406,37 @@
     // Demo deep link ?pbtip=1: opens the first document with the "Preview only" tooltip already shown,
     // until the first click or the pointer leaves it.
     if (PREVIEW_ONLY && docs.length && new URLSearchParams(location.search).get('pbtip') === '1') {
-      openViewer(0);
-      setTimeout(function () {
-        var tipBtn = document.querySelector('[data-doc-preview-only]');
-        if (!tipBtn) return;
-        tipBtn.setAttribute('data-show', '');
-        var hide = function () { tipBtn.removeAttribute('data-show'); document.removeEventListener('pointerdown', hide, true); };
-        tipBtn.addEventListener('mouseleave', hide, { once: true });
-        document.addEventListener('pointerdown', hide, true);
-      }, 400);
+      // Played slowly, after each load: page skeleton gone → pause → open the document →
+      // document drawn → pause → tooltip.
+      var whenSettled = function (test, cb) {
+        var t0 = Date.now();
+        (function tick() {
+          if (test() || Date.now() - t0 > 10000) { setTimeout(cb, 900); return; }
+          setTimeout(tick, 150);
+        })();
+      };
+      // The skeleton starts a moment after this runs: wait until it has shown and gone (or 1.5 s without one).
+      var sawSkel = false, pageT0 = Date.now();
+      var pageReady = function () {
+        var skel = document.documentElement.classList.contains('ob-loading') || !!document.querySelector('.ob-skel');
+        if (skel) sawSkel = true;
+        return !skel && (sawSkel || Date.now() - pageT0 > 1500);
+      };
+      var docReady = function () {
+        var v = document.querySelector('[data-ob-modal-dialog][aria-labelledby="doc-viewer-title"]');
+        return !!(v && v.querySelector('canvas, iframe, p.py-10'));
+      };
+      whenSettled(pageReady, function () {
+        openViewer(0);
+        whenSettled(docReady, function () {
+          var tipBtn = document.querySelector('[data-doc-preview-only]');
+          if (!tipBtn) return;
+          tipBtn.setAttribute('data-show', '');
+          var hide = function () { tipBtn.removeAttribute('data-show'); document.removeEventListener('pointerdown', hide, true); };
+          tipBtn.addEventListener('mouseleave', hide, { once: true });
+          document.addEventListener('pointerdown', hide, true);
+        });
+      });
     }
   }
 
