@@ -335,13 +335,15 @@
       head.className = "flex items-center justify-between gap-3";
       heading.parentNode.insertBefore(head, heading);
       head.appendChild(heading);
-      head.insertAdjacentHTML(
-        "beforeend",
-        '<button type="button" data-pb-fee-info aria-haspopup="dialog" class="-my-1 -mr-1.5 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs/4 font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-700 active:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-200 dark:active:bg-white/15 dark:focus-visible:outline-blue-400">' +
-          INFO_ICON.replace('class="size-5"', 'class="size-4"') + "About fees</button>", // TODO(confirm) label
-      );
+      head.insertAdjacentHTML("beforeend", aboutFeesButton());
       head.querySelector("[data-pb-fee-info]").addEventListener("click", function () { openFeeInfo(ctx); });
     }
+  }
+
+  /** The one info button: small gray "About fees" (16px info icon + word, hover gray bg). TODO(confirm) label. */
+  function aboutFeesButton() {
+    return '<button type="button" data-pb-fee-info aria-haspopup="dialog" class="-my-1 -mr-1.5 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs/4 font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-700 active:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-200 dark:active:bg-white/15 dark:focus-visible:outline-blue-400">' +
+      INFO_ICON.replace('class="size-5"', 'class="size-4"') + "About fees</button>";
   }
 
   var CHECK_ICON =
@@ -595,6 +597,8 @@
     shortLine: function (key) { return SHORT[key] || ""; },
     rowFee: rowFee,
     infoButton: infoButton,
+    details: detailsHtml,
+    aboutFeesButton: aboutFeesButton,
     unlockDialogId: DIALOG_ID,
   };
 })();

@@ -7756,6 +7756,20 @@
       }
     }
     var amount = entry ? Number(entry.amount) || 0 : 0;
+    // "About fees" right of the "Method of Payment" label (same single info button as onboarding).
+    var label = sel.previousElementSibling;
+    if (label && label.tagName === "LABEL" && !label.parentNode.querySelector("[data-pb-gp-label]")) {
+      var head = document.createElement("div");
+      head.setAttribute("data-pb-gp-label", "");
+      head.className = "flex w-full max-w-[512px] items-center justify-between gap-3";
+      label.parentNode.insertBefore(head, label);
+      head.appendChild(label);
+      head.insertAdjacentHTML("beforeend", pb.aboutFeesButton());
+      head.querySelector("[data-pb-fee-info]").addEventListener("click", function () {
+        var e = _activeGetPaidEntry || entry;
+        pb.openFeeInfo({ amount: e && e.amount, currency: e && e.currency, okClass: GP_OK_CLASS });
+      });
+    }
     sel.querySelectorAll("el-option").forEach(function (opt) {
       var key = GP_PB_METHOD[opt.getAttribute("value")];
       var title = opt.querySelector("span.font-semibold");
@@ -7767,7 +7781,12 @@
       line.classList.add("items-center", "flex-wrap", "gap-y-1");
       var optRow = line.parentNode && line.parentNode.parentNode; // div.flex.items-start: icon | text | fee
       var fee = pb.feeFor(key, amount);
-      if (fee.has || key === "card") title.insertAdjacentHTML("afterend", key === "card" || key === "ach-plus" ? pb.badge() : "");
+      if (key === "card" || key === "ach-plus") {
+        title.insertAdjacentHTML("afterend", pb.badge());
+        // Phones: no badge in the selected value, so the field stays one line (36px).
+        var b = title.nextElementSibling;
+        if (b) b.classList.add("max-sm:in-[el-selectedcontent]:hidden");
+      }
       if (pb.feesShown()) {
         (optRow || line).insertAdjacentHTML(
           "beforeend",
@@ -7779,46 +7798,41 @@
     });
   }
 
-  /** Gross → fee → net card under the method details, and "Accept with Fee" on both submit buttons (PB-14 / PB-15). */
+  /**
+   * Gray details box under the selected method (same as onboarding): Card / ACH Plus = the benefits, Bank / Check =
+   * payment only; then gross − fee = You receive (7.3 order). Opens smoothly. "Accept with Fee" on both submit
+   * buttons when the method has a fee (PB-14 / PB-15).
+   */
   function syncGpFee(entry) {
     var pb = gpPaidBenefits();
     var raw = gpRawMethod();
-    var info = pb && raw ? pb.feeFor(GP_PB_METHOD[raw], entry && entry.amount) : null;
-    var withFee = !!(info && info.has && entry && entry.status === "pending");
+    var key = GP_PB_METHOD[raw];
+    var info = pb && key ? pb.feeFor(key, entry && entry.amount) : null;
+    var pending = !!(entry && entry.status === "pending");
+    var withFee = !!(info && info.has && pending);
     var card = document.getElementById("gp-pb-fee-summary");
     var details = document.getElementById("gp-payment-method-details");
     if (!card && details) {
       card = document.createElement("div");
       card.id = "gp-pb-fee-summary";
-      card.className = "mt-4 w-full max-w-[512px]";
+      card.className = "w-full max-w-[512px]";
       details.after(card);
     }
     if (card) {
-      card.hidden = !withFee;
-      if (withFee) {
-        var cur = entry.currency;
-        var row = function (label, value, strong) {
-          return '<div class="grid grid-cols-2 gap-4 self-stretch">' +
-            '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">' + escapeHtml(label) + "</span>" +
-            '<span class="text-sm text-right ' + (strong ? "font-semibold text-gray-900 dark:text-white" : "font-normal text-gray-700 dark:text-gray-300") + '">' + escapeHtml(value) + "</span></div>";
-        };
-        // @details card + description list (components skill). All copy TODO(confirm).
+      var show = !!(pb && key && pending);
+      var shownKey = card.getAttribute("data-pb-key");
+      if (!show) {
+        card.hidden = true;
+        card.removeAttribute("data-pb-key");
+        card.innerHTML = "";
+      } else if (shownKey !== key) {
+        card.hidden = false;
+        card.setAttribute("data-pb-key", key);
         card.innerHTML =
-          '<div class="flex flex-col items-start self-stretch">' +
-            '<div class="flex items-center justify-between self-stretch px-4 py-2 rounded-t-md border border-gray-200 bg-gray-100 dark:border-white/10 dark:bg-white/10">' +
-              '<span class="text-sm font-semibold text-gray-900 dark:text-gray-100">Amount you receive</span>' +
-              pb.infoButton() +
-            "</div>" +
-            '<div class="flex flex-col items-start gap-2 self-stretch p-4 rounded-b-md border-r border-b border-l border-gray-200 bg-gray-50 dark:border-white/10 dark:bg-white/5">' +
-              row("Payment amount", pb.money(info.gross, cur)) +
-              row(info.name, "−" + pb.money(info.fee, cur)) +
-              '<div class="self-stretch border-t border-gray-200 dark:border-white/10"></div>' +
-              row("You receive", pb.money(info.net, cur), true) +
-            "</div>" +
-          "</div>";
-        card.querySelector("[data-pb-fee-info]").addEventListener("click", function () {
-          pb.openFeeInfo({ amount: entry.amount, currency: entry.currency, okClass: GP_OK_CLASS });
-        });
+          '<div class="group/pbd grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none data-open:grid-rows-[1fr]">' +
+            '<div class="min-h-0 overflow-hidden">' + pb.details(key, Number(entry.amount) || 0, entry.currency) + "</div></div>";
+        var wrap = card.firstChild;
+        requestAnimationFrame(function () { requestAnimationFrame(function () { wrap.setAttribute("data-open", ""); }); });
       }
     }
     ["gp-submit-btn", "gp-submit-btn-footer"].forEach(function (id) {
