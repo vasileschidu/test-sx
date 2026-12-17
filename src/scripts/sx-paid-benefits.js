@@ -359,9 +359,14 @@
     var item = function (iconHtml, text) {
       return '<li class="flex items-start gap-2">' + iconHtml + "<span>" + esc(text) + "</span></li>";
     };
+    // Heading names what the box is about (user 2026-12-17: "include benefits included so it's clear what it refers to").
+    var SPARK = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-3.5 shrink-0 text-blue-600 dark:text-blue-400"><path d="M7.53 1.282a.5.5 0 0 1 .94 0l.478 1.306a7.492 7.492 0 0 0 4.464 4.464l1.305.478a.5.5 0 0 1 0 .94l-1.305.478a7.492 7.492 0 0 0-4.464 4.464l-.478 1.305a.5.5 0 0 1-.94 0l-.478-1.305a7.492 7.492 0 0 0-4.464-4.464L1.282 8.47a.5.5 0 0 1 0-.94l1.306-.478a7.492 7.492 0 0 0 4.464-4.464L7.53 1.282Z"/></svg>';
+    var heading = m.full
+      ? '<span data-pb-details-head class="flex items-center gap-1 font-semibold text-gray-900 dark:text-white">' + SPARK + esc(BADGE_TEXT) + "</span>"
+      : '<span data-pb-details-head class="font-semibold text-gray-900 dark:text-white">Payment only</span>';
     var list = m.full
       ? BENEFITS.map(function (t) { return item(CHECK_ICON, t); }).join("")
-      : item(LOCK_MINI, "Payment only. Benefits such as viewing your payment documents can be unlocked later in SMART Exchange.");
+      : item(LOCK_MINI, "Benefits such as viewing your payment documents can be unlocked later in SMART Exchange.");
     var receive = "";
     if (amount > 0) {
       var info = feeFor(key, amount);
@@ -371,6 +376,7 @@
         : '<span class="font-semibold text-gray-900 tabular-nums dark:text-white">You receive ' + esc(money(info.gross, currency)) + "</span>";
     }
     return '<div data-pb-details class="mt-2 flex -translate-y-1 flex-col gap-2 rounded-md bg-gray-50 p-3 text-xs/4 text-gray-600 opacity-0 transition duration-200 ease-out group-data-open/pbd:translate-y-0 group-data-open/pbd:opacity-100 group-data-open/pbd:delay-75 motion-reduce:transition-none dark:bg-white/5 dark:text-gray-300">' +
+      heading +
       '<ul class="flex flex-col gap-1.5">' + list + "</ul>" +
       '<span class="flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-gray-200 pt-2 text-gray-500 dark:border-white/10 dark:text-gray-400">' +
         receive +

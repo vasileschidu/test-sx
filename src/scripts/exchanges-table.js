@@ -7811,12 +7811,13 @@
     var pending = !!(entry && entry.status === "pending");
     var withFee = !!(info && info.has && pending);
     var card = document.getElementById("gp-pb-fee-summary");
-    var details = document.getElementById("gp-payment-method-details");
-    if (!card && details) {
+    // Right under the Method of Payment select (user 2026-12-17), above the bank / card / check details.
+    var methodSel = document.querySelector('el-select[name="paymentMethod"]');
+    if (!card && methodSel) {
       card = document.createElement("div");
       card.id = "gp-pb-fee-summary";
       card.className = "w-full max-w-[512px]";
-      details.after(card);
+      methodSel.after(card);
     }
     if (card) {
       var show = !!(pb && key && pending);

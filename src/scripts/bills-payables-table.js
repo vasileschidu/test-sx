@@ -4941,6 +4941,24 @@
         state.allRows = normalizeRows(
           applyStoredPayableOverrides((payload && payload.data) || []),
         );
+        // Demo deep link: ?expand=<bill number or row id> opens that row's details after the skeleton
+        // (e.g. ?pb=1&tab=paid&expand=VR-01129 for the Paid Benefits "Payee got $X").
+        try {
+          var expandKey = new URLSearchParams(window.location.search || "").get("expand");
+          var expandRow = expandKey && state.allRows.filter(function (r) {
+            return r.id === expandKey || r.billNumber === expandKey ||
+              (r.raw && r.raw.billNumber === expandKey);
+          })[0];
+          if (expandRow) {
+            state.expandedRows.add(expandRow.id);
+            window.addEventListener("bp:loading-end", function () {
+              setTimeout(function () {
+                var btn = refs.table.querySelector('[data-expand-id="' + expandRow.id + '"]');
+                if (btn) btn.scrollIntoView({ block: "center", behavior: "smooth" });
+              }, 100);
+            }, { once: true });
+          }
+        } catch (err) {}
         if (!state.columns.length || !state.allRows.length) {
           refs.table.innerHTML =
             '<tbody><tr><td class="px-4 py-12 text-sm text-gray-500">No data available.</td></tr></tbody>';
