@@ -994,6 +994,7 @@
       '<div class="flex min-w-0 grow flex-col gap-0.5">' +
       '<div class="flex min-w-0">' +
       '<span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">' +
+      // Hierarchy: title text-sm (largest) > xs pill (= "Recommended" pill) = xs note.
       '<span class="text-sm/5 font-medium text-gray-900 dark:text-gray-100">Global data updates<span class="sr-only"> enabled</span></span>' +
       '<span class="inline-flex items-center rounded-full border border-gray-200 bg-gray-100 px-1.5 text-xs/4 font-medium text-gray-700 dark:border-white/15 dark:bg-white/10 dark:text-gray-300">' +
       escapeHtml(plan.label) +
@@ -1507,7 +1508,7 @@
         (gdApplyPerField
           ? '<button type="button" data-vp-gd-apply-field="' +
             key +
-            '" class="ml-auto shrink-0 cursor-pointer rounded-sm text-xs/4 font-semibold whitespace-nowrap text-blue-600 transition-colors hover:text-blue-700 active:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:active:text-blue-200 dark:focus-visible:outline-blue-400">Set as current<span class="sr-only"> ' +
+            '" data-tooltip="Replace the current value with the vendor\u2019s update" class="ml-auto shrink-0 cursor-pointer rounded-sm text-xs/4 font-semibold whitespace-nowrap text-blue-600 transition-colors hover:text-blue-700 active:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:active:text-blue-200 dark:focus-visible:outline-blue-400">Set as current<span class="sr-only"> ' +
             escapeHtml(GD_FIELD_LABELS[key]) +
             "</span></button>"
           : "") +
@@ -2114,7 +2115,8 @@
   function gdApplyLink(key, label, ariaLabel) {
     if (!key) {
       return (
-        '<button type="button" data-vp-gd-apply-all' +
+        // Tooltips = shared data-tooltip (body-level, hover + keyboard focus, never clipped). Copy TODO(confirm)
+        '<button type="button" data-vp-gd-apply-all data-tooltip="Replace all current values with the vendor\u2019s updates"' +
         (ariaLabel ? ' aria-label="' + escapeHtml(ariaLabel) + '"' : "") +
         ' class="ml-auto shrink-0 cursor-pointer rounded-sm text-xs/4 font-semibold whitespace-nowrap text-blue-600 transition-colors hover:text-blue-700 active:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:active:text-blue-200 dark:focus-visible:outline-blue-400">' +
         escapeHtml(label) +
@@ -2124,7 +2126,7 @@
     return (
       '<button type="button" data-vp-gd-apply-field="' +
       key +
-      '" class="ml-auto shrink-0 cursor-pointer rounded-sm text-xs/4 font-semibold whitespace-nowrap text-blue-600 transition-colors hover:text-blue-700 active:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:active:text-blue-200 dark:focus-visible:outline-blue-400">Set as current<span class="sr-only"> ' +
+      '" data-tooltip="Replace the current value with the vendor\u2019s update" class="ml-auto shrink-0 cursor-pointer rounded-sm text-xs/4 font-semibold whitespace-nowrap text-blue-600 transition-colors hover:text-blue-700 active:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:active:text-blue-200 dark:focus-visible:outline-blue-400">Set as current<span class="sr-only"> ' +
       escapeHtml(GD_FIELD_LABELS[key]) +
       "</span></button>"
     );
@@ -2410,9 +2412,6 @@
     if (!first && !reduce && el.animate) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "ease-out" });
   }
 
-  var GD_ICON_ARROW_RIGHT =
-    '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="-mr-0.5 size-5"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.19L10.22 5.53a.75.75 0 1 1 1.06-1.06l5 5a.75.75 0 0 1 0 1.06l-5 5a.75.75 0 1 1-1.06-1.06l3.72-3.72H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd" /></svg>';
-
   function gdSetEnableLabel() {
     var d = gdDialog();
     var enable = d.querySelector("[data-vp-gd-enable]");
@@ -2441,8 +2440,8 @@
       ? '<svg class="size-4 animate-spin motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4Z"></path></svg><span>' +
         (state.gdManage ? "Saving\u2026" : "Enabling\u2026") +
         "</span>"
-      : enable.hasAttribute("data-vp-gd-arrow")
-        ? '<span data-vp-gd-enable-label></span>' + GD_ICON_ARROW_RIGHT
+      : enable.hasAttribute("data-vp-gd-label-span")
+        ? '<span data-vp-gd-enable-label></span>' // text only (arrow removed, Andrian 2026-12-18)
         : "";
     if (!busy) gdSetEnableLabel();
     if (!busy && state.gdManage) enable.disabled = !gdSelectedPlan() || gdSelectedPlan() === state.gdManage;
