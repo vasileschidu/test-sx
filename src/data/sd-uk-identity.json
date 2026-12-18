@@ -7,7 +7,7 @@
       "placeholder": "e.g. 123456789",
       "minLength": 1,
       "maxLength": 12,
-      "requiredMessage": "Claim number is required"
+      "requiredMessage": "Claim number is required."
     },
     {
       "id": "postcode",
@@ -16,7 +16,7 @@
       "format": "postcode",
       "minLength": 5,
       "maxLength": 8,
-      "requiredMessage": "Postal code is required"
+      "requiredMessage": "Postal code is required."
     }
   ],
   "demoInvalidRule": "An answer made only of zeros counts as incorrect."

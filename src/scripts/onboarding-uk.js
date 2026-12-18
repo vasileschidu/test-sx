@@ -39,7 +39,10 @@
       '[data-uk-fca="closed"]{align-self:center;max-width:24rem;margin-top:-16px}' +
       // UK only: the desktop substeps bar (JS-rendered, Tailwind classes a frame late) keeps its 38px from the
       // first paint, so the h1 below doesn't jump. US keeps its own load behaviour (Andrian: no US changes).
-      '@media (min-width:1024px){[data-ob-substeps]{min-height:38px}}';
+      '@media (min-width:1024px){[data-ob-substeps]{min-height:38px}}' +
+      // VC summary: "Get Card Now" without the arrow (Anna review, Andrian 2026-12-16; Figma 5.5). The button markup is the
+      // US page's, so it is hidden here, from the first paint.
+      '[data-vcs-submit]>img[src$="icon-arrow-narrow-right.svg"]{display:none}';
     document.head.appendChild(style);
   })();
   var CONTACT_PATH = '../../data/sd-uk-client-contact.json';
@@ -136,7 +139,30 @@
     });
   }
 
+  /**
+   * UK: every red validation message ends with "." (Anna review, Andrian 2026-12-16, SD [Versioning] 22957:68733).
+   * The messages come from shared scripts (OBField, decline, receipt e-mail, SX CoP) that US keeps unchanged, so the
+   * full stop is added here, on the red message text (`text-red-600`) as it is shown. A line ending in ":" (the list
+   * intro) or other punctuation is left as is; lists are skipped. Runs before paint (MutationObserver microtask).
+   */
+  function punctuate(el) {
+    if (el.closest('li') || el.querySelector('ul, ol, li, svg, img')) return;
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    var last = null;
+    for (var n = walker.nextNode(); n; n = walker.nextNode()) if (n.nodeValue.trim()) last = n;
+    if (!last || !/[A-Za-z0-9)\]’'"]\s*$/.test(last.nodeValue)) return;
+    last.nodeValue = last.nodeValue.replace(/\s*$/, '.');
+  }
+  function punctuateAll() {
+    Array.prototype.forEach.call(document.querySelectorAll('.text-red-600'), punctuate);
+  }
+
+  function watchMessages() {
+    punctuateAll();
+    new MutationObserver(punctuateAll).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+
   // After onboarding-sidebar.js has rendered the menu and footers (its listener is registered first).
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { init(); watchMessages(); });
+  else { init(); watchMessages(); }
 })();

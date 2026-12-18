@@ -30,6 +30,14 @@ window.SDUkVCard = (function () {
 
   if (!window.OBFlow || !window.OBFlow.isUK || !window.OBFlow.isUK()) return null;
 
+  // Receive Payment scenario "VC only" (paywall.js, Andrian 2026-12-16): no bank method, so no "I'd rather send it directly to my
+  // bank account" link (Figma "🇬🇧 UK Virtual Card"). Static CSS, so it is gone from the first paint.
+  if (window.SDOnboardingContext && window.SDOnboardingContext.getState().ukPayMethods === 'vc-only') {
+    var noBank = document.createElement('style');
+    noBank.textContent = '[data-vc-bank]{display:none}';
+    document.head.appendChild(noBank);
+  }
+
   var DATA_PATH = '../../data/sd-uk-virtual-card.json';
   var ASSETS = '../../assets/onboarding/';
 
@@ -182,10 +190,8 @@ window.SDUkVCard = (function () {
 
   function summaryGroups(t, vc, business, country) {
     var s = t.sections;
-    var address = summaryRow('Billing Address', [
-      vc.address1 + (vc.address2 ? ', ' + vc.address2 : ''),
-      [vc.city, vc.postcode].filter(Boolean).join(' ') + ', ' + country
-    ]);
+    // One line each, empty Address Line 2 skipped (Anna review, Andrian 2026-12-16, Figma 5.5).
+    var address = summaryRow('Billing Address', [vc.address1, vc.address2, vc.city, vc.postcode, country]);
     var contact = summaryRow('Phone Number', [phone(vc.phone)]) + summaryRow('Email', [vc.email]);
     var first = business
       ? summaryGroup('business', s.business,
@@ -235,7 +241,8 @@ window.SDUkVCard = (function () {
     listEl.innerHTML = t.consents.map(function (c) {
       var html = esc(c.text).replace(/\{([\w-]+)\}/g, function (m, id) {
         var d = docs[id];
-        return d ? '<button type="button" data-ukvc-doc="' + id + '" class="' + LINK + '">' + esc(d.name) + '</button>' : m;
+        // linkName: only "Terms & Conditions" is the link in "…agree to Virtual Card Terms & Conditions." (Anna review 2026-12-16).
+        return d ? '<button type="button" data-ukvc-doc="' + id + '" class="' + LINK + '">' + esc(d.linkName || d.name) + '</button>' : m;
       });
       return '<li>' +
         '<app-checkbox class="w-full" input-id="ukvc-consent-' + c.id + '" data-ukvc-consent="' + c.id + '"' + (checked[c.id] ? ' checked' : '') + '>' + html + '</app-checkbox>' +

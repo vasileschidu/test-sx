@@ -193,6 +193,24 @@ Dark mode came from main (Vasile, `theme-init.js`, `?theme=dark|light`, class-ba
   with the override blocked (`ctx.route(/file\.css/, r => r.abort())`) to prove the file is what makes the difference.
 - Python string edits: never write `\"` inside a `'''` / `"""` replacement meant for JS: it lands as `""` in the file.
 - Shared opt-ins on `OBVirtualCardHow.open`: also `generic` (UK, Andrian 2026-12-10: the US sample card from Figma 19555:31189 with "£", no "debit", "EXP." for "VALID THRU", "CARDHOLDER NAME" for "CARD HOLDER", no Mastercard; no Trademark Disclaimer, no Digital Wallet; title exactly as US: "Here’s a Sample" + "Virtual Card").
+- **Anna review in the app (sd-sandbox 2026-12-16, Figma SD Versioning 22957:68733):** `OBVirtualCardHow.open` `generic` now = one-line
+  title "Here’s a Virtual Card Sample" (18/24 medium), the UK card (`ukSampleCard`: no amount, "CVC:" + pill, 4 centred pills,
+  "EXP. ● / ●", CARDHOLDER NAME 13.5) and the usage text in a `bg-gray-50 dark:bg-white/5 rounded-lg p-4` box (supersedes the
+  2026-12-10 "US title" note). UK red messages end with "." : UK-only strings fixed at source (virtual-card.js validateUK +
+  required message when UK, sd-uk-*.json); the shared ones (OBField, receipt e-mail, …) get the "." from onboarding-uk.js
+  (MutationObserver on `.text-red-600`, skips lists and text ending in ":" or other punctuation). UK address = 5 lines (AL1, AL2,
+  City, Postcode, "United Kingdom"; empty AL2 dropped) on VC summary, bank summary and bank receipt. "Get Card Now" arrow hidden
+  by static CSS in onboarding-uk.js (first paint). Consent 1 link text = `terms.linkName` ("Terms & Conditions").
+- UK "Receive Payment scenario" (paywall.js, Andrian 2026-12-16): section "Payment methods" Both | Bank disabled | VC disabled and
+  section "Single method" VC only | Bank only, one choice (sd-uk-scenario `group`: shared radio name, a pick clears the other
+  section; Andrian rejected the 5-option wrap). `?methods=both|vc|bank|vc-only|bank-only`, state `ukPayMethods`. "… only" leaves
+  the other row out (data index kept for the click); "VC only" also hides the VC form's "I'd rather … bank account" link
+  (static CSS in sd-uk-vcard.js).
+- **Terms of Use / Privacy Policy = external pages in every SD flow** (Andrian 2026-12-16 "Pune peste tot"):
+  smart-enroll.com/terms-of-use/EN and /privacy-policy/EN, `target=_blank rel=noopener`. `src/scripts/sd-terms-links.js`
+  (SD-only, on every onboarding page) swaps any button/link whose whole text is one of the two names for an `<a data-sd-ext>`
+  with the same classes (headings skipped); sd-link-restore.css lists `a[data-sd-ext]` next to the buttons it restores.
+  OBConsents "Review" still opens the accept dialog; VC T&C and E-Sign keep their dialogs. Shared scripts untouched.
 - UK sign dialog: pass `name: ''` to `OBSign.open` in the UK paths only (onboarding-sign.js untouched; US keeps the prefill).
 - Figma "Separator Doted" lines (0 high in auto-layout) take no height: the next section starts on them. In code give the
   1px line `-mb-px`, or a 3-row receipt ends up 3px taller than Figma. Dash 5/5 #d1d5db = `bg-[linear-gradient(to_right,#d1d5db_50%,transparent_50%)] bg-size-[10px_1px]`.
@@ -357,6 +375,11 @@ Lessons: <new pitfalls; also add them to the right skill file>
   5.8 (Individual) | Sign Draw, Processing | 5.2.0 (Individual) || 6.3 | 6.10 | 6.16 | 6.2.0 | CoP 6.3.1 row (+ note).
   17 arrows, desktop frames, lanes in the 2048 gaps, bands at y −267/−331 (row 1) and 4400–4800 (between rows).
 - When the full page changes, the derived pages do not follow: re-clone the changed section.
+- 2026-12-16: Anna's review fixes are applied on BOTH SD Versioning UK pages (VC 22957:47204 and FPS & VC 22957:68733): phone prefix flag 50 % + chevron gray/300; calendar-open screens deleted (incl. bank 6.9.1); How-to modal + detached sample card; periods on red validations; address 18 Victoria Road / Unit 1 / Saltney / CH4 8SS (summaries 5 lines incl. bank 6.13; bank receipts 6.2.x keep 2 lines); Get Card Now without arrow; consent 1 link only on "Terms & Conditions". E-Sign Consent was added for Business and then REVERTED (Andrian 2026-12-16): Business consent 2 and footers stay "Terms of Use and/• Privacy Policy" like Individual. FPS page keeps both payment methods, "I'd rather…", 4.0.1/4.0.2 and the 4.1 copy.
+- VC page, 2026-12-16 (Anna/Andrian): calendar-open rows 5.9 / 5.9.2 deleted. "How you can use your Virtual Card" modal (5.4, 5.4.2, 5.2.1): one-line title "Here’s a Virtual Card Sample" (Inter Medium 18/24, like the other SD modal titles), the usage text in a gray/50 box (radius 8, p-16), no "?", "CVC are required".
+  Sample card there (Anna's email reference, Andrian 2026-12-16): the `VCN/Sample Card (masked)` instances are DETACHED as "VCN/Sample Card (masked) – UK" (280x178). No £/amount; "CVC:" + blob top-right; 4 number blobs 51x15 (x 18/82/146/210, centre y 71) with dashes; centred "EXP. ▭ / ▭" (20x10 blobs, centre y 107); CARDHOLDER NAME 13.5 px at x 18, centre y 152.
+- VC page, Anna review 2026-12-16 (Andrian approved): "I'd rather send it directly to my bank account" link removed from every 5.x frame; the Choose Payment Method list shows only "Instant Virtual Card" (bank row removed from 4.0, 4.1, 4.2, 4.3; the 4.0.1 "Bank disabled" and 4.0.2 "VC disabled" rows deleted (Andrian 2026-12-16), subsection "Choose Payment Method" 1184 high, modal subsections moved up 2560 (512 gaps), section 4 now 6432 high). This supersedes the note above that the link stays.
+- **UK phone country prefix = locked (Anna review + Andrian, 2026-12-16, SD [Versioning] page "🇬🇧 UK Virtual Card" 22957:47204):** UK is always +44. Only the flag and the chevron in `Country code (GB)` (inside the Phone Number input) look disabled: `Flags` instance opacity 50 %, chevron `gray/300`. The prefix frame keeps its original look (no fill, no divider, radius 6). Andrian rejected a grey `gray/50` prefix box. **Exception to sd-visual-review "flags stay full colour on disabled fields":** that rule still holds for the locked Country field, but not for this phone prefix. The number part stays a normal input. 78 frames carry this. **App done 2026-12-16** (virtual-card.js prefixFlag branch, VC + bank Account Information): flag `opacity-50`, inline chevron `text-gray-300 dark:text-gray-600`.
 
 ### UK Flow page (decision by Andrian, 2026-12-11)
 - "📝 Sign to authorize payment (if Required)" sits between the VC row (6) and the Bank row (8): shared by both paths. Never move or resize it; keep other sections clear of it.
