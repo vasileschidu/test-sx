@@ -2328,7 +2328,7 @@
           row("Payment amount", formatCurrency(info.gross, cur)) +
           row(info.name, "−" + formatCurrency(info.fee, cur)) +
           '<div class="self-stretch border-t border-gray-200 dark:border-white/10"></div>' +
-          row("You received", formatCurrency(info.net, cur), true) +
+          row("Net amount", formatCurrency(info.net, cur), true) +
         "</div>" +
       "</div>" +
       "</div>"
@@ -2359,8 +2359,8 @@
         "</div>" +
         pb.lockedNotice({
           feature: "documents",
-          title: "Documents are locked", // TODO(confirm)
-          text: "Viewing and downloading documents is included with Card and ACH Plus payments.", // TODO(confirm)
+          title: "Documents are locked.", // TODO(confirm)
+          text: "Included with Card and ACH Plus payments.", // TODO(confirm)
         }) +
         "</div>" +
         "</div>"

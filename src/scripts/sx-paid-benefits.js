@@ -90,16 +90,13 @@
     var title = opts.title || "Locked"; // TODO(confirm)
     var text = opts.text || "Included with Card and ACH Plus payments."; // TODO(confirm)
     var cta = opts.cta || "Unlock access"; // TODO(confirm)
+    // Compact one-line notice (Cristian 2026-12-18: the card felt too big; smaller and aligned with the rest).
     return (
-      '<div data-pb-locked="' + esc(opts.feature || "documents") + '" class="flex w-full max-w-2xl items-start gap-3 rounded-md bg-gray-50 p-4 outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/5 dark:outline-white/10">' +
-        '<span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-gray-500 inset-ring inset-ring-gray-200 dark:bg-white/10 dark:text-gray-400 dark:inset-ring-white/10">' + icon("size-4") + "</span>" +
-        '<div class="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">' +
-          '<div class="flex min-w-0 flex-col">' +
-            '<p class="text-sm/5 font-medium text-gray-900 dark:text-white">' + esc(title) + "</p>" +
-            '<p class="text-sm/5 text-gray-500 dark:text-gray-400">' + esc(text) + "</p>" +
-          "</div>" +
-          '<button type="button" command="show-modal" commandfor="' + DIALOG_ID + '" data-pb-unlock="' + esc(opts.feature || "documents") + '" class="' + SECONDARY_SM + ' shrink-0 self-start sm:self-center">' + esc(cta) + "</button>" +
-        "</div>" +
+      '<div data-pb-locked="' + esc(opts.feature || "documents") + '" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm/5">' +
+        icon("size-4 shrink-0 text-gray-400 dark:text-gray-500") +
+        '<span class="font-medium text-gray-900 dark:text-white">' + esc(title) + "</span>" +
+        '<span class="text-gray-500 dark:text-gray-400">' + esc(text) + "</span>" +
+        '<button type="button" command="show-modal" commandfor="' + DIALOG_ID + '" data-pb-unlock="' + esc(opts.feature || "documents") + '" class="cursor-pointer rounded-sm font-semibold text-blue-600 transition-colors hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-400">' + esc(cta) + "</button>" +
       "</div>"
     );
   }
