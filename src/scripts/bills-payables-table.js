@@ -1159,10 +1159,10 @@
       '<div class="' + DETAIL_LABEL + '">Amount</div>' +
       '<div class="flex-1 p-4">' +
         '<div class="flex w-full max-w-md flex-col gap-2 rounded-md bg-gray-50 p-4 outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/5 dark:outline-white/10">' +
-          line("Amount paid", formatMoney(info.gross, cur)) +
-          line(info.name + ", paid by payee", "−" + formatMoney(info.fee, cur)) +
+          line("Payment amount", formatMoney(info.gross, cur)) +
+          line(info.name, "−" + formatMoney(info.fee, cur)) +
           '<div class="self-stretch border-t border-gray-200 dark:border-white/10"></div>' +
-          line("Payee received", formatMoney(info.net, cur), true) +
+          line("Net amount", formatMoney(info.net, cur), true) +
         "</div>" +
       "</div>" +
       "</div>"
@@ -4094,7 +4094,7 @@
                   var pb = window.SXPaidBenefits;
                   var info = pb && pb.netSettled ? pb.netSettled(row) : null;
                   return info
-                    ? '<span data-pb-net class="block text-xs/4 font-normal text-gray-500 dark:text-gray-400">Payee got ' +
+                    ? '<span data-pb-net class="block text-xs/4 font-normal text-gray-500 dark:text-gray-400">Net ' +
                         escapeHtml(formatMoney(info.net, row.currency)) + "</span>"
                     : "";
                 })() +
@@ -4942,7 +4942,7 @@
           applyStoredPayableOverrides((payload && payload.data) || []),
         );
         // Demo deep link: ?expand=<bill number or row id> opens that row's details after the skeleton
-        // (e.g. ?pb=1&tab=paid&expand=VR-01129 for the Paid Benefits "Payee got $X").
+        // (e.g. ?pb=1&tab=paid&expand=VR-01129 for the Paid Benefits "Net $X").
         try {
           var expandKey = new URLSearchParams(window.location.search || "").get("expand");
           var expandRow = expandKey && state.allRows.filter(function (r) {
