@@ -7791,7 +7791,7 @@
         (optRow || line).insertAdjacentHTML(
           "beforeend",
           '<span data-pb-gp-fee class="ml-auto shrink-0 pl-2 text-xs/5 font-medium whitespace-nowrap tabular-nums in-[el-selectedcontent]:hidden ' +
-            (fee.has ? "text-gray-900 dark:text-white" : "text-gray-700 dark:text-gray-300") + '">' +
+            (fee.has || (pb.feeApplies && pb.feeApplies(key)) ? "text-gray-900 dark:text-white" : "text-gray-700 dark:text-gray-300") + '">' +
             escapeHtml(pb.rowFee(key, amount, entry && entry.currency)) + "</span>",
         );
       }
@@ -11487,6 +11487,26 @@
   if (exportButton && window.TableExport) {
     window.TableExport.attach(exportButton, { name: "smart-exchange", getData: getExportData });
   }
+
+  // Expanded rows show Account Details unmasked by default, no Reveal Details button (user 2026-12-18).
+  // Uses the table's own reveal handler once, so values, copy buttons and icons stay in the revealed state.
+  (function autoRevealAccountDetails() {
+    function run(root) {
+      root.querySelectorAll('#exchanges-table [data-ach-reveal-toggle]:not([data-auto-revealed])').forEach(function (btn) {
+        btn.setAttribute("data-auto-revealed", "");
+        if (btn.getAttribute("data-revealed") !== "true") btn.click();
+        btn.hidden = true;
+        var cell = btn.parentElement;
+        if (cell && cell.children.length === 2 && cell.firstElementChild.tagName === "SPAN" && !cell.firstElementChild.textContent.trim()) cell.hidden = true;
+      });
+    }
+    function start() {
+      run(document);
+      new MutationObserver(function () { run(document); }).observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+    else start();
+  })();
 
   window.initSmartExchangePage = init;
   init();
