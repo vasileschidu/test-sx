@@ -1357,10 +1357,7 @@
       { label: "W9", cur: badge(p.w9), html: badge(p.w9) },
     ];
     if (vpPage() === "v2") {
-      // v2 (Figma): "Record ID", no W9 row.
-      list = list.filter(function (f) {
-        return f.label !== "W9";
-      });
+      // v2 (Figma): "Record ID"; W9 kept like v1 (Andrian 2026-12-18).
       list.forEach(function (f) {
         if (f.label === "ID") f.label = "Record ID";
       });
@@ -2740,12 +2737,19 @@
       row("Onboarded Since", escapeHtml(p.onboardedSince)) +
       gdRow("billingAddress", gdEffective("billingAddress", p.billingAddress).map(escapeHtml).join("<br />")) +
       row("Payment Terms", escapeHtml(p.paymentTerms)) +
-      gdRow("tin", p.tin === "present" ? presentBadge() : "---");
+      gdRow("tin", p.tin === "present" ? presentBadge() : "---") +
+      row("W9", p.w9 === "present" ? presentBadge() : "---"); // as v1 (Andrian 2026-12-18)
     if (gdVariant === "f" && gdCount() && !gdClean()) body = gdSideBySideCompact();
     // Inside the gray box the inner gray surfaces (By field box, Side by side column) turn white.
     body = body
-      .split("self-stretch rounded-md bg-gray-50 px-2.5 py-2.5 dark:bg-white/5")
-      .join("self-stretch rounded-md bg-white px-2.5 py-2.5 ring-1 ring-gray-900/5 dark:bg-white/5 dark:ring-white/10")
+      // By field "Vendor's update" in v2 = compact inset box one step darker than the gray box (Andrian 2026-12-18,
+      // option B; v1 keeps its callout): bg-gray-100 / dark white/5, rounded-md px-3 py-2, no ring; 6 px under the
+      // current value (cell gap-1 + mt-0.5, = v1), caption -> value 2 px, then the normal 16 px row gap (= v1).
+      // Value font-medium gray-900 / dark gray-100.
+      .split("mt-0.5 flex min-w-0 flex-col gap-0.5 self-stretch rounded-md bg-gray-50 px-2.5 py-2.5 dark:bg-white/5")
+      .join("mt-0.5 flex min-w-0 flex-col gap-0.5 self-stretch rounded-md bg-gray-100 px-3 py-2 dark:bg-white/5")
+      .split('<div class="text-sm/5 text-gray-900 dark:text-white">')
+      .join('<div class="text-sm/5 font-medium text-gray-900 dark:text-gray-100">')
       // Side by side: the "Updated" column blends into the gray box (Andrian 2026-12-18): no white card, a hairline
       // divider from "Current"; it stays inside the box padding (no -mr-* bleed, which v1's card padding allows).
       .split("-ml-1 rounded-md bg-gray-50 dark:bg-white/5")
@@ -2771,7 +2775,7 @@
       .split("motion-reduce:transition-none font-medium text-gray-900 dark:text-white")
       .join("motion-reduce:transition-none font-medium text-gray-900 dark:text-gray-100");
     // No overflow-hidden on the box (it clipped the Record ID "Copy" tooltip): the ribbon rounds its own bottom corners.
-    var ribbon = gdRibbon().split("px-6 py-2.5").join("rounded-b-lg px-4 py-2.5");
+    var ribbon = gdRibbon().split("px-6 py-2.5").join("rounded-b-lg px-6 py-2.5"); // aligned with the p-6 rows
     body = v2Rows(body)
       // Side by side in v2's narrower column: labels and current values wrap instead of being cut ("Onboarded Si…").
       .split("col-span-6 truncate pr-2")
@@ -2781,7 +2785,8 @@
     return (
       '<div class="' +
       V2_BOX +
-      '"><div class="flex flex-col gap-2 p-4">' +
+      // v1 description-list rhythm (Andrian 2026-12-18): rows 16 px apart (gap-4), 24 px padding (p-6), like v1's card.
+      '"><div class="flex flex-col gap-4 p-6">' +
       body +
       "</div>" +
       ribbon +
@@ -2797,7 +2802,7 @@
   function v2ContactBox() {
     var v = state.vendor;
     return v2Rows(
-      '<div class="flex flex-col gap-2 p-4 ' +
+      '<div class="flex flex-col gap-4 p-6 ' +
       V2_BOX +
       '">' +
       row("Contact person", escapeHtml(v.contactName || v.name)) +
