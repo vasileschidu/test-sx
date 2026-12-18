@@ -175,7 +175,7 @@
   // ---- Method of payment panel (TCDM-5310) + fee explainer (TCDM-5311) ------------------------------------
 
   // Demo fee table (PB-17 back office; values are placeholders, Fee levels not set — TODO(confirm)).
-  // ?pbcheck=payor = the payor bears the Check fee, so the supplier sees "No fee" (PB-19).
+  // ?pbcheck=payor = the payor bears the Check fee, so the supplier sees "Fee applies" with no amount (PB-19).
   // ?pbfees=off   = the fee display setting is off (section 4): no fee labels, tags and explainer stay.
   // Both are kept for the tab (sessionStorage) like ?pb, so the demo panel can set them.
   function setting(name, key, fallback) {
@@ -187,15 +187,23 @@
   }
   var CHECK_KEY = "sx_pb_check_v1";
   var FEES_KEY = "sx_pb_fees_v1";
-  // Cristian 2026-12-17: only ACH Plus has a fee for now, so Check defaults to "payor pays" (no fee for the payee).
+  // Check defaults to "payor pays": no amount for the payee, the row says "Fee applies" (spec section 3; user 2026-12-18).
   var CHECK_PAYOR = setting("pbcheck", CHECK_KEY, "payor") === "payor";
   var FEES_SHOWN = setting("pbfees", FEES_KEY, "on") !== "off";
   var METHODS = {
     card: { name: "Accept Card Payment", fee: null, full: true },
     "bank-account": { name: "Send to Bank Account", fee: null, full: false },
     "ach-plus": { name: "ACH Plus", fee: { type: "flat", value: 10 }, full: true }, // Cristian 2026-12-17: flat $10 (was 3%). TODO(confirm)
-    check: { name: "Request External Check", fee: CHECK_PAYOR ? null : { type: "flat", value: 25 }, full: false },
+    // Spec section 3: Check "Fee applies", structure pending confirmation. With no amount set (payor-pays demo
+    // default) the payee sees "Fee applies" instead of an amount (user 2026-12-18). TODO(confirm)
+    check: { name: "Request External Check", fee: CHECK_PAYOR ? null : { type: "flat", value: 25 }, applies: CHECK_PAYOR, full: false },
   };
+  var FEE_APPLIES = "Fee applies"; // TODO(confirm)
+  /** A fee exists but has no amount to show yet (Check). */
+  function feeApplies(method) {
+    var m = METHODS[method];
+    return !!(m && !m.fee && m.applies);
+  }
 
   function money(amount, currency) {
     try {
@@ -235,6 +243,7 @@
   /** Fee for this payment, right of the row: "$10.00 fee" (a percentage fee shows "$30.00 fee", or "3% fee" with no amount), "No fee". */
   function rowFee(method, amount, currency) {
     var m = METHODS[method];
+    if (m && !m.fee && m.applies) return FEE_APPLIES;
     if (!m || !m.fee) return "No fee";
     return amount > 0 ? money(feeAmount(m.fee, amount), currency) + " fee" : feeLabel(m.fee, currency);
   }
@@ -286,7 +295,7 @@
         radios[i].insertAdjacentHTML(
           "beforebegin",
           '<span data-pb-fee="' + key + '" class="shrink-0 text-right text-xs/4 font-medium whitespace-nowrap tabular-nums ' +
-            (m.fee ? "text-gray-900 dark:text-white" : "text-gray-700 dark:text-gray-300") + '">' +
+            (m.fee || m.applies ? "text-gray-900 dark:text-white" : "text-gray-700 dark:text-gray-300") + '">' +
             esc(rowFee(key, amount, ctx.currency)) + "</span>",
         );
       }
@@ -365,7 +374,9 @@
       ? BENEFITS.map(function (t) { return item(CHECK_ICON, t); }).join("")
       : item(LOCK_MINI, "Benefits such as viewing your payment documents can be unlocked later in SMART Exchange.");
     var receive = "";
-    if (amount > 0) {
+    if (m.applies && !m.fee) {
+      receive = '<span>A fee applies to checks. See About fees.</span>'; // TODO(confirm)
+    } else if (amount > 0) {
       var info = feeFor(key, amount);
       receive = info.has && FEES_SHOWN
         ? '<span class="tabular-nums">' + esc(money(info.gross, currency)) + " − " + esc(money(info.fee, currency)) + " fee =</span>" +
@@ -397,7 +408,7 @@
     // unlock later). Each card lists its methods with the fee for this payment on the right.
     var feeRow = function (key, label) {
       var m = METHODS[key];
-      var value = !m.fee ? (key === "bank-account" ? "Free" : "No fee") : amount > 0 ? money(feeAmount(m.fee, amount), cur) : feeLabel(m.fee, cur);
+      var value = m.applies && !m.fee ? FEE_APPLIES : !m.fee ? (key === "bank-account" ? "Free" : "No fee") : amount > 0 ? money(feeAmount(m.fee, amount), cur) : feeLabel(m.fee, cur);
       var how = m.fee ? (m.fee.type === "percent" ? m.fee.value + "% of the payment" : "Flat fee") : "";
       return '<div class="flex items-baseline justify-between gap-4">' +
         '<span class="text-sm/5 font-medium text-gray-900 dark:text-white">' + esc(label) +
@@ -414,7 +425,7 @@
     };
     var chip = function (key, label, iconName) {
       var m = METHODS[key];
-      var value = !m.fee ? (key === "bank-account" ? "Free" : "No fee") : amount > 0 ? money(feeAmount(m.fee, amount), cur) + " fee" : feeLabel(m.fee, cur);
+      var value = m.applies && !m.fee ? FEE_APPLIES : !m.fee ? (key === "bank-account" ? "Free" : "No fee") : amount > 0 ? money(feeAmount(m.fee, amount), cur) + " fee" : feeLabel(m.fee, cur);
       return '<span class="inline-flex items-center gap-1.5 rounded-md bg-white px-1.5 py-1 text-xs/4 ring-1 ring-gray-200 ring-inset dark:bg-white/5 dark:ring-white/10">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="size-4 shrink-0 text-gray-600 dark:text-gray-400"><path stroke-linecap="round" stroke-linejoin="round" d="' + MOP_ICON[iconName] + '"/></svg>' +
         '<span class="font-medium text-gray-950 dark:text-white">' + esc(label) + "</span>" +
@@ -489,7 +500,7 @@
     return [
       { id: "pb", label: "Paid Benefits", hint: "Payor and payee both flagged", on: ON, set: function (v) { sessionStorage.setItem(KEY, v ? "1" : "0"); } },
       { id: "fees", label: "Show fees", hint: "Fee next to each method", on: FEES_SHOWN, needsPb: true, set: function (v) { sessionStorage.setItem(FEES_KEY, v ? "on" : "off"); } },
-      { id: "check", label: "Payor pays Check fee", hint: "Check shows No fee", on: CHECK_PAYOR, needsPb: true, set: function (v) { sessionStorage.setItem(CHECK_KEY, v ? "payor" : "payee"); } },
+      { id: "check", label: "Payor pays Check fee", hint: "Check shows Fee applies", on: CHECK_PAYOR, needsPb: true, set: function (v) { sessionStorage.setItem(CHECK_KEY, v ? "payor" : "payee"); } },
     ];
   }
 
@@ -599,6 +610,7 @@
     badge: badge,
     shortLine: function (key) { return SHORT[key] || ""; },
     rowFee: rowFee,
+    feeApplies: feeApplies,
     infoButton: infoButton,
     details: detailsHtml,
     aboutFeesButton: aboutFeesButton,
