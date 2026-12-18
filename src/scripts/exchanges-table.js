@@ -7791,7 +7791,7 @@
         (optRow || line).insertAdjacentHTML(
           "beforeend",
           '<span data-pb-gp-fee class="ml-auto shrink-0 pl-2 text-xs/5 font-medium whitespace-nowrap tabular-nums in-[el-selectedcontent]:hidden ' +
-            (fee.has ? "text-gray-900 dark:text-white" : "text-gray-700 dark:text-gray-300") + '">' +
+            (fee.has || (pb.feeApplies && pb.feeApplies(key)) ? "text-gray-900 dark:text-white" : "text-gray-700 dark:text-gray-300") + '">' +
             escapeHtml(pb.rowFee(key, amount, entry && entry.currency)) + "</span>",
         );
       }
