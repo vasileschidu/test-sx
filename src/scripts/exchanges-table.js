@@ -11488,6 +11488,26 @@
     window.TableExport.attach(exportButton, { name: "smart-exchange", getData: getExportData });
   }
 
+  // Expanded rows show Account Details unmasked by default, no Reveal Details button (user 2026-12-18).
+  // Uses the table's own reveal handler once, so values, copy buttons and icons stay in the revealed state.
+  (function autoRevealAccountDetails() {
+    function run(root) {
+      root.querySelectorAll('#exchanges-table [data-ach-reveal-toggle]:not([data-auto-revealed])').forEach(function (btn) {
+        btn.setAttribute("data-auto-revealed", "");
+        if (btn.getAttribute("data-revealed") !== "true") btn.click();
+        btn.hidden = true;
+        var cell = btn.parentElement;
+        if (cell && cell.children.length === 2 && cell.firstElementChild.tagName === "SPAN" && !cell.firstElementChild.textContent.trim()) cell.hidden = true;
+      });
+    }
+    function start() {
+      run(document);
+      new MutationObserver(function () { run(document); }).observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+    else start();
+  })();
+
   window.initSmartExchangePage = init;
   init();
 })();
