@@ -1587,6 +1587,9 @@
         typeof entry.paymentMethodEnding === "string"
           ? entry.paymentMethodEnding
           : "",
+      // SX Paid Benefits demo: "ach-plus" | "check" (net-settled / limited access, sx-paid-benefits.js).
+      paidBenefitMethod:
+        typeof entry.paidBenefitMethod === "string" ? entry.paidBenefitMethod : "",
       status: normalizeStatusValue(entry.status),
       payeeId:
         typeof entry.payeeId === "string"
@@ -1791,6 +1794,9 @@
   function renderCellValue(col, entry) {
     switch (col.type) {
       case "paymentMethod":
+        // SX Paid Benefits: an ACH Plus payment says so (net-settled, full access).
+        if (IS_SUPPLIER_PORTAL && entry.paidBenefitMethod === "ach-plus" && window.SXPaidBenefits && window.SXPaidBenefits.on())
+          return '<span class="truncate text-sm font-medium text-gray-900 dark:text-white">ACH Plus</span>';
         return renderPaymentMethod(entry);
       case "status":
         return renderStatus(getDisplayStatus(entry));
@@ -1801,12 +1807,18 @@
     switch (col.key) {
       case "amount":
         if (IS_SUPPLIER_PORTAL) {
+          // SX Paid Benefits (TCDM-5313): a net-settled payment shows the net amount under the gross one.
+          var pbNet = window.SXPaidBenefits && window.SXPaidBenefits.netSettled ? window.SXPaidBenefits.netSettled(entry) : null;
           return (
             '<span class="font-medium text-gray-900 dark:text-white">' +
             formatCurrency(entry.amount, entry.currency) +
             '</span> <span class="font-normal text-gray-500 dark:text-gray-400">' +
             escapeHtml(entry.currency) +
-            "</span>"
+            "</span>" +
+            (pbNet
+              ? '<span data-pb-net class="block text-xs/4 font-normal text-gray-500 dark:text-gray-400">Net ' +
+                formatCurrency(pbNet.net, entry.currency) + "</span>"
+              : "")
           );
         }
         return (
@@ -2294,9 +2306,66 @@
     );
   }
 
+  /**
+   * SX Paid Benefits (TCDM-5313, PB-13 / PB-14): a net-settled payment gets an Amount section with the fee as its own
+   * line item, Gross → Fee → Net, even when the payment came with no line items. Copy TODO(confirm).
+   */
+  function buildPaidBenefitAmountSection(entry) {
+    var pb = window.SXPaidBenefits;
+    var info = IS_SUPPLIER_PORTAL && pb && pb.netSettled ? pb.netSettled(entry) : null;
+    if (!info) return "";
+    var cur = entry.currency;
+    var row = function (label, value, strong) {
+      return '<div class="grid grid-cols-2 gap-4 self-stretch">' +
+        '<span class="text-sm font-medium text-gray-900 dark:text-gray-100">' + escapeHtml(label) + "</span>" +
+        '<span class="text-right text-sm ' + (strong ? "font-semibold text-gray-900 dark:text-white" : "font-normal text-gray-700 dark:text-gray-300") + '">' + escapeHtml(value) + "</span></div>";
+    };
+    return (
+      '<div class="flex" data-pb-amount>' +
+      '<div class="' + DETAIL_LABEL + '">Amount</div>' +
+      '<div class="flex-1 p-4">' +
+        '<div class="flex w-full max-w-md flex-col gap-2 rounded-md bg-gray-50 p-4 outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/5 dark:outline-white/10">' +
+          row("Payment amount", formatCurrency(info.gross, cur)) +
+          row(info.name, "−" + formatCurrency(info.fee, cur)) +
+          '<div class="self-stretch border-t border-gray-200 dark:border-white/10"></div>' +
+          row("Net amount", formatCurrency(info.net, cur), true) +
+        "</div>" +
+      "</div>" +
+      "</div>"
+    );
+  }
+
   function buildAttachmentsSection(entry) {
     var attachments = entry.details.attachments;
     if (!attachments || !attachments.length) return "";
+
+    // SX Paid Benefits (TCDM-5315, PB-08 / PB-10): free ACH or Check from a Paid Benefit Payor — the documents
+    // still show that they exist, but view and download are locked, with the option to purchase (TCDM-5314).
+    var pb = window.SXPaidBenefits;
+    if (IS_SUPPLIER_PORTAL && pb && pb.locked(entry, "documents")) {
+      var chips = attachments
+        .map(function (att) {
+          return pb.lockedSample(att.name || "");
+        })
+        .join("");
+      return (
+        '<div class="flex">' +
+        '<div class="' +
+        DETAIL_LABEL +
+        '">Attachments</div>' +
+        '<div class="flex-1 p-4 flex flex-col items-start gap-3">' +
+        '<div class="flex flex-wrap items-start gap-3">' +
+        chips +
+        "</div>" +
+        pb.lockedNotice({
+          feature: "documents",
+          title: "Documents are locked.", // TODO(confirm)
+          text: "Included with Card and ACH Plus payments.", // TODO(confirm)
+        }) +
+        "</div>" +
+        "</div>"
+      );
+    }
 
     var badges = "";
     attachments.forEach(function (att, idx) {
@@ -3323,6 +3392,7 @@
       '">' +
       buildNotesSection(entry) +
       buildStatusSection(entry) +
+      buildPaidBenefitAmountSection(entry) +
       buildAttachmentsSection(entry) +
       (paymentSection
         ? DETAIL_SEPARATOR + paymentSection + DETAIL_SEPARATOR
@@ -3981,6 +4051,53 @@
     renderPaginationSkeleton();
     refreshStickyAction();
     syncActionColumnGuide();
+  }
+
+  // Get Paid panel Refresh: the icon turns half a turn (same as the table Refresh) while a skeleton
+  // covers the panel body for a moment; the form keeps what was filled in. Then the "Data synced" toast.
+  var gpRefreshHalfTurns = 0;
+  function gpSkeletonBar(cls) {
+    return '<div class="animate-pulse rounded-md bg-gray-200 motion-reduce:animate-none dark:bg-white/10 ' + cls + '"></div>';
+  }
+  function gpPanelSkeletonHtml() {
+    var section = function (w) {
+      return '<div class="flex flex-col gap-3 border-t border-gray-200 pt-6 dark:border-white/10">' +
+        gpSkeletonBar("h-5 " + w) + gpSkeletonBar("h-4 w-full max-w-xl") + gpSkeletonBar("h-4 w-2/3 max-w-md") + '</div>';
+    };
+    return '<div data-gp-skeleton aria-hidden="true" class="absolute inset-0 z-10 flex flex-col gap-6 overflow-hidden bg-white p-6 dark:bg-gray-900">' +
+      '<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">' +
+        '<div class="flex items-center gap-3">' + gpSkeletonBar("h-8 w-40") + gpSkeletonBar("h-5 w-16 rounded-full") + '</div>' +
+        gpSkeletonBar("h-9 w-36") +
+      '</div>' +
+      section("w-40") + section("w-32") + section("w-48") +
+    '</div>';
+  }
+  function initGpRefreshButton() {
+    var btn = document.getElementById("gp-refresh-btn");
+    var body = document.getElementById("gp-panel-body");
+    if (!btn || !body) return;
+    btn.addEventListener("click", function () {
+      if (btn.getAttribute("aria-disabled") === "true") return;
+      btn.setAttribute("aria-disabled", "true");
+      body.setAttribute("aria-busy", "true");
+      body.insertAdjacentHTML("beforeend", gpPanelSkeletonHtml());
+      gpRefreshHalfTurns += 1;
+      var icon = btn.querySelector("svg");
+      if (icon) {
+        icon.style.transition = "transform 800ms ease-out";
+        icon.style.transform = "rotate(" + gpRefreshHalfTurns * 180 + "deg)";
+      }
+      window.setTimeout(function () {
+        var sk = body.querySelector("[data-gp-skeleton]");
+        if (sk) sk.remove();
+        body.removeAttribute("aria-busy");
+        btn.removeAttribute("aria-disabled");
+        if (icon) icon.style.transition = "";
+        if (typeof window.showGlobalTopToast === "function") {
+          window.showGlobalTopToast("Data synced. You're up to date.");
+        }
+      }, 1000);
+    });
   }
 
   function initTableRefreshButton() {
@@ -7518,7 +7635,214 @@
   function getSelectedOptionValue(sel) {
     if (!sel) return "";
     var selected = sel.querySelector('el-option[aria-selected="true"]');
-    return selected ? String(selected.getAttribute("value") || "") : "";
+    var value = selected ? String(selected.getAttribute("value") || "") : "";
+    // SX Paid Benefits: ACH Plus is a bank payment everywhere in the flow (bank account step, success, …);
+    // only the fee summary and the Accept with Fee label read the raw value (gpRawMethod).
+    return value === "ach-plus" ? "bank-account" : value;
+  }
+
+  // Collapsible Get Paid details card (Vasile 2026-12-17: rarely needed when getting paid often, so collapsed by
+  // default): the bank Account Details and the check Mailing Address. The title (kept as the span JS renames) goes inside a
+  // button with a chevron; the card body is the header's next sibling. Each time the card is shown it starts collapsed.
+  // Cardholder Details stays open (Vasile 2026-12-17: it matters); only the bank Account Details collapses.
+  var GP_COLLAPSE_TITLES = ["gp-pmc-bank-header-title", "gp-pmc-check-header-title"];
+  function gpCollapseButton(titleId) {
+    var title = document.getElementById(titleId);
+    if (!title) return null;
+    var btn = title.closest("[data-gp-collapse]");
+    if (btn) return btn;
+    var head = title.parentElement;
+    var body = head && head.nextElementSibling;
+    if (!body) return null;
+    if (!body.id) body.id = titleId.replace("-header-title", "-body");
+    head.setAttribute("data-gp-collapse-head", "");
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.setAttribute("data-gp-collapse", "");
+    btn.setAttribute("aria-controls", body.id);
+    btn.className =
+      "group -my-1 -ml-2 inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left hover:bg-gray-200 active:bg-gray-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:hover:bg-white/15 dark:active:bg-white/20 dark:focus-visible:outline-blue-400";
+    btn.innerHTML =
+      '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-4 shrink-0 text-gray-500 transition-transform duration-150 group-aria-expanded:rotate-90 motion-reduce:transition-none dark:text-gray-400"><path fill-rule="evenodd" d="M6.22 4.22a.75.75 0 0 1 1.06 0l3.25 3.25a.75.75 0 0 1 0 1.06l-3.25 3.25a.75.75 0 0 1-1.06-1.06L8.94 8 6.22 5.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>';
+    head.insertBefore(btn, title);
+    btn.appendChild(title);
+    return btn;
+  }
+  function setGpCollapsed(btn, open) {
+    if (!btn) return;
+    var body = document.getElementById(btn.getAttribute("aria-controls"));
+    var head = btn.closest("[data-gp-collapse-head]");
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (body) body.hidden = !open;
+    if (head) {
+      head.classList.toggle("rounded-md", !open);
+      head.classList.toggle("rounded-t-md", open);
+    }
+  }
+  function collapseGpDetails() {
+    GP_COLLAPSE_TITLES.forEach(function (id) { setGpCollapsed(gpCollapseButton(id), false); });
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest && e.target.closest("[data-gp-collapse]");
+    if (btn) setGpCollapsed(btn, btn.getAttribute("aria-expanded") !== "true");
+  });
+
+  // "How accepting a card works" under the Payer's Card details (was a dead "How this works →" inside the option).
+  // OBModal (onboarding-modal.js is on the page). All copy TODO(confirm): no Figma for this text.
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest || !e.target.closest("[data-gp-card-how]") || !window.OBModal) return;
+    var M = window.OBModal;
+    var step = function (n, text) {
+      return '<li class="flex gap-3"><span class="inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-gray-100 text-xs font-medium text-gray-800 dark:border-white/10 dark:bg-white/10 dark:text-gray-300">' + n + '</span><span class="text-sm/5 text-gray-700 dark:text-gray-300">' + text + "</span></li>";
+    };
+    M.open(
+      '<div class="flex flex-col gap-4 px-6 pb-6">' +
+        '<h2 id="gp-card-how-title" class="text-lg/6 font-medium text-gray-900 dark:text-white">How accepting a card works</h2>' +
+        '<ol class="flex flex-col gap-3">' +
+          step(1, "Your customer pays with a virtual card. You see its details here.") +
+          step(2, "Submit and Get Paid: the card is processed for the payment amount.") +
+          step(3, "The money is paid out to you. No bank account details needed.") +
+        "</ol>" +
+      "</div>",
+      "gp-card-how-title",
+      // Portal Primary button (not the onboarding one).
+      { footer: '<div class="flex justify-end px-6 pb-6"><button type="button" data-ob-modal-close class="cursor-pointer rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 active:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-500">OK</button></div>' },
+    );
+  });
+
+  // ---- SX Paid Benefits in Get Paid (TCDM-5312) ----------------------------------------------------------
+  // Get Paid value → Paid Benefits method key.
+  var GP_PB_METHOD = { "payers-card": "card", "bank-account": "bank-account", "ach-plus": "ach-plus", "paper-check": "check" };
+  var GP_SUBMIT_LABEL = "Submit and Get Paid";
+  var GP_FEE_LABEL = "Accept with Fee"; // PB-15, TODO(confirm)
+  // Portal Primary button (OK in the fees explainer).
+  var GP_OK_CLASS = "cursor-pointer rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 active:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:focus-visible:outline-blue-500";
+
+  function gpPaidBenefits() {
+    var pb = window.SXPaidBenefits;
+    return IS_SUPPLIER_PORTAL && pb && pb.on() && pb.feeFor ? pb : null;
+  }
+
+  function gpRawMethod() {
+    var sel = document.querySelector('el-select[name="paymentMethod"]');
+    var opt = sel && sel.querySelector('el-option[aria-selected="true"]');
+    return opt ? String(opt.getAttribute("value") || "") : "";
+  }
+
+  /**
+   * Paid Benefits on: ACH Plus option (a copy of Bank Account); on every option the short line, the blue
+   * "Benefits included" badge (Card, ACH Plus) and the fee for this payment on the right of the title
+   * (same as the onboarding panel, TCDM-5310 / 5312). The badge also shows in the selected value; the fee does not.
+   */
+  function ensureGpPaidBenefitsOptions(sel, entry) {
+    var pb = gpPaidBenefits();
+    var ach = sel.querySelector('el-option[value="ach-plus"]');
+    sel.querySelectorAll("[data-pb-gp-fee], [data-pb-badge]").forEach(function (el) { el.remove(); });
+    if (!pb) {
+      if (ach) ach.remove();
+      return;
+    }
+    if (!ach) {
+      var bank = sel.querySelector('el-option[value="bank-account"]');
+      if (bank) {
+        ach = bank.cloneNode(true);
+        ach.setAttribute("value", "ach-plus");
+        ach.removeAttribute("aria-selected");
+        var title = ach.querySelector("span.font-semibold");
+        if (title) title.textContent = "ACH Plus"; // TODO(confirm)
+        // Methods with benefits first: Card, then ACH Plus.
+        var cardOpt = sel.querySelector('el-option[value="payers-card"]');
+        (cardOpt || bank).after(ach);
+      }
+    }
+    var amount = entry ? Number(entry.amount) || 0 : 0;
+    // "About fees" right of the "Method of Payment" label (same single info button as onboarding).
+    var label = sel.previousElementSibling;
+    if (label && label.tagName === "LABEL" && !label.parentNode.querySelector("[data-pb-gp-label]")) {
+      var head = document.createElement("div");
+      head.setAttribute("data-pb-gp-label", "");
+      head.className = "flex w-full max-w-[512px] items-center justify-between gap-3";
+      label.parentNode.insertBefore(head, label);
+      head.appendChild(label);
+      head.insertAdjacentHTML("beforeend", pb.aboutFeesButton());
+      head.querySelector("[data-pb-fee-info]").addEventListener("click", function () {
+        var e = _activeGetPaidEntry || entry;
+        pb.openFeeInfo({ amount: e && e.amount, currency: e && e.currency, okClass: GP_OK_CLASS });
+      });
+    }
+    sel.querySelectorAll("el-option").forEach(function (opt) {
+      var key = GP_PB_METHOD[opt.getAttribute("value")];
+      var title = opt.querySelector("span.font-semibold");
+      var desc = opt.querySelector("span.font-normal");
+      if (!key || !title) return;
+      if (desc && pb.shortLine(key)) desc.textContent = pb.shortLine(key);
+      var line = title.parentNode;
+      line.classList.remove("items-baseline");
+      line.classList.add("items-center", "flex-wrap", "gap-y-1");
+      var optRow = line.parentNode && line.parentNode.parentNode; // div.flex.items-start: icon | text | fee
+      var fee = pb.feeFor(key, amount);
+      if (key === "card" || key === "ach-plus") {
+        title.insertAdjacentHTML("afterend", pb.badge());
+        // Phones: no badge in the selected value, so the field stays one line (36px).
+        var b = title.nextElementSibling;
+        if (b) b.classList.add("max-sm:in-[el-selectedcontent]:hidden");
+      }
+      if (pb.feesShown()) {
+        (optRow || line).insertAdjacentHTML(
+          "beforeend",
+          '<span data-pb-gp-fee class="ml-auto shrink-0 pl-2 text-xs/5 font-medium whitespace-nowrap tabular-nums in-[el-selectedcontent]:hidden ' +
+            (fee.has ? "text-gray-900 dark:text-white" : "text-gray-700 dark:text-gray-300") + '">' +
+            escapeHtml(pb.rowFee(key, amount, entry && entry.currency)) + "</span>",
+        );
+      }
+    });
+  }
+
+  /**
+   * Gray details box under the selected method (same as onboarding): Card / ACH Plus = the benefits, Bank / Check =
+   * payment only; then gross − fee = You receive (7.3 order). Opens smoothly. "Accept with Fee" on both submit
+   * buttons when the method has a fee (PB-14 / PB-15).
+   */
+  function syncGpFee(entry) {
+    var pb = gpPaidBenefits();
+    var raw = gpRawMethod();
+    var key = GP_PB_METHOD[raw];
+    var info = pb && key ? pb.feeFor(key, entry && entry.amount) : null;
+    var pending = !!(entry && entry.status === "pending");
+    var withFee = !!(info && info.has && pending);
+    var card = document.getElementById("gp-pb-fee-summary");
+    // Right under the Method of Payment select (user 2026-12-17), above the bank / card / check details.
+    var methodSel = document.querySelector('el-select[name="paymentMethod"]');
+    if (!card && methodSel) {
+      card = document.createElement("div");
+      card.id = "gp-pb-fee-summary";
+      card.className = "w-full max-w-[512px]";
+      methodSel.after(card);
+    }
+    if (card) {
+      var show = !!(pb && key && pending);
+      var shownKey = card.getAttribute("data-pb-key");
+      if (!show) {
+        card.hidden = true;
+        card.removeAttribute("data-pb-key");
+        card.innerHTML = "";
+      } else if (shownKey !== key) {
+        card.hidden = false;
+        card.setAttribute("data-pb-key", key);
+        card.innerHTML =
+          '<div class="group/pbd grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none data-open:grid-rows-[1fr]">' +
+            '<div class="min-h-0 overflow-hidden">' + pb.details(key, Number(entry.amount) || 0, entry.currency) + "</div></div>";
+        var wrap = card.firstChild;
+        requestAnimationFrame(function () { requestAnimationFrame(function () { wrap.setAttribute("data-open", ""); }); });
+      }
+    }
+    ["gp-submit-btn", "gp-submit-btn-footer"].forEach(function (id) {
+      var btn = document.getElementById(id);
+      if (!btn) return;
+      var text = btn.textContent.trim();
+      if (text !== GP_SUBMIT_LABEL && text !== GP_FEE_LABEL) return; // other states (Mark as Paid…) keep their label
+      btn.textContent = withFee ? GP_FEE_LABEL : GP_SUBMIT_LABEL;
+    });
   }
 
   function findEntryByInvoice(invoice) {
@@ -7903,14 +8227,6 @@
           escapeHtml(label) +
           "</span>" +
           "</span>";
-      } else if (value === "paper-check") {
-        // Same check icon as the option in the list.
-        selectedContent.innerHTML =
-          '<span class="flex min-w-0 items-center gap-2"><span class="shrink-0 text-gray-400 dark:text-gray-500">' +
-          '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M3 4C3 2.89543 3.89543 2 5 2H15C16.1046 2 17 2.89543 17 4V18L13.5 16L10 18L6.5 16L3 18V4ZM6 6C6 5.44772 6.44772 5 7 5H13C13.5523 5 14 5.44772 14 6C14 6.55228 13.5523 7 13 7H7C6.44772 7 6 6.55228 6 6ZM6 10C6 9.44772 6.44772 9 7 9H13C13.5523 9 14 9.44772 14 10C14 10.5523 13.5523 11 13 11H7C6.44772 11 6 10.5523 6 10Z"/></svg>' +
-          '</span><span class="truncate font-medium text-gray-900 dark:text-white">' +
-          escapeHtml(label) +
-          "</span></span>";
       } else {
         selectedContent.innerHTML =
           '<span class="truncate font-medium text-gray-900 dark:text-white">' +
@@ -8686,6 +9002,7 @@
   }
 
   function updatePaymentMethodDetails(value, entry) {
+    if (value === "ach-plus") value = "bank-account"; // Paid Benefits: ACH Plus uses the bank account details
     if (PAGE_CONFIG.region === "uk" && value === "payers-card") value = "bank-account";
     var wrapper = document.getElementById("gp-payment-method-details");
     var cardPanel = document.getElementById("gp-pmc-payers-card");
@@ -8762,7 +9079,9 @@
     }
 
     if (wrapper) wrapper.classList.remove("hidden");
+    collapseGpDetails();
     updateGetPaidStpInlineUi();
+    syncGpFee(entry);
   }
 
   function updateBankDetails(bankId) {
@@ -8827,7 +9146,15 @@
     }
 
     details.classList.remove("hidden");
+    setGpCollapsed(gpCollapseButton("gp-pmc-bank-header-title"), false); // every bank pick starts collapsed
     initRevealToggle(account);
+    // The card is collapsed, so opening it already means "show me": numbers shown in full (copy works), no
+    // Reveal / Hide Details action (Vasile 2026-12-17).
+    var revealBtn = document.getElementById("gp-pmc-reveal-btn");
+    if (revealBtn) {
+      if (revealBtn.getAttribute("data-revealed") !== "true" && revealBtn.onclick) revealBtn.onclick();
+      revealBtn.style.display = "none"; // inline-flex beats the hidden class
+    }
     updateGetPaidStepStates();
   }
 
@@ -9120,6 +9447,7 @@
     pmcSetText("gp-pmc-check-address", addr.address);
 
     details.classList.remove("hidden");
+    setGpCollapsed(gpCollapseButton("gp-pmc-check-header-title"), false); // every address pick starts collapsed
     updateGetPaidStepStates();
   }
 
@@ -9740,6 +10068,7 @@
 
     var sel = document.querySelector('el-select[name="paymentMethod"]');
     if (!sel) return;
+    ensureGpPaidBenefitsOptions(sel, entry);
 
     // Reset select to placeholder state
     sel.querySelectorAll("el-option").forEach(function (opt) {
@@ -9751,6 +10080,7 @@
         '<span class="truncate text-gray-400 dark:text-gray-500">Select payment method</span>';
     }
     updateGetPaidStpInlineUi();
+    syncGpFee(entry);
 
     // Watch for aria-selected changes on options
     var observer = new MutationObserver(function () {
@@ -9768,7 +10098,59 @@
     });
     _pmcObserver = observer;
     updateGetPaidStepStates();
+
+    // Demo deep link ?gpmethod=ach-plus|check|bank-account|payers-card: preselects that method once
+    // (the panel rewrites the URL, so the value is read when the script loads) and scrolls to its details.
+    if (GP_DEMO_METHOD && sel.querySelector('el-option[value="' + GP_DEMO_METHOD + '"]')) {
+      var demoMethod = GP_DEMO_METHOD;
+      GP_DEMO_METHOD = null;
+      // Played slowly, like a person doing it: scroll to the field, open the list, pick, close.
+      var demoPick = function (select, value, done) {
+        if (!select) { if (done) done(); return; }
+        var trigger = select.querySelector("button");
+        select.scrollIntoView({ block: "center", behavior: "smooth" });
+        setTimeout(function () {
+          var list = select.querySelector("el-options");
+          try { if (list && list.showPopover && !list.matches(":popover-open")) list.showPopover(); } catch (e) { if (trigger) trigger.click(); }
+          setTimeout(function () {
+            var opt = value ? select.querySelector('el-option[value="' + value + '"]')
+              : select.querySelector("el-option:not([disabled])");
+            if (opt) {
+              if (opt.focus) opt.focus({ preventScroll: true }); // highlight the option about to be picked
+              setTimeout(function () {
+                if (opt.getAttribute("aria-selected") !== "true") opt.click();
+                var pop = select.querySelector("el-options");
+                if (pop && pop.matches(":popover-open") && pop.hidePopover) pop.hidePopover();
+                if (done) setTimeout(done, 1000);
+              }, 700);
+            } else if (done) done();
+          }, 900);
+        }, 800);
+      };
+      // Next step too: the first bank account (ACH Plus / Bank) or mailing address (Check).
+      var nextId = demoMethod === "paper-check" ? "gp-check-address-select"
+        : (demoMethod === "ach-plus" || demoMethod === "bank-account") ? "gp-bank-account-select" : null;
+      // Start only once the loading skeletons (table, panel) are gone, then a short pause.
+      var t0 = Date.now();
+      var waitLoaded = function (cb) {
+        var busy = [].some.call(document.querySelectorAll(".animate-pulse, [data-gp-skeleton]"), function (el) {
+          return el.offsetParent !== null;
+        });
+        if (busy && Date.now() - t0 < 10000) { setTimeout(function () { waitLoaded(cb); }, 150); return; }
+        setTimeout(cb, 1000);
+      };
+      waitLoaded(function () {
+        demoPick(sel, demoMethod, function () {
+          demoPick(nextId && document.getElementById(nextId), null, function () {
+            var target = document.getElementById("gp-pb-fee-summary");
+            if (!target || target.classList.contains("hidden")) target = document.getElementById("gp-payment-method-details");
+            if (target) target.scrollIntoView({ block: "center", behavior: "smooth" });
+          });
+        });
+      });
+    }
   }
+  var GP_DEMO_METHOD = new URLSearchParams(location.search).get("gpmethod");
 
   // The STP walkthrough instance (?case=, sx-demo-case.js) keeps its case
   // when the Get paid panel rewrites the URL.
@@ -9926,7 +10308,7 @@
         if (dateEl)
           dateEl.textContent = formatDate(_activeGetPaidEntry.dateInitiated);
         if (methodEl)
-          methodEl.textContent = methodLabels[paymentValue] || paymentValue;
+          methodEl.textContent = gpRawMethod() === "ach-plus" ? "ACH Plus" : methodLabels[paymentValue] || paymentValue;
         // UK / Canada: one row, "Bank account •••• 5615" (same as the onboarding Complete page, Figma Regions file).
         var singleBankRow = (PAGE_CURRENCY === "GBP" || PAGE_CURRENCY === "CAD") && paymentValue === "bank-account";
         if (cardLast4El) cardLast4El.textContent = cardLast4 || "0000";
@@ -10895,6 +11277,7 @@
     initSubmitSuccessModalCopy();
     initCardDetailsDialogGuards();
     initTableRefreshButton();
+    initGpRefreshButton();
     initTableSearchInput();
     var shouldOpenActionGuide = shouldShowActionColumnGuide();
     if (shouldOpenActionGuide) removeGuideUrlParam();
@@ -10999,6 +11382,17 @@
           var params = new URLSearchParams(location.search);
           if (shouldOpenActionGuide) {
             startActionColumnGuide();
+          }
+          // Demo deep link: ?expand=<invoice> opens that row's details (e.g. ?tab=paid&expand=MV-3302 for the
+          // Paid Benefits locked documents). Only rows on the first page.
+          var expandId = params.get("expand");
+          if (expandId) {
+            var expandRow = table.querySelector('tr[data-row][data-invoice="' + expandId.replace(/"/g, "") + '"]');
+            var expandBtn = expandRow && expandRow.querySelector("[data-row-toggle]");
+            if (expandBtn && expandBtn.getAttribute("aria-expanded") !== "true") {
+              toggleRow(expandBtn);
+              expandRow.scrollIntoView({ block: "center", behavior: "auto" });
+            }
           }
           if (params.get("view") === "get-paid") {
             var invoiceId = params.get("id");

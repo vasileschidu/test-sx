@@ -1169,11 +1169,6 @@
     // TODO(confirm): Figma has no summary for "I'll choose it later": no method box.
     methodBox.innerHTML = rows;
     methodBox.hidden = !rows;
-    // Canada Virtual Card (TCDM-5284): no other fields, then the mandatory fee display.
-    if (m === "virtual-card" && window.SXCaVCard && window.SXCaVCard.isCa()) {
-      methodBox.innerHTML = window.SXCaVCard.feesHtml(((getState().vcard || {}).address || b.address || {}).state);
-      methodBox.hidden = false;
-    }
     // UK / Canada check (TCDM-5271): the "check will be mailed" banner above the billing address.
     var R = window.SXRegion;
     var checkNote = document.querySelector("[data-pb-check-note]");
