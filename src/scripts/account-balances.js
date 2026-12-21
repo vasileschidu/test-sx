@@ -147,19 +147,32 @@
           '<span data-ab-updated class="block text-xs/4 text-gray-500 dark:text-gray-400">' + (off ? "Last synced " : "Updated ") + esc(ago(a.updated)) + "</span></td>" +
       "</tr>";
     if (open) {
+      // Same layout as the expanded payment rows (Bills/Payables "Payment Method Details" → Account Details card):
+      // uppercase label column + @details card (gray header, gray-50 body, description list rows).
       html +=
-        '<tr data-ab-details="' + esc(a.id) + '"><td colspan="4" class="px-3 pt-1 pb-5' + (isLast ? "" : " border-b border-gray-200 dark:border-white/10") + '">' +
-          '<div class="ml-14 grid max-w-3xl gap-x-8 gap-y-2 sm:grid-cols-2">' +
-            detail("Account Holder", "Big Kahuna Burger LLC") + detail("Account Type", a.type) +
-            detail("Account Number", a.number) + detail(a.routingLabel, a.routing) +
+        '<tr data-ab-details="' + esc(a.id) + '"><td colspan="4" class="p-0' + (isLast ? "" : " border-b border-gray-200 dark:border-white/10") + '">' +
+          '<div class="flex flex-col sm:flex-row">' +
+            '<div class="w-[156px] shrink-0 p-4 text-xs font-medium tracking-wide text-gray-500 uppercase dark:text-gray-400">Bank Account<br>Details</div>' +
+            '<div class="flex-1 px-4 pb-4 sm:p-4"><div class="w-[460px] max-w-full">' +
+              '<div class="flex flex-col items-start self-stretch">' +
+                '<div class="flex items-center justify-between self-stretch rounded-t-md border border-gray-200 bg-gray-100 px-4 py-2 dark:border-white/10 dark:bg-white/10"><span class="text-sm font-semibold text-gray-900 dark:text-gray-100">Account Details</span></div>' +
+                '<div class="flex flex-col items-start gap-2 self-stretch rounded-b-md border-r border-b border-l border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/5">' +
+                  detail("Name", "Big Kahuna Burger LLC") +
+                  detail("Bank", a.bank) +
+                  detail("Account Type", a.type) +
+                  detail("Account Number", a.number) +
+                  detail(a.routingLabel, a.routing) +
+                "</div>" +
+              "</div>" +
+            "</div></div>" +
           "</div></td></tr>";
     }
     return html;
   }
   function detail(label, value) {
     // Description list row (components skill): label medium, value normal.
-    return '<div class="grid grid-cols-2 gap-4"><span class="text-sm/5 font-medium text-gray-900 dark:text-gray-100">' + esc(label) +
-      '</span><span class="text-sm/5 text-gray-700 tabular-nums dark:text-gray-300">' + esc(value) + "</span></div>";
+    return '<div class="grid grid-cols-2 gap-4 self-stretch"><span class="text-sm font-medium text-gray-900 dark:text-gray-100">' + esc(label) +
+      '</span><span class="text-sm font-normal text-gray-700 dark:text-gray-300">' + esc(value) + "</span></div>";
   }
 
   function tableHtml() {

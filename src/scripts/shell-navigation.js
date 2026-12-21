@@ -33,7 +33,7 @@
       init: null,
     },
     "account-balances.html": {
-      scripts: ["/src/scripts/account-balances.js?v=20261221ab5"],
+      scripts: ["/src/scripts/account-balances.js?v=20261221ab6"],
       init: "initAccountBalancesPage",
     },
     "vendors.html": {
