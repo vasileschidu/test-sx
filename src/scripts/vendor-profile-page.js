@@ -20,6 +20,28 @@
   // "updated data" alert; Access opens #vp-gd-dialog. Global data never overrides Local on its own.
   // Demo URL params: ?globaldata=on (alert on any vendor) · off (hide it) · reset (forget enabled vendors).
   var GLOBAL_DATA_KEY = "sx_vendor_global_data_v1"; // sessionStorage: { [vendorId]: { plan, at } }
+  // Service history (enable / plan change / cancel) per vendor; kept apart so it survives Cancel. Reset Demo clears it.
+  var GD_EVENTS_KEY = "sx_vp_gd_events_v1"; // sessionStorage: { [vendorId]: [{ at, title, text, demo? }] }
+  // "Set as current" state per vendor, kept apart from the access record so Cancel keeps the applied values, their
+  // Updated pills and their history (Andrian 2026-12-21). Only Undo / Reset Demo change it.
+  var GD_APPLIED_KEY = "sx_vp_gd_applied_v1"; // { [vendorId]: { applied, appliedFieldAt, appliedAt, history, badgeSim } }
+  function readAppliedAll() {
+    try {
+      return JSON.parse(window.sessionStorage.getItem(GD_APPLIED_KEY) || "{}") || {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function writeAppliedAll(all) {
+    try {
+      window.sessionStorage.setItem(GD_APPLIED_KEY, JSON.stringify(all));
+    } catch (e) {
+      // Private mode.
+    }
+  }
+  function gdAppliedRec() {
+    return (state.vendor && readAppliedAll()[state.vendor.id]) || {};
+  }
   // PLACEHOLDER amounts — Finance / Product set the final pricing. TODO(confirm)
   var GLOBAL_DATA_PRICING = {
     access: 49, // one-time access fee, always applies
@@ -214,10 +236,10 @@
   // "Updated" pill after "Set as current" (Andrian 2026-12-18; TODO(confirm)): xs rounded-full blue badge, text only;
   // tooltip says where the value came from. Shown 7 days (below); Undo / Reset Demo remove it.
   // Lifetime (Andrian 2026-12-18, option A; TODO(confirm) with Cristian): shown for 7 days after the field was set as
-  // current (rec.appliedFieldAt[key]); widget "Updated badge: Expired" (rec.badgeSim) simulates 8 days later.
+  // current (applied store appliedFieldAt[key]); widget "Updated badge: Expired" (badgeSim) simulates 8 days later.
   var GD_BADGE_DAYS = 7;
   function gdUpdatedPill(key) {
-    var rec = (state.vendor && readGlobalData()[state.vendor.id]) || {};
+    var rec = gdAppliedRec();
     var at = (rec.appliedFieldAt && rec.appliedFieldAt[key]) || rec.appliedAt;
     var now = Date.now() + (rec.badgeSim === "expired" ? 8 * 864e5 : 0);
     if (!at || now - new Date(at).getTime() >= GD_BADGE_DAYS * 864e5) return "";
@@ -535,13 +557,61 @@
     );
   }
 
-  // "Set as current" history (newest first) above the vendor's activity; Undo removes the entry. Copy TODO(confirm)
+  function gdReadEvents() {
+    try {
+      return JSON.parse(window.sessionStorage.getItem(GD_EVENTS_KEY) || "{}") || {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function gdWriteEvents(all) {
+    try {
+      window.sessionStorage.setItem(GD_EVENTS_KEY, JSON.stringify(all));
+    } catch (e) {
+      // Private mode.
+    }
+  }
+  // Add a service event (demo = added by the widget's "Access paid" toggle, removed when it is turned off).
+  function gdAddEvent(title, text, demo) {
+    var all = gdReadEvents();
+    var list = all[state.vendor.id] || [];
+    var ev = { at: new Date().toISOString(), title: title, text: text };
+    if (demo) ev.demo = true;
+    list.unshift(ev);
+    all[state.vendor.id] = list;
+    gdWriteEvents(all);
+  }
+  function gdDropDemoEvents() {
+    var all = gdReadEvents();
+    var list = all[state.vendor.id];
+    if (!list) return;
+    all[state.vendor.id] = list.filter(function (e) {
+      return !e.demo;
+    });
+    gdWriteEvents(all);
+  }
+  // Copy TODO(confirm)
+  function gdEnableEventText(plan) {
+    return plan === "flat"
+      ? "Flat Fee plan, " + money(GLOBAL_DATA_PRICING.flat) + " per update. Access fee " + money(GLOBAL_DATA_PRICING.access) + " paid."
+      : "Subscription plan, " + money(GLOBAL_DATA_PRICING.subscription) + " per month. Access fee " + money(GLOBAL_DATA_PRICING.access) + " paid.";
+  }
+
+  // History above the vendor's activity, newest first: "Set as current" entries (applied store; Undo removes them) and
+  // service events (enable / plan change / cancel). Copy TODO(confirm)
   function gdHistoryEvents() {
-    var rec = (state.vendor && readGlobalData()[state.vendor.id]) || {};
-    return (rec.history || []).map(function (h) {
+    var rec = gdAppliedRec();
+    var list = (rec.history || []).map(function (h) {
+      return { at: h.at, title: GD_FIELD_LABELS[h.key] + " Updated", text: "Updated from the vendor\u2019s global profile." };
+    });
+    list = list.concat((state.vendor && gdReadEvents()[state.vendor.id]) || []);
+    list.sort(function (a, b) {
+      return a.at < b.at ? 1 : a.at > b.at ? -1 : 0;
+    });
+    return list.map(function (h) {
       return {
-        title: GD_FIELD_LABELS[h.key] + " Updated",
-        text: "Updated from the vendor\u2019s global profile.",
+        title: h.title,
+        text: h.text,
         date: new Date(h.at).toLocaleString("en-US", { month: "short", day: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true }),
       };
     });
@@ -561,8 +631,9 @@
           '<div class="flex min-w-0 flex-1 flex-col gap-2 ' +
           (last ? "pb-3" : "pb-6") +
           '">' +
-          '<div class="flex items-center gap-2.5 font-medium">' +
-          '<p class="min-w-0 flex-1 text-sm/5 text-gray-950 dark:text-white">' +
+          // Title and date never collide (Andrian 2026-12-21): 12 px min gap; when they don't fit, the date wraps under.
+          '<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 font-medium">' +
+          '<p class="grow text-sm/5 text-gray-950 dark:text-white">' +
           escapeHtml(e.title) +
           "</p>" +
           (e.date
@@ -778,8 +849,7 @@
   // Only Review mode reads them: Inline always shows every vendor change (else an earlier apply empties Inline).
   // Applied fields (Apply Update per field) leave the updates in every layout until Reset Demo.
   function gdApplied() {
-    var rec = state.vendor && readGlobalData()[state.vendor.id];
-    return (rec && rec.applied) || {};
+    return gdAppliedRec().applied || {};
   }
 
   // The vendor's value for a field once it was applied, else the current one.
@@ -961,6 +1031,7 @@
     var wrap =
       '<div data-vp-gd-box tabindex="-1" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-gray-200 bg-gray-50 px-6 py-2.5 focus:outline-none dark:border-white/10 dark:bg-white/5">';
     if (status === "available") {
+      if (!n) return ""; // cancelled after applying everything: nothing left to unlock
       return (
         wrap +
         '<p class="flex min-w-0 items-start gap-1.5 type-caption text-gray-600 dark:text-gray-300">' +
@@ -969,15 +1040,15 @@
         "</span>" +
         gdSentence(n) +
         "</p>" +
-        '<button type="button" data-vp-gd-access aria-haspopup="dialog" class="-mr-2 ' +
+        // ml-auto: when it wraps (phones, narrow v2 box) it stays right-aligned, like Manage Subscription.
+        '<button type="button" data-vp-gd-access aria-haspopup="dialog" class="-my-1 -mr-2 ml-auto ' +
         GD_LINK_SM +
         '">Get Access</button></div>'
       );
     }
     var plan = GLOBAL_DATA_PLANS[status.plan] || GLOBAL_DATA_PLANS.subscription;
-    // Enabled (Andrian 2026-12-18): calm status line, green only on the sync icon + "Global data
-    // updates" + neutral plan pill (= "Recommended" pill) + gray billing note (wraps under the title on phones).
-    // Same line once every update is applied (the rows carry "Updated" pills). Copy TODO(confirm)
+    // Enabled: no icon, no green text; same once every update is applied (the rows carry "Updated" pills).
+    // Copy TODO(confirm)
     var rec = readGlobalData()[state.vendor.id] || {};
     var note;
     if (status.plan === "flat") {
@@ -987,31 +1058,22 @@
       next.setMonth(next.getMonth() + 1);
       note = "Next billing " + gdFormatDate(next.toISOString());
     }
-    // Left: two lines [dot, title, plan pill] / [billing note]; right: the link, centred on both lines (sm+: one row,
-    // the left block wraps inside; phones: the link drops under, right-aligned).
-    // No icon (Andrian 2026-12-18): title + plan pill and the note start at the ribbon padding = the row labels' edge.
-    var status_line =
-      '<div class="flex min-w-0 grow flex-col gap-0.5">' +
-      '<div class="flex min-w-0">' +
-      '<span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">' +
-      // Hierarchy: title text-sm (largest) > xs pill (= "Recommended" pill) = xs note.
-      '<span class="text-sm/5 font-medium text-gray-900 dark:text-gray-100">Global data updates<span class="sr-only"> enabled</span></span>' +
-      '<span class="inline-flex items-center rounded-full border border-gray-200 bg-gray-100 px-1.5 text-xs/4 font-medium text-gray-700 dark:border-white/15 dark:bg-white/10 dark:text-gray-300">' +
-      escapeHtml(plan.label) +
-      "</span></span></div>" +
-      '<span data-vp-gd-ribbon-note class="text-xs/4 text-gray-500 dark:text-gray-400">' +
-      escapeHtml(note) +
-      "</span></div>";
-    var wrapC = wrap.replace("flex flex-wrap items-center", "flex flex-wrap items-center sm:flex-nowrap");
-    if (!n) return wrapC + status_line + gdManageLink() + "</div>";
+    // Enabled ribbon (Andrian 2026-12-21, variant 1; v1 + v2, every layout/plan): line 1 = "Global data updates" +
+    // the link top-right (wraps under on a too-narrow phone, still right-aligned); line 2 = "<Plan> · <note>" full width.
+    var link = gdClean()
+      ? // Review mode: the link opens "Review vendor updates".
+        '<button type="button" data-vp-gd-review aria-haspopup="dialog" class="-my-1 -mr-2 ml-auto ' + GD_LINK_SM + '">Review Changes</button>'
+      : gdManageLink();
     return (
-      wrapC +
-      status_line +
-      (gdClean()
-        ? // Review mode: the link opens "Review vendor updates".
-          '<button type="button" data-vp-gd-review aria-haspopup="dialog" class="-mr-2 ' + GD_LINK_SM + '">Review Changes</button></div>'
-        : // Unlocked: manage the plan (Andrian 2026-12-18; was a disabled "Review Changes").
-          gdManageLink() + "</div>")
+      wrap +
+      '<div class="flex w-full min-w-0 flex-col gap-0.5"><div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">' +
+      '<span class="text-sm/5 font-medium text-gray-900 dark:text-gray-100">Global data updates<span class="sr-only"> enabled</span></span>' +
+      link +
+      '</div><span data-vp-gd-ribbon-note class="text-xs/4 text-gray-500 dark:text-gray-400"><span class="font-medium text-gray-700 dark:text-gray-300">' +
+      escapeHtml(plan.label) +
+      '</span> <span aria-hidden="true">\u00b7</span> ' +
+      escapeHtml(note) +
+      "</span></div></div>"
     );
   }
 
@@ -1493,26 +1555,24 @@
   function gdNewPlacement(key) {
     var value = "text-sm/5 font-medium text-gray-900 dark:text-white";
     if (gdNewPos === "5") {
-      // Soft callout under the unchanged current value. Caption TODO(confirm)
+      var applyBtn = gdApplyPerField
+        ? '<button type="button" data-vp-gd-apply-field="' +
+          key +
+          '" data-tooltip="Replace the current value with the vendor\u2019s update" class="mr-auto shrink-0 cursor-pointer rounded-sm text-xs/4 font-semibold whitespace-nowrap text-blue-600 transition-colors hover:text-blue-700 active:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:active:text-blue-200 dark:focus-visible:outline-blue-400">Set as current<span class="sr-only"> ' +
+          escapeHtml(GD_FIELD_LABELS[key]) +
+          "</span></button>"
+        : "";
+      // v1 + v2 (Andrian 2026-12-21, option B): caption, value (2 px), then "Set as current" on its own line,
+      // left-aligned (6 px = gap-0.5 + mt-1). v1 keeps its gray-50 box; v2VendorDetailsBox restyles it there
+      // (bg-gray-100 px-3 py-2). Caption TODO(confirm)
       return (
         '<div class="mt-0.5 flex min-w-0 flex-col gap-0.5 self-stretch rounded-md bg-gray-50 px-2.5 py-2.5 dark:bg-white/5">' +
-        // Caption and link never wrap inside; on a narrow column the link drops to its own line.
-        // Symmetric px-3 box. Caption + link need ~186px: in a narrower box (1280 card) the link wraps under the
-        // caption, right-aligned (ml-auto).
-        '<div class="flex flex-wrap items-baseline justify-between gap-x-3">' +
-        '<span aria-hidden="true" class="text-xs/4 font-medium whitespace-nowrap text-gray-500 dark:text-gray-400">Vendor\u2019s update</span>' +
-        // Caption-sized link (12/16 semibold like Link Primary, no padding) so the caption line keeps its height.
-        (gdApplyPerField
-          ? '<button type="button" data-vp-gd-apply-field="' +
-            key +
-            '" data-tooltip="Replace the current value with the vendor\u2019s update" class="ml-auto shrink-0 cursor-pointer rounded-sm text-xs/4 font-semibold whitespace-nowrap text-blue-600 transition-colors hover:text-blue-700 active:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300 dark:active:text-blue-200 dark:focus-visible:outline-blue-400">Set as current<span class="sr-only"> ' +
-            escapeHtml(GD_FIELD_LABELS[key]) +
-            "</span></button>"
-          : "") +
-        "</div>" +
+        '<span aria-hidden="true" class="text-xs/4 font-medium text-gray-500 dark:text-gray-400">Vendor\u2019s update</span>' +
         '<div class="text-sm/5 text-gray-900 dark:text-white">' +
         gdNewValue(key, "<br />", "Vendor\u2019s update: ") +
-        "</div></div>"
+        "</div>" +
+        (applyBtn ? '<div class="mt-1 flex">' + applyBtn + "</div>" : "") +
+        "</div>"
       );
     }
     if (gdNewPos === "1") {
@@ -1765,6 +1825,7 @@
           var all = readGlobalData();
           delete all[id];
           writeGlobalData(all);
+          gdDropDemoEvents(); // access drops too: so do the entries the Access toggle added
           globalDataMode = on ? "on" : "off";
         },
       },
@@ -1779,6 +1840,9 @@
           if (on) all[id] = { plan: "subscription", at: new Date().toISOString() };
           else delete all[id];
           writeGlobalData(all);
+          // As if paid: the same Enable entry; off removes the entries the toggle added.
+          if (on) gdAddEvent("Global Data Updates Enabled", gdEnableEventText("subscription"), true);
+          else gdDropDemoEvents();
           globalDataMode = "on";
         },
       },
@@ -1928,12 +1992,12 @@
           gdVariant = e.target.value;
           gdDemoApply('input[name="vp-gd-demo-layout"]:checked');
         } else if (e.target.name === "vp-gd-demo-badge") {
-          var allB = readGlobalData();
+          var allB = readAppliedAll();
           var recB = allB[state.vendor.id];
           if (recB) {
             if (e.target.value === "expired") recB.badgeSim = "expired";
             else delete recB.badgeSim;
-            writeGlobalData(allB);
+            writeAppliedAll(allB);
           }
           gdDemoApply('input[name="vp-gd-demo-badge"]:checked');
         } else if (e.target.name === "vp-gd-demo-plan") {
@@ -1957,6 +2021,8 @@
       bar.querySelector("[data-vp-gd-demo-reset]").addEventListener("click", function () {
         try {
           window.sessionStorage.removeItem(GLOBAL_DATA_KEY);
+          window.sessionStorage.removeItem(GD_EVENTS_KEY);
+          window.sessionStorage.removeItem(GD_APPLIED_KEY);
         } catch (err) {
           // Nothing stored.
         }
@@ -2043,13 +2109,13 @@
     var planRec = readGlobalData()[state.vendor.id];
     var planOn = hasUpdates && !gdLocked();
     panel.querySelector("[data-vp-gd-demo-plan-group]").hidden = !planOn;
-    var anyApplied = planOn && Object.keys(gdApplied()).length > 0;
+    var anyApplied = Object.keys(gdApplied()).length > 0; // also after Cancel (values stay)
     panel.querySelector("[data-vp-gd-demo-badge-row]").hidden = !anyApplied;
     [
       ["page", vpPage(), true],
       ["layout", gdVariant, hasUpdates],
       ["plan", (planRec && planRec.plan) || "subscription", planOn],
-      ["badge", planRec && planRec.badgeSim === "expired" ? "expired" : "recent", true],
+      ["badge", gdAppliedRec().badgeSim === "expired" ? "expired" : "recent", true],
     ].forEach(function (cfg) {
       var rowEl = panel.querySelector("[data-vp-gd-demo-" + cfg[0] + "]");
       Array.prototype.forEach.call(rowEl.querySelectorAll("input"), function (input) {
@@ -2137,9 +2203,9 @@
   // Replace current values with the vendor's (demo only, TODO(confirm)), then a toast with Undo (shared toast
   // `action`, 6 s): Undo restores the applied state exactly as before the click and focuses the control again.
   function gdReplace(keys, message) {
-    var all = readGlobalData();
-    var rec = all[state.vendor.id];
-    if (!rec || !keys.length) return;
+    if (!readGlobalData()[state.vendor.id] || !keys.length) return; // needs access
+    var all = readAppliedAll();
+    var rec = all[state.vendor.id] || (all[state.vendor.id] = {});
     var before = {
       applied: rec.applied ? JSON.parse(JSON.stringify(rec.applied)) : null,
       appliedAt: rec.appliedAt || null,
@@ -2158,7 +2224,7 @@
       rec.history.unshift({ key: k, at: nowIso });
     });
     rec.appliedAt = nowIso;
-    writeGlobalData(all);
+    writeAppliedAll(all);
     render();
     renderGdDemo(); // widget: "Updated badge" row appears
     gdFlash(keys);
@@ -2169,7 +2235,7 @@
         label: "Undo",
         focus: true,
         onClick: function () {
-          var now = readGlobalData();
+          var now = readAppliedAll();
           var r = now[vendorId];
           if (!r) return;
           if (before.applied) r.applied = before.applied;
@@ -2180,7 +2246,7 @@
           else delete r.appliedFieldAt;
           if (before.history) r.history = before.history;
           else delete r.history;
-          writeGlobalData(now);
+          writeAppliedAll(now);
           render();
           renderGdDemo();
           window.setTimeout(function () {
@@ -2222,14 +2288,14 @@
         return i.getAttribute("data-vp-gd-review-key");
       });
     if (!keys.length) return;
-    var all = readGlobalData();
-    var rec = all[state.vendor.id];
+    var all = readAppliedAll();
+    var rec = all[state.vendor.id] || (all[state.vendor.id] = {});
     rec.applied = rec.applied || {};
     keys.forEach(function (k) {
       rec.applied[k] = true;
     });
     rec.appliedAt = new Date().toISOString(); // Demo only: no real write. TODO(confirm)
-    writeGlobalData(all);
+    writeAppliedAll(all);
     d.addEventListener(
       "close",
       function () {
@@ -2482,14 +2548,15 @@
         .join("<br />") +
       "</span></div>";
     // Unlocked = gdNewPlacement "5": gray box, caption + "Set as current", the vendor's value.
+    // = the page's By field box (option B, 2026-12-21): caption, value, "Set as current" left-aligned below.
     openEl.innerHTML =
       head(open) +
       '<div class="mt-1.5 flex min-w-0 flex-col gap-0.5 rounded-md bg-gray-50 px-2.5 py-2.5 dark:bg-white/5">' +
-      '<div class="flex flex-wrap items-baseline justify-between gap-x-3"><span class="text-xs/4 font-medium whitespace-nowrap text-gray-500 dark:text-gray-400">Vendor’s update</span>' +
-      '<span class="ml-auto shrink-0 text-xs/4 font-semibold whitespace-nowrap text-blue-600 dark:text-blue-400">Set as current</span></div>' +
+      '<span class="text-xs/4 font-medium text-gray-500 dark:text-gray-400">Vendor’s update</span>' +
       '<div class="text-sm/5 text-gray-900 dark:text-white">' +
       lines(open.next) +
-      "</div></div>";
+      "</div>" +
+      '<span class="mt-1 text-xs/4 font-semibold whitespace-nowrap text-blue-600 dark:text-blue-400">Set as current</span></div>';
   }
 
   // manage = the current plan key: "Manage Subscription" (plan pre-selected, no access fee / total, Save Changes,
@@ -2538,6 +2605,15 @@
     window.setTimeout(function () {
       var all = readGlobalData();
       var managing = !!state.gdManage;
+      if (managing) {
+        // Plan change: "Subscription → Flat Fee, starts <date>" (= the Manage billing line before saving).
+        var from = (GLOBAL_DATA_PLANS[state.gdManage] || {}).label;
+        var to = (GLOBAL_DATA_PLANS[plan] || {}).label;
+        var starts = gdBillingLine(plan)[1];
+        gdAddEvent("Plan Changed", from + " \u2192 " + to + ", starts " + starts + ".");
+      } else {
+        gdAddEvent("Global Data Updates Enabled", gdEnableEventText(plan));
+      }
       if (managing && all[vendorId]) all[vendorId].plan = plan; // keep applied fields
       else all[vendorId] = { plan: plan, at: new Date().toISOString() };
       writeGlobalData(all);
@@ -2601,6 +2677,8 @@
 
   // Confirmed: end the subscription → back to the locked state (demo; TODO(confirm)).
   function gdCancelSubscription() {
+    // Matches the confirm text ("You'll lose access to the vendor's updated data…"). Copy TODO(confirm)
+    gdAddEvent("Global Data Updates Cancelled", "Access to the vendor\u2019s updated data ended. The vendor record stays as it is.");
     var all = readGlobalData();
     delete all[state.vendor.id];
     writeGlobalData(all);
@@ -2625,6 +2703,8 @@
     if (mode === "reset") {
       try {
         window.sessionStorage.removeItem(GLOBAL_DATA_KEY);
+          window.sessionStorage.removeItem(GD_EVENTS_KEY);
+          window.sessionStorage.removeItem(GD_APPLIED_KEY);
       } catch (e) {
         // Nothing stored.
       }
