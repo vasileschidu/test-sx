@@ -11,6 +11,7 @@
     "bills-and-payables.html": [{ label: "Bills and Payables", href: null }],
     "vendors.html": [{ label: "Vendors", href: null }],
     "card-manager.html": [{ label: "Manage Cards", href: "card-manager.html" }],
+    "account-balances.html": [{ label: "Account Balances", href: "account-balances.html" }],
     "vendor-profile.html": [
       { label: "Vendors", href: "vendors.html" },
       { label: "Vendor Profile", href: null },
@@ -68,6 +69,7 @@
       "payables-pay.html": "Pay Page",
       "vendors.html": "Vendors",
       "card-manager.html": "Manage Cards",
+      "account-balances.html": "Account Balances",
       "vendor-profile.html": "Vendor Profile",
       "payment-preferences.html": "Payment Preferences",
       "payment-program-configuration.html": "Transcard Only",

@@ -25,6 +25,13 @@
     },
     {
       "type": "link",
+      "id": "account-balances",
+      "label": "Account Balances",
+      "href": "account-balances.html",
+      "icon": "account-balances"
+    },
+    {
+      "type": "link",
       "id": "card-manager",
       "label": "Cards Manager",
       "href": "card-manager.html",
