@@ -32,6 +32,10 @@
       ],
       init: null,
     },
+    "account-balances.html": {
+      scripts: ["/src/scripts/account-balances.js?v=20261221ab3"],
+      init: "initAccountBalancesPage",
+    },
     "vendors.html": {
       scripts: ["/src/scripts/vendors-data.js", "/src/scripts/vendors-page.js?v=20261203tc"],
       init: "initVendorsPage",
