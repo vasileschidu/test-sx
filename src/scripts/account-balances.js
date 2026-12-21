@@ -54,8 +54,10 @@
     '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-yellow-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg>';
 
   // Badge square small (components skill), yellow = needs action.
-  var BADGE_WARN =
-    "inline-flex items-center rounded border border-yellow-200 bg-yellow-50 px-2 py-0.5 text-xs/4 font-medium whitespace-nowrap text-yellow-800 dark:border-yellow-400/20 dark:bg-yellow-400/10 dark:text-yellow-500";
+  // Badge square small (components skill): amber = needs action, emerald = OK.
+  var BADGE = "inline-flex items-center rounded border px-2 py-0.5 text-xs/4 font-medium whitespace-nowrap ";
+  var BADGE_WARN = BADGE + "border-amber-200 bg-amber-100 text-amber-800 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-400";
+  var BADGE_OK = BADGE + "border-emerald-200 bg-emerald-100 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-400";
   // Link primary button (components skill).
   var LINK_BTN =
     "inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-sm font-semibold text-blue-600 transition-colors hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60 dark:text-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-400";
@@ -68,25 +70,59 @@
     });
   }
 
+  // Summary tiles (Mobbin 2026-12-21: Mercury balance with small cents, Midday KPI tiles, Monarch summary bar):
+  // one tile per currency (connected accounts only) + a Connections tile with a two-colour bar.
+  var CUR_NAME = { USD: "US Dollar", GBP: "British Pound", CAD: "Canadian Dollar", EUR: "Euro" };
+  var TILE = "flex flex-col gap-3 rounded-lg bg-gray-50 p-4 outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/5 dark:outline-white/10";
+  function bigMoney(n, cur) {
+    var txt = money(n, cur);
+    var k = txt.lastIndexOf(".");
+    if (k === -1) return esc(txt);
+    return esc(txt.slice(0, k)) + '<span class="text-base/6 text-gray-500 dark:text-gray-400">' + esc(txt.slice(k)) + "</span>";
+  }
   function totalsHtml() {
     var sums = {};
+    var counts = {};
     var order = [];
     ACCOUNTS.forEach(function (a) {
       if (a.status !== "connected") return;
-      if (!(a.currency in sums)) { sums[a.currency] = 0; order.push(a.currency); }
+      if (!(a.currency in sums)) { sums[a.currency] = 0; counts[a.currency] = 0; order.push(a.currency); }
       sums[a.currency] += a.balance;
+      counts[a.currency] += 1;
     });
-    var parts = order.map(function (c) {
-      return '<span class="whitespace-nowrap"><span class="font-semibold text-gray-900 tabular-nums dark:text-white">' +
-        esc(money(sums[c], c)) + '</span> <span class="text-gray-500 dark:text-gray-400">' + esc(c) + "</span></span>";
+    var on = ACCOUNTS.filter(function (a) { return a.status === "connected"; }).length;
+    var total = ACCOUNTS.length;
+    var tiles = order.map(function (c) {
+      return (
+        '<div class="' + TILE + '">' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<span class="text-sm/5 font-medium text-gray-500 dark:text-gray-400">' + esc(CUR_NAME[c] || c) + " balance</span>" +
+            '<span class="' + BADGE + 'border-gray-200 bg-gray-100 text-gray-800 dark:border-white/15 dark:bg-white/10 dark:text-gray-300">' + esc(c) + "</span>" +
+          "</div>" +
+          '<span class="text-2xl/8 font-semibold tracking-tight text-gray-900 tabular-nums dark:text-white">' + bigMoney(sums[c], c) + "</span>" +
+          '<span class="text-xs/4 text-gray-500 dark:text-gray-400">' + counts[c] + (counts[c] === 1 ? " account" : " accounts") + "</span>" +
+        "</div>"
+      );
     });
-    var n = ACCOUNTS.filter(function (a) { return a.status === "connected"; }).length;
-    return (
-      '<div class="flex flex-col gap-1">' +
-        '<span class="text-sm/5 text-gray-500 dark:text-gray-400">Total balance · ' + n + " connected accounts</span>" +
-        '<div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xl/7">' + parts.join('<span aria-hidden="true" class="hidden text-gray-300 sm:inline dark:text-white/20">·</span>') + "</div>" +
+    var pct = total ? Math.round((on / total) * 100) : 0;
+    tiles.push(
+      '<div class="' + TILE + '">' +
+        '<span class="text-sm/5 font-medium text-gray-500 dark:text-gray-400">Connections</span>' +
+        '<span class="text-2xl/8 font-semibold tracking-tight text-gray-900 tabular-nums dark:text-white">' + on +
+          ' <span class="text-base/6 font-normal text-gray-500 dark:text-gray-400">of ' + total + " connected</span></span>" +
+        '<div class="flex flex-col gap-2">' +
+          '<div class="flex h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-white/10" role="img" aria-label="' + on + " of " + total + ' accounts connected">' +
+            '<span class="bg-emerald-500 transition-[width] duration-500 ease-out dark:bg-emerald-400" style="width:' + pct + '%"></span>' +
+            '<span class="bg-amber-400 transition-[width] duration-500 ease-out" style="width:' + (100 - pct) + '%"></span>' +
+          "</div>" +
+          '<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs/4 text-gray-500 dark:text-gray-400">' +
+            '<span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>' + on + " connected</span>" +
+            (total - on ? '<span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2 rounded-full bg-amber-400"></span>' + (total - on) + " disconnected</span>" : "") +
+          "</div>" +
+        "</div>" +
       "</div>"
     );
+    return '<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">' + tiles.join("") + "</div>";
   }
 
   function alertHtml() {
@@ -109,7 +145,7 @@
     var status = off
       ? '<div class="flex items-center gap-3"><span class="' + BADGE_WARN + '">Disconnected</span>' +
           '<button type="button" data-ab-reconnect="' + esc(a.id) + '" class="' + LINK_BTN + '">Reconnect</button></div>'
-      : '<span class="inline-flex items-center gap-1.5 text-sm/5 text-gray-500 dark:text-gray-400"><span aria-hidden="true" class="size-1.5 rounded-full bg-emerald-500"></span>Connected</span>';
+      : '<span class="' + BADGE_OK + '">Connected</span>';
     var balance = off
       ? '<span class="block text-sm/5 font-medium text-gray-400 dark:text-gray-500">—</span>'
       : '<span class="block text-sm/5 font-semibold text-gray-900 tabular-nums dark:text-white">' + esc(money(a.balance, a.currency)) +
