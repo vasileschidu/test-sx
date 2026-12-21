@@ -73,12 +73,12 @@
   // Summary tiles (Mobbin 2026-12-21: Mercury balance with small cents, Midday KPI tiles, Monarch summary bar):
   // one tile per currency (connected accounts only) + a Connections tile with a two-colour bar.
   var CUR_NAME = { USD: "US Dollar", GBP: "British Pound", CAD: "Canadian Dollar", EUR: "Euro" };
-  var TILE = "flex flex-col gap-3 rounded-lg bg-gray-50 p-4 outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/5 dark:outline-white/10";
+  var TILE = "flex min-w-64 items-center gap-3 rounded-lg bg-gray-50 py-3 pr-5 pl-3 outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/5 dark:outline-white/10";
   function bigMoney(n, cur) {
     var txt = money(n, cur);
     var k = txt.lastIndexOf(".");
     if (k === -1) return esc(txt);
-    return esc(txt.slice(0, k)) + '<span class="text-base/6 text-gray-500 dark:text-gray-400">' + esc(txt.slice(k)) + "</span>";
+    return esc(txt.slice(0, k)) + '<span class="text-sm/5 text-gray-500 dark:text-gray-400">' + esc(txt.slice(k)) + "</span>";
   }
   function totalsHtml() {
     var sums = {};
@@ -90,39 +90,22 @@
       sums[a.currency] += a.balance;
       counts[a.currency] += 1;
     });
-    var on = ACCOUNTS.filter(function (a) { return a.status === "connected"; }).length;
-    var total = ACCOUNTS.length;
+    // Compact tile (user 2026-12-21: smaller, no Connections tile): round currency mark, "US Dollar · 3 accounts",
+    // amount with smaller cents.
+    var SYMBOL = { USD: "$", GBP: "£", CAD: "$", EUR: "€" };
     var tiles = order.map(function (c) {
       return (
         '<div class="' + TILE + '">' +
-          '<div class="flex items-center justify-between gap-2">' +
-            '<span class="text-sm/5 font-medium text-gray-500 dark:text-gray-400">' + esc(CUR_NAME[c] || c) + " balance</span>" +
-            '<span class="' + BADGE + 'border-gray-200 bg-gray-100 text-gray-800 dark:border-white/15 dark:bg-white/10 dark:text-gray-300">' + esc(c) + "</span>" +
+          '<span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-base/6 font-semibold text-gray-700 shadow-xs outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/10 dark:text-gray-200 dark:shadow-none dark:outline-white/10">' + esc(SYMBOL[c] || c.charAt(0)) + "</span>" +
+          '<div class="flex min-w-0 flex-col">' +
+            '<span class="text-xs/4 text-gray-500 dark:text-gray-400">' + esc(CUR_NAME[c] || c) + " · " + counts[c] + (counts[c] === 1 ? " account" : " accounts") + "</span>" +
+            '<span class="text-xl/7 font-semibold tracking-tight text-gray-900 tabular-nums dark:text-white">' + bigMoney(sums[c], c) +
+              ' <span class="text-sm/5 font-normal text-gray-500 dark:text-gray-400">' + esc(c) + "</span></span>" +
           "</div>" +
-          '<span class="text-2xl/8 font-semibold tracking-tight text-gray-900 tabular-nums dark:text-white">' + bigMoney(sums[c], c) + "</span>" +
-          '<span class="text-xs/4 text-gray-500 dark:text-gray-400">' + counts[c] + (counts[c] === 1 ? " account" : " accounts") + "</span>" +
         "</div>"
       );
     });
-    var pct = total ? Math.round((on / total) * 100) : 0;
-    tiles.push(
-      '<div class="' + TILE + '">' +
-        '<span class="text-sm/5 font-medium text-gray-500 dark:text-gray-400">Connections</span>' +
-        '<span class="text-2xl/8 font-semibold tracking-tight text-gray-900 tabular-nums dark:text-white">' + on +
-          ' <span class="text-base/6 font-normal text-gray-500 dark:text-gray-400">of ' + total + " connected</span></span>" +
-        '<div class="flex flex-col gap-2">' +
-          '<div class="flex h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-white/10" role="img" aria-label="' + on + " of " + total + ' accounts connected">' +
-            '<span class="bg-emerald-500 transition-[width] duration-500 ease-out dark:bg-emerald-400" style="width:' + pct + '%"></span>' +
-            '<span class="bg-amber-400 transition-[width] duration-500 ease-out" style="width:' + (100 - pct) + '%"></span>' +
-          "</div>" +
-          '<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs/4 text-gray-500 dark:text-gray-400">' +
-            '<span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>' + on + " connected</span>" +
-            (total - on ? '<span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2 rounded-full bg-amber-400"></span>' + (total - on) + " disconnected</span>" : "") +
-          "</div>" +
-        "</div>" +
-      "</div>"
-    );
-    return '<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">' + tiles.join("") + "</div>";
+    return '<div class="flex flex-wrap gap-3">' + tiles.join("") + "</div>";
   }
 
   function alertHtml() {
