@@ -1064,16 +1064,24 @@
       ? // Review mode: the link opens "Review vendor updates".
         '<button type="button" data-vp-gd-review aria-haspopup="dialog" class="-my-1 -mr-2 ml-auto ' + GD_LINK_SM + '">Review Changes</button>'
       : gdManageLink();
+    // Link centred on the two-line block (2026-12-21); when both don't fit on one row (phones, narrow v2 box) the
+    // link wraps under the block, right-aligned (ml-auto), instead of squeezing the lines.
+    // Layout by the ribbon's own width (container query, no JS):
+    // - @sm (content >= 24rem): grid, text block left (title / note), link right, centred on both lines.
+    // - narrower (v2 Subscription at 1280): title + link on line 1 (link top-right), full note on line 2.
+    // - phones (< sm viewport): title, note, then the link under them, right-aligned (max-sm:order-last).
+    // The note is never cut. grid-cols-[minmax(0,1fr)_auto] = text column + link column (no Tailwind step).
     return (
       wrap +
-      '<div class="flex w-full min-w-0 flex-col gap-0.5"><div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">' +
-      '<span class="text-sm/5 font-medium text-gray-900 dark:text-gray-100">Global data updates<span class="sr-only"> enabled</span></span>' +
-      link +
-      '</div><span data-vp-gd-ribbon-note class="text-xs/4 text-gray-500 dark:text-gray-400"><span class="font-medium text-gray-700 dark:text-gray-300">' +
+      '<div class="@container w-full min-w-0">' +
+      '<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 @sm:grid @sm:grid-cols-[minmax(0,1fr)_auto] @sm:gap-y-0.5">' +
+      '<span class="text-sm/5 font-medium text-gray-900 @sm:col-start-1 @sm:row-start-1 dark:text-gray-100">Global data updates<span class="sr-only"> enabled</span></span>' +
+      link.replace('class="', 'class="max-sm:order-last @sm:col-start-2 @sm:row-span-2 @sm:row-start-1 @sm:self-center ') +
+      '<span data-vp-gd-ribbon-note class="basis-full text-xs/4 text-gray-500 @sm:col-start-1 @sm:row-start-2 dark:text-gray-400"><span class="font-medium text-gray-700 dark:text-gray-300">' +
       escapeHtml(plan.label) +
       '</span> <span aria-hidden="true">\u00b7</span> ' +
       escapeHtml(note) +
-      "</span></div></div>"
+      "</span></div></div></div>"
     );
   }
 
