@@ -258,7 +258,15 @@
 
   function drawTable() {
     var shown = visible().length;
-    root.querySelector("[data-ab-count]").textContent = anyFilter() || state.query.trim() ? "(" + shown + " of " + ACCOUNTS.length + ")" : "(" + ACCOUNTS.length + ")";
+    // Title count stays the total (user 2026-12-22: it changed on every click). The filtered count goes under the table,
+    // only while a filter or search is on (Mobbin: Remote "2 records", Calendly "Showing 1 - 5 of 5", Airwallex "1-2 of 2").
+    root.querySelector("[data-ab-count]").textContent = "(" + ACCOUNTS.length + ")";
+    var foot = root.querySelector("[data-ab-foot]");
+    if (foot) {
+      var narrowed = anyFilter() || state.query.trim();
+      foot.classList.toggle("hidden", !narrowed || !shown);
+      foot.innerHTML = narrowed && shown ? 'Showing <span class="font-medium text-gray-900 dark:text-white">' + shown + "</span> of " + ACCOUNTS.length + " accounts" : "";
+    }
     var tiles = root.querySelector("[data-ab-totals]");
     if (tiles) Array.prototype.forEach.call(tiles.querySelectorAll("[data-ab-tile]"), function (t) {
       var on = state.filters.currency.length === 1 && state.filters.currency[0] === t.getAttribute("data-ab-tile");
