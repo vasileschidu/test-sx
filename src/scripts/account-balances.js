@@ -185,7 +185,7 @@
   function headLabel(label, key) {
     if (!window.ColumnFilter) return esc(label);
     return '<span class="inline-flex items-center gap-1.5' + (key === "currency" ? " flex-row-reverse" : "") + '">' + esc(label) +
-      window.ColumnFilter.button(key, FILTER_TITLE[key], state.filters[key].length > 0) + "</span>";
+      window.ColumnFilter.button(key, FILTER_TITLE[key], state.filters[key].length > 0, { style: "bills" }) + "</span>";
   }
   function describeFilter(key) {
     var field = FILTER_FIELD[key];
@@ -201,6 +201,34 @@
       }),
     };
   }
+  function optionLabel(key, v) {
+    if (key === "status") return v === "connected" ? "Connected" : "Disconnected";
+    if (key === "currency") return v;
+    return v;
+  }
+  // Applied-filter hint (Mobbin 2026-12-22: Remote, Substack, Calendly — removable chips + "N of M" + Clear all),
+  // built from the components' TableUi.filterChip like the Bills table.
+  function filtersHtml() {
+    if (!anyFilter()) return "";
+    var shown = visible().length;
+    var chips = ["bank", "status", "currency"].filter(function (k) { return state.filters[k].length; }).map(function (k) {
+      var vals = state.filters[k].map(function (v) { return optionLabel(k, v); });
+      var value = vals.length > 2 ? vals[0] + " +" + (vals.length - 1) : vals.join(", ");
+      return window.TableUi
+        ? window.TableUi.filterChip({ label: FILTER_TITLE[k], type: k, value: value, title: FILTER_TITLE[k] + ": " + vals.join(", "), openTooltip: "Edit filter" })
+        : "";
+    }).join("");
+    return (
+      '<div class="flex flex-wrap items-center justify-between gap-3">' +
+        '<p role="status" class="text-sm/5 text-gray-700 dark:text-gray-300">Showing <span class="font-semibold text-gray-900 dark:text-white">' + shown +
+          "</span> of " + ACCOUNTS.length + " accounts</p>" +
+        '<div class="flex flex-wrap items-center justify-end gap-2">' + chips +
+          '<button type="button" data-ab-clear class="' + LINK_BTN + ' ml-1">Clear all</button>' +
+        "</div>" +
+      "</div>"
+    );
+  }
+
   function anyFilter() {
     return Object.keys(state.filters).some(function (k) { return state.filters[k].length; });
   }
@@ -234,6 +262,11 @@
   }
 
   function drawTable() {
+    var hint = root.querySelector("[data-ab-filters]");
+    if (hint) {
+      hint.innerHTML = filtersHtml();
+      hint.classList.toggle("hidden", !anyFilter());
+    }
     var host = root.querySelector("[data-ab-table]");
     host.innerHTML = tableHtml();
     if (window.ColumnFilter) {
@@ -291,6 +324,28 @@
 
   function bind() {
     root.addEventListener("click", function (e) {
+      var clr = e.target.closest("[data-ab-clear]");
+      if (clr) {
+        state.filters = { bank: [], status: [], currency: [] };
+        drawTable();
+        var first = root.querySelector("[data-column-filter]");
+        if (first) first.focus();
+        return;
+      }
+      var rm = e.target.closest("[data-filter-tag-remove]");
+      if (rm) {
+        state.filters[rm.getAttribute("data-filter-tag-remove")] = [];
+        drawTable();
+        var next = root.querySelector("[data-filter-tag-remove]") || root.querySelector("[data-column-filter]");
+        if (next) next.focus();
+        return;
+      }
+      var op = e.target.closest("[data-filter-tag-open]");
+      if (op) {
+        var fb = root.querySelector('[data-column-filter="' + op.getAttribute("data-filter-tag-open") + '"]');
+        if (fb) { e.stopPropagation(); fb.click(); }
+        return;
+      }
       var r = e.target.closest("[data-ab-refresh]");
       if (r) return refreshAll(r);
       var rc = e.target.closest("[data-ab-reconnect]");
@@ -315,6 +370,14 @@
     root = document.getElementById("account-balances");
     if (!root || root.getAttribute("data-ab-ready")) return;
     root.setAttribute("data-ab-ready", "");
+    // Components checkbox look (app-checkbox in the column filter) needs checkbox.css, also after shell navigation.
+    if (!document.querySelector('link[href*="styles/checkbox.css"]')) {
+      var css = document.createElement("link");
+      css.rel = "stylesheet";
+      var path = location.pathname, at = path.indexOf("/src/pages/");
+      css.href = (at >= 0 ? path.slice(0, at) : "") + "/src/styles/checkbox.css";
+      document.head.appendChild(css);
+    }
     render();
     // First load: short skeleton, like the other tables.
     var body = root.querySelector("[data-ab-body]");
