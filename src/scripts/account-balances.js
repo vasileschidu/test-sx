@@ -142,7 +142,7 @@
     var td = "h-16 px-3 align-middle" + border;
     var off = a.status !== "connected";
     var status = off
-      ? '<div class="flex items-center gap-3"><span class="' + BADGE_WARN + '">Disconnected</span>' +
+      ? '<div class="flex items-center gap-3"><span tabindex="0" data-tooltip="The bank connection stopped, so this balance isn&#39;t updating." class="' + BADGE_WARN + ' cursor-help rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">Disconnected</span>' +
           '<button type="button" data-ab-reconnect="' + esc(a.id) + '" class="' + LINK_BTN + '">Reconnect</button></div>'
       : '<span class="' + BADGE_OK + '">Connected</span>';
     var balance = off
@@ -196,10 +196,10 @@
     var n = state.filters[key].length;
     // Applied (user 2026-12-22): one gray pill with 2px padding = blue count Badge + round × that clears this column.
     var applied = n
-      ? '<span class="inline-flex items-center gap-0.5 rounded-full bg-gray-100 p-0.5 normal-case tracking-normal dark:bg-white/10">' +
-          '<span class="inline-flex h-4 min-w-4 items-center justify-center rounded-full border border-blue-200 bg-blue-100 px-1 text-xs/4 font-medium text-blue-800 tabular-nums dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-400">' + n + "</span>" +
-          '<button type="button" data-ab-clear-col="' + key + '" aria-label="Clear ' + esc(FILTER_TITLE[key]) + ' filter" data-tooltip="Clear filter" class="inline-flex size-4 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-300 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-400 dark:hover:bg-white/20 dark:hover:text-white dark:focus-visible:outline-blue-500">' +
-            '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-3"><path d="M5.28 4.22a.75.75 0 0 0-1.06 1.06L6.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L8 9.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L9.06 8l2.72-2.72a.75.75 0 0 0-1.06-1.06L8 6.94 5.28 4.22Z"/></svg></button>' +
+      ? '<span class="inline-flex items-center gap-1 rounded-full bg-gray-100 p-0.5 normal-case tracking-normal dark:bg-white/10">' +
+          '<span class="inline-flex items-center rounded-full border border-gray-200 bg-white px-2 py-0.5 text-xs/4 font-medium text-gray-800 tabular-nums dark:border-white/15 dark:bg-white/10 dark:text-gray-300">' + n + "</span>" +
+          '<button type="button" data-ab-clear-col="' + key + '" aria-label="Clear ' + esc(FILTER_TITLE[key]) + ' filter" data-tooltip="Clear filter" class="inline-flex size-5 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-300 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-400 dark:hover:bg-white/20 dark:hover:text-white dark:focus-visible:outline-blue-500">' +
+            '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-3.5"><path d="M5.28 4.22a.75.75 0 0 0-1.06 1.06L6.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L8 9.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L9.06 8l2.72-2.72a.75.75 0 0 0-1.06-1.06L8 6.94 5.28 4.22Z"/></svg></button>' +
         "</span>"
       : "";
     return '<span class="inline-flex items-center gap-1.5">' + esc(label) +
@@ -236,7 +236,9 @@
           (window.TableUi ? window.TableUi.emptyState({ title: "No accounts found", text: anyFilter() ? "Try removing a filter or a different search." : "Try a different bank name or account number." }) : "No accounts found") +
         "</td></tr>";
     return (
-      '<div class="overflow-x-auto"><table class="w-full min-w-[640px] text-left">' +
+      '<div class="overflow-x-auto"><table class="w-full min-w-[640px] table-fixed text-left">' +
+        // Fixed column widths (user 2026-12-22): filtering must not move the columns.
+        '<colgroup><col class="w-12" /><col class="w-[40%]" /><col class="w-[30%]" /><col /></colgroup>' +
         '<thead><tr>' +
           '<th scope="col" class="w-12 ' + TH + '"><span class="sr-only">Details</span></th>' +
           '<th scope="col" class="' + TH + '">' + headLabel("Account", "bank") + '</th>' +
