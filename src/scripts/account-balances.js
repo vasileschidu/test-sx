@@ -21,7 +21,10 @@
     { id: "a7", bank: "Florida Capital", type: "Funding", last4: "7702", number: "000300417702", routing: "063107513", routingLabel: "Routing Number", balance: 9800.5, currency: "USD", status: "disconnected", updated: 1440, mark: "FC", tone: "bg-teal-700" },
   ];
 
-  var state = { query: "", expanded: {}, busy: false };
+  var state = { query: "", expanded: {}, busy: false, filters: { bank: [], status: [], currency: [] } };
+  // Column filters (user 2026-12-22: "do as per column"): shared ColumnFilter funnels on Account (bank), Status, Balance (currency).
+  var FILTER_FIELD = { bank: "bank", status: "status", currency: "currency" };
+  var FILTER_TITLE = { bank: "Bank", status: "Status", currency: "Currency" };
   var root = null;
 
   function esc(v) {
@@ -66,6 +69,10 @@
   function visible() {
     var q = state.query.trim().toLowerCase();
     return ACCOUNTS.filter(function (a) {
+      for (var k in state.filters) {
+        var f = state.filters[k];
+        if (f.length && f.indexOf(String(a[FILTER_FIELD[k]])) === -1) return false;
+      }
       return !q || (a.bank + " " + a.type + " " + a.last4).toLowerCase().indexOf(q) !== -1;
     });
   }
@@ -175,20 +182,43 @@
       '</span><span class="text-sm font-normal text-gray-700 dark:text-gray-300">' + esc(value) + "</span></div>";
   }
 
+  function headLabel(label, key) {
+    if (!window.ColumnFilter) return esc(label);
+    return '<span class="inline-flex items-center gap-1.5' + (key === "currency" ? " flex-row-reverse" : "") + '">' + esc(label) +
+      window.ColumnFilter.button(key, FILTER_TITLE[key], state.filters[key].length > 0) + "</span>";
+  }
+  function describeFilter(key) {
+    var field = FILTER_FIELD[key];
+    var seen = [];
+    ACCOUNTS.forEach(function (a) { if (seen.indexOf(a[field]) === -1) seen.push(a[field]); });
+    if (key === "bank") seen.sort();
+    return {
+      title: FILTER_TITLE[key],
+      search: key === "bank" && seen.length > 6 ? "Search bank" : "",
+      options: seen.map(function (v) {
+        var label = key === "status" ? (v === "connected" ? "Connected" : "Disconnected") : key === "currency" ? v + " · " + (CUR_NAME[v] || v) : v;
+        return { value: v, label: label, checked: state.filters[key].indexOf(v) !== -1 };
+      }),
+    };
+  }
+  function anyFilter() {
+    return Object.keys(state.filters).some(function (k) { return state.filters[k].length; });
+  }
+
   function tableHtml() {
     var rows = visible();
     var body = rows.length
       ? rows.map(function (a, i) { return rowHtml(a, i === rows.length - 1); }).join("")
       : '<tr><td colspan="4" class="p-0">' +
-          (window.TableUi ? window.TableUi.emptyState({ title: "No accounts found", text: "Try a different bank name or account number." }) : "No accounts found") +
+          (window.TableUi ? window.TableUi.emptyState({ title: "No accounts found", text: anyFilter() ? "Try removing a filter or a different search." : "Try a different bank name or account number." }) : "No accounts found") +
         "</td></tr>";
     return (
       '<div class="overflow-x-auto"><table class="w-full min-w-[640px] text-left">' +
         '<thead><tr>' +
           '<th scope="col" class="w-12 ' + TH + '"><span class="sr-only">Details</span></th>' +
-          '<th scope="col" class="' + TH + '">Account</th>' +
-          '<th scope="col" class="' + TH + '">Status</th>' +
-          '<th scope="col" class="' + TH + ' text-right">Balance</th>' +
+          '<th scope="col" class="' + TH + '">' + headLabel("Account", "bank") + '</th>' +
+          '<th scope="col" class="' + TH + '">' + headLabel("Status", "status") + '</th>' +
+          '<th scope="col" class="' + TH + ' text-right">' + headLabel("Balance", "currency") + '</th>' +
         "</tr></thead><tbody data-ab-body>" + body + "</tbody></table></div>"
     );
   }
@@ -203,10 +233,23 @@
     }).join("");
   }
 
+  function drawTable() {
+    var host = root.querySelector("[data-ab-table]");
+    host.innerHTML = tableHtml();
+    if (window.ColumnFilter) {
+      window.ColumnFilter.bind(host, {
+        describe: describeFilter,
+        apply: function (key, values) { state.filters[key] = values; drawTable(); },
+        isActive: function (key) { return state.filters[key].length > 0; },
+      });
+      window.ColumnFilter.sync(host);
+    }
+  }
+
   function render() {
     root.querySelector("[data-ab-totals]").innerHTML = totalsHtml();
     root.querySelector("[data-ab-alert]").innerHTML = alertHtml();
-    root.querySelector("[data-ab-table]").innerHTML = tableHtml();
+    drawTable();
     root.querySelector("[data-ab-count]").textContent = "(" + ACCOUNTS.length + ")";
   }
 
@@ -256,7 +299,7 @@
       if (ex) {
         var id = ex.getAttribute("data-ab-expand");
         state.expanded[id] = !state.expanded[id];
-        root.querySelector("[data-ab-table]").innerHTML = tableHtml();
+        drawTable();
         var again = root.querySelector('[data-ab-expand="' + id + '"]');
         if (again) again.focus();
       }
@@ -264,7 +307,7 @@
     var input = root.querySelector("[data-ab-search]");
     if (input) input.addEventListener("input", function () {
       state.query = input.value;
-      root.querySelector("[data-ab-table]").innerHTML = tableHtml();
+      drawTable();
     });
   }
 
