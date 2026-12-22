@@ -194,9 +194,9 @@
   function headLabel(label, key) {
     if (!window.ColumnFilter) return esc(label);
     var n = state.filters[key].length;
-    // Applied (user 2026-12-22): one gray pill with 2px padding = blue count Badge + round × that clears this column.
+    // Applied (user 2026-12-22): one gray pill with 4px padding = blue count Badge + round × that clears this column.
     var applied = n
-      ? '<span class="inline-flex items-center gap-1 rounded-full bg-gray-100 p-0.5 normal-case tracking-normal dark:bg-white/10">' +
+      ? '<span class="inline-flex items-center gap-1 rounded-full bg-gray-100 p-1 normal-case tracking-normal dark:bg-white/10">' +
           // The count opens this column's filter, like the funnel.
           '<button type="button" data-ab-open-col="' + key + '" aria-label="' + n + " " + esc(FILTER_TITLE[key]) + ' selected, edit filter" class="inline-flex min-w-5 cursor-pointer items-center justify-center rounded-full bg-blue-600 px-2 py-0.5 text-xs/4 font-semibold text-white tabular-nums transition-colors hover:bg-blue-500 active:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:bg-blue-500 dark:hover:bg-blue-400 dark:active:bg-blue-600 dark:focus-visible:outline-blue-500">' + n + "</button>" +
           '<button type="button" data-ab-clear-col="' + key + '" aria-label="Clear ' + esc(FILTER_TITLE[key]) + ' filter" data-tooltip="Clear filter" class="inline-flex size-5 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-300 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-400 dark:hover:bg-white/20 dark:hover:text-white dark:focus-visible:outline-blue-500">' +
