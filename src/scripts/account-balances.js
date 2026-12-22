@@ -184,7 +184,7 @@
 
   function headLabel(label, key) {
     if (!window.ColumnFilter) return esc(label);
-    return '<span class="inline-flex items-center gap-1.5' + (key === "currency" ? " flex-row-reverse" : "") + '">' + esc(label) +
+    return '<span class="inline-flex items-center gap-1.5">' + esc(label) +
       window.ColumnFilter.button(key, FILTER_TITLE[key], state.filters[key].length > 0, { style: "bills" }) + "</span>";
   }
   function describeFilter(key) {
