@@ -33,7 +33,7 @@
       init: null,
     },
     "account-balances.html": {
-      scripts: ["/src/scripts/column-filter.js?v=20261120cf11", "/src/scripts/account-balances.js?v=20261222cf9"],
+      scripts: ["/src/scripts/column-filter.js?v=20261120cf11", "/src/scripts/account-balances.js?v=20261222cfa"],
       init: "initAccountBalancesPage",
     },
     "vendors.html": {
