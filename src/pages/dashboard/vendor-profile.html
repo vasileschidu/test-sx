@@ -7,18 +7,35 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Inter (latin, variable: every weight) fetched in parallel with the CSS, so the first text paint is Inter, not
+         the fallback swapped a frame later. Same file the Google CSS above points to. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin
+      href="https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2" />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Roboto+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
       rel="stylesheet"
     />
 
     <script src="../../../src/scripts/theme-init.js?v=20261211lt"></script>
+    <!-- Page v2 (Global data demo › Page): set before first paint so the top bar's title row never flashes. -->
+    <script>
+      try { if (localStorage.getItem("sx_vp_page_v1") === "v2") document.documentElement.setAttribute("data-vp-page", "v2"); } catch (e) {}
+    </script>
+    <style>
+      /* v2 has its own in-card breadcrumb + title (Figma), so the shared top bar's "Vendor Profile | breadcrumb" row and
+         its hairline are hidden. v1 keeps them. */
+      html[data-vp-page="v2"] app-topbar div:has(> [data-topbar-page-title]),
+      html[data-vp-page="v2"] app-topbar div.h-px:has(+ div > [data-topbar-page-title]) { display: none !important; }
+    </style>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script src="../../scripts/tailwind-theme.js"></script>
     <script src="../../../src/scripts/design-tokens.js"></script>
     <link rel="stylesheet" href="../../../src/styles/cursor.css" />
     <style type="text/tailwindcss">
       @custom-variant dark (&:where(.dark, .dark *));
+      /* Refresh blink: the profile card stays hidden until vendor-profile-page.js has drawn it (data comes from a fetch),
+         so the first visible frame is the finished card, never an empty white strip that then fills in. */
+      [data-vp-pending] { visibility: hidden; }
     </style>
     <script
       src="https://cdn.jsdelivr.net/npm/@tailwindplus/elements@1"
@@ -35,7 +52,7 @@
     <script src="../../scripts/checkbox-component.js"></script>
     <script src="../../../src/scripts/sidebar.js?v=20261210uz" defer></script>
     <script src="../../../src/scripts/data-source.js"></script>
-    <script src="../../../src/scripts/shared.js?v=20261208td3" defer></script>
+    <script src="../../../src/scripts/shared.js?v=20261218ua1" defer></script>
     <script src="../../../src/scripts/shell-navigation.js?v=20261222tt3" defer></script>
     <script src="../../../src/scripts/vendors-data.js" defer></script>
     <script src="../../../src/scripts/card-network.js?v=20261203cvv"></script>
@@ -43,7 +60,9 @@
       src="../../../src/scripts/payment-preferences-components.js?v=20261210vb"
       defer
     ></script>
-    <script src="../../../src/scripts/vendor-profile-page.js?v=20261210vd" defer></script>
+    <!-- OBModal.copyButton for the v2 "Record ID" copy icon (CLAUDE.md: a copy icon always copies) -->
+    <script src="../../scripts/onboarding-modal.js?v=20261210uw" defer></script>
+    <script src="../../../src/scripts/vendor-profile-page.js?v=20261221rb7" defer></script>
       <link rel="stylesheet" href="../../styles/checkbox.css" />
   </head>
 
@@ -59,11 +78,414 @@
 
         <main id="vendor-profile-main" class="w-full p-2 lg:px-11 lg:py-6">
           <!-- Figma "[REVIEW] Vendor Profile" › Vendor Profile - II › Business -->
-          <div class="mx-auto w-full max-w-[1280px] rounded-lg bg-white shadow-sm dark:bg-gray-900">
+          <div data-vp-pending class="mx-auto w-full max-w-[1280px] rounded-lg bg-white shadow-sm dark:bg-gray-900">
             <div id="vp-root" aria-live="polite"></div>
           </div>
         </main>
       </div>
     </div>
+
+    <!-- TCDM-5321 concept: Global Party Data Sharing — "Enable Global Data Updates" (no Figma; copy TODO(confirm)).
+         Shell = Request New Card dialog (consumer-my-cards.html); plans = payment method radio rows, radio on the left, vertically centred in the row (items-center), price right.
+         Amounts are filled from GLOBAL_DATA_PRICING in vendor-profile-page.js (placeholders). -->
+    <el-dialog>
+      <dialog id="vp-gd-dialog" aria-labelledby="vp-gd-title" aria-describedby="vp-gd-text"
+        class="fixed inset-0 size-auto max-h-none max-w-none overflow-y-auto bg-transparent backdrop:bg-transparent">
+        <el-dialog-backdrop
+          class="fixed inset-0 bg-gray-900/75 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in motion-reduce:transition-none"></el-dialog-backdrop>
+        <div tabindex="0" class="flex min-h-full items-end justify-center p-4 focus:outline-none sm:items-center sm:p-6">
+          <el-dialog-panel
+            class="relative w-full max-w-lg transform rounded-lg bg-white text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in data-closed:sm:translate-y-0 data-closed:sm:scale-95 motion-reduce:transition-none dark:bg-gray-900 dark:ring-1 dark:ring-white/10">
+            <div class="flex items-start justify-between gap-4 px-6 pt-6">
+              <h2 id="vp-gd-title" class="type-title-modal text-gray-900 dark:text-white">Enable Global Data Updates</h2>
+              <button type="button" data-vp-gd-close
+                class="-mt-1 -mr-2 rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-white/10 dark:hover:text-gray-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">
+                <span class="sr-only">Close</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
+            <div class="flex flex-col gap-6 px-6 pt-2 pb-6">
+              <div class="flex flex-col gap-1">
+                <!-- v4 value line (marketing), TODO(confirm) Cristian -->
+                <p id="vp-gd-text" class="type-body text-gray-500 dark:text-gray-400">
+                  Never chase <span data-vp-gd-vendor class="font-medium text-gray-900 dark:text-white"></span> for new details again. Their updates come to you, ready to use in one click.
+                </p>
+                <!-- Manage mode only: next billing / when a plan switch takes effect (gdBillingLine). Dates + copy TODO(confirm) -->
+                <p data-vp-gd-billing hidden aria-live="polite" class="mt-3 type-description"></p>
+              </div>
+              <!-- Enable mode only: benefits (14px check on the first line, green-600 / dark green-400, text-xs/5 secondary, 6px apart). Copy TODO(confirm) -->
+              <ul data-vp-gd-benefits class="flex flex-col gap-1.5 text-xs/5 text-secondary">
+                <li class="flex gap-2"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="mt-0.75 size-3.5 shrink-0 text-green-600 dark:text-green-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" /></svg><span>Get name and address changes as soon as the vendor makes them</span></li>
+                <li class="flex gap-2"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="mt-0.75 size-3.5 shrink-0 text-green-600 dark:text-green-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" /></svg><span>Compare side by side and update in one click</span></li>
+                <li class="flex gap-2"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="mt-0.75 size-3.5 shrink-0 text-green-600 dark:text-green-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" /></svg><span>No more emails, forms or outdated records</span></li>
+              </ul>
+              <fieldset data-vp-gd-form class="flex min-w-0 flex-col gap-4">
+                <div class="flex flex-col gap-2">
+                  <p id="vp-gd-plan-title" class="type-label text-gray-900 dark:text-white">Choose a plan</p>
+                  <div role="radiogroup" aria-labelledby="vp-gd-plan-title" class="flex w-full flex-col gap-3">
+                    <label class="group flex w-full cursor-pointer items-center gap-3 rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 px-4 py-3 text-left transition duration-150 ease-out motion-reduce:transition-none hover:bg-gray-50 dark:hover:bg-white/5 has-checked:border-blue-600 has-checked:ring-1 has-checked:ring-blue-600 has-checked:ring-inset dark:has-checked:border-blue-500 dark:has-checked:ring-blue-500 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 dark:has-focus-visible:outline-blue-400 has-disabled:cursor-not-allowed has-disabled:opacity-60 has-disabled:hover:bg-white dark:has-disabled:hover:bg-gray-900">
+                      <input type="radio" data-vp-gd-plan name="vp-gd-plan" value="subscription" class="relative size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-gray-300 dark:border-white/10 bg-white dark:bg-white/5 before:absolute before:inset-1 before:rounded-full before:bg-white not-checked:before:hidden not-checked:group-hover:border-gray-400 dark:not-checked:group-hover:border-white/20 checked:border-blue-600 dark:checked:border-blue-500 checked:bg-blue-600 dark:checked:bg-blue-500 focus-visible:outline-none disabled:cursor-not-allowed">
+                      <span class="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+                        <span class="flex flex-wrap items-center gap-x-2 gap-y-1 sm:h-5">
+                          <span class="type-title-small text-gray-900 dark:text-white">Subscription</span>
+                          <!-- Enable mode only: small pill badge (rounded-full, neutral), fits the 20px title line. TODO(confirm) -->
+                          <span data-vp-gd-recommended class="inline-flex items-center rounded-full border border-gray-200 bg-gray-100 px-1.5 text-xs/4 font-medium text-gray-700 dark:border-white/15 dark:bg-white/10 dark:text-gray-300">Recommended</span>
+                        </span>
+                        <span class="type-description-small text-gray-500 dark:text-gray-400">Keep your vendor database always up to date. No more chasing, all the data updated every day.</span>
+                      </span>
+                      <span class="flex shrink-0 flex-col items-end gap-0.5 self-start">
+                        <span data-vp-gd-price="subscription" class="text-sm/5 font-semibold text-default"></span>
+                        <span class="text-xs/4 text-tertiary">per month</span>
+                      </span>
+                    </label>
+                    <label class="group flex w-full cursor-pointer items-center gap-3 rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 px-4 py-3 text-left transition duration-150 ease-out motion-reduce:transition-none hover:bg-gray-50 dark:hover:bg-white/5 has-checked:border-blue-600 has-checked:ring-1 has-checked:ring-blue-600 has-checked:ring-inset dark:has-checked:border-blue-500 dark:has-checked:ring-blue-500 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 dark:has-focus-visible:outline-blue-400 has-disabled:cursor-not-allowed has-disabled:opacity-60 has-disabled:hover:bg-white dark:has-disabled:hover:bg-gray-900">
+                      <input type="radio" data-vp-gd-plan name="vp-gd-plan" value="flat" class="relative size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-gray-300 dark:border-white/10 bg-white dark:bg-white/5 before:absolute before:inset-1 before:rounded-full before:bg-white not-checked:before:hidden not-checked:group-hover:border-gray-400 dark:not-checked:group-hover:border-white/20 checked:border-blue-600 dark:checked:border-blue-500 checked:bg-blue-600 dark:checked:bg-blue-500 focus-visible:outline-none disabled:cursor-not-allowed">
+                      <span class="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+                        <span class="flex flex-wrap items-center gap-x-2 gap-y-1 sm:h-5">
+                          <span class="type-title-small text-gray-900 dark:text-white">Flat Fee</span>
+                        </span>
+                        <span class="type-description-small text-gray-500 dark:text-gray-400">Keep this vendor’s data up to date for a flat fee per update.</span>
+                      </span>
+                      <span class="flex shrink-0 flex-col items-end gap-0.5 self-start">
+                        <span data-vp-gd-price="flat" class="text-sm/5 font-semibold text-default"></span>
+                        <span class="text-xs/4 text-tertiary">per update</span>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+              </fieldset>
+              <!-- Enable mode: cost summary in one soft box (gdUpdateSummary). Amounts + copy TODO(confirm) -->
+              <div data-vp-gd-total aria-live="polite" class="flex flex-col gap-1.5 rounded-lg bg-gray-50 p-3.5 text-xs/5 dark:bg-white/5">
+                <div class="flex items-baseline justify-between gap-4">
+                  <span class="min-w-0 whitespace-nowrap text-secondary">Access fee · one-time</span>
+                  <span data-vp-gd-line="access" class="min-w-16 shrink-0 text-right text-default"></span>
+                </div>
+                <div class="flex items-baseline justify-between gap-4">
+                  <span data-vp-gd-line-label="plan" class="min-w-0 text-secondary max-sm:min-h-10"></span>
+                  <span data-vp-gd-line="plan" class="min-w-16 shrink-0 text-right text-default"></span>
+                </div>
+                <div class="mt-1.5 flex items-start justify-between gap-4 border-t border-gray-200 pt-3 dark:border-white/10">
+                  <span class="min-w-0 whitespace-nowrap text-sm/5 font-medium text-default">Total today</span>
+                  <span class="flex shrink-0 flex-col items-end">
+                    <span data-vp-gd-due class="min-w-20 text-right text-sm/5 font-semibold text-default"></span>
+                    <span data-vp-gd-due-note class="text-xs/4 text-tertiary"></span>
+                  </span>
+                </div>
+                <!-- Context: the vendor's pending updates (filled by gdUpdateSummary, hidden at 0). TODO(confirm) -->
+                <p data-vp-gd-waiting class="text-xs/4 text-tertiary"><span data-vp-gd-waiting-text></span></p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-white/10">
+              <!-- Manage mode only (TCDM-5321 test): ends the subscription. TODO(confirm) -->
+              <!-- Enable mode, sm+: trust line. TODO(confirm) -->
+              <p data-vp-gd-trust class="mr-auto hidden items-center gap-1.5 text-xs/4 text-tertiary sm:flex">Cancel anytime</p>
+              <button type="button" data-vp-gd-cancel-sub hidden
+                class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none gap-1 rounded px-2 py-1 text-sm/5 text-red-600 hover:text-red-700 disabled:hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-red-400 dark:hover:text-red-300 dark:disabled:hover:text-red-400 -ml-2 mr-auto">Cancel Subscription</button>
+              <button type="button" data-vp-gd-close
+                class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none gap-2 rounded-md px-3.5 py-2.5 text-base/6 bg-white text-gray-700 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 disabled:text-gray-500 disabled:hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20 dark:disabled:text-gray-400 dark:disabled:hover:bg-white/10">Cancel</button>
+              <button type="button" data-vp-gd-enable disabled
+                class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none gap-2 rounded-md px-3.5 py-2.5 text-base/6 whitespace-nowrap bg-blue-600 text-white shadow-xs hover:bg-blue-700 disabled:hover:bg-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:disabled:hover:bg-blue-500">Enable Service</button>
+            </div>
+          </el-dialog-panel>
+        </div>
+      </dialog>
+    </el-dialog>
+
+
+    <!-- TCDM-5321 v6 (2026-12-18): Enable Global Data Updates in the "Start Your Free Trial" layout
+         (ap-ar-payments.html: white offer column + gradient "what unlocks" panel, rows as ap-ar-upgrade.js renderUnlocks).
+         Two columns from sm, stacked below (panel under the button, like the reference). Manage Subscription keeps
+         #vp-gd-dialog. Copy + amounts TODO(confirm) (Cristian). Backups: scratchpad vp-gd2/backup-enable-v5/ etc. -->
+    <el-dialog>
+      <dialog id="vp-gd-enable-dialog" aria-labelledby="vp-gd-enable-title" aria-describedby="vp-gd-enable-text"
+        class="fixed inset-0 size-auto max-h-none max-w-none overflow-y-auto bg-transparent backdrop:bg-transparent">
+        <el-dialog-backdrop
+          class="fixed inset-0 bg-gray-900/75 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in motion-reduce:transition-none"></el-dialog-backdrop>
+        <div tabindex="0" class="flex min-h-full items-end justify-center p-4 focus:outline-none sm:items-center sm:p-6">
+          <el-dialog-panel
+            class="relative w-full max-w-lg lg:max-w-4xl transform overflow-hidden rounded-lg bg-white text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in data-closed:sm:translate-y-0 data-closed:sm:scale-95 motion-reduce:transition-none dark:bg-gray-900 dark:ring-1 dark:ring-white/10">
+            <div class="absolute top-4 right-4 z-10">
+              <button type="button" data-vp-gd-close
+                class="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-white/10 dark:hover:text-gray-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">
+                <span class="sr-only">Close</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2">
+              <!-- Offer (= reference left column) -->
+              <div class="flex flex-col justify-center gap-6 bg-white p-8 sm:p-10 dark:bg-gray-900">
+                <div class="flex flex-col gap-2">
+                  <h2 id="vp-gd-enable-title" class="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">Enable Global Data Updates</h2>
+                  <p id="vp-gd-enable-text" class="type-body text-gray-500 dark:text-gray-400">Never chase <span data-vp-gd-vendor class="font-medium text-gray-900 dark:text-white"></span> for new details again. Their updates come to you, ready to use in one click.</p>
+                </div>
+                <fieldset data-vp-gd-form class="flex min-w-0 flex-col gap-3">
+                  <legend class="sr-only">Choose a plan</legend>
+                  <label class="group flex w-full cursor-pointer items-start gap-3 rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 px-4 py-3 text-left transition duration-150 ease-out motion-reduce:transition-none hover:bg-gray-50 dark:hover:bg-white/5 has-checked:border-blue-600 has-checked:ring-1 has-checked:ring-blue-600 has-checked:ring-inset dark:has-checked:border-blue-500 dark:has-checked:ring-blue-500 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 dark:has-focus-visible:outline-blue-400 has-disabled:cursor-not-allowed has-disabled:opacity-60 has-disabled:hover:bg-white dark:has-disabled:hover:bg-gray-900">
+                    <input type="radio" data-vp-gd-plan name="vp-gd-plan-enable" value="subscription" class="relative mt-0.5 size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-gray-300 dark:border-white/10 bg-white dark:bg-white/5 before:absolute before:inset-1 before:rounded-full before:bg-white not-checked:before:hidden not-checked:group-hover:border-gray-400 dark:not-checked:group-hover:border-white/20 checked:border-blue-600 dark:checked:border-blue-500 checked:bg-blue-600 dark:checked:bg-blue-500 focus-visible:outline-none disabled:cursor-not-allowed">
+                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <!-- title row: title (+ pill) left, price right; the description gets the full width below -->
+                      <span class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                        <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span class="type-title-small text-gray-900 dark:text-white">Subscription</span>
+                          <span data-vp-gd-recommended class="inline-flex items-center rounded-full border border-gray-200 bg-gray-100 px-1.5 text-xs/4 font-medium text-gray-700 dark:border-white/15 dark:bg-white/10 dark:text-gray-300">Recommended</span>
+                        </span>
+                        <span class="flex shrink-0 items-baseline gap-1">
+                        <span data-vp-gd-price="subscription" class="text-sm/5 font-semibold text-default"></span>
+                        <span class="text-xs/4 text-tertiary">/ month</span>
+                        </span>
+                      </span>
+                      <span class="text-xs/5 text-gray-500 dark:text-gray-400">Keep your vendor database always up to date. No more chasing, all the data updated every day.</span>
+                    </span>
+                  </label>
+                  <label class="group flex w-full cursor-pointer items-start gap-3 rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 px-4 py-3 text-left transition duration-150 ease-out motion-reduce:transition-none hover:bg-gray-50 dark:hover:bg-white/5 has-checked:border-blue-600 has-checked:ring-1 has-checked:ring-blue-600 has-checked:ring-inset dark:has-checked:border-blue-500 dark:has-checked:ring-blue-500 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 dark:has-focus-visible:outline-blue-400 has-disabled:cursor-not-allowed has-disabled:opacity-60 has-disabled:hover:bg-white dark:has-disabled:hover:bg-gray-900">
+                    <input type="radio" data-vp-gd-plan name="vp-gd-plan-enable" value="flat" class="relative mt-0.5 size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-gray-300 dark:border-white/10 bg-white dark:bg-white/5 before:absolute before:inset-1 before:rounded-full before:bg-white not-checked:before:hidden not-checked:group-hover:border-gray-400 dark:not-checked:group-hover:border-white/20 checked:border-blue-600 dark:checked:border-blue-500 checked:bg-blue-600 dark:checked:bg-blue-500 focus-visible:outline-none disabled:cursor-not-allowed">
+                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <!-- title row: title (+ pill) left, price right; the description gets the full width below -->
+                      <span class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                        <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span class="type-title-small text-gray-900 dark:text-white">Flat Fee</span>
+                        </span>
+                        <span class="flex shrink-0 items-baseline gap-1">
+                        <span data-vp-gd-price="flat" class="text-sm/5 font-semibold text-default"></span>
+                        <span class="text-xs/4 text-tertiary">/ update</span>
+                        </span>
+                      </span>
+                      <span class="text-xs/5 text-gray-500 dark:text-gray-400">Keep this vendor’s data up to date for a flat fee per update.</span>
+                    </span>
+                  </label>
+                </fieldset>
+                <!-- Cost breakdown (= v5 summary box). Amounts + copy TODO(confirm) -->
+                <div data-vp-gd-total aria-live="polite" class="flex flex-col gap-1.5 rounded-lg bg-gray-50 p-3.5 text-xs/5 dark:bg-white/5">
+                  <div class="flex items-baseline justify-between gap-4">
+                    <span class="min-w-0 whitespace-nowrap text-secondary">Access fee · one-time</span>
+                    <span data-vp-gd-line="access" class="min-w-16 shrink-0 text-right text-default"></span>
+                  </div>
+                  <div class="flex items-baseline justify-between gap-4">
+                    <span data-vp-gd-line-label="plan" class="min-w-0 text-secondary"></span>
+                    <span data-vp-gd-line="plan" class="min-w-16 shrink-0 text-right text-default"></span>
+                  </div>
+                  <div class="mt-1.5 flex items-start justify-between gap-4 border-t border-gray-200 pt-3 dark:border-white/10">
+                    <span class="min-w-0 whitespace-nowrap text-sm/5 font-medium text-default">Total today</span>
+                    <span class="flex shrink-0 flex-col items-end">
+                      <span data-vp-gd-due class="min-w-20 text-right text-sm/5 font-semibold text-default"></span>
+                      <span data-vp-gd-due-note class="text-xs/4 text-tertiary"></span>
+                    </span>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-3">
+                  <button type="button" data-vp-gd-enable data-vp-gd-label-span
+                    class="inline-flex w-full cursor-pointer items-center justify-center gap-x-2 rounded-md bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-blue-500 dark:hover:bg-blue-400 dark:focus-visible:outline-blue-400"><span data-vp-gd-enable-label></span></button>
+                  <p class="text-center text-xs/4 text-tertiary">Cancel anytime <span aria-hidden="true">&bull;</span> <span data-vp-gd-waiting-short></span></p>
+                </div>
+              </div>
+              <!-- What you get (= reference gradient panel; its dark classes). Hidden below lg (Andrian 2026-12-21). -->
+              <div class="relative hidden flex-col justify-center overflow-hidden lg:flex bg-linear-to-br from-slate-50 via-blue-50/60 to-indigo-50/70 p-8 sm:p-10 dark:from-gray-900 dark:via-gray-900 dark:to-gray-900">
+                <!-- v10: barely tinted pastel; depth from two very soft glows (decoration only) -->
+                <div aria-hidden="true" class="pointer-events-none absolute -top-16 -right-16 size-60 rounded-full bg-blue-200/40 blur-3xl dark:bg-indigo-500/10"></div>
+                <div aria-hidden="true" class="pointer-events-none absolute -bottom-12 -left-12 size-50 rounded-full bg-violet-200/30 blur-3xl dark:bg-violet-500/10"></div>
+                <div class="relative flex flex-col gap-8 sm:gap-10">
+                <!-- Static illustration (Andrian 2026-12-18; the v14/v15 animation was removed): two mini replicas of the real
+                     By field rows (same classes as gdRow / gdNewPlacement), "Today" = locked line, "After you enable" = the gray
+                     "Vendor's update" box. Example data (Northwind Supply Co.), filled by gdFillIllustration. Decoration only
+                     (aria-hidden); the left column carries the meaning. Same in Enable and Manage. Captions TODO(confirm) -->
+                <div aria-hidden="true" class="relative mx-auto flex w-full max-w-72 flex-col gap-4">
+                  <div class="relative flex flex-col gap-1.5">
+                    <span class="text-xs/4 font-medium text-gray-500 dark:text-gray-400">Today</span>
+                    <div data-vp-gd-illo="locked" class="rounded-lg bg-white p-4 shadow-lg shadow-gray-900/5 ring-1 ring-gray-900/5 dark:bg-gray-800 dark:shadow-none dark:ring-white/10"></div>
+                  </div>
+                  <div class="relative flex flex-col gap-1.5">
+                    <span class="text-xs/4 font-medium text-gray-500 dark:text-gray-400">After you enable</span>
+                    <div data-vp-gd-illo="unlocked" class="rounded-lg bg-white p-4 shadow-lg shadow-gray-900/5 ring-1 ring-gray-900/5 dark:bg-gray-800 dark:shadow-none dark:ring-white/10"></div>
+                  </div>
+                </div>
+                </div>
+              </div>
+            </div>
+          </el-dialog-panel>
+        </div>
+      </dialog>
+    </el-dialog>
+
+<el-dialog>
+      <dialog id="vp-gd-manage-dialog" aria-labelledby="vp-gd-manage-title" aria-describedby="vp-gd-manage-text"
+        class="fixed inset-0 size-auto max-h-none max-w-none overflow-y-auto bg-transparent backdrop:bg-transparent">
+        <el-dialog-backdrop
+          class="fixed inset-0 bg-gray-900/75 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in motion-reduce:transition-none"></el-dialog-backdrop>
+        <div tabindex="0" class="flex min-h-full items-end justify-center p-4 focus:outline-none sm:items-center sm:p-6">
+          <el-dialog-panel
+            class="relative w-full max-w-lg lg:max-w-4xl transform overflow-hidden rounded-lg bg-white text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in data-closed:sm:translate-y-0 data-closed:sm:scale-95 motion-reduce:transition-none dark:bg-gray-900 dark:ring-1 dark:ring-white/10">
+            <div class="absolute top-4 right-4 z-10">
+              <button type="button" data-vp-gd-close
+                class="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-white/10 dark:hover:text-gray-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">
+                <span class="sr-only">Close</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2">
+              <!-- Offer (= reference left column) -->
+              <div class="flex flex-col justify-center gap-6 bg-white p-8 sm:p-10 dark:bg-gray-900">
+                <div class="flex flex-col gap-2">
+                  <h2 id="vp-gd-manage-title" class="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">Manage Subscription</h2>
+                  <p id="vp-gd-manage-text" class="type-body text-gray-500 dark:text-gray-400">Change the plan for <span data-vp-gd-vendor class="font-medium text-gray-900 dark:text-white"></span>’s global data updates. The access fee is already paid.</p>
+                </div>
+                <fieldset data-vp-gd-form class="flex min-w-0 flex-col gap-3">
+                  <legend class="sr-only">Choose a plan</legend>
+                  <label class="group flex w-full cursor-pointer items-start gap-3 rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 px-4 py-3 text-left transition duration-150 ease-out motion-reduce:transition-none hover:bg-gray-50 dark:hover:bg-white/5 has-checked:border-blue-600 has-checked:ring-1 has-checked:ring-blue-600 has-checked:ring-inset dark:has-checked:border-blue-500 dark:has-checked:ring-blue-500 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 dark:has-focus-visible:outline-blue-400 has-disabled:cursor-not-allowed has-disabled:opacity-60 has-disabled:hover:bg-white dark:has-disabled:hover:bg-gray-900">
+                    <input type="radio" data-vp-gd-plan name="vp-gd-plan-manage" value="subscription" class="relative mt-0.5 size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-gray-300 dark:border-white/10 bg-white dark:bg-white/5 before:absolute before:inset-1 before:rounded-full before:bg-white not-checked:before:hidden not-checked:group-hover:border-gray-400 dark:not-checked:group-hover:border-white/20 checked:border-blue-600 dark:checked:border-blue-500 checked:bg-blue-600 dark:checked:bg-blue-500 focus-visible:outline-none disabled:cursor-not-allowed">
+                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <!-- title row: title (+ pill) left, price right; the description gets the full width below -->
+                      <span class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                        <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span class="type-title-small text-gray-900 dark:text-white">Subscription</span>
+                        </span>
+                        <span class="flex shrink-0 items-baseline gap-1">
+                        <span data-vp-gd-price="subscription" class="text-sm/5 font-semibold text-default"></span>
+                        <span class="text-xs/4 text-tertiary">/ month</span>
+                        </span>
+                      </span>
+                      <span class="text-xs/5 text-gray-500 dark:text-gray-400">Keep your vendor database always up to date. No more chasing, all the data updated every day.</span>
+                    </span>
+                  </label>
+                  <label class="group flex w-full cursor-pointer items-start gap-3 rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 px-4 py-3 text-left transition duration-150 ease-out motion-reduce:transition-none hover:bg-gray-50 dark:hover:bg-white/5 has-checked:border-blue-600 has-checked:ring-1 has-checked:ring-blue-600 has-checked:ring-inset dark:has-checked:border-blue-500 dark:has-checked:ring-blue-500 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 dark:has-focus-visible:outline-blue-400 has-disabled:cursor-not-allowed has-disabled:opacity-60 has-disabled:hover:bg-white dark:has-disabled:hover:bg-gray-900">
+                    <input type="radio" data-vp-gd-plan name="vp-gd-plan-manage" value="flat" class="relative mt-0.5 size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-gray-300 dark:border-white/10 bg-white dark:bg-white/5 before:absolute before:inset-1 before:rounded-full before:bg-white not-checked:before:hidden not-checked:group-hover:border-gray-400 dark:not-checked:group-hover:border-white/20 checked:border-blue-600 dark:checked:border-blue-500 checked:bg-blue-600 dark:checked:bg-blue-500 focus-visible:outline-none disabled:cursor-not-allowed">
+                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <!-- title row: title (+ pill) left, price right; the description gets the full width below -->
+                      <span class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                        <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span class="type-title-small text-gray-900 dark:text-white">Flat Fee</span>
+                        </span>
+                        <span class="flex shrink-0 items-baseline gap-1">
+                        <span data-vp-gd-price="flat" class="text-sm/5 font-semibold text-default"></span>
+                        <span class="text-xs/4 text-tertiary">/ update</span>
+                        </span>
+                      </span>
+                      <span class="text-xs/5 text-gray-500 dark:text-gray-400">Keep this vendor’s data up to date for a flat fee per update.</span>
+                    </span>
+                  </label>
+                </fieldset>
+                <!-- Billing state (gdManageSummary): two views stacked in one grid cell and crossfaded (150 ms), so the box keeps
+                     one height (the taller view) and the shorter one sits centred, with no reserved gap. Copy TODO(confirm) -->
+                <div data-vp-gd-mg-summary aria-live="polite" class="grid rounded-lg bg-gray-50 p-3.5 text-xs/5 dark:bg-white/5">
+                  <div data-vp-gd-mg-view="current" class="col-start-1 row-start-1 flex flex-col justify-center gap-1.5 transition-opacity duration-150 ease-out motion-reduce:transition-none">
+                    <div class="flex items-baseline justify-between gap-4">
+                      <span class="min-w-0 whitespace-nowrap text-secondary">Current plan</span>
+                      <span data-vp-gd-mg-current class="shrink-0 text-right font-medium text-default"></span>
+                    </div>
+                    <div class="flex items-baseline justify-between gap-4">
+                      <span data-vp-gd-mg-bill-label class="min-w-0 text-secondary"></span>
+                      <span data-vp-gd-mg-bill-value class="shrink-0 text-right text-default"></span>
+                    </div>
+                  </div>
+                  <div data-vp-gd-mg-view="switch" aria-hidden="true" class="col-start-1 row-start-1 flex flex-col justify-center gap-0.5 opacity-0 transition-opacity duration-150 ease-out motion-reduce:transition-none">
+                    <div class="flex items-baseline justify-between gap-4">
+                      <span data-vp-gd-mg-switch-label class="min-w-0 text-secondary"></span>
+                      <span data-vp-gd-mg-switch-value class="shrink-0 text-right font-medium text-default"></span>
+                    </div>
+                    <p data-vp-gd-mg-switch-detail class="text-xs/4 text-tertiary"></p>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-3">
+                  <button type="button" data-vp-gd-enable disabled
+                    class="inline-flex w-full cursor-pointer items-center justify-center gap-x-2 rounded-md bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-blue-500 dark:hover:bg-blue-400 dark:focus-visible:outline-blue-400">Save Changes</button>
+                  <div class="flex justify-center">
+                    <button type="button" data-vp-gd-cancel-sub
+                      class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none gap-1 rounded px-2 py-1 text-sm/5 text-red-600 hover:text-red-700 disabled:hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:text-red-400 dark:hover:text-red-300 dark:disabled:hover:text-red-400">Cancel Subscription</button>
+                  </div>
+                </div>
+              </div>
+              <!-- What you get (= reference gradient panel; its dark classes). Hidden below lg (Andrian 2026-12-21). -->
+              <div class="relative hidden flex-col justify-center overflow-hidden lg:flex bg-linear-to-br from-slate-50 via-blue-50/60 to-indigo-50/70 p-8 sm:p-10 dark:from-gray-900 dark:via-gray-900 dark:to-gray-900">
+                <!-- v10: barely tinted pastel; depth from two very soft glows (decoration only) -->
+                <div aria-hidden="true" class="pointer-events-none absolute -top-16 -right-16 size-60 rounded-full bg-blue-200/40 blur-3xl dark:bg-indigo-500/10"></div>
+                <div aria-hidden="true" class="pointer-events-none absolute -bottom-12 -left-12 size-50 rounded-full bg-violet-200/30 blur-3xl dark:bg-violet-500/10"></div>
+                <div class="relative flex flex-col gap-8 sm:gap-10">
+                <!-- Static illustration (Andrian 2026-12-18; the v14/v15 animation was removed): two mini replicas of the real
+                     By field rows (same classes as gdRow / gdNewPlacement), "Today" = locked line, "After you enable" = the gray
+                     "Vendor's update" box. Example data (Northwind Supply Co.), filled by gdFillIllustration. Decoration only
+                     (aria-hidden); the left column carries the meaning. Same in Enable and Manage. Captions TODO(confirm) -->
+                <div aria-hidden="true" class="relative mx-auto flex w-full max-w-72 flex-col gap-4">
+                  <div class="relative flex flex-col gap-1.5">
+                    <span class="text-xs/4 font-medium text-gray-500 dark:text-gray-400">Today</span>
+                    <div data-vp-gd-illo="locked" class="rounded-lg bg-white p-4 shadow-lg shadow-gray-900/5 ring-1 ring-gray-900/5 dark:bg-gray-800 dark:shadow-none dark:ring-white/10"></div>
+                  </div>
+                  <div class="relative flex flex-col gap-1.5">
+                    <span class="text-xs/4 font-medium text-gray-500 dark:text-gray-400">After you enable</span>
+                    <div data-vp-gd-illo="unlocked" class="rounded-lg bg-white p-4 shadow-lg shadow-gray-900/5 ring-1 ring-gray-900/5 dark:bg-gray-800 dark:shadow-none dark:ring-white/10"></div>
+                  </div>
+                </div>
+                </div>
+              </div>
+            </div>
+          </el-dialog-panel>
+        </div>
+      </dialog>
+    </el-dialog>
+
+    <!-- TCDM-5321 test: confirm "Cancel Subscription" from Manage Subscription. Copied from the Supplier Portal
+         "Decline Payment" dialog (#gp-decline-confirm-dialog, supplier-portal.html): same shell, close strip, centred 44px
+         warning, title/text, full-width footer buttons. Differences: rounded-lg (CLAUDE.md modal rule; the reference is
+         rounded-xl), icon fill = text-red-500 currentColor (reference: #EF4444), no form fields, buttons = SMART System
+         library strings verbatim (SEButton secondary / danger, xl, + w-full; src/scripts/smart-enroll/buttons.js). Copy TODO(confirm). -->
+    <el-dialog>
+      <dialog id="vp-gd-cancel-dialog" aria-labelledby="vp-gd-cancel-title" aria-describedby="vp-gd-cancel-text" class="fixed inset-0 size-auto max-h-none max-w-none overflow-y-auto bg-transparent backdrop:bg-transparent">
+        <el-dialog-backdrop class="fixed inset-0 bg-gray-900/75 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"></el-dialog-backdrop>
+        <div tabindex="0" class="flex min-h-full items-end justify-center p-4 text-center focus:outline-none sm:items-center sm:p-6">
+          <el-dialog-panel class="relative w-full transform rounded-lg bg-white text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:max-w-lg data-closed:sm:translate-y-0 data-closed:sm:scale-95 dark:bg-gray-900 dark:ring-1 dark:ring-white/10">
+            <div class="flex self-stretch flex-col items-end justify-end px-4 pt-4">
+              <button type="button" data-vp-gd-cancel-keep class="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">
+                <span class="sr-only">Close</span>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
+            <div class="flex flex-col gap-6 p-6 pt-0">
+              <div class="flex flex-col items-center text-center">
+                <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true" class="text-red-500"><path fill-rule="evenodd" clip-rule="evenodd" d="M18.6667 5.48896C20.1486 2.92229 23.8532 2.9223 25.3351 5.48897L39.1482 29.414C40.6301 31.9806 38.7777 35.189 35.814 35.189H8.18777C5.22404 35.189 3.37171 31.9806 4.85358 29.414L18.6667 5.48896ZM22.0008 11C22.9121 11 23.6508 11.7387 23.6508 12.65V20.35C23.6508 21.2612 22.9121 22 22.0008 22C21.0895 22 20.3508 21.2612 20.3508 20.35L20.3508 12.65C20.3508 11.7387 21.0895 11 22.0008 11ZM22.0008 30.8C23.2158 30.8 24.2008 29.815 24.2008 28.6C24.2008 27.3849 23.2158 26.4 22.0008 26.4C20.7858 26.4 19.8008 27.3849 19.8008 28.6C19.8008 29.815 20.7858 30.8 22.0008 30.8Z" fill="currentColor" /></svg>
+                <div class="mt-6 flex flex-col items-center gap-2">
+                  <h2 id="vp-gd-cancel-title" class="text-center text-lg/6 font-semibold text-gray-900 dark:text-white">Cancel subscription?</h2>
+                  <p id="vp-gd-cancel-text" class="text-center text-sm/5 font-normal text-gray-500 dark:text-gray-400">You’ll lose access to the vendor’s updated data. Your vendor record stays as it is.</p>
+                </div>
+              </div>
+            </div>
+            <div class="flex w-full gap-3 border-t border-gray-200 px-6 py-5 dark:border-white/10">
+              <button type="button" data-vp-gd-cancel-keep class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none gap-2 rounded-md px-3.5 py-2.5 text-base/6 bg-white text-gray-700 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 disabled:text-gray-500 disabled:hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20 dark:disabled:text-gray-400 dark:disabled:hover:bg-white/10 w-full">Keep Subscription</button>
+              <button type="button" data-vp-gd-cancel-confirm class="inline-flex cursor-pointer items-center justify-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none gap-2 rounded-md px-3.5 py-2.5 text-base/6 bg-red-600 text-white shadow-xs hover:bg-red-700 disabled:bg-red-500 disabled:hover:bg-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 dark:focus-visible:outline-red-400 dark:bg-red-500 dark:shadow-none dark:hover:bg-red-400 dark:disabled:hover:bg-red-500 w-full">Cancel Subscription</button>
+            </div>
+          </el-dialog-panel>
+        </div>
+      </dialog>
+    </el-dialog>
+
+    <!-- TCDM-5321 test option (?unlocked=review): "Review vendor updates" — pick which changed fields to apply.
+         Same el-dialog shell as #vp-gd-dialog; rows are filled by vendor-profile-page.js (gdReviewOpen). Copy TODO(confirm). -->
+    <el-dialog>
+      <dialog id="vp-gd-review-dialog" aria-labelledby="vp-gd-review-title" aria-describedby="vp-gd-review-text"
+        class="fixed inset-0 size-auto max-h-none max-w-none overflow-y-auto bg-transparent backdrop:bg-transparent">
+        <el-dialog-backdrop
+          class="fixed inset-0 bg-gray-900/75 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in motion-reduce:transition-none"></el-dialog-backdrop>
+        <div tabindex="0" class="flex min-h-full items-end justify-center p-4 focus:outline-none sm:items-center sm:p-6">
+          <el-dialog-panel
+            class="relative w-full max-w-lg transform rounded-lg bg-white text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in data-closed:sm:translate-y-0 data-closed:sm:scale-95 motion-reduce:transition-none dark:bg-gray-900 dark:ring-1 dark:ring-white/10">
+            <div class="flex items-start justify-between gap-4 px-6 pt-6">
+              <h2 id="vp-gd-review-title" class="type-title-modal text-gray-900 dark:text-white">Review vendor updates</h2>
+              <button type="button" data-vp-gd-review-close
+                class="-mt-1 -mr-2 rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400">
+                <span class="sr-only">Close</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
+            <div class="flex flex-col gap-4 px-6 pt-2 pb-6">
+              <p id="vp-gd-review-text" class="type-body text-gray-500 dark:text-gray-400"></p>
+              <div data-vp-gd-review-list class="flex flex-col gap-3"></div>
+            </div>
+            <div class="flex justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-white/10">
+              <button type="button" data-vp-gd-review-close
+                class="cursor-pointer rounded-md bg-white px-3 py-2 text-base font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 active:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/10 dark:hover:bg-white/20 dark:active:bg-white/15 dark:focus-visible:outline-blue-400">Cancel</button>
+              <button type="button" data-vp-gd-apply
+                class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-base font-semibold text-white shadow-xs hover:bg-blue-500 active:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:bg-blue-300 disabled:hover:bg-blue-300 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:active:bg-blue-600 dark:focus-visible:outline-blue-400 dark:disabled:bg-blue-500/40 dark:disabled:text-white/60 dark:disabled:hover:bg-blue-500/40">Apply Selected</button>
+            </div>
+          </el-dialog-panel>
+        </div>
+      </dialog>
+    </el-dialog>
   </body>
 </html>

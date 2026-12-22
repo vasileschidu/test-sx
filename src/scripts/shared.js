@@ -1458,6 +1458,10 @@ function ensureGlobalTopToastStyles() {
     ".sx-global-top-toast__close{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:4px;border:0;border-radius:6px;background:transparent;color:#9CA3AF;cursor:pointer;}" +
     ".sx-global-top-toast__close:hover{background:rgba(255,255,255,.1);color:#D1D5DB;}" +
     ".sx-global-top-toast__close:focus-visible{outline:2px solid #3B82F6;outline-offset:2px;}" +
+    // options.action (e.g. Undo): a link-style button before the X, blue-400 on the dark pill (hover blue-300).
+    ".sx-global-top-toast__action{flex-shrink:0;margin:-4px 0;padding:4px 8px;border:0;border-radius:6px;background:transparent;color:#60A5FA;font-size:14px;line-height:20px;font-weight:600;cursor:pointer;white-space:nowrap;}" +
+    ".sx-global-top-toast__action:hover{background:rgba(255,255,255,.1);color:#93C5FD;}" +
+    ".sx-global-top-toast__action:focus-visible{outline:2px solid #3B82F6;outline-offset:2px;}" +
     // Dark: the page is gray-900 too, so go one step darker (gray-950) with a white/10 ring.
     ".dark .sx-global-top-toast{background:#030712;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 10px 25px rgba(0,0,0,.5);}" +
     // tone:"error" icon: red-500, red-400 in dark.
@@ -1497,6 +1501,16 @@ function _onGlobalTopToastResize() {
 
 function hideGlobalTopToast() {
   if (!_globalTopToast.el) return;
+  // An action toast that had keyboard focus hands it back to the page (options.returnFocus).
+  var hadFocus = _globalTopToast.el.contains(document.activeElement);
+  var giveBack = _globalTopToast.returnFocus;
+  _globalTopToast.returnFocus = null;
+  if (hadFocus && typeof giveBack === "function") {
+    window.setTimeout(function () {
+      var el = giveBack();
+      if (el && el.focus) el.focus();
+    }, 0);
+  }
   if (_globalTopToast.autoHideTimer) {
     clearTimeout(_globalTopToast.autoHideTimer);
     _globalTopToast.autoHideTimer = null;
@@ -1547,6 +1561,10 @@ function showGlobalTopToast(message, options) {
   }
 
   var toast = document.createElement("div");
+  // options.action = { label, onClick, focus }: e.g. "Undo". focus: true moves keyboard focus to it (the control that
+  // triggered the toast is usually gone); options.returnFocus() gives focus back when the toast closes.
+  var action = options && options.action && options.action.label ? options.action : null;
+  _globalTopToast.returnFocus = (options && options.returnFocus) || null;
   var desc = options && options.description;
   var hasDesc = Array.isArray(desc) ? desc.length > 0 : !!(desc && String(desc).trim());
   var pos = (options && options.position) || document.documentElement.getAttribute("data-toast-position");
@@ -1576,6 +1594,7 @@ function showGlobalTopToast(message, options) {
         _globalTopToastDescHtml(desc) +
         "</span></span>"
       : '<span class="sx-global-top-toast__msg">' + _escapeToastHtml(text) + "</span>") +
+    (action ? '<button type="button" class="sx-global-top-toast__action">' + _escapeToastHtml(action.label) + "</button>" : "") +
     '<button type="button" aria-label="Dismiss notification" class="sx-global-top-toast__close">' +
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>' +
       "</button>";
@@ -1591,6 +1610,15 @@ function showGlobalTopToast(message, options) {
 
   var closeBtn = toast.querySelector(".sx-global-top-toast__close");
   if (closeBtn) closeBtn.addEventListener("click", hideGlobalTopToast);
+  var actionBtn = toast.querySelector(".sx-global-top-toast__action");
+  if (actionBtn) {
+    actionBtn.addEventListener("click", function () {
+      _globalTopToast.returnFocus = null; // the action decides where focus goes
+      hideGlobalTopToast();
+      if (typeof action.onClick === "function") action.onClick();
+    });
+    if (action.focus) actionBtn.focus({ preventScroll: true });
+  }
 
   window.requestAnimationFrame(function () {
     if (!_globalTopToast.el) return;
@@ -1607,12 +1635,13 @@ function showGlobalTopToast(message, options) {
       _globalTopToast.autoHideTimer = null;
     };
     var resume = function () {
-      if (_globalTopToast.el !== toast || toast.matches(":hover") || toast.contains(document.activeElement)) return;
+      if (_globalTopToast.el !== toast || toast.matches(":hover") || (!action && toast.contains(document.activeElement))) return;
       clearTimeout(_globalTopToast.autoHideTimer);
       _globalTopToast.autoHideTimer = window.setTimeout(hideGlobalTopToast, 2000);
     };
     toast.addEventListener("mouseenter", hold);
-    toast.addEventListener("focusin", hold);
+    // Action toasts (Undo) take focus on purpose, so focus alone doesn't keep them up: they still close after `duration`.
+    if (!action) toast.addEventListener("focusin", hold);
     toast.addEventListener("mouseleave", resume);
     toast.addEventListener("focusout", function () { setTimeout(resume, 0); });
   }
