@@ -65,6 +65,18 @@ window.AppPlans = (function () {
       },
     },
     {
+      // Proposal (TCDM-5307 review, 2026-12-21): connected bank accounts and balances.
+      id: "account-balances",
+      capability: "payables",
+      order: 31.5,
+      nav: {
+        type: "link",
+        label: "Account Balances",
+        href: "account-balances.html",
+        icon: "account-balances",
+      },
+    },
+    {
       id: "card-manager",
       capability: "payables",
       order: 32,
@@ -633,6 +645,7 @@ window.AppPlans = (function () {
       "vendors.html": "vendors",
       "vendor-profile.html": "vendors",
       "card-manager.html": "card-manager",
+      "account-balances.html": "account-balances",
       "my-company-profile.html": "my-company-profile",
       "user-management.html": "settings",
       "user-profile.html": "settings",
