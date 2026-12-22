@@ -54,8 +54,10 @@
     '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-yellow-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg>';
 
   // Badge square small (components skill), yellow = needs action.
-  var BADGE_WARN =
-    "inline-flex items-center rounded border border-yellow-200 bg-yellow-50 px-2 py-0.5 text-xs/4 font-medium whitespace-nowrap text-yellow-800 dark:border-yellow-400/20 dark:bg-yellow-400/10 dark:text-yellow-500";
+  // Badge square small (components skill): amber = needs action, emerald = OK.
+  var BADGE = "inline-flex items-center rounded border px-2 py-0.5 text-xs/4 font-medium whitespace-nowrap ";
+  var BADGE_WARN = BADGE + "border-amber-200 bg-amber-100 text-amber-800 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-400";
+  var BADGE_OK = BADGE + "border-emerald-200 bg-emerald-100 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-400";
   // Link primary button (components skill).
   var LINK_BTN =
     "inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-sm font-semibold text-blue-600 transition-colors hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60 dark:text-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-400";
@@ -68,25 +70,42 @@
     });
   }
 
+  // Summary tiles (Mobbin 2026-12-21: Mercury balance with small cents, Midday KPI tiles, Monarch summary bar):
+  // one tile per currency (connected accounts only) + a Connections tile with a two-colour bar.
+  var CUR_NAME = { USD: "US Dollar", GBP: "British Pound", CAD: "Canadian Dollar", EUR: "Euro" };
+  var TILE = "flex min-w-64 items-center gap-3 rounded-lg bg-gray-50 py-3 pr-5 pl-3 outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/5 dark:outline-white/10";
+  function bigMoney(n, cur) {
+    var txt = money(n, cur);
+    var k = txt.lastIndexOf(".");
+    if (k === -1) return esc(txt);
+    return esc(txt.slice(0, k)) + '<span class="text-sm/5 text-gray-500 dark:text-gray-400">' + esc(txt.slice(k)) + "</span>";
+  }
   function totalsHtml() {
     var sums = {};
+    var counts = {};
     var order = [];
     ACCOUNTS.forEach(function (a) {
       if (a.status !== "connected") return;
-      if (!(a.currency in sums)) { sums[a.currency] = 0; order.push(a.currency); }
+      if (!(a.currency in sums)) { sums[a.currency] = 0; counts[a.currency] = 0; order.push(a.currency); }
       sums[a.currency] += a.balance;
+      counts[a.currency] += 1;
     });
-    var parts = order.map(function (c) {
-      return '<span class="whitespace-nowrap"><span class="font-semibold text-gray-900 tabular-nums dark:text-white">' +
-        esc(money(sums[c], c)) + '</span> <span class="text-gray-500 dark:text-gray-400">' + esc(c) + "</span></span>";
+    // Compact tile (user 2026-12-21: smaller, no Connections tile): round currency mark, "US Dollar · 3 accounts",
+    // amount with smaller cents.
+    var SYMBOL = { USD: "$", GBP: "£", CAD: "$", EUR: "€" };
+    var tiles = order.map(function (c) {
+      return (
+        '<div class="' + TILE + '">' +
+          '<span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-base/6 font-semibold text-gray-700 shadow-xs outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/10 dark:text-gray-200 dark:shadow-none dark:outline-white/10">' + esc(SYMBOL[c] || c.charAt(0)) + "</span>" +
+          '<div class="flex min-w-0 flex-col">' +
+            '<span class="text-xs/4 text-gray-500 dark:text-gray-400">' + esc(CUR_NAME[c] || c) + " · " + counts[c] + (counts[c] === 1 ? " account" : " accounts") + "</span>" +
+            '<span class="text-xl/7 font-semibold tracking-tight text-gray-900 tabular-nums dark:text-white">' + bigMoney(sums[c], c) +
+              ' <span class="text-sm/5 font-normal text-gray-500 dark:text-gray-400">' + esc(c) + "</span></span>" +
+          "</div>" +
+        "</div>"
+      );
     });
-    var n = ACCOUNTS.filter(function (a) { return a.status === "connected"; }).length;
-    return (
-      '<div class="flex flex-col gap-1">' +
-        '<span class="text-sm/5 text-gray-500 dark:text-gray-400">Total balance · ' + n + " connected accounts</span>" +
-        '<div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xl/7">' + parts.join('<span aria-hidden="true" class="hidden text-gray-300 sm:inline dark:text-white/20">·</span>') + "</div>" +
-      "</div>"
-    );
+    return '<div class="flex flex-wrap gap-3">' + tiles.join("") + "</div>";
   }
 
   function alertHtml() {
@@ -109,7 +128,7 @@
     var status = off
       ? '<div class="flex items-center gap-3"><span class="' + BADGE_WARN + '">Disconnected</span>' +
           '<button type="button" data-ab-reconnect="' + esc(a.id) + '" class="' + LINK_BTN + '">Reconnect</button></div>'
-      : '<span class="inline-flex items-center gap-1.5 text-sm/5 text-gray-500 dark:text-gray-400"><span aria-hidden="true" class="size-1.5 rounded-full bg-emerald-500"></span>Connected</span>';
+      : '<span class="' + BADGE_OK + '">Connected</span>';
     var balance = off
       ? '<span class="block text-sm/5 font-medium text-gray-400 dark:text-gray-500">—</span>'
       : '<span class="block text-sm/5 font-semibold text-gray-900 tabular-nums dark:text-white">' + esc(money(a.balance, a.currency)) +
@@ -128,19 +147,32 @@
           '<span data-ab-updated class="block text-xs/4 text-gray-500 dark:text-gray-400">' + (off ? "Last synced " : "Updated ") + esc(ago(a.updated)) + "</span></td>" +
       "</tr>";
     if (open) {
+      // Same layout as the expanded payment rows (Bills/Payables "Payment Method Details" → Account Details card):
+      // uppercase label column + @details card (gray header, gray-50 body, description list rows).
       html +=
-        '<tr data-ab-details="' + esc(a.id) + '"><td colspan="4" class="px-3 pt-1 pb-5' + (isLast ? "" : " border-b border-gray-200 dark:border-white/10") + '">' +
-          '<div class="ml-14 grid max-w-3xl gap-x-8 gap-y-2 sm:grid-cols-2">' +
-            detail("Account Holder", "Big Kahuna Burger LLC") + detail("Account Type", a.type) +
-            detail("Account Number", a.number) + detail(a.routingLabel, a.routing) +
+        '<tr data-ab-details="' + esc(a.id) + '"><td colspan="4" class="p-0' + (isLast ? "" : " border-b border-gray-200 dark:border-white/10") + '">' +
+          '<div class="flex flex-col sm:flex-row">' +
+            '<div class="w-[156px] shrink-0 p-4 text-xs font-medium tracking-wide text-gray-500 uppercase dark:text-gray-400">Bank Account<br>Details</div>' +
+            '<div class="flex-1 px-4 pb-4 sm:p-4"><div class="w-[460px] max-w-full">' +
+              '<div class="flex flex-col items-start self-stretch">' +
+                '<div class="flex items-center justify-between self-stretch rounded-t-md border border-gray-200 bg-gray-100 px-4 py-2 dark:border-white/10 dark:bg-white/10"><span class="text-sm font-semibold text-gray-900 dark:text-gray-100">Account Details</span></div>' +
+                '<div class="flex flex-col items-start gap-2 self-stretch rounded-b-md border-r border-b border-l border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/5">' +
+                  detail("Name", "Big Kahuna Burger LLC") +
+                  detail("Bank", a.bank) +
+                  detail("Account Type", a.type) +
+                  detail("Account Number", a.number) +
+                  detail(a.routingLabel, a.routing) +
+                "</div>" +
+              "</div>" +
+            "</div></div>" +
           "</div></td></tr>";
     }
     return html;
   }
   function detail(label, value) {
     // Description list row (components skill): label medium, value normal.
-    return '<div class="grid grid-cols-2 gap-4"><span class="text-sm/5 font-medium text-gray-900 dark:text-gray-100">' + esc(label) +
-      '</span><span class="text-sm/5 text-gray-700 tabular-nums dark:text-gray-300">' + esc(value) + "</span></div>";
+    return '<div class="grid grid-cols-2 gap-4 self-stretch"><span class="text-sm font-medium text-gray-900 dark:text-gray-100">' + esc(label) +
+      '</span><span class="text-sm font-normal text-gray-700 dark:text-gray-300">' + esc(value) + "</span></div>";
   }
 
   function tableHtml() {
