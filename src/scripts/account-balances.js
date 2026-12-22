@@ -110,7 +110,7 @@
   var CUR_NAME = { USD: "US Dollar", GBP: "British Pound", CAD: "Canadian Dollar", EUR: "Euro" };
   // Tiles are currency filters (user 2026-12-22; Mobbin: Airwallex card-type cards, Deel status cards): click = show only
   // that currency, click again = all. Pressed = blue outline + blue-50, like a selected option.
-  var TILE = "flex min-w-64 cursor-pointer items-center gap-3 rounded-lg bg-gray-50 py-3 pr-5 pl-3 text-left outline-1 -outline-offset-1 outline-gray-200 transition-colors hover:bg-gray-100 hover:outline-gray-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 aria-pressed:bg-blue-50 aria-pressed:outline-2 aria-pressed:-outline-offset-2 aria-pressed:outline-blue-600 dark:bg-white/5 dark:outline-white/10 dark:hover:bg-white/10 dark:hover:outline-white/20 dark:focus-visible:outline-blue-500 dark:aria-pressed:bg-blue-400/10 dark:aria-pressed:outline-blue-500";
+  var TILE = "flex min-w-0 cursor-pointer items-center gap-3 rounded-lg bg-gray-50 py-3 pr-4 pl-3 text-left outline-1 -outline-offset-1 outline-gray-200 transition-colors hover:bg-gray-100 hover:outline-gray-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 aria-pressed:bg-blue-50 aria-pressed:outline-2 aria-pressed:-outline-offset-2 aria-pressed:outline-blue-600 dark:bg-white/5 dark:outline-white/10 dark:hover:bg-white/10 dark:hover:outline-white/20 dark:focus-visible:outline-blue-500 dark:aria-pressed:bg-blue-400/10 dark:aria-pressed:outline-blue-500";
   function bigMoney(n, cur) {
     var txt = money(n, cur);
     var k = txt.lastIndexOf(".");
@@ -121,6 +121,7 @@
     var path = location.pathname, at = path.indexOf("/src/pages/");
     return at >= 0 ? path.slice(0, at) : "";
   }
+  var FX_USD = { USD: 1, GBP: 1.27, CAD: 0.73, EUR: 1.08 }; // demo rates, TODO(confirm)
   function totalsHtml() {
     var sums = {};
     var counts = {};
@@ -142,14 +143,45 @@
             (FLAG[c] ? '<img src="' + assetRoot() + FLAG[c] + '" alt="" width="16" height="16" class="absolute -right-0.5 -bottom-0.5 size-4 rounded-full object-cover outline-2 outline-white dark:outline-gray-900" />' : "") +
           "</span>" +
           '<div class="flex min-w-0 flex-col">' +
-            '<span class="text-xs/4 text-gray-500 dark:text-gray-400">' + esc(CUR_NAME[c] || c) + " · " + counts[c] + (counts[c] === 1 ? " account" : " accounts") + "</span>" +
-            '<span class="text-xl/7 font-semibold tracking-tight text-gray-900 tabular-nums dark:text-white">' + bigMoney(sums[c], c) +
+            '<span class="truncate text-xs/4 text-gray-500 dark:text-gray-400">' + esc(CUR_NAME[c] || c) + " · " + counts[c] + (counts[c] === 1 ? " account" : " accounts") + "</span>" +
+            '<span class="text-xl/7 font-semibold tracking-tight whitespace-nowrap text-gray-900 tabular-nums dark:text-white">' + bigMoney(sums[c], c) +
               ' <span class="text-sm/5 font-normal text-gray-500 dark:text-gray-400">' + esc(c) + "</span></span>" +
           "</div>" +
         "</button>"
       );
     });
-    return '<div class="flex flex-wrap gap-3">' + tiles.join("") + "</div>";
+    // "≈ Total in USD" (proposal for Cristian, 2026-12-22; Mobbin: Wise "Total cash", Airwallex "Total balance",
+    // PayPal "*estimate based on the most recent conversion rate"): only with 2+ currencies, always marked as an
+    // estimate. Demo rates; real ones would come from the backend. TODO(confirm).
+    var est = "";
+    if (order.length > 1) {
+      var total = 0;
+      order.forEach(function (c) { total += sums[c] * (FX_USD[c] || 1); });
+      var rates = order.filter(function (c) { return c !== "USD"; }).map(function (c) { return "1 " + c + " = " + FX_USD[c].toFixed(2) + " USD"; }).join(", ");
+      var connected = order.reduce(function (n, c) { return n + counts[c]; }, 0);
+      est =
+        '<div data-ab-estimate class="flex min-w-0 items-center gap-3 rounded-lg bg-white py-3 pr-4 pl-3 outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/5 dark:outline-white/10">' +
+          '<span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-full bg-gray-100 text-lg/6 font-semibold text-gray-700 dark:bg-white/10 dark:text-gray-200">≈</span>' +
+          '<div class="flex min-w-0 flex-col">' +
+            '<span class="flex items-center gap-1 text-xs/4 whitespace-nowrap text-gray-500 dark:text-gray-400">Estimated total · ' + connected + " accounts" +
+              '<span tabindex="0" data-tooltip="Converted at today\'s rate (' + esc(rates) + '). For guidance only." class="inline-flex cursor-help rounded-full text-gray-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-500">' +
+                '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-3.5"><path fill-rule="evenodd" d="M15 8A7 7 0 1 1 1 8a7 7 0 0 1 14 0ZM9 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM6.75 8a.75.75 0 0 0 0 1.5h.75v1.75a.75.75 0 0 0 1.5 0v-2.5A.75.75 0 0 0 8.25 8h-1.5Z" clip-rule="evenodd"/></svg>' +
+                '<span class="sr-only">About this estimate</span></span>' +
+            "</span>" +
+            '<span class="text-xl/7 font-semibold tracking-tight whitespace-nowrap text-gray-900 tabular-nums dark:text-white">≈ ' + bigMoney(total, "USD") +
+              ' <span class="text-sm/5 font-normal text-gray-500 dark:text-gray-400">USD</span></span>' +
+          "</div>" +
+        "</div>";
+    }
+    // What the totals cover (Monarch, PayPal label theirs): disconnected accounts are left out.
+    var off = ACCOUNTS.filter(function (a) { return a.status !== "connected"; }).length;
+    var note =
+      '<p data-ab-totals-note class="mt-2 text-xs/4 text-gray-500 dark:text-gray-400">Totals include connected accounts only' +
+      (off ? " · " + off + (off === 1 ? " disconnected account is" : " disconnected accounts are") + " not included" : "") + ".</p>";
+    // Grid so the estimate + currency tiles share one row on desktop, whatever the amounts' length.
+    var cols = order.length + (est ? 1 : 0);
+    var grid = cols >= 3 ? "sm:grid-cols-2 xl:grid-cols-3" : cols === 2 ? "sm:grid-cols-2 xl:grid-cols-[repeat(2,minmax(0,22rem))]" : "sm:grid-cols-[minmax(0,22rem)]";
+    return '<div class="grid gap-3 ' + grid + '">' + est + tiles.join("") + "</div>" + note;
   }
 
   function alertHtml() {
