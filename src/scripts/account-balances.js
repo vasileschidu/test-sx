@@ -80,7 +80,9 @@
   // Summary tiles (Mobbin 2026-12-21: Mercury balance with small cents, Midday KPI tiles, Monarch summary bar):
   // one tile per currency (connected accounts only) + a Connections tile with a two-colour bar.
   var CUR_NAME = { USD: "US Dollar", GBP: "British Pound", CAD: "Canadian Dollar", EUR: "Euro" };
-  var TILE = "flex min-w-64 items-center gap-3 rounded-lg bg-gray-50 py-3 pr-5 pl-3 outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/5 dark:outline-white/10";
+  // Tiles are currency filters (user 2026-12-22; Mobbin: Airwallex card-type cards, Deel status cards): click = show only
+  // that currency, click again = all. Pressed = blue outline + blue-50, like a selected option.
+  var TILE = "flex min-w-64 cursor-pointer items-center gap-3 rounded-lg bg-gray-50 py-3 pr-5 pl-3 text-left outline-1 -outline-offset-1 outline-gray-200 transition-colors hover:bg-gray-100 hover:outline-gray-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 aria-pressed:bg-blue-50 aria-pressed:outline-2 aria-pressed:-outline-offset-2 aria-pressed:outline-blue-600 dark:bg-white/5 dark:outline-white/10 dark:hover:bg-white/10 dark:hover:outline-white/20 dark:focus-visible:outline-blue-500 dark:aria-pressed:bg-blue-400/10 dark:aria-pressed:outline-blue-500";
   function bigMoney(n, cur) {
     var txt = money(n, cur);
     var k = txt.lastIndexOf(".");
@@ -102,14 +104,14 @@
     var SYMBOL = { USD: "$", GBP: "£", CAD: "$", EUR: "€" };
     var tiles = order.map(function (c) {
       return (
-        '<div class="' + TILE + '">' +
+        '<button type="button" data-ab-tile="' + esc(c) + '" aria-pressed="false" aria-label="Show only ' + esc(CUR_NAME[c] || c) + ' accounts" class="' + TILE + '">' +
           '<span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-base/6 font-semibold text-gray-700 shadow-xs outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/10 dark:text-gray-200 dark:shadow-none dark:outline-white/10">' + esc(SYMBOL[c] || c.charAt(0)) + "</span>" +
           '<div class="flex min-w-0 flex-col">' +
             '<span class="text-xs/4 text-gray-500 dark:text-gray-400">' + esc(CUR_NAME[c] || c) + " · " + counts[c] + (counts[c] === 1 ? " account" : " accounts") + "</span>" +
             '<span class="text-xl/7 font-semibold tracking-tight text-gray-900 tabular-nums dark:text-white">' + bigMoney(sums[c], c) +
               ' <span class="text-sm/5 font-normal text-gray-500 dark:text-gray-400">' + esc(c) + "</span></span>" +
           "</div>" +
-        "</div>"
+        "</button>"
       );
     });
     return '<div class="flex flex-wrap gap-3">' + tiles.join("") + "</div>";
@@ -184,8 +186,15 @@
 
   function headLabel(label, key) {
     if (!window.ColumnFilter) return esc(label);
+    var n = state.filters[key].length;
+    // Applied (user 2026-12-22): count Badge (small, blue, rounded) + × that clears this column. No chips row.
+    var applied = n
+      ? '<span class="inline-flex items-center rounded-full border border-blue-200 bg-blue-100 px-1.5 text-xs/4 font-medium tracking-normal text-blue-800 normal-case tabular-nums dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-400">' + n + "</span>" +
+        '<button type="button" data-ab-clear-col="' + key + '" aria-label="Clear ' + esc(FILTER_TITLE[key]) + ' filter" data-tooltip="Clear filter" class="inline-flex size-5 cursor-pointer items-center justify-center rounded-sm text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:focus-visible:outline-blue-500">' +
+          '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-3.5"><path d="M5.28 4.22a.75.75 0 0 0-1.06 1.06L6.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L8 9.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L9.06 8l2.72-2.72a.75.75 0 0 0-1.06-1.06L8 6.94 5.28 4.22Z"/></svg></button>'
+      : "";
     return '<span class="inline-flex items-center gap-1.5">' + esc(label) +
-      window.ColumnFilter.button(key, FILTER_TITLE[key], state.filters[key].length > 0, { style: "bills" }) + "</span>";
+      window.ColumnFilter.button(key, FILTER_TITLE[key], n > 0, { style: "bills" }) + applied + "</span>";
   }
   function describeFilter(key) {
     var field = FILTER_FIELD[key];
@@ -206,29 +215,6 @@
     if (key === "currency") return v;
     return v;
   }
-  // Applied-filter hint (Mobbin 2026-12-22: Remote, Substack, Calendly — removable chips + "N of M" + Clear all),
-  // built from the components' TableUi.filterChip like the Bills table.
-  function filtersHtml() {
-    if (!anyFilter()) return "";
-    var shown = visible().length;
-    var chips = ["bank", "status", "currency"].filter(function (k) { return state.filters[k].length; }).map(function (k) {
-      var vals = state.filters[k].map(function (v) { return optionLabel(k, v); });
-      var value = vals.length > 2 ? vals[0] + " +" + (vals.length - 1) : vals.join(", ");
-      return window.TableUi
-        ? window.TableUi.filterChip({ label: FILTER_TITLE[k], type: k, value: value, title: FILTER_TITLE[k] + ": " + vals.join(", "), openTooltip: "Edit filter" })
-        : "";
-    }).join("");
-    return (
-      '<div class="flex flex-wrap items-center justify-between gap-3">' +
-        '<p role="status" class="text-sm/5 text-gray-700 dark:text-gray-300">Showing <span class="font-semibold text-gray-900 dark:text-white">' + shown +
-          "</span> of " + ACCOUNTS.length + " accounts</p>" +
-        '<div class="flex flex-wrap items-center justify-end gap-2">' + chips +
-          '<button type="button" data-ab-clear class="' + LINK_BTN + ' ml-1">Clear all</button>' +
-        "</div>" +
-      "</div>"
-    );
-  }
-
   function anyFilter() {
     return Object.keys(state.filters).some(function (k) { return state.filters[k].length; });
   }
@@ -262,11 +248,13 @@
   }
 
   function drawTable() {
-    var hint = root.querySelector("[data-ab-filters]");
-    if (hint) {
-      hint.innerHTML = filtersHtml();
-      hint.classList.toggle("hidden", !anyFilter());
-    }
+    var shown = visible().length;
+    root.querySelector("[data-ab-count]").textContent = anyFilter() || state.query.trim() ? "(" + shown + " of " + ACCOUNTS.length + ")" : "(" + ACCOUNTS.length + ")";
+    var tiles = root.querySelector("[data-ab-totals]");
+    if (tiles) Array.prototype.forEach.call(tiles.querySelectorAll("[data-ab-tile]"), function (t) {
+      var on = state.filters.currency.length === 1 && state.filters.currency[0] === t.getAttribute("data-ab-tile");
+      t.setAttribute("aria-pressed", on ? "true" : "false");
+    });
     var host = root.querySelector("[data-ab-table]");
     host.innerHTML = tableHtml();
     if (window.ColumnFilter) {
@@ -283,7 +271,6 @@
     root.querySelector("[data-ab-totals]").innerHTML = totalsHtml();
     root.querySelector("[data-ab-alert]").innerHTML = alertHtml();
     drawTable();
-    root.querySelector("[data-ab-count]").textContent = "(" + ACCOUNTS.length + ")";
   }
 
   function toast(msg) {
@@ -324,26 +311,21 @@
 
   function bind() {
     root.addEventListener("click", function (e) {
-      var clr = e.target.closest("[data-ab-clear]");
-      if (clr) {
-        state.filters = { bank: [], status: [], currency: [] };
+      var cc = e.target.closest("[data-ab-clear-col]");
+      if (cc) {
+        var ck = cc.getAttribute("data-ab-clear-col");
+        state.filters[ck] = [];
         drawTable();
-        var first = root.querySelector("[data-column-filter]");
-        if (first) first.focus();
+        var fbtn = root.querySelector('[data-column-filter="' + ck + '"]');
+        if (fbtn) fbtn.focus();
         return;
       }
-      var rm = e.target.closest("[data-filter-tag-remove]");
-      if (rm) {
-        state.filters[rm.getAttribute("data-filter-tag-remove")] = [];
+      var tile = e.target.closest("[data-ab-tile]");
+      if (tile) {
+        var cur = tile.getAttribute("data-ab-tile");
+        var only = state.filters.currency.length === 1 && state.filters.currency[0] === cur;
+        state.filters.currency = only ? [] : [cur];
         drawTable();
-        var next = root.querySelector("[data-filter-tag-remove]") || root.querySelector("[data-column-filter]");
-        if (next) next.focus();
-        return;
-      }
-      var op = e.target.closest("[data-filter-tag-open]");
-      if (op) {
-        var fb = root.querySelector('[data-column-filter="' + op.getAttribute("data-filter-tag-open") + '"]');
-        if (fb) { e.stopPropagation(); fb.click(); }
         return;
       }
       var r = e.target.closest("[data-ab-refresh]");
