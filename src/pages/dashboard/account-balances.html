@@ -23,6 +23,7 @@
     <script src="../../scripts/tailwind-theme.js"></script>
     <script src="../../../src/scripts/design-tokens.js"></script>
     <link rel="stylesheet" href="../../../src/styles/cursor.css" />
+    <link rel="stylesheet" href="../../styles/checkbox.css" />
     <style type="text/tailwindcss">
       @custom-variant dark (&:where(.dark, .dark *));
     </style>
@@ -47,8 +48,9 @@
     <script src="../../../src/scripts/data-source.js"></script>
     <script src="../../../src/scripts/table-ui.js?v=20261113es3" defer></script>
     <script src="../../../src/scripts/shared.js?v=20261208td3" defer></script>
-    <script src="../../../src/scripts/shell-navigation.js?v=20261221ab" defer></script>
-    <script src="../../../src/scripts/account-balances.js?v=20261221ab3" defer></script>
+    <script src="../../../src/scripts/shell-navigation.js?v=20261222cfb" defer></script>
+    <script src="../../../src/scripts/column-filter.js?v=20261120cf11" defer></script>
+    <script src="../../../src/scripts/account-balances.js?v=20261222cfb" defer></script>
   </head>
 
   
@@ -61,8 +63,8 @@
 
         <main class="w-full p-2 lg:p-6">
           <section id="account-balances" aria-labelledby="ab-title" class="rounded-lg bg-white shadow-sm dark:bg-gray-900">
-            <div class="flex flex-col gap-4 px-4 pt-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-              <div class="flex items-center justify-between gap-4 sm:justify-start sm:gap-12">
+            <div class="flex flex-col gap-4 px-4 pt-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6">
+              <div class="flex items-center justify-between gap-4 sm:justify-start sm:gap-6">
                 <h1 id="ab-title" class="text-lg/6 font-medium whitespace-nowrap text-gray-900 dark:text-white">
                   Account Balances <span data-ab-count class="text-gray-500 dark:text-gray-400"></span>
                 </h1>
@@ -71,9 +73,18 @@
                   Refresh all
                 </button>
               </div>
-              <div class="relative w-full sm:w-80">
+              <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
+              <div class="relative w-full sm:w-64">
                 <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" clip-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" /></svg>
                 <input type="search" data-ab-search aria-label="Search accounts" placeholder="Search" autocomplete="off" class="block h-10 w-full rounded-md bg-white pr-3 pl-9 text-base/6 text-gray-900 shadow-xs outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 hover:not-focus:outline-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:hover:not-focus:outline-white/20 dark:focus:outline-blue-500" />
+              </div>
+              <!-- Same button as Alina's Empty frame (6645:457): opens SMART Enroll in a new tab. With accounts the label is
+                   "Connect Account" (user 2026-12-22); not in her list frames — TODO(confirm). -->
+              <a href="../smart-enroll/application.html" target="_blank" rel="noopener" data-ab-connect class="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-md bg-blue-600 px-3.5 text-sm/5 font-semibold whitespace-nowrap text-white shadow-xs transition-colors hover:bg-blue-500 active:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:active:bg-blue-600 dark:focus-visible:outline-blue-500">
+                Connect Account
+                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0"><path fill-rule="evenodd" d="M5.22 14.78a.75.75 0 0 0 1.06 0l7.22-7.22v5.69a.75.75 0 0 0 1.5 0v-7.5a.75.75 0 0 0-.75-.75h-7.5a.75.75 0 0 0 0 1.5h5.69l-7.22 7.22a.75.75 0 0 0 0 1.06Z" clip-rule="evenodd" /></svg>
+                <span class="sr-only">(opens SMART Enroll in a new tab)</span>
+              </a>
               </div>
             </div>
 
@@ -83,6 +94,7 @@
             </div>
 
             <div data-ab-table class="px-4 pt-2 pb-2 sm:px-6"></div>
+            <p data-ab-foot role="status" class="hidden border-t border-gray-200 px-4 py-3 text-sm/5 text-gray-500 sm:px-6 dark:border-white/10 dark:text-gray-400"></p>
           </section>
         </main>
       </div>

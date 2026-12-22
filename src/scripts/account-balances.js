@@ -21,7 +21,10 @@
     { id: "a7", bank: "Florida Capital", type: "Funding", last4: "7702", number: "000300417702", routing: "063107513", routingLabel: "Routing Number", balance: 9800.5, currency: "USD", status: "disconnected", updated: 1440, mark: "FC", tone: "bg-teal-700" },
   ];
 
-  var state = { query: "", expanded: {}, busy: false };
+  var state = { query: "", expanded: {}, busy: false, filters: { bank: [], status: [], currency: [] } };
+  // Column filters (user 2026-12-22: "do as per column"): shared ColumnFilter funnels on Account (bank), Status, Balance (currency).
+  var FILTER_FIELD = { bank: "bank", status: "status", currency: "currency" };
+  var FILTER_TITLE = { bank: "Bank", status: "Status", currency: "Currency" };
   var root = null;
 
   function esc(v) {
@@ -54,8 +57,10 @@
     '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-yellow-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg>';
 
   // Badge square small (components skill), yellow = needs action.
-  var BADGE_WARN =
-    "inline-flex items-center rounded border border-yellow-200 bg-yellow-50 px-2 py-0.5 text-xs/4 font-medium whitespace-nowrap text-yellow-800 dark:border-yellow-400/20 dark:bg-yellow-400/10 dark:text-yellow-500";
+  // Badge square small (components skill): amber = needs action, emerald = OK.
+  var BADGE = "inline-flex items-center rounded border px-2 py-0.5 text-xs/4 font-medium whitespace-nowrap ";
+  var BADGE_WARN = BADGE + "border-amber-200 bg-amber-100 text-amber-800 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-400";
+  var BADGE_OK = BADGE + "border-emerald-200 bg-emerald-100 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-400";
   // Link primary button (components skill).
   var LINK_BTN =
     "inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-sm font-semibold text-blue-600 transition-colors hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60 dark:text-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-400";
@@ -64,29 +69,59 @@
   function visible() {
     var q = state.query.trim().toLowerCase();
     return ACCOUNTS.filter(function (a) {
+      for (var k in state.filters) {
+        var f = state.filters[k];
+        if (f.length && f.indexOf(String(a[FILTER_FIELD[k]])) === -1) return false;
+      }
       return !q || (a.bank + " " + a.type + " " + a.last4).toLowerCase().indexOf(q) !== -1;
     });
   }
 
+  // Summary tiles (Mobbin 2026-12-21: Mercury balance with small cents, Midday KPI tiles, Monarch summary bar):
+  // one tile per currency (connected accounts only) + a Connections tile with a two-colour bar.
+  var CUR_NAME = { USD: "US Dollar", GBP: "British Pound", CAD: "Canadian Dollar", EUR: "Euro" };
+  // Tiles are currency filters (user 2026-12-22; Mobbin: Airwallex card-type cards, Deel status cards): click = show only
+  // that currency, click again = all. Pressed = blue outline + blue-50, like a selected option.
+  var TILE = "flex min-w-64 cursor-pointer items-center gap-3 rounded-lg bg-gray-50 py-3 pr-5 pl-3 text-left outline-1 -outline-offset-1 outline-gray-200 transition-colors hover:bg-gray-100 hover:outline-gray-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 aria-pressed:bg-blue-50 aria-pressed:outline-2 aria-pressed:-outline-offset-2 aria-pressed:outline-blue-600 dark:bg-white/5 dark:outline-white/10 dark:hover:bg-white/10 dark:hover:outline-white/20 dark:focus-visible:outline-blue-500 dark:aria-pressed:bg-blue-400/10 dark:aria-pressed:outline-blue-500";
+  function bigMoney(n, cur) {
+    var txt = money(n, cur);
+    var k = txt.lastIndexOf(".");
+    if (k === -1) return esc(txt);
+    return esc(txt.slice(0, k)) + '<span class="text-sm/5 text-gray-500 dark:text-gray-400">' + esc(txt.slice(k)) + "</span>";
+  }
+  function assetRoot() {
+    var path = location.pathname, at = path.indexOf("/src/pages/");
+    return at >= 0 ? path.slice(0, at) : "";
+  }
   function totalsHtml() {
     var sums = {};
+    var counts = {};
     var order = [];
     ACCOUNTS.forEach(function (a) {
       if (a.status !== "connected") return;
-      if (!(a.currency in sums)) { sums[a.currency] = 0; order.push(a.currency); }
+      if (!(a.currency in sums)) { sums[a.currency] = 0; counts[a.currency] = 0; order.push(a.currency); }
       sums[a.currency] += a.balance;
+      counts[a.currency] += 1;
     });
-    var parts = order.map(function (c) {
-      return '<span class="whitespace-nowrap"><span class="font-semibold text-gray-900 tabular-nums dark:text-white">' +
-        esc(money(sums[c], c)) + '</span> <span class="text-gray-500 dark:text-gray-400">' + esc(c) + "</span></span>";
+    // Compact tile (user 2026-12-21: smaller, no Connections tile): round currency mark, "US Dollar · 3 accounts",
+    // amount with smaller cents.
+    var FLAG = { USD: "/src/assets/onboarding/flag-us.svg", GBP: "/src/assets/onboarding/flag-gb.svg", CAD: "/src/assets/onboarding/flag-ca.svg", EUR: "/src/assets/smart-enroll/flag-eu.svg" };
+    var tiles = order.map(function (c) {
+      return (
+        '<button type="button" data-ab-tile="' + esc(c) + '" aria-pressed="false" aria-label="Show only ' + esc(CUR_NAME[c] || c) + ' accounts" class="' + TILE + '">' +
+          // Currency code in the circle + small round flag on its corner (user 2026-12-22; Mobbin: Wise, Airwallex, Whop, PayPal).
+          '<span aria-hidden="true" class="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-xs/4 font-semibold tracking-wide text-gray-700 shadow-xs outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/10 dark:text-gray-200 dark:shadow-none dark:outline-white/10">' + esc(c) +
+            (FLAG[c] ? '<img src="' + assetRoot() + FLAG[c] + '" alt="" width="16" height="16" class="absolute -right-0.5 -bottom-0.5 size-4 rounded-full object-cover outline-2 outline-white dark:outline-gray-900" />' : "") +
+          "</span>" +
+          '<div class="flex min-w-0 flex-col">' +
+            '<span class="text-xs/4 text-gray-500 dark:text-gray-400">' + esc(CUR_NAME[c] || c) + " · " + counts[c] + (counts[c] === 1 ? " account" : " accounts") + "</span>" +
+            '<span class="text-xl/7 font-semibold tracking-tight text-gray-900 tabular-nums dark:text-white">' + bigMoney(sums[c], c) +
+              ' <span class="text-sm/5 font-normal text-gray-500 dark:text-gray-400">' + esc(c) + "</span></span>" +
+          "</div>" +
+        "</button>"
+      );
     });
-    var n = ACCOUNTS.filter(function (a) { return a.status === "connected"; }).length;
-    return (
-      '<div class="flex flex-col gap-1">' +
-        '<span class="text-sm/5 text-gray-500 dark:text-gray-400">Total balance · ' + n + " connected accounts</span>" +
-        '<div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xl/7">' + parts.join('<span aria-hidden="true" class="hidden text-gray-300 sm:inline dark:text-white/20">·</span>') + "</div>" +
-      "</div>"
-    );
+    return '<div class="flex flex-wrap gap-3">' + tiles.join("") + "</div>";
   }
 
   function alertHtml() {
@@ -107,9 +142,9 @@
     var td = "h-16 px-3 align-middle" + border;
     var off = a.status !== "connected";
     var status = off
-      ? '<div class="flex items-center gap-3"><span class="' + BADGE_WARN + '">Disconnected</span>' +
+      ? '<div class="flex items-center gap-3"><span tabindex="0" data-tooltip="The bank connection stopped, so this balance isn&#39;t updating." class="' + BADGE_WARN + ' cursor-help rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">Disconnected</span>' +
           '<button type="button" data-ab-reconnect="' + esc(a.id) + '" class="' + LINK_BTN + '">Reconnect</button></div>'
-      : '<span class="inline-flex items-center gap-1.5 text-sm/5 text-gray-500 dark:text-gray-400"><span aria-hidden="true" class="size-1.5 rounded-full bg-emerald-500"></span>Connected</span>';
+      : '<span class="' + BADGE_OK + '">Connected</span>';
     var balance = off
       ? '<span class="block text-sm/5 font-medium text-gray-400 dark:text-gray-500">—</span>'
       : '<span class="block text-sm/5 font-semibold text-gray-900 tabular-nums dark:text-white">' + esc(money(a.balance, a.currency)) +
@@ -128,19 +163,70 @@
           '<span data-ab-updated class="block text-xs/4 text-gray-500 dark:text-gray-400">' + (off ? "Last synced " : "Updated ") + esc(ago(a.updated)) + "</span></td>" +
       "</tr>";
     if (open) {
+      // Same layout as the expanded payment rows (Bills/Payables "Payment Method Details" → Account Details card):
+      // uppercase label column + @details card (gray header, gray-50 body, description list rows).
       html +=
-        '<tr data-ab-details="' + esc(a.id) + '"><td colspan="4" class="px-3 pt-1 pb-5' + (isLast ? "" : " border-b border-gray-200 dark:border-white/10") + '">' +
-          '<div class="ml-14 grid max-w-3xl gap-x-8 gap-y-2 sm:grid-cols-2">' +
-            detail("Account Holder", "Big Kahuna Burger LLC") + detail("Account Type", a.type) +
-            detail("Account Number", a.number) + detail(a.routingLabel, a.routing) +
+        '<tr data-ab-details="' + esc(a.id) + '"><td colspan="4" class="p-0' + (isLast ? "" : " border-b border-gray-200 dark:border-white/10") + '">' +
+          '<div class="flex flex-col sm:flex-row">' +
+            '<div class="w-[156px] shrink-0 p-4 text-xs font-medium tracking-wide text-gray-500 uppercase dark:text-gray-400">Bank Account<br>Details</div>' +
+            '<div class="flex-1 px-4 pb-4 sm:p-4"><div class="w-[460px] max-w-full">' +
+              '<div class="flex flex-col items-start self-stretch">' +
+                '<div class="flex items-center justify-between self-stretch rounded-t-md border border-gray-200 bg-gray-100 px-4 py-2 dark:border-white/10 dark:bg-white/10"><span class="text-sm font-semibold text-gray-900 dark:text-gray-100">Account Details</span></div>' +
+                '<div class="flex flex-col items-start gap-2 self-stretch rounded-b-md border-r border-b border-l border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/5">' +
+                  detail("Name", "Big Kahuna Burger LLC") +
+                  detail("Bank", a.bank) +
+                  detail("Account Type", a.type) +
+                  detail("Account Number", a.number) +
+                  detail(a.routingLabel, a.routing) +
+                "</div>" +
+              "</div>" +
+            "</div></div>" +
           "</div></td></tr>";
     }
     return html;
   }
   function detail(label, value) {
     // Description list row (components skill): label medium, value normal.
-    return '<div class="grid grid-cols-2 gap-4"><span class="text-sm/5 font-medium text-gray-900 dark:text-gray-100">' + esc(label) +
-      '</span><span class="text-sm/5 text-gray-700 tabular-nums dark:text-gray-300">' + esc(value) + "</span></div>";
+    return '<div class="grid grid-cols-2 gap-4 self-stretch"><span class="text-sm font-medium text-gray-900 dark:text-gray-100">' + esc(label) +
+      '</span><span class="text-sm font-normal text-gray-700 dark:text-gray-300">' + esc(value) + "</span></div>";
+  }
+
+  function headLabel(label, key) {
+    if (!window.ColumnFilter) return esc(label);
+    var n = state.filters[key].length;
+    // Applied (user 2026-12-22): one gray pill with 4px padding = blue count Badge + round × that clears this column.
+    var applied = n
+      ? '<span class="inline-flex items-center gap-1 rounded-full bg-gray-100 p-1 normal-case tracking-normal dark:bg-white/10">' +
+          // The count opens this column's filter, like the funnel.
+          '<button type="button" data-ab-open-col="' + key + '" aria-label="' + n + " " + esc(FILTER_TITLE[key]) + ' selected, edit filter" class="inline-flex min-w-5 cursor-pointer items-center justify-center rounded-full bg-blue-600 px-2 py-0.5 text-xs/4 font-semibold text-white tabular-nums transition-colors hover:bg-blue-500 active:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:bg-blue-500 dark:hover:bg-blue-400 dark:active:bg-blue-600 dark:focus-visible:outline-blue-500">' + n + "</button>" +
+          '<button type="button" data-ab-clear-col="' + key + '" aria-label="Clear ' + esc(FILTER_TITLE[key]) + ' filter" data-tooltip="Clear filter" class="inline-flex size-5 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-300 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-400 dark:hover:bg-white/20 dark:hover:text-white dark:focus-visible:outline-blue-500">' +
+            '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-3.5"><path d="M5.28 4.22a.75.75 0 0 0-1.06 1.06L6.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L8 9.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L9.06 8l2.72-2.72a.75.75 0 0 0-1.06-1.06L8 6.94 5.28 4.22Z"/></svg></button>' +
+        "</span>"
+      : "";
+    return '<span class="inline-flex items-center gap-1.5">' + esc(label) +
+      window.ColumnFilter.button(key, FILTER_TITLE[key], n > 0, { style: "bills" }) + applied + "</span>";
+  }
+  function describeFilter(key) {
+    var field = FILTER_FIELD[key];
+    var seen = [];
+    ACCOUNTS.forEach(function (a) { if (seen.indexOf(a[field]) === -1) seen.push(a[field]); });
+    if (key === "bank") seen.sort();
+    return {
+      title: FILTER_TITLE[key],
+      search: key === "bank" && seen.length > 6 ? "Search bank" : "",
+      options: seen.map(function (v) {
+        var label = key === "status" ? (v === "connected" ? "Connected" : "Disconnected") : key === "currency" ? v + " · " + (CUR_NAME[v] || v) : v;
+        return { value: v, label: label, checked: state.filters[key].indexOf(v) !== -1 };
+      }),
+    };
+  }
+  function optionLabel(key, v) {
+    if (key === "status") return v === "connected" ? "Connected" : "Disconnected";
+    if (key === "currency") return v;
+    return v;
+  }
+  function anyFilter() {
+    return Object.keys(state.filters).some(function (k) { return state.filters[k].length; });
   }
 
   function tableHtml() {
@@ -148,15 +234,17 @@
     var body = rows.length
       ? rows.map(function (a, i) { return rowHtml(a, i === rows.length - 1); }).join("")
       : '<tr><td colspan="4" class="p-0">' +
-          (window.TableUi ? window.TableUi.emptyState({ title: "No accounts found", text: "Try a different bank name or account number." }) : "No accounts found") +
+          (window.TableUi ? window.TableUi.emptyState({ title: "No accounts found", text: anyFilter() ? "Try removing a filter or a different search." : "Try a different bank name or account number." }) : "No accounts found") +
         "</td></tr>";
     return (
-      '<div class="overflow-x-auto"><table class="w-full min-w-[640px] text-left">' +
+      '<div class="overflow-x-auto"><table class="w-full min-w-[640px] table-fixed text-left">' +
+        // Fixed column widths (user 2026-12-22): filtering must not move the columns.
+        '<colgroup><col class="w-12" /><col class="w-[40%]" /><col class="w-[30%]" /><col /></colgroup>' +
         '<thead><tr>' +
           '<th scope="col" class="w-12 ' + TH + '"><span class="sr-only">Details</span></th>' +
-          '<th scope="col" class="' + TH + '">Account</th>' +
-          '<th scope="col" class="' + TH + '">Status</th>' +
-          '<th scope="col" class="' + TH + ' text-right">Balance</th>' +
+          '<th scope="col" class="' + TH + '">' + headLabel("Account", "bank") + '</th>' +
+          '<th scope="col" class="' + TH + '">' + headLabel("Status", "status") + '</th>' +
+          '<th scope="col" class="' + TH + ' text-right">' + headLabel("Balance", "currency") + '</th>' +
         "</tr></thead><tbody data-ab-body>" + body + "</tbody></table></div>"
     );
   }
@@ -171,11 +259,38 @@
     }).join("");
   }
 
+  function drawTable() {
+    var shown = visible().length;
+    // Title count stays the total (user 2026-12-22: it changed on every click). The filtered count goes under the table,
+    // only while a filter or search is on (Mobbin: Remote "2 records", Calendly "Showing 1 - 5 of 5", Airwallex "1-2 of 2").
+    root.querySelector("[data-ab-count]").textContent = "(" + ACCOUNTS.length + ")";
+    var foot = root.querySelector("[data-ab-foot]");
+    if (foot) {
+      var narrowed = anyFilter() || state.query.trim();
+      foot.classList.toggle("hidden", !narrowed || !shown);
+      foot.innerHTML = narrowed && shown ? 'Showing <span class="font-medium text-gray-900 dark:text-white">' + shown + "</span> of " + ACCOUNTS.length + " accounts" : "";
+    }
+    var tiles = root.querySelector("[data-ab-totals]");
+    if (tiles) Array.prototype.forEach.call(tiles.querySelectorAll("[data-ab-tile]"), function (t) {
+      var on = state.filters.currency.length === 1 && state.filters.currency[0] === t.getAttribute("data-ab-tile");
+      t.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    var host = root.querySelector("[data-ab-table]");
+    host.innerHTML = tableHtml();
+    if (window.ColumnFilter) {
+      window.ColumnFilter.bind(host, {
+        describe: describeFilter,
+        apply: function (key, values) { state.filters[key] = values; drawTable(); },
+        isActive: function (key) { return state.filters[key].length > 0; },
+      });
+      window.ColumnFilter.sync(host);
+    }
+  }
+
   function render() {
     root.querySelector("[data-ab-totals]").innerHTML = totalsHtml();
     root.querySelector("[data-ab-alert]").innerHTML = alertHtml();
-    root.querySelector("[data-ab-table]").innerHTML = tableHtml();
-    root.querySelector("[data-ab-count]").textContent = "(" + ACCOUNTS.length + ")";
+    drawTable();
   }
 
   function toast(msg) {
@@ -216,6 +331,29 @@
 
   function bind() {
     root.addEventListener("click", function (e) {
+      var oc = e.target.closest("[data-ab-open-col]");
+      if (oc) {
+        var ob = root.querySelector('[data-column-filter="' + oc.getAttribute("data-ab-open-col") + '"]');
+        if (ob) { e.stopPropagation(); ob.click(); }
+        return;
+      }
+      var cc = e.target.closest("[data-ab-clear-col]");
+      if (cc) {
+        var ck = cc.getAttribute("data-ab-clear-col");
+        state.filters[ck] = [];
+        drawTable();
+        var fbtn = root.querySelector('[data-column-filter="' + ck + '"]');
+        if (fbtn) fbtn.focus();
+        return;
+      }
+      var tile = e.target.closest("[data-ab-tile]");
+      if (tile) {
+        var cur = tile.getAttribute("data-ab-tile");
+        var only = state.filters.currency.length === 1 && state.filters.currency[0] === cur;
+        state.filters.currency = only ? [] : [cur];
+        drawTable();
+        return;
+      }
       var r = e.target.closest("[data-ab-refresh]");
       if (r) return refreshAll(r);
       var rc = e.target.closest("[data-ab-reconnect]");
@@ -224,7 +362,7 @@
       if (ex) {
         var id = ex.getAttribute("data-ab-expand");
         state.expanded[id] = !state.expanded[id];
-        root.querySelector("[data-ab-table]").innerHTML = tableHtml();
+        drawTable();
         var again = root.querySelector('[data-ab-expand="' + id + '"]');
         if (again) again.focus();
       }
@@ -232,7 +370,7 @@
     var input = root.querySelector("[data-ab-search]");
     if (input) input.addEventListener("input", function () {
       state.query = input.value;
-      root.querySelector("[data-ab-table]").innerHTML = tableHtml();
+      drawTable();
     });
   }
 
@@ -240,6 +378,14 @@
     root = document.getElementById("account-balances");
     if (!root || root.getAttribute("data-ab-ready")) return;
     root.setAttribute("data-ab-ready", "");
+    // Components checkbox look (app-checkbox in the column filter) needs checkbox.css, also after shell navigation.
+    if (!document.querySelector('link[href*="styles/checkbox.css"]')) {
+      var css = document.createElement("link");
+      css.rel = "stylesheet";
+      var path = location.pathname, at = path.indexOf("/src/pages/");
+      css.href = (at >= 0 ? path.slice(0, at) : "") + "/src/styles/checkbox.css";
+      document.head.appendChild(css);
+    }
     render();
     // First load: short skeleton, like the other tables.
     var body = root.querySelector("[data-ab-body]");
