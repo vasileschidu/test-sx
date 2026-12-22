@@ -20,8 +20,35 @@
     { id: "a6", bank: "US Bank", type: "Checking", last4: "3390", number: "000148903390", routing: "091000022", routingLabel: "Routing Number", balance: 18250.0, currency: "USD", status: "disconnected", updated: 2880, mark: "US", tone: "bg-indigo-700" },
     { id: "a7", bank: "Florida Capital", type: "Funding", last4: "7702", number: "000300417702", routing: "063107513", routingLabel: "Routing Number", balance: 9800.5, currency: "USD", status: "disconnected", updated: 1440, mark: "FC", tone: "bg-teal-700" },
   ];
+  // More than 20 accounts (Cristian 2026-12-22: "how would 20+ accounts look"): 43 more demo accounts, 50 in all.
+  (function moreAccounts() {
+    var BANKS = [
+      { bank: "Bank of America", mark: "BA", tone: "bg-red-600", routing: "026009593" },
+      { bank: "Wells Fargo", mark: "WF", tone: "bg-amber-600", routing: "121000248" },
+      { bank: "Chase", mark: "CH", tone: "bg-sky-700", routing: "021000021" },
+      { bank: "Citibank", mark: "CI", tone: "bg-blue-700", routing: "021000089" },
+      { bank: "PNC Bank", mark: "PN", tone: "bg-orange-600", routing: "043000096" },
+      { bank: "Truist", mark: "TR", tone: "bg-purple-700", routing: "061000104" },
+      { bank: "Capital One", mark: "CO", tone: "bg-rose-700", routing: "056073502" },
+      { bank: "TD Bank", mark: "TD", tone: "bg-green-700", routing: "031101266" },
+    ];
+    var TYPES = ["Checking", "Savings", "Checking", "Payroll", "Operating"];
+    var seed = 7;
+    function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+    for (var i = 0; i < 43; i++) {
+      var b = BANKS[i % BANKS.length];
+      var last4 = String(1000 + Math.floor(rnd() * 8999));
+      ACCOUNTS.push({
+        id: "m" + i, bank: b.bank, type: TYPES[i % TYPES.length], last4: last4, number: "0004" + String(10000000 + i * 7919).slice(0, 4) + last4,
+        routing: b.routing, routingLabel: "Routing Number", balance: Math.round(rnd() * 90000000) / 100, currency: "USD",
+        status: i % 11 === 5 ? "disconnected" : "connected", updated: i % 11 === 5 ? 1440 + i * 60 : 5 + (i % 6) * 7, mark: b.mark, tone: b.tone,
+      });
+    }
+  })();
 
-  var state = { query: "", expanded: {}, busy: false, filters: { bank: [], status: [], currency: [] } };
+  // Pagination = the Bills footer (Rows per Page, "Showing x - y of n results", first / prev / next / last).
+  var PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
+  var state = { query: "", expanded: {}, busy: false, syncing: {}, page: 1, pageSize: 25, filters: { bank: [], status: [], currency: [] } };
   // Column filters (user 2026-12-22: "do as per column"): shared ColumnFilter funnels on Account (bank), Status, Balance (currency).
   var FILTER_FIELD = { bank: "bank", status: "status", currency: "currency" };
   var FILTER_TITLE = { bank: "Bank", status: "Status", currency: "Currency" };
@@ -49,6 +76,7 @@
 
   var REFRESH_SVG =
     '<svg viewBox="0 0 18 18" width="18" height="18" fill="none" aria-hidden="true" data-ab-refresh-icon class="shrink-0 text-gray-500 transition-transform duration-[800ms] ease-out dark:text-gray-400"><path fill-rule="evenodd" clip-rule="evenodd" d="M3.6 1.8C4.09706 1.8 4.5 2.20294 4.5 2.7V4.59113C5.64308 3.4244 7.23647 2.7 9 2.7C11.7445 2.7 14.0769 4.45439 14.9413 6.90008C15.1069 7.36872 14.8613 7.88291 14.3927 8.04856C13.924 8.2142 13.4098 7.96857 13.2442 7.49992C12.626 5.75092 10.9579 4.5 9 4.5C7.52856 4.5 6.22083 5.20652 5.39942 6.3H8.1C8.59706 6.3 9 6.70294 9 7.2C9 7.69706 8.59706 8.1 8.1 8.1H3.6C3.10294 8.1 2.7 7.69706 2.7 7.2V2.7C2.7 2.20294 3.10294 1.8 3.6 1.8ZM3.60735 9.95144C4.07599 9.7858 4.59018 10.0314 4.75583 10.5001C5.37401 12.2491 7.04208 13.5 9 13.5C10.4714 13.5 11.7792 12.7935 12.6006 11.7L9.9 11.7C9.40294 11.7 9 11.2971 9 10.8C9 10.3029 9.40294 9.9 9.9 9.9H14.4C14.6387 9.9 14.8676 9.99482 15.0364 10.1636C15.2052 10.3324 15.3 10.5613 15.3 10.8V15.3C15.3 15.7971 14.8971 16.2 14.4 16.2C13.9029 16.2 13.5 15.7971 13.5 15.3V13.4089C12.3569 14.5756 10.7635 15.3 9 15.3C6.25553 15.3 3.92314 13.5456 3.05871 11.0999C2.89307 10.6313 3.1387 10.1171 3.60735 9.95144Z" fill="currentColor"/></svg>';
+  var REFRESH_PATH = '<path fill-rule="evenodd" clip-rule="evenodd" d="M3.6 1.8C4.09706 1.8 4.5 2.20294 4.5 2.7V4.59113C5.64308 3.4244 7.23647 2.7 9 2.7C11.7445 2.7 14.0769 4.45439 14.9413 6.90008C15.1069 7.36872 14.8613 7.88291 14.3927 8.04856C13.924 8.2142 13.4098 7.96857 13.2442 7.49992C12.626 5.75092 10.9579 4.5 9 4.5C7.52856 4.5 6.22083 5.20652 5.39942 6.3H8.1C8.59706 6.3 9 6.70294 9 7.2C9 7.69706 8.59706 8.1 8.1 8.1H3.6C3.10294 8.1 2.7 7.69706 2.7 7.2V2.7C2.7 2.20294 3.10294 1.8 3.6 1.8ZM3.60735 9.95144C4.07599 9.7858 4.59018 10.0314 4.75583 10.5001C5.37401 12.2491 7.04208 13.5 9 13.5C10.4714 13.5 11.7792 12.7935 12.6006 11.7L9.9 11.7C9.40294 11.7 9 11.2971 9 10.8C9 10.3029 9.40294 9.9 9.9 9.9H14.4C14.6387 9.9 14.8676 9.99482 15.0364 10.1636C15.2052 10.3324 15.3 10.5613 15.3 10.8V15.3C15.3 15.7971 14.8971 16.2 14.4 16.2C13.9029 16.2 13.5 15.7971 13.5 15.3V13.4089C12.3569 14.5756 10.7635 15.3 9 15.3C6.25553 15.3 3.92314 13.5456 3.05871 11.0999C2.89307 10.6313 3.1387 10.1171 3.60735 9.95144Z" fill="currentColor"/>';
   var SEARCH_SVG =
     '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-400 dark:text-gray-500"><path fill-rule="evenodd" clip-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" /></svg>';
   var CHEVRON =
@@ -159,8 +187,11 @@
           '<span class="block text-sm/5 text-gray-500 tabular-nums dark:text-gray-400">' + esc(a.type) + " ••" + esc(a.last4) + "</span></div>" +
         "</div></td>" +
         '<td class="' + td + '">' + status + "</td>" +
-        '<td class="' + td + ' text-right">' + balance +
-          '<span data-ab-updated class="block text-xs/4 text-gray-500 dark:text-gray-400">' + (off ? "Last synced " : "Updated ") + esc(ago(a.updated)) + "</span></td>" +
+        '<td class="' + td + '"><div class="flex items-center justify-end gap-3"><div class="text-right">' +
+          (state.syncing[a.id]
+            ? '<span class="ml-auto block h-4 w-28 animate-pulse rounded-full bg-gray-200 dark:bg-white/10"></span><span class="mt-1 block text-xs/4 text-gray-500 dark:text-gray-400">Updating…</span>'
+            : balance + '<span data-ab-updated class="block text-xs/4 whitespace-nowrap text-gray-500 dark:text-gray-400">' + (off ? "Last synced " : "Updated ") + esc(ago(a.updated)) + "</span>") +
+          "</div>" + rowRefresh(a, off) + "</div></td>" +
       "</tr>";
     if (open) {
       // Same layout as the expanded payment rows (Bills/Payables "Payment Method Details" → Account Details card):
@@ -184,6 +215,18 @@
           "</div></td></tr>";
     }
     return html;
+  }
+  // Refresh one account (Cristian 2026-12-22; Alina's frames + Midday: icon at the end of the row). Disconnected rows
+  // keep the same space empty (Reconnect is their action) so the balances stay aligned.
+  function rowRefresh(a, off) {
+    if (off) return '<span aria-hidden="true" class="size-8 shrink-0"></span>';
+    var busy = !!state.syncing[a.id];
+    return (
+      '<button type="button" data-ab-sync="' + esc(a.id) + '" aria-label="Refresh ' + esc(a.bank) + " ••" + esc(a.last4) + ' balance"' +
+      (busy ? ' disabled aria-busy="true"' : ' data-tooltip="Refresh balance"') +
+      ' class="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-wait disabled:hover:bg-transparent dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:focus-visible:outline-blue-500">' +
+      '<svg viewBox="0 0 18 18" fill="none" aria-hidden="true" class="size-4' + (busy ? " animate-spin" : "") + '">' + REFRESH_PATH + "</svg></button>"
+    );
   }
   function detail(label, value) {
     // Description list row (components skill): label medium, value normal.
@@ -230,7 +273,10 @@
   }
 
   function tableHtml() {
-    var rows = visible();
+    var all = visible();
+    var pages = Math.max(1, Math.ceil(all.length / state.pageSize));
+    if (state.page > pages) state.page = pages;
+    var rows = all.slice((state.page - 1) * state.pageSize, state.page * state.pageSize);
     var body = rows.length
       ? rows.map(function (a, i) { return rowHtml(a, i === rows.length - 1); }).join("")
       : '<tr><td colspan="4" class="p-0">' +
@@ -249,6 +295,56 @@
     );
   }
 
+  function tableIcon(file) {
+    return window.TableUi ? window.TableUi.icon(file, 20, 20) : "";
+  }
+  function pageButton(attr, label, file, disabled) {
+    return (
+      '<button type="button" ' + attr + ' aria-label="' + label +
+      '" class="inline-flex size-8 items-center justify-center rounded-md border border-gray-300 bg-white p-1.5 dark:border-white/15 dark:bg-white/5 ' +
+      (disabled
+        ? "cursor-not-allowed opacity-40"
+        : "cursor-pointer shadow-xs hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:hover:bg-white/10") +
+      '"' + (disabled ? " disabled" : "") + ">" + tableIcon(file) + "</button>"
+    );
+  }
+  /** Bills footer (card-manager-bills.js paginationHtml): Rows per Page, Showing x - y of n results, pager. */
+  function paginationHtml(total) {
+    var size = state.pageSize;
+    var totalPages = Math.max(1, Math.ceil(total / size));
+    var start = Math.min((state.page - 1) * size + 1, total);
+    var end = Math.min(state.page * size, total);
+    var first = state.page <= 1;
+    var last = state.page >= totalPages;
+    var options = PAGE_SIZE_OPTIONS.map(function (opt) {
+      return (
+        '<a href="#" data-page-size="' + opt + '" class="block px-4 py-3 text-sm ' +
+        (opt === size ? "bg-gray-50 font-semibold text-gray-900 dark:bg-white/5 dark:text-white" : "text-gray-700 dark:text-gray-300") +
+        ' hover:bg-gray-100 hover:text-gray-900 focus:bg-gray-100 focus:text-gray-900 focus:outline-hidden dark:hover:bg-white/5 dark:hover:text-white dark:focus:bg-white/5 dark:focus:text-white">' +
+        opt + "</a>"
+      );
+    }).join("");
+    return (
+      '<div class="flex w-full flex-wrap items-center justify-end gap-4">' +
+      '<div class="flex flex-wrap items-center justify-end gap-x-4 gap-y-3 sm:h-10 sm:flex-nowrap">' +
+      '<span class="text-sm font-normal text-gray-700 dark:text-gray-300">Rows per Page:</span>' +
+      '<el-dropdown class="inline-block">' +
+      '<button type="button" class="inline-flex h-10 w-18.75 cursor-pointer items-center justify-between rounded-md border border-gray-300 bg-white px-3 text-base/6 font-medium text-gray-900 shadow-xs hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-white/15 dark:bg-white/5 dark:text-white dark:shadow-none dark:hover:bg-white/10">' +
+      size + tableIcon("select-chevron.svg") + "</button>" +
+      '<el-menu anchor="bottom end" popover class="w-18.75 rounded-md bg-white shadow-lg outline-1 outline-black/5 [--anchor-gap:--spacing(1)] dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10 transition transition-discrete data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-100 data-leave:ease-in motion-reduce:transition-none">' +
+      '<div class="py-1">' + options + "</div></el-menu></el-dropdown>" +
+      '<p class="text-sm font-normal whitespace-nowrap text-gray-700 dark:text-gray-300">Showing ' +
+      '<span class="font-semibold">' + (total ? start + " - " + end : "0 - 0") + "</span> of " +
+      '<span class="font-semibold">' + total + "</span> results</p>" +
+      '<div class="flex items-start gap-2" aria-label="Pagination">' +
+      pageButton("data-page-first", "First page", "page-first.svg", first) +
+      pageButton("data-page-prev", "Previous page", "page-prev.svg", first) +
+      pageButton("data-page-next", "Next page", "page-next.svg", last) +
+      pageButton("data-page-last", "Last page", "page-last.svg", last) +
+      "</div></div></div>"
+    );
+  }
+
   function skeletonRows() {
     var bar = function (w) { return '<span class="block h-3 rounded-full bg-gray-200 dark:bg-white/10 ' + w + '"></span>'; };
     return ACCOUNTS.slice(0, 5).map(function () {
@@ -261,14 +357,13 @@
 
   function drawTable() {
     var shown = visible().length;
-    // Title count stays the total (user 2026-12-22: it changed on every click). The filtered count goes under the table,
-    // only while a filter or search is on (Mobbin: Remote "2 records", Calendly "Showing 1 - 5 of 5", Airwallex "1-2 of 2").
+    // Title count stays the total (user 2026-12-22: it changed on every click). The filtered count is in the Bills
+    // pagination footer under the table ("Showing 1 - 25 of 50 results").
     root.querySelector("[data-ab-count]").textContent = "(" + ACCOUNTS.length + ")";
     var foot = root.querySelector("[data-ab-foot]");
     if (foot) {
-      var narrowed = anyFilter() || state.query.trim();
-      foot.classList.toggle("hidden", !narrowed || !shown);
-      foot.innerHTML = narrowed && shown ? 'Showing <span class="font-medium text-gray-900 dark:text-white">' + shown + "</span> of " + ACCOUNTS.length + " accounts" : "";
+      foot.classList.toggle("hidden", !shown);
+      foot.innerHTML = shown ? paginationHtml(shown) : "";
     }
     var tiles = root.querySelector("[data-ab-totals]");
     if (tiles) Array.prototype.forEach.call(tiles.querySelectorAll("[data-ab-tile]"), function (t) {
@@ -280,7 +375,7 @@
     if (window.ColumnFilter) {
       window.ColumnFilter.bind(host, {
         describe: describeFilter,
-        apply: function (key, values) { state.filters[key] = values; drawTable(); },
+        apply: function (key, values) { state.filters[key] = values; state.page = 1; drawTable(); },
         isActive: function (key) { return state.filters[key].length > 0; },
       });
       window.ColumnFilter.sync(host);
@@ -316,6 +411,21 @@
     }, 1000);
   }
 
+  function syncOne(id) {
+    var a = ACCOUNTS.filter(function (x) { return x.id === id; })[0];
+    if (!a || state.syncing[id] || state.busy) return;
+    state.syncing[id] = true;
+    drawTable();
+    setTimeout(function () {
+      delete state.syncing[id];
+      a.updated = 0;
+      render();
+      var again = root.querySelector('[data-ab-sync="' + id + '"]');
+      if (again) again.focus();
+      toast(a.bank + " ••" + a.last4 + " balance updated.");
+    }, 1000);
+  }
+
   function reconnect(btn) {
     var a = ACCOUNTS.filter(function (x) { return x.id === btn.getAttribute("data-ab-reconnect"); })[0];
     if (!a || btn.disabled) return;
@@ -331,6 +441,30 @@
 
   function bind() {
     root.addEventListener("click", function (e) {
+      var ps = e.target.closest("[data-page-size]");
+      if (ps) {
+        e.preventDefault();
+        state.pageSize = Number(ps.getAttribute("data-page-size")) || 25;
+        state.page = 1;
+        var menu = ps.closest("el-menu");
+        if (menu && menu.hidePopover) try { menu.hidePopover(); } catch (err) {}
+        drawTable();
+        return;
+      }
+      var pg = e.target.closest("[data-page-first], [data-page-prev], [data-page-next], [data-page-last]");
+      if (pg && !pg.disabled) {
+        var tp = Math.max(1, Math.ceil(visible().length / state.pageSize));
+        if (pg.hasAttribute("data-page-first")) state.page = 1;
+        else if (pg.hasAttribute("data-page-prev")) state.page = Math.max(1, state.page - 1);
+        else if (pg.hasAttribute("data-page-next")) state.page = Math.min(tp, state.page + 1);
+        else state.page = tp;
+        drawTable();
+        var tbl = root.querySelector("[data-ab-table]");
+        if (tbl && tbl.getBoundingClientRect().top < 0) tbl.scrollIntoView({ block: "start", behavior: "smooth" });
+        return;
+      }
+      var sy = e.target.closest("[data-ab-sync]");
+      if (sy) return syncOne(sy.getAttribute("data-ab-sync"));
       var oc = e.target.closest("[data-ab-open-col]");
       if (oc) {
         var ob = root.querySelector('[data-column-filter="' + oc.getAttribute("data-ab-open-col") + '"]');
@@ -341,6 +475,7 @@
       if (cc) {
         var ck = cc.getAttribute("data-ab-clear-col");
         state.filters[ck] = [];
+        state.page = 1;
         drawTable();
         var fbtn = root.querySelector('[data-column-filter="' + ck + '"]');
         if (fbtn) fbtn.focus();
@@ -351,6 +486,7 @@
         var cur = tile.getAttribute("data-ab-tile");
         var only = state.filters.currency.length === 1 && state.filters.currency[0] === cur;
         state.filters.currency = only ? [] : [cur];
+        state.page = 1;
         drawTable();
         return;
       }
@@ -370,6 +506,7 @@
     var input = root.querySelector("[data-ab-search]");
     if (input) input.addEventListener("input", function () {
       state.query = input.value;
+      state.page = 1;
       drawTable();
     });
   }
