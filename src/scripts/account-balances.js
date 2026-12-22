@@ -89,6 +89,10 @@
     if (k === -1) return esc(txt);
     return esc(txt.slice(0, k)) + '<span class="text-sm/5 text-gray-500 dark:text-gray-400">' + esc(txt.slice(k)) + "</span>";
   }
+  function assetRoot() {
+    var path = location.pathname, at = path.indexOf("/src/pages/");
+    return at >= 0 ? path.slice(0, at) : "";
+  }
   function totalsHtml() {
     var sums = {};
     var counts = {};
@@ -101,11 +105,14 @@
     });
     // Compact tile (user 2026-12-21: smaller, no Connections tile): round currency mark, "US Dollar · 3 accounts",
     // amount with smaller cents.
-    var SYMBOL = { USD: "$", GBP: "£", CAD: "$", EUR: "€" };
+    var FLAG = { USD: "/src/assets/onboarding/flag-us.svg", GBP: "/src/assets/onboarding/flag-gb.svg", CAD: "/src/assets/onboarding/flag-ca.svg", EUR: "/src/assets/smart-enroll/flag-eu.svg" };
     var tiles = order.map(function (c) {
       return (
         '<button type="button" data-ab-tile="' + esc(c) + '" aria-pressed="false" aria-label="Show only ' + esc(CUR_NAME[c] || c) + ' accounts" class="' + TILE + '">' +
-          '<span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-base/6 font-semibold text-gray-700 shadow-xs outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/10 dark:text-gray-200 dark:shadow-none dark:outline-white/10">' + esc(SYMBOL[c] || c.charAt(0)) + "</span>" +
+          // Currency code in the circle + small round flag on its corner (user 2026-12-22; Mobbin: Wise, Airwallex, Whop, PayPal).
+          '<span aria-hidden="true" class="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-xs/4 font-semibold tracking-wide text-gray-700 shadow-xs outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/10 dark:text-gray-200 dark:shadow-none dark:outline-white/10">' + esc(c) +
+            (FLAG[c] ? '<img src="' + assetRoot() + FLAG[c] + '" alt="" width="16" height="16" class="absolute -right-0.5 -bottom-0.5 size-4 rounded-full object-cover outline-2 outline-white dark:outline-gray-900" />' : "") +
+          "</span>" +
           '<div class="flex min-w-0 flex-col">' +
             '<span class="text-xs/4 text-gray-500 dark:text-gray-400">' + esc(CUR_NAME[c] || c) + " · " + counts[c] + (counts[c] === 1 ? " account" : " accounts") + "</span>" +
             '<span class="text-xl/7 font-semibold tracking-tight text-gray-900 tabular-nums dark:text-white">' + bigMoney(sums[c], c) +
@@ -187,11 +194,13 @@
   function headLabel(label, key) {
     if (!window.ColumnFilter) return esc(label);
     var n = state.filters[key].length;
-    // Applied (user 2026-12-22): count Badge (small, blue, rounded) + × that clears this column. No chips row.
+    // Applied (user 2026-12-22): one gray pill with 2px padding = blue count Badge + round × that clears this column.
     var applied = n
-      ? '<span class="inline-flex items-center rounded-full border border-blue-200 bg-blue-100 px-1.5 text-xs/4 font-medium tracking-normal text-blue-800 normal-case tabular-nums dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-400">' + n + "</span>" +
-        '<button type="button" data-ab-clear-col="' + key + '" aria-label="Clear ' + esc(FILTER_TITLE[key]) + ' filter" data-tooltip="Clear filter" class="inline-flex size-5 cursor-pointer items-center justify-center rounded-sm text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:focus-visible:outline-blue-500">' +
-          '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-3.5"><path d="M5.28 4.22a.75.75 0 0 0-1.06 1.06L6.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L8 9.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L9.06 8l2.72-2.72a.75.75 0 0 0-1.06-1.06L8 6.94 5.28 4.22Z"/></svg></button>'
+      ? '<span class="inline-flex items-center gap-0.5 rounded-full bg-gray-100 p-0.5 normal-case tracking-normal dark:bg-white/10">' +
+          '<span class="inline-flex h-4 min-w-4 items-center justify-center rounded-full border border-blue-200 bg-blue-100 px-1 text-xs/4 font-medium text-blue-800 tabular-nums dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-400">' + n + "</span>" +
+          '<button type="button" data-ab-clear-col="' + key + '" aria-label="Clear ' + esc(FILTER_TITLE[key]) + ' filter" data-tooltip="Clear filter" class="inline-flex size-4 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-300 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-gray-400 dark:hover:bg-white/20 dark:hover:text-white dark:focus-visible:outline-blue-500">' +
+            '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-3"><path d="M5.28 4.22a.75.75 0 0 0-1.06 1.06L6.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L8 9.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L9.06 8l2.72-2.72a.75.75 0 0 0-1.06-1.06L8 6.94 5.28 4.22Z"/></svg></button>' +
+        "</span>"
       : "";
     return '<span class="inline-flex items-center gap-1.5">' + esc(label) +
       window.ColumnFilter.button(key, FILTER_TITLE[key], n > 0, { style: "bills" }) + applied + "</span>";
