@@ -250,9 +250,9 @@
     return (
       "<span" +
       (attrs || "") +
-      // Blue (Andrian 2026-12-18: green competed with "Present"): Tailwind Plus blue badge colours on the same 1 px
-      // border box, so size and shape don't change.
-      ' class="inline-flex shrink-0 items-center rounded-full border border-blue-700/10 bg-blue-50 px-2 py-0.5 text-xs/4 font-medium text-blue-700 dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-400">Updated</span>'
+      // SMART System Badge "Type=Rounded, Size=Small, Color=Blue, Icon=False" (Andrian 2026-12-23): blue-100 fill,
+      // 1 px blue-200 border, blue-700 12/16 medium, 22 px high (border + py-0.5), 9 px to the text (border + px-2).
+      ' class="inline-flex shrink-0 items-center rounded-full border border-blue-200 bg-blue-100 px-2 py-0.5 text-xs/4 font-medium text-blue-700 dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-400">Updated</span>'
     );
   }
 
