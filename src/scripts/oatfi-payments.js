@@ -140,7 +140,7 @@
     var open = !!expanded[r.id];
     var td = "px-2 py-3 text-sm/5 whitespace-nowrap";
     return (
-      '<tr class="border-b border-gray-200 ' + (open ? "bg-gray-50 dark:bg-white/5" : "hover:bg-gray-50 dark:hover:bg-white/5") + ' dark:border-white/10">' +
+      '<tr data-row class="cursor-pointer border-b border-gray-200 ' + (open ? "bg-gray-50 dark:bg-white/5" : "hover:bg-gray-50 dark:hover:bg-white/5") + ' dark:border-white/10">' +
       '<td class="w-10 py-3"><button type="button" data-op-toggle="' + r.id + '" aria-expanded="' + open + '" aria-label="Details for ' + r.id + '" class="flex size-8 cursor-pointer items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-400 dark:hover:bg-white/10 [&[aria-expanded=true]_svg]:rotate-90">' + CHEVRON + "</button></td>" +
       '<td class="' + td + ' text-right font-medium text-gray-900 dark:text-white">' + r.amount + ' <span class="font-normal text-gray-500 dark:text-gray-400">USD</span></td>' +
       '<td class="' + td + ' text-gray-500 dark:text-gray-400">' + r.id + "</td>" +
@@ -189,6 +189,10 @@
     render();
     document.addEventListener("click", function (e) {
       var t = e.target.closest("[data-op-toggle]");
+      // The whole row opens the details, as in the SX Payments table; links, buttons and the info icon keep their own click.
+      var row = !t && e.target.closest("[data-op-table] tr[data-row]");
+      var viaRow = row && !e.target.closest("button, a, input, label, select, textarea, [data-tooltip]") && !String(window.getSelection());
+      if (viaRow) t = row.querySelector("[data-op-toggle]");
       if (t) {
         var id = t.getAttribute("data-op-toggle");
         expanded[id] = !expanded[id];
@@ -196,7 +200,7 @@
         var r = byId(id);
         if (expanded[id] && r && isOatfiDebit(r)) fetchAccount(r);
         var again = document.querySelector('[data-op-toggle="' + id + '"]');
-        if (again) again.focus();
+        if (again && !viaRow) again.focus();
       }
       if (e.target.closest("[data-op-manage]")) {
         e.preventDefault();
