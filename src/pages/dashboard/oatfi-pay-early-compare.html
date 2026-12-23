@@ -1,0 +1,29 @@
+<!--
+  @file dashboard/oatfi-pay-early-compare.html
+  @description Sandbox only: the two Pay Early modals side by side (live pages in iframes) to choose one. Delete once decided.
+-->
+<!doctype html>
+<html class="h-full bg-gray-100 dark:bg-gray-950">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Compare Pay Early modals</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <script src="../../../src/scripts/theme-init.js?v=20261211lt"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @custom-variant dark (&:where(.dark, .dark *));
+    </style>
+  </head>
+  <body class="grid min-h-full gap-4 p-4 font-['Inter'] antialiased lg:h-full lg:grid-cols-2">
+    <section class="flex min-w-0 flex-col gap-2">
+      <h1 class="text-sm/5 font-semibold text-gray-900 dark:text-white">A · Short</h1>
+      <iframe title="Pay Early modal A, short" src="oatfi-pay-early.html?modal=a&amp;open=1" class="min-h-[720px] w-full flex-1 rounded-lg border border-gray-200 dark:border-white/10"></iframe>
+    </section>
+    <section class="flex min-w-0 flex-col gap-2">
+      <h2 class="text-sm/5 font-semibold text-gray-900 dark:text-white">B · Like Confirm Payment (revamped Pay page)</h2>
+      <iframe title="Pay Early modal B, like Confirm Payment" src="oatfi-pay-early.html?modal=b&amp;open=1" class="min-h-[720px] w-full flex-1 rounded-lg border border-gray-200 dark:border-white/10"></iframe>
+    </section>
+  </body>
+</html>
