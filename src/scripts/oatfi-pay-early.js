@@ -97,7 +97,7 @@
   // Blue info note (Figma 13255:67422 look), moved out of the card to sit under the disabled dropdown it explains
   // (user 2026-12-23). Names the scheduled date, so it follows a reschedule. Copy TODO(confirm).
   function accountNote() {
-    return '<div id="pe-acct-note" class="mt-3 flex items-start gap-2 self-stretch rounded-md border border-blue-200 bg-blue-50 p-3 text-sm/5 text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200">' +
+    return '<div id="pe-acct-note" class="flex items-start gap-2 self-stretch rounded-md border border-blue-200 bg-blue-50 p-3 text-sm/5 text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200">' +
     '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-blue-600 dark:text-blue-400"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" clip-rule="evenodd" /></svg>' +
     '<p>This account is for the <span class="font-semibold">scheduled payment on ' + fmtLong(sched.date) + "</span>. To pay from a different account, choose Pay Early.</p></div>";
   }
@@ -112,12 +112,13 @@
     var host = document.querySelector("[data-pe-account]");
     if (!host) return;
     var a = state.paid ? acct(state.paidFrom) : ACCOUNTS[0];
+    // Two columns from lg: account left, the blue note right, level with the dropdown it explains (user 2026-12-23).
+    // DOM order = dropdown, note, card, so on phones the note sits between the dropdown and the card.
     host.innerHTML =
-      '<div class="w-full max-w-xl py-6">' +
-      '<p id="pe-acct-title" class="mb-1 text-sm/5 font-medium text-gray-700 dark:text-gray-200">Account</p>' +
-      accountField(a) +
-      (state.paid ? "" : accountNote()) +
-      '<div class="mt-3">' + detailsCard("OatFi Financing Account", state.paid ? BADGE_PROCESSING : "", accountRows(a, !state.paid)) + "</div>" +
+      '<div class="grid gap-3 py-6 lg:grid-cols-2 lg:gap-x-6">' +
+      '<div class="min-w-0"><p id="pe-acct-title" class="mb-1 text-sm/5 font-medium text-gray-700 dark:text-gray-200">Account</p>' + accountField(a) + "</div>" +
+      (state.paid ? "" : '<div class="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-6">' + accountNote() + "</div>") +
+      '<div class="min-w-0 lg:col-start-1">' + detailsCard("OatFi Financing Account", state.paid ? BADGE_PROCESSING : "", accountRows(a, !state.paid)) + "</div>" +
       "</div>";
   }
 
