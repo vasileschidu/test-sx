@@ -46,7 +46,7 @@
       BADGE_COLORS[color] + '">' + (icon || "") + label + "</span>";
   }
   var BADGE_DEFAULT = badge("Default", "blue", true);
-  var BADGE_PROCESSING = badge("Processing", "blue", false, '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.2 1.9" aria-hidden="true" class="size-3.5 shrink-0 text-blue-500 dark:text-blue-400"><circle cx="8" cy="8" r="5.25" /></svg>');
+  var BADGE_PROCESSING = badge("Processing", "blue", false, '<img src="../../../src/assets/table/progress-14.svg" alt="" width="14" height="14" class="size-3.5 shrink-0" />');
 
   // @description list row (memory: label medium, value normal, grid-cols-2).
   function row(label, value) {

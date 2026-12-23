@@ -48,12 +48,16 @@
       (rounded ? "rounded-full text-xs/4 " : "rounded text-sm/5 ") + (icon ? "gap-0.5 py-0.5 pl-1 pr-2 " : "px-2 py-0.5 ") +
       BADGE_COLORS[color] + '">' + (icon || "") + label + "</span>";
   }
+  // Figma status icons, 14px files in src/assets/table (same as the SX Payments table).
+  function tableIcon(name) {
+    return '<img src="../../../src/assets/table/' + name + '.svg" alt="" width="14" height="14" class="size-3.5 shrink-0" />';
+  }
   var BADGE = {
-    hold: badge("On Hold", "yellow", false, '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-3.5 shrink-0 text-amber-400"><path fill-rule="evenodd" d="M1 8a7 7 0 1 1 14 0A7 7 0 0 1 1 8Zm7.75-4.25a.75.75 0 0 0-1.5 0V8c0 .414.336.75.75.75h3.25a.75.75 0 0 0 0-1.5h-2.5v-3.5Z" clip-rule="evenodd" /></svg>'),
-    scheduled: badge("Scheduled", "blue", false, '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-3.5 shrink-0 text-blue-400"><path fill-rule="evenodd" d="M4 1.75a.75.75 0 0 1 1.5 0V3h5V1.75a.75.75 0 0 1 1.5 0V3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2V1.75ZM4.5 6a1 1 0 0 0-1 1v4.5a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-7Z" clip-rule="evenodd" /></svg>'),
-    progress: badge("In Progress", "blue", false, '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.2 1.9" aria-hidden="true" class="size-3.5 shrink-0 text-blue-500 dark:text-blue-400"><circle cx="8" cy="8" r="5.25" /></svg>')
+    hold: badge("On Hold", "yellow", false, tableIcon("clock-14")),
+    scheduled: badge("Scheduled", "blue", false, tableIcon("calendar-14")),
+    progress: badge("In Progress", "blue", false, tableIcon("progress-14"))
   };
-  var FILE_ICON = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="size-3.5 shrink-0 text-gray-400"><path fill-rule="evenodd" d="M4 2a1.5 1.5 0 0 0-1.5 1.5v9A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5V6.621a1.5 1.5 0 0 0-.44-1.06L9.94 2.439A1.5 1.5 0 0 0 8.878 2H4Zm1 5.75A.75.75 0 0 1 5.75 7h4.5a.75.75 0 0 1 0 1.5h-4.5A.75.75 0 0 1 5 7.75Zm0 3a.75.75 0 0 1 .75-.75h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1-.75-.75Z" clip-rule="evenodd" /></svg>';
+  var FILE_ICON = tableIcon("document-text-14");
   var NOT_CONFIRMED = badge("Not confirmed", "yellow", true);
   var PAY_NOW_CLS =
     "inline-flex cursor-pointer items-center rounded-md bg-white px-2.5 py-1.5 text-sm font-semibold whitespace-nowrap text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/5 dark:hover:bg-white/20 dark:focus-visible:outline-blue-500";
