@@ -347,7 +347,7 @@
    *  B  Like the Pay page "Confirm Payment" dialog (payables-pay.html #pp-payment-confirm-dialog): account → recipient,
    *     then the summary box. The account stays a dropdown; "Make this my default" is left out (this payment only). */
   var MODALS = [{ key: "a", label: "A · Short" }, { key: "b", label: "B · Like Confirm Payment" }];
-  var modal = params.get("modal") === "b" ? "b" : "a";
+  var modal = params.get("modal") === "a" ? "a" : "b"; // B chosen (user 2026-12-23); A stays behind ?modal=a
 
   var RECIPIENT_ICON = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-500 dark:text-gray-400"><path fill-rule="evenodd" d="M4 16.5v-13h-.25a.75.75 0 0 1 0-1.5h12.5a.75.75 0 0 1 0 1.5H16v13h.25a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1-.75-.75v-2.5a.75.75 0 0 0-.75-.75h-2.5a.75.75 0 0 0-.75.75v2.5a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1 0-1.5H4Zm3-11a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1ZM7.5 9a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1ZM11 5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1Zm.5 3.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1Z" clip-rule="evenodd" /></svg>';
   var ARROW = '<span class="flex shrink-0 justify-center"><span class="inline-flex rounded-full bg-gray-50 p-2 dark:bg-white/5"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 rotate-90 text-gray-500 sm:rotate-0 dark:text-gray-400"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.638L10.23 5.29a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.158-3.96H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd" /></svg></span></span>';
