@@ -362,7 +362,7 @@
       '<h2 id="pe-title" class="text-xl font-semibold text-gray-900 dark:text-white">Pay Early</h2>' +
       '<p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Review your account and recipient details before you continue.</p>' +
       '<div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-2">' +
-      '<div class="min-w-0 sm:flex-1"><p id="pe-acct-label" class="mb-2 ' + label + '">Account</p>' + accountSelect(selected, openList) + "</div>" +
+      '<div class="min-w-0 sm:flex-1"><p id="pe-acct-label" class="mb-2 ' + label + '">Choose Account</p>' + accountSelect(selected, openList) + "</div>" +
       '<div class="sm:pb-4">' + ARROW + "</div>" +
       '<div class="min-w-0 sm:flex-1"><p class="mb-2 ' + label + '">Recipient</p>' +
       '<div class="flex items-center gap-3 rounded-md bg-gray-100 px-4 py-3 ring-1 ring-gray-200 ring-inset dark:bg-white/10 dark:ring-white/10">' + RECIPIENT_ICON +
@@ -397,7 +397,7 @@
       '<div class="flex flex-col gap-4 px-4 py-5 sm:px-5">' +
       '<p class="text-center"><span class="text-2xl/8 font-semibold text-gray-900 dark:text-white">' + AMOUNT + '</span> <span class="text-xl/7 text-gray-500 dark:text-gray-400">USD</span></p>' +
       '<div class="flex flex-col gap-1">' +
-      '<label id="pe-acct-label" class="text-sm/5 font-medium text-gray-900 dark:text-white">Account</label>' +
+      '<label id="pe-acct-label" class="text-sm/5 font-medium text-gray-900 dark:text-white">Choose Account</label>' +
       accountSelect(selected, openList) +
       '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Only for this payment.</p>' +
       "</div>" +
