@@ -92,6 +92,13 @@
     );
   }
 
+  // Blue info alert under the details box (user 2026-12-23), same look as the note on the pay page (oatfi-pay-early.js
+  // accountNote). Shows once the account has loaded. Copy TODO(confirm).
+  var ACCOUNT_NOTE =
+    '<div class="mt-3 flex items-start gap-2 self-stretch rounded-md border border-blue-200 bg-blue-50 p-3 text-sm/5 whitespace-normal text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200">' +
+    '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-blue-600 dark:text-blue-400"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" clip-rule="evenodd" /></svg>' +
+    '<p>Default account to be used. Can change when processed. If you want to change the default, go to OatFi by clicking <span class="font-semibold">Manage</span>.</p></div>';
+
   function accountCard(r) {
     var ready = loaded[r.id];
     var a = r.account;
@@ -99,10 +106,7 @@
       ? descRow("Account Source", 'OatFi <a href="#" data-op-manage class="ml-1 inline-flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">Manage <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4"><path fill-rule="evenodd" d="M4.25 5.5a.75.75 0 0 0-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 0 0 .75-.75v-4a.75.75 0 0 1 1.5 0v4A2.25 2.25 0 0 1 12.75 17h-8.5A2.25 2.25 0 0 1 2 14.75v-8.5A2.25 2.25 0 0 1 4.25 4h5a.75.75 0 0 1 0 1.5h-5Z" clip-rule="evenodd" /><path fill-rule="evenodd" d="M6.194 12.753a.75.75 0 0 0 1.06.053L16.5 4.44v2.81a.75.75 0 0 0 1.5 0v-4.5a.75.75 0 0 0-.75-.75h-4.5a.75.75 0 0 0 0 1.5h2.553l-9.056 8.194a.75.75 0 0 0-.053 1.06Z" clip-rule="evenodd" /></svg><span class="sr-only">(opens OatFi)</span></a>') +
         descRow("Name on Account", a.name) +
         descRow("Routing Number", "••••" + a.routing) +
-        descRow("Account Number", "••••" + a.id) +
-        '<div class="mt-2 flex gap-2 self-stretch rounded-md bg-white p-3 text-xs/4 text-gray-600 outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/5 dark:text-gray-400 dark:outline-white/10">' +
-        '<span class="shrink-0 text-gray-400 dark:text-gray-500">' + INFO + "</span>" +
-        "<span>Default account to be used. Can change when processed. If you want to change the default, go to OatFi by clicking <span class='font-semibold'>Manage</span>.</span></div>"
+        descRow("Account Number", "••••" + a.id)
       : '<div class="flex w-full animate-pulse flex-col gap-2" aria-hidden="true">' + skelRow() + skelRow() + skelRow() + skelRow() + "</div>" +
         '<span class="sr-only" role="status">Loading account details from OatFi…</span>';
     return (
@@ -110,7 +114,7 @@
       '<div class="flex items-center gap-2 self-stretch rounded-t-md border border-gray-200 bg-gray-100 px-4 py-2 dark:border-white/10 dark:bg-white/10">' +
       '<span class="text-sm font-semibold text-gray-900 dark:text-gray-100">Account Details</span>' + NOT_CONFIRMED + "</div>" +
       '<div aria-busy="' + (ready ? "false" : "true") + '" class="flex flex-col items-start gap-2 self-stretch rounded-b-md border-r border-b border-l border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/5">' +
-      body + "</div></div>"
+      body + "</div>" + (ready ? ACCOUNT_NOTE : "") + "</div>"
     );
   }
 
