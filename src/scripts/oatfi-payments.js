@@ -102,7 +102,7 @@
         descRow("Account Number", "••••" + a.id) +
         '<div class="mt-2 flex gap-2 self-stretch rounded-md bg-white p-3 text-xs/4 text-gray-600 outline-1 -outline-offset-1 outline-gray-200 dark:bg-white/5 dark:text-gray-400 dark:outline-white/10">' +
         '<span class="shrink-0 text-gray-400 dark:text-gray-500">' + INFO + "</span>" +
-        "<span>Default account to be used. Can change when processed. To change your default account, choose Manage.</span></div>"
+        "<span>Default account to be used. Can change when processed. If you want to change the default, go to OatFi by clicking <span class='font-semibold'>Manage</span>.</span></div>"
       : '<div class="flex w-full animate-pulse flex-col gap-2" aria-hidden="true">' + skelRow() + skelRow() + skelRow() + skelRow() + "</div>" +
         '<span class="sr-only" role="status">Loading account details from OatFi…</span>';
     return (
