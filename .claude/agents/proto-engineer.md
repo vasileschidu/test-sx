@@ -30,7 +30,10 @@ exactly like the design system with the least new code.
 2. For refactors / token swaps: `tools/ui-qa/pixel-compare.mjs` before/after must be identical (or explain each diff).
 3. **Update your playbook**: append dated lessons (≤ 3 lines, only if new — grep first) to
    `.claude/playbooks/proto-engineer-lessons.md`; a lasting rule goes into the core instead.
-4. Commit only if asked, on a branch, never to `main`. Report (≤ 15 lines): files, pages to check
+4. **Figma hand-off** (when the change will be drawn in Figma, or the brief says so): follow
+   `.claude/skills/code-to-figma/SKILL.md` §1 — write the spec.json for every state the flow shows and run
+   `node tools/ui-qa/ui-spec-dump.mjs` into `.claude/handoff/figma-spec/<topic>/`; give that path in your report.
+5. Commit only if asked, on a branch, never to `main`. Report (≤ 15 lines): files, pages to check
    (local links), QA result, lessons added.
 
 ## On SMART Disburse (`src/pages/onboarding/`, `onboarding-*.js`, Figma Multi-Party Flow `867:9754`)
