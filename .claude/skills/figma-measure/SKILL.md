@@ -28,3 +28,9 @@ semibold vs medium, 40 vs 44px logo, gray-700 vs gray-600, 44 vs 50px button, di
 - Tolerance ±1px (`tol` per item). Colours as hex; Tailwind gray-600 = #4b5563, gray-700 = #374151, blue-800 = #1e40af.
 - Text items match the element whose own text starts with `text`; use `nth` for duplicates, `selector` when ambiguous.
 - Keep specs in the scratchpad per screen (`spec-<frameid>.json`) so a re-check after fixes is one command.
+
+## Edges and corners (2026-12-22)
+Whole-frame crops miss 1–2 px edge defects (ribbon fill poking out of a rounded card, card border cut next to a footer).
+After the spec table, run `node tools/ui-qa/edge-check.mjs --figma <frame 1× png> --url <page> [--eval "<state js>"] --out <dir>`:
+it crops every card corner and inner hairline from the Figma PNG and from the app at the same coordinates (±3 px alignment),
+flags differing crops (light-gray borders included) and writes `sheet.png` (Figma | app | diff, zoomed). Fix or explain every flag.
