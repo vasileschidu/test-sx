@@ -69,7 +69,7 @@
     // No API call in the table: text only, tooltip explains it's not final.
     return (
       '<span class="inline-flex items-center gap-1 text-gray-500 dark:text-gray-400">Default account' +
-      '<span tabindex="0" role="img" aria-label="More info" data-tooltip="Most likely account. Final when processed." class="cursor-help rounded-full text-gray-400 hover:text-gray-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:text-gray-400">' + INFO + "</span></span>"
+      '<span tabindex="0" role="img" aria-label="More info" data-tooltip="Default account to be used. Can change when processed." class="cursor-help rounded-full text-gray-400 hover:text-gray-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-500 dark:hover:text-gray-400">' + INFO + "</span></span>"
     );
   }
 
