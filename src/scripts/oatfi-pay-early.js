@@ -1,10 +1,9 @@
 /**
  * oatfi-pay-early.js — sandbox proposal for the OatFi SX "Initiate a Payment" page (ACH Debit loan repayment).
  *
- * Problem in the current Figma ( R2 OatFi, ACH Debit - Pay Now Page): the page shows an account dropdown,
- * but a change only counts when the user clicks Pay Early; leave the page and it resets to the default account.
- * Proposal (user 2026-12-23): same page as Figma 7256:108949, but the Account dropdown is disabled and the blue note
- * says the account can only be changed in Pay Early (the dialog holds the account choice). Note copy TODO(confirm).
+ * Client feedback (Cristian, 2026-12-24): the account is chosen on the page again, the blue info box is the original one
+ * (Figma 7256:108949) and "Scheduled for | date" is gone, so Pay Early is the only way to pay sooner. The Pay Early
+ * dialog confirms the chosen account, it has no dropdown.
  */
 (function () {
   "use strict";
@@ -16,7 +15,8 @@
     { id: "9035", name: "Big Kahuna Burger Ltd", routing: "6610" }
   ];
   var params = new URLSearchParams(location.search);
-  var state = { paid: false, paidFrom: null };
+  var state = { paid: false, paidFrom: null, account: "1728" };
+  var DUE = "October 28, 2025";
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -30,6 +30,8 @@
 
   var BANK_ICON =
     '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 shrink-0 text-gray-500 dark:text-gray-400"><path fill-rule="evenodd" d="M9.674 2.075a.75.75 0 0 1 .652 0l7.25 3.5A.75.75 0 0 1 17 6.957V16.5h.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H3V6.957a.75.75 0 0 1-.576-1.382l7.25-3.5ZM11 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM7.5 9.75a.75.75 0 0 0-1.5 0v5.5a.75.75 0 0 0 1.5 0v-5.5Zm3.25 0a.75.75 0 0 0-1.5 0v5.5a.75.75 0 0 0 1.5 0v-5.5Zm3.25 0a.75.75 0 0 0-1.5 0v5.5a.75.75 0 0 0 1.5 0v-5.5Z" clip-rule="evenodd" /></svg>';
+  var INFO_ICON =
+    '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-blue-600 dark:text-blue-400"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" clip-rule="evenodd" /></svg>';
   var EXT_ICON =
     '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4"><path fill-rule="evenodd" d="M4.25 5.5a.75.75 0 0 0-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 0 0 .75-.75v-4a.75.75 0 0 1 1.5 0v4A2.25 2.25 0 0 1 12.75 17h-8.5A2.25 2.25 0 0 1 2 14.75v-8.5A2.25 2.25 0 0 1 4.25 4h5a.75.75 0 0 1 0 1.5h-5Z" clip-rule="evenodd" /><path fill-rule="evenodd" d="M6.194 12.753a.75.75 0 0 0 1.06.053L16.5 4.44v2.81a.75.75 0 0 0 1.5 0v-4.5a.75.75 0 0 0-.75-.75h-4.5a.75.75 0 0 0 0 1.5h2.553l-9.056 8.194a.75.75 0 0 0-.053 1.06Z" clip-rule="evenodd" /></svg>';
 
@@ -85,21 +87,19 @@
 
   /* ---------- Page: Account (Figma 7256:116704) ---------- */
 
-  // Disabled account field (the Figma "Account" dropdown, read-only here: the account can only change in Pay Early).
-  // Same trigger as the @input field el-select, disabled look: gray-50 fill, gray-500 text, gray-200 outline.
+  // Account dropdown (Figma 7619:8802). After an early payment it is read-only: gray-50 fill, gray-500 text.
   function accountField(a) {
-    return '<button type="button" id="pe-acct-ro" disabled aria-labelledby="pe-acct-title pe-acct-ro"' + (state.paid ? "" : ' aria-describedby="pe-acct-note"') + ' class="grid w-full cursor-not-allowed grid-cols-1 rounded-md bg-gray-50 py-1.5 pr-2 pl-3 text-left text-gray-500 outline-1 -outline-offset-1 outline-gray-200 sm:text-sm/6 dark:bg-white/5 dark:text-gray-400 dark:outline-white/5">' +
-      '<span class="col-start-1 row-start-1 flex items-center gap-2 pr-6">' + BANK_ICON + '<span class="truncate">Account ••••' + a.id + "</span>" + (a.isDefault && !state.paid ? BADGE_DEFAULT : "") + "</span>" +
-      '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="col-start-1 row-start-1 size-5 self-center justify-self-end text-gray-400 sm:size-4 dark:text-gray-500"><path d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z" clip-rule="evenodd" fill-rule="evenodd" /></svg>' +
+    if (!state.paid) return accountSelect(a.id);
+    return '<button type="button" id="pe-acct-ro" disabled aria-labelledby="pe-acct-label pe-acct-ro" class="grid w-full cursor-not-allowed grid-cols-1 rounded-md bg-gray-50 py-1.5 pr-2 pl-3 text-left text-gray-500 outline-1 -outline-offset-1 outline-gray-200 sm:text-sm/6 dark:bg-white/5 dark:text-gray-400 dark:outline-white/5">' +
+      '<span class="col-start-1 row-start-1 flex items-center gap-2 pr-6">' + BANK_ICON + '<span class="truncate">Account ••••' + a.id + "</span></span>" +
       "</button>";
   }
 
-  // Blue info note (Figma 13255:67422 look), moved out of the card to sit under the disabled dropdown it explains
-  // (user 2026-12-23). Names the scheduled date, so it follows a reschedule. Copy TODO(confirm).
+  // Blue info box, look and text from Figma 13255:67422; it sits outside the card, under the dropdown (user 2026-12-24). Only while the default account is selected: the text
+  // says so. TODO(confirm) what it should say for another account (not in Figma).
   function accountNote() {
-    return '<div id="pe-acct-note" class="flex items-start gap-2 self-stretch rounded-md border border-blue-200 bg-blue-50 p-3 text-sm/5 text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200">' +
-    '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-blue-600 dark:text-blue-400"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" clip-rule="evenodd" /></svg>' +
-    '<p>This account is for the <span class="font-semibold">scheduled payment on ' + fmtLong(sched.date) + "</span>. To pay from a different account, choose <span class='font-semibold'>Pay Early</span>. If you want to change the default, go to OatFi by clicking <span class='font-semibold'>Manage</span>.</p></div>";
+    return '<div class="flex items-start gap-2 self-stretch rounded-md border border-blue-200 bg-blue-50 p-3 text-sm/5 text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200">' + INFO_ICON +
+      "<p>Your default account is selected. To pay from a different account, choose it from the list.</p></div>";
   }
 
   // Bill Reference copy icon (Figma 13245:59948): shared OBModal copy button.
@@ -111,39 +111,46 @@
   function renderAccount() {
     var host = document.querySelector("[data-pe-account]");
     if (!host) return;
-    var a = state.paid ? acct(state.paidFrom) : ACCOUNTS[0];
+    var a = acct(state.paid ? state.paidFrom : state.account);
     host.innerHTML =
       '<div class="flex w-full max-w-xl flex-col gap-3 py-6">' +
-      '<div><p id="pe-acct-title" class="mb-1 text-sm/5 font-medium text-gray-700 dark:text-gray-200">Account</p>' + accountField(a) + "</div>" +
-      (state.paid ? "" : accountNote()) +
-      detailsCard("OatFi Financing Account", state.paid ? BADGE_PROCESSING : "", accountRows(a, !state.paid)) +
+      '<div><p id="pe-acct-label" class="mb-1 text-sm/5 font-medium text-gray-700 dark:text-gray-200">Account</p>' + accountField(a) + "</div>" +
+      '<div data-pe-account-details aria-live="polite" class="flex flex-col gap-3"></div>' +
       "</div>";
+    renderDetails();
+    var sel = host.querySelector("el-select");
+    if (sel) sel.addEventListener("change", function () {
+      state.account = sel.value || state.account;
+      renderDetails(); // the dropdown itself stays, so it keeps the focus
+    });
   }
 
-  /* ---------- Header: "Scheduled for | date" Button Group + Pay Early (Figma 13252:66632) ---------- */
+  function renderDetails() {
+    var host = document.querySelector("[data-pe-account-details]");
+    var a = acct(state.paid ? state.paidFrom : state.account);
+    host.innerHTML = (!state.paid && a.isDefault ? accountNote() : "") + detailsCard("OatFi Financing Account", state.paid ? BADGE_PROCESSING : "",
+      accountRows(a, !state.paid));
+  }
 
-  // Button Group copied from the Pay page schedule chip (payables-pay.html #pp-schedule-segmented-chip), without the ×;
-  // Pay Early = @secondary md (32px). After an early payment the group reads "Paid early on | today" and Pay Early goes.
+  /* ---------- Header: Pay Early, then "Paid early on | today" ---------- */
+
+  // No "Scheduled for | date" (Cristian, 2026-12-24); the date stays under "To be processed on".
   // TODO(confirm) the after-payment label (not in Figma).
   function renderHeader() {
     var host = document.querySelector("[data-pe-head-actions]");
     if (!host) return;
-    var label = state.paid ? "Paid early on" : "Scheduled for";
-    var date = state.paid ? todayLong() : fmtLong(sched.date);
-    host.innerHTML =
+    host.innerHTML = state.paid ?
       '<span class="relative inline-flex max-w-full items-stretch overflow-hidden rounded-md bg-white text-sm/5 font-semibold text-gray-600 shadow-xs dark:bg-white/5 dark:text-gray-300 dark:shadow-none">' +
       '<span class="inline-flex shrink-0 items-center gap-1 bg-gray-100 px-2 py-1.5 font-semibold text-gray-600 dark:bg-white/10 dark:text-gray-300">' +
       '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4.5 shrink-0"><path fill-rule="evenodd" d="M5.75 2a.75.75 0 0 1 .75.75V4h7V2.75a.75.75 0 0 1 1.5 0V4h.25A2.75 2.75 0 0 1 18 6.75v8.5A2.75 2.75 0 0 1 15.25 18H4.75A2.75 2.75 0 0 1 2 15.25v-8.5A2.75 2.75 0 0 1 4.75 4H5V2.75A.75.75 0 0 1 5.75 2Zm-1 5.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25v-6.5c0-.69-.56-1.25-1.25-1.25H4.75Z" clip-rule="evenodd" /></svg>' +
-      "<span>" + label + "</span></span>" +
-      (state.paid
-        ? '<span class="inline-flex min-w-0 items-center border-l border-gray-300 px-3 py-1.5 dark:border-gray-500/40"><span class="truncate text-sm/5 font-semibold text-blue-600 dark:text-blue-400">' + date + "</span></span>"
-        : '<button type="button" data-pe-date aria-label="Change payment date, scheduled for ' + date + '" aria-haspopup="dialog" class="inline-flex min-w-0 cursor-pointer items-center border-l border-gray-300 px-3 py-1.5 text-left hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:border-gray-500/40 dark:hover:bg-white/10"><span class="truncate text-sm/5 font-semibold text-blue-600 dark:text-blue-400">' + date + "</span></button>") +
+      "<span>Paid early on</span></span>" +
+      '<span class="inline-flex min-w-0 items-center border-l border-gray-300 px-3 py-1.5 dark:border-gray-500/40"><span class="truncate text-sm/5 font-semibold text-blue-600 dark:text-blue-400">' + todayLong() + "</span></span>" +
       '<span aria-hidden="true" class="pointer-events-none absolute inset-0 rounded-md inset-ring inset-ring-gray-300 dark:inset-ring-gray-500/40"></span>' +
-      "</span>" +
-      (state.paid ? "" :
-      '<button type="button" data-pe-open class="cursor-pointer rounded-md bg-blue-600 px-2.5 py-1.5 text-sm font-semibold whitespace-nowrap text-white shadow-xs hover:bg-blue-500 active:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:active:bg-blue-600 dark:focus-visible:outline-blue-500">Pay Early</button>');
+      "</span>"
+      :
+      '<button type="button" data-pe-open class="cursor-pointer rounded-md bg-blue-600 px-2.5 py-1.5 text-sm font-semibold whitespace-nowrap text-white shadow-xs hover:bg-blue-500 active:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:shadow-none dark:hover:bg-blue-400 dark:active:bg-blue-600 dark:focus-visible:outline-blue-500">Pay Early</button>';
     var when = document.querySelector("[data-pe-when]");
-    if (when) when.textContent = state.paid ? todayLong() : fmtLong(sched.date);
+    if (when) when.textContent = state.paid ? todayLong() : DUE;
   }
 
   // Demo "today" sits in 2025 with the rest of the data (user 2026-12-23): before the Oct 28 due date.
@@ -151,115 +158,6 @@
     return "October 20, 2025";
   }
 
-
-  /* ---------- Schedule for Later (payables-pay.js schedule picker, trimmed) ---------- */
-  // Demo today Oct 20, 2025; due Oct 28, 2025. A loan repayment can move earlier, never past the due date
-  // (TODO(confirm) with PO). Picking a date changes only the date; the account stays the default (Pay Early picks it).
-  var TODAY = new Date(2025, 9, 20);
-  var DUE = new Date(2025, 9, 28);
-  var sched = { date: new Date(DUE), picked: null, cursor: new Date(2025, 9, 1) };
-  var CHECK = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-emerald-500 dark:text-emerald-400"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg>';
-
-  function same(a, b) { return !!a && !!b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
-  function fmtLong(d) { return d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }); }
-  function fmtShort(d) { return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }); }
-  function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-  function ok(d) { return !!d && d > TODAY && d <= DUE; }
-  function $(id) { return document.getElementById(id); }
-
-  function recs() {
-    var tomorrow = new Date(TODAY); tomorrow.setDate(TODAY.getDate() + 1);
-    var monday = new Date(tomorrow); monday.setDate(tomorrow.getDate() + ((8 - tomorrow.getDay()) % 7 || 7));
-    var list = [];
-    if (!same(tomorrow, DUE)) list.push({ label: "Tomorrow morning", date: tomorrow });
-    if (monday < DUE) list.push({ label: "Monday morning", date: monday });
-    list.push({ label: "Due date", date: new Date(DUE) });
-    return list;
-  }
-
-  function renderCalendar() {
-    var cur = sched.cursor;
-    $("oe-schedule-month-label").textContent = cur.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-    var start = cur.getDay();
-    var days = new Date(cur.getFullYear(), cur.getMonth() + 1, 0).getDate();
-    var html = "";
-    for (var i = 0; i < start; i++) html += '<div aria-hidden="true"></div>';
-    for (var d = 1; d <= days; d++) {
-      var dt = new Date(cur.getFullYear(), cur.getMonth(), d);
-      var sel = same(dt, sched.picked), off = !ok(dt), isToday = same(dt, TODAY), isDue = same(dt, DUE);
-      var cls = "relative mx-auto flex size-10 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 " +
-        (sel ? "cursor-pointer bg-blue-600 font-semibold text-white hover:bg-blue-500 dark:bg-blue-500 dark:hover:bg-blue-400"
-          : off ? "cursor-not-allowed text-gray-300 dark:text-gray-600"
-          : "cursor-pointer hover:bg-gray-100 dark:hover:bg-white/10 " + (isToday ? "font-semibold text-blue-600 dark:text-blue-400" : "font-medium text-gray-900 dark:text-white"));
-      html += '<button type="button" class="' + cls + '" data-oe-date="' + iso(dt) + '"' + (off ? " disabled" : "") + (sel ? ' aria-pressed="true"' : "") +
-        ' aria-label="' + dt.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) + (isToday ? ", today" : "") + (isDue ? ", due date" : "") + '">' +
-        '<time datetime="' + iso(dt) + '">' + d + "</time>" +
-        (isDue ? '<span aria-hidden="true" class="absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full ' + (sel ? "bg-white" : "bg-amber-500") + '"></span>' : "") + "</button>";
-    }
-    $("oe-schedule-grid").innerHTML = html;
-    var first = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1), last = new Date(DUE.getFullYear(), DUE.getMonth(), 1);
-    $("oe-schedule-prev").disabled = cur <= first;
-    $("oe-schedule-prev-year").disabled = true;
-    $("oe-schedule-next").disabled = cur >= last;
-    $("oe-schedule-next-year").disabled = true;
-    renderExtras();
-  }
-
-  function renderExtras() {
-    var left = Math.round((DUE - TODAY) / 86400000);
-    var dueRow = $("oe-schedule-due");
-    dueRow.classList.remove("hidden"); dueRow.classList.add("flex");
-    $("oe-schedule-due-text").textContent = fmtShort(DUE);
-    $("oe-schedule-due-badge").innerHTML = '<span aria-hidden="true" class="mx-1.5">·</span>in ' + left + (left === 1 ? " day" : " days");
-    var p = sched.picked, row = $("oe-schedule-pays-row");
-    row.classList.toggle("hidden", !p); row.classList.toggle("flex", !!p);
-    if (p) {
-      var early = Math.round((DUE - p) / 86400000);
-      $("oe-schedule-pays-text").innerHTML = "Pays <span class=\"font-medium text-gray-700 dark:text-gray-300\">" + fmtShort(p) + " at 9:00 AM ET</span>" +
-        '<span aria-hidden="true" class="mx-1.5">·</span>' + (early === 0 ? '<span class="font-medium text-emerald-700 dark:text-emerald-400">On the due date</span>' : early + (early === 1 ? " day early" : " days early"));
-    }
-    var btn = $("oe-schedule-confirm-btn");
-    btn.disabled = !ok(p) || same(p, sched.date);
-    btn.textContent = "Change date";
-    var recHost = $("oe-schedule-dialog-recs");
-    if (recHost) recHost.innerHTML = recs().map(function (r) {
-      var on = same(p, r.date);
-      return '<button type="button" data-oe-pick="' + iso(r.date) + '" aria-pressed="' + on + '" class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm/5 hover:bg-gray-100 focus-visible:bg-gray-100 focus-visible:outline-none dark:hover:bg-white/10 dark:focus-visible:bg-white/10 ' + (on ? "bg-gray-100 dark:bg-white/10" : "") + '">' +
-        '<span class="min-w-0 flex-1 truncate text-gray-900 dark:text-white ' + (on ? "font-semibold" : "font-medium") + '">' + r.label + "</span>" +
-        '<span class="shrink-0 whitespace-nowrap text-gray-500 dark:text-gray-400">' + r.date.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ", 09:00 AM (ET)</span>" + (on ? CHECK : "") + "</button>";
-    }).join("");
-  }
-
-  function parseIso(v) { var a = v.split("-"); return new Date(+a[0], +a[1] - 1, +a[2]); }
-
-  function openSchedule() {
-    sched.picked = new Date(sched.date);
-    sched.cursor = new Date(sched.date.getFullYear(), sched.date.getMonth(), 1);
-    renderCalendar();
-    var d = $("oe-schedule-dialog");
-    if (d && d.showModal) d.showModal();
-  }
-
-  function initSchedule() {
-    var d = $("oe-schedule-dialog");
-    if (!d) return;
-    d.addEventListener("click", function (e) {
-      var day = e.target.closest("[data-oe-date]");
-      var pick = e.target.closest("[data-oe-pick]");
-      if (day && !day.disabled) { sched.picked = parseIso(day.getAttribute("data-oe-date")); renderCalendar(); var again = d.querySelector('[data-oe-date="' + iso(sched.picked) + '"]'); if (again) again.focus(); }
-      if (pick) { sched.picked = parseIso(pick.getAttribute("data-oe-pick")); sched.cursor = new Date(sched.picked.getFullYear(), sched.picked.getMonth(), 1); renderCalendar(); }
-      if (e.target.closest("#oe-schedule-prev")) { sched.cursor = new Date(sched.cursor.getFullYear(), sched.cursor.getMonth() - 1, 1); renderCalendar(); }
-      if (e.target.closest("#oe-schedule-next")) { sched.cursor = new Date(sched.cursor.getFullYear(), sched.cursor.getMonth() + 1, 1); renderCalendar(); }
-      if (e.target.closest("#oe-schedule-confirm-btn")) {
-        sched.date = new Date(sched.picked);
-        d.close();
-        renderHeader();
-        renderAccount();
-        var b = document.querySelector("[data-pe-date]"); if (b) b.focus();
-        if (typeof window.showGlobalTopToast === "function") window.showGlobalTopToast("Payment rescheduled to " + fmtLong(sched.date) + ".");
-      }
-    });
-  }
 
   /* ---------- Demo outcome (sandbox only) ---------- */
 
@@ -307,13 +205,12 @@
   var SECONDARY_FULL = "inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-white px-3.5 py-2.5 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/5 dark:hover:bg-white/20 dark:focus-visible:outline-blue-500";
 
   function optionHtml(a) {
-    var two = modal === "b"; // B: the selected value keeps both lines, like the origination account card in Confirm Payment
     return (
       '<el-option value="' + a.id + '" class="group/option relative block cursor-default py-3 pr-11 pl-3 text-gray-900 select-none focus:bg-gray-50 focus:outline-hidden aria-selected:bg-gray-100 dark:text-white dark:focus:bg-white/5 dark:aria-selected:bg-white/10">' +
-      '<div class="flex min-w-0 items-start gap-3' + (two ? " in-[el-selectedcontent]:items-center" : " in-[el-selectedcontent]:hidden") + '">' + BANK_ICON.replace("size-4", "mt-0.5 size-4") +
-      '<div class="min-w-0"><span class="flex items-center gap-2"><span class="block truncate text-sm/5 font-medium group-aria-selected/option:font-semibold">Account ••••' + a.id + "</span>" + (a.isDefault ? (two ? '<span class="inline-flex in-[el-selectedcontent]:hidden">' + BADGE_DEFAULT + "</span>" : BADGE_DEFAULT) : "") + "</span>" +
+      '<div class="flex min-w-0 items-start gap-3 in-[el-selectedcontent]:hidden">' + BANK_ICON.replace("size-4", "mt-0.5 size-4") +
+      '<div class="min-w-0"><span class="flex items-center gap-2"><span class="block truncate text-sm/5 font-medium group-aria-selected/option:font-semibold">Account ••••' + a.id + "</span>" + (a.isDefault ? BADGE_DEFAULT : "") + "</span>" +
       '<span class="block truncate text-sm/5 text-gray-500 dark:text-gray-400">' + esc(a.name) + "</span></div></div>" +
-      (two ? "" : '<span class="hidden items-center gap-2 in-[el-selectedcontent]:flex">' + BANK_ICON + '<span class="truncate">Account ••••' + a.id + "</span>" + (a.isDefault ? BADGE_DEFAULT : "") + "</span>") +
+      '<span class="hidden items-center gap-2 in-[el-selectedcontent]:flex">' + BANK_ICON + '<span class="truncate">Account ••••' + a.id + "</span>" + (a.isDefault ? BADGE_DEFAULT : "") + "</span>" +
       '<span class="absolute inset-y-0 right-0 hidden items-center pr-4 text-green-600 group-aria-selected/option:flex in-[el-selectedcontent]:hidden! dark:text-green-400">' +
       '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" /></svg></span>' +
       "</el-option>"
@@ -335,23 +232,18 @@
       '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-pe-refresh-icon class="size-4"><path fill-rule="evenodd" d="M15.312 11.424a5.5 5.5 0 0 1-9.201 2.466l-.312-.311h2.433a.75.75 0 0 0 0-1.5H3.989a.75.75 0 0 0-.75.75v4.242a.75.75 0 0 0 1.5 0v-2.43l.31.31a7 7 0 0 0 11.712-3.138.75.75 0 0 0-1.449-.39Zm1.23-3.723a.75.75 0 0 0 .219-.53V2.929a.75.75 0 0 0-1.5 0V5.36l-.31-.31A7 7 0 0 0 3.239 8.188a.75.75 0 1 0 1.448.389A5.5 5.5 0 0 1 13.89 6.11l.311.31h-2.432a.75.75 0 0 0 0 1.5h4.243a.75.75 0 0 0 .53-.219Z" clip-rule="evenodd" /></svg>Refresh</button></div>';
   }
 
-  function firstAvailable() {
-    for (var i = 0; i < ACCOUNTS.length; i++) if (!gone[ACCOUNTS[i].id]) return ACCOUNTS[i].id;
-    return ACCOUNTS[0].id;
-  }
-
   /* Two versions of the modal to compare (user 2026-12-23), ?modal=a|b or the demo panel; both side by side in
    * oatfi-pay-early-compare.html.
    *  A  Short: amount, account, account details.
    *  B  Like the Pay page "Confirm Payment" dialog (payables-pay.html #pp-payment-confirm-dialog): account → recipient,
-   *     then the summary box. The account stays a dropdown; "Make this my default" is left out (this payment only). */
+   *     then the summary box. Both only show the account chosen on the page. */
   var MODALS = [{ key: "a", label: "A · Short" }, { key: "b", label: "B · Like Confirm Payment" }];
   var modal = params.get("modal") === "b" ? "b" : "a"; // A chosen (user 2026-12-23); B stays behind ?modal=b
 
   var RECIPIENT_ICON = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 shrink-0 text-gray-500 dark:text-gray-400"><path fill-rule="evenodd" d="M4 16.5v-13h-.25a.75.75 0 0 1 0-1.5h12.5a.75.75 0 0 1 0 1.5H16v13h.25a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1-.75-.75v-2.5a.75.75 0 0 0-.75-.75h-2.5a.75.75 0 0 0-.75.75v2.5a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1 0-1.5H4Zm3-11a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1ZM7.5 9a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1ZM11 5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1Zm.5 3.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1Z" clip-rule="evenodd" /></svg>';
   var ARROW = '<span class="flex shrink-0 justify-center"><span class="inline-flex rounded-full bg-gray-50 p-2 dark:bg-white/5"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 rotate-90 text-gray-500 sm:rotate-0 dark:text-gray-400"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.638L10.23 5.29a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.158-3.96H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd" /></svg></span></span>';
 
-  function bodyB(selected, openList) {
+  function bodyB(a) {
     var label = "text-sm/6 font-medium text-gray-900 dark:text-gray-100";
     function sum(k, v) {
       return '<div class="grid grid-cols-2 gap-4"><dt class="' + label + '">' + k + '</dt><dd class="text-right text-sm/6 font-normal text-gray-700 dark:text-gray-300">' + v + "</dd></div>";
@@ -360,7 +252,9 @@
       '<h2 id="pe-title" class="text-xl font-semibold text-gray-900 dark:text-white">Pay Early</h2>' +
       '<p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Review your account and recipient details before you continue.</p>' +
       '<div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-2">' +
-      '<div class="min-w-0 sm:flex-1"><p id="pe-acct-label" class="mb-2 ' + label + '">Choose Account</p>' + accountSelect(selected, openList) + "</div>" +
+      '<div class="min-w-0 sm:flex-1"><p class="mb-2 ' + label + '">Account</p>' +
+      '<div class="flex items-center gap-3 rounded-md bg-gray-100 px-4 py-3 ring-1 ring-gray-200 ring-inset dark:bg-white/10 dark:ring-white/10">' + BANK_ICON.replace("size-4", "size-5") +
+      '<div class="min-w-0"><p class="truncate text-sm/5 font-medium text-gray-900 dark:text-white">Account ••••' + a.id + '</p><p class="truncate text-sm/5 text-gray-500 dark:text-gray-400">' + esc(a.name) + "</p></div></div></div>" +
       '<div class="sm:pb-4">' + ARROW + "</div>" +
       '<div class="min-w-0 sm:flex-1"><p class="mb-2 ' + label + '">Recipient</p>' +
       '<div class="flex items-center gap-3 rounded-md bg-gray-100 px-4 py-3 ring-1 ring-gray-200 ring-inset dark:bg-white/10 dark:ring-white/10">' + RECIPIENT_ICON +
@@ -369,14 +263,14 @@
       sum("Transfer Amount", AMOUNT + " USD") + sum("Payment method", "ACH Debit") + sum("Payment date", todayLong()) + "</dl></div>";
   }
 
-  function accountSelect(selected, openList) {
+  function accountSelect(selected) {
     return (
-      '<el-select name="pe-account" value="' + selected + '" class="block" aria-labelledby="pe-acct-label"' + (openList ? " data-pe-open-list" : "") + ">" +
-      '<button type="button" class="grid w-full cursor-default grid-cols-1 rounded-md bg-white ' + (modal === "b" ? "py-3 pr-3 pl-4" : "py-1.5 pr-2 pl-3") + ' text-left text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:focus-visible:outline-blue-500">' +
+      '<el-select name="pe-account" value="' + selected + '" class="block" aria-labelledby="pe-acct-label">' +
+      '<button type="button" class="grid w-full cursor-default grid-cols-1 rounded-md bg-white py-1.5 pr-2 pl-3 text-left text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:focus-visible:outline-blue-500">' +
       '<el-selectedcontent class="col-start-1 row-start-1 flex min-w-0 items-center gap-2 pr-6 text-gray-900 dark:text-white"></el-selectedcontent>' +
       '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="col-start-1 row-start-1 size-5 self-center justify-self-end text-gray-500 sm:size-4 dark:text-gray-400"><path d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z" clip-rule="evenodd" fill-rule="evenodd" /></svg>' +
       "</button>" +
-      '<el-options data-pe-options anchor="bottom start" popover class="max-h-80 w-(--button-width) ' + (modal === "b" ? "min-w-72 " : "") + 'overflow-auto divide-y divide-gray-100 rounded-md bg-white shadow-lg outline-1 outline-black/5 transition-discrete [--anchor-gap:--spacing(1)] data-leave:transition data-leave:duration-100 data-leave:ease-in data-closed:data-leave:opacity-0 dark:divide-white/5 dark:bg-gray-800 dark:-outline-offset-1 dark:outline-white/10">' +
+      '<el-options data-pe-options anchor="bottom start" popover class="max-h-80 w-(--button-width) overflow-auto divide-y divide-gray-100 rounded-md bg-white shadow-lg outline-1 outline-black/5 transition-discrete [--anchor-gap:--spacing(1)] data-leave:transition data-leave:duration-100 data-leave:ease-in data-closed:data-leave:opacity-0 dark:divide-white/5 dark:bg-gray-800 dark:-outline-offset-1 dark:outline-white/10">' +
       optionsHtml() + "</el-options></el-select>"
     );
   }
@@ -389,17 +283,12 @@
       window.OBModal.closeButton("data-ob-modal-close") + "</div>";
   }
 
-  function dialogBody(selected, openList) {
-    if (modal === "b") return bodyB(selected, openList);
+  function dialogBody(a) {
+    if (modal === "b") return bodyB(a);
     return (
       '<div class="flex flex-col gap-4 px-4 py-5 sm:px-5">' +
       '<p class="text-center"><span class="text-2xl/8 font-semibold text-gray-900 dark:text-white">' + AMOUNT + '</span> <span class="text-xl/7 text-gray-500 dark:text-gray-400">USD</span></p>' +
-      '<div class="flex flex-col gap-1">' +
-      '<label id="pe-acct-label" class="text-sm/5 font-medium text-gray-900 dark:text-white">Choose Account</label>' +
-      accountSelect(selected, openList) +
-      '<p class="text-xs/4 text-gray-500 dark:text-gray-400">Only for this payment.</p>' +
-      "</div>" +
-      '<div data-pe-dialog-details></div>' +
+      detailsCard("Account Details", "", row("Account Source", "OatFi") + row("Name on Account", esc(a.name)) + row("Routing Number", "••••" + a.routing) + row("Account Number", "••••" + a.id)) +
       "</div>"
     );
   }
@@ -413,43 +302,27 @@
       '<button type="button" data-pe-pay class="' + PRIMARY_FULL + '">Pay ' + AMOUNT + "</button></div>";
   }
 
-  function syncDialogDetails(root) {
-    var sel = root.querySelector("el-select");
-    var host = root.querySelector("[data-pe-dialog-details]");
-    if (!sel || !host) return;
-    var a = acct(sel.value || sel.getAttribute("value") || ACCOUNTS[0].id);
-    // Only what the dropdown doesn't already show (no Default badge / account number), and no Payment Details card:
-    // it repeats the page behind (user 2026-12-23; Figma 6819:83355 has both, without a dropdown).
-    host.innerHTML = detailsCard("Account Details", "", row("Account Source", "OatFi") + row("Name on Account", esc(a.name)) + row("Routing Number", "••••" + a.routing));
-  }
-
   var dlg = null; // backdrop of the open dialog
-
-  function wireForm(openList) {
-    syncDialogDetails(dlg);
-    var sel = dlg.querySelector("el-select");
-    sel.addEventListener("change", function () { syncDialogDetails(dlg); });
-    dlg.querySelector("[data-pe-pay]").addEventListener("click", pay);
-    if (openList) setTimeout(function () { var b = sel.querySelector("button"); if (b) { b.focus(); b.click(); } }, 350);
-  }
 
   function openDialog() {
     if (!window.OBModal) return;
-    dlg = window.OBModal.open(dialogBody(firstAvailable()), "pe-title", {
+    dlg = window.OBModal.open(dialogBody(acct(state.account)), "pe-title", {
       bare: true, header: dialogHeader(), footer: dialogFooter(),
       panelClass: modal === "b" ? "relative flex w-full max-w-[600px] flex-col rounded-lg bg-white dark:bg-gray-900 shadow-xl" : undefined
     });
-    wireForm(false);
+    dlg.querySelector("[data-pe-pay]").addEventListener("click", pay);
   }
 
-  function backToForm(openList) {
-    window.OBModal.swap({ labelledBy: "pe-title", header: dialogHeader(), body: dialogBody(firstAvailable()), footer: dialogFooter() });
-    wireForm(openList);
+  // The account is gone: back to the page with the list open.
+  function backToAccount() {
+    for (var i = 0; i < ACCOUNTS.length; i++) if (!gone[ACCOUNTS[i].id]) { state.account = ACCOUNTS[i].id; break; }
+    window.OBModal.close();
+    renderAccount();
+    setTimeout(function () { var b = document.querySelector("[data-pe-account] el-select button"); if (b) { b.focus(); b.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true })); } }, 350); // el-select ignores click()
   }
 
   function pay() {
-    var sel = dlg.querySelector("el-select");
-    var from = (sel && (sel.value || sel.getAttribute("value"))) || ACCOUNTS[0].id;
+    var from = state.account;
     var btn = dlg.querySelector("[data-pe-pay]");
     btn.disabled = true;
     dlg.setAttribute("data-busy", "");
@@ -515,7 +388,7 @@
         footer: oneButton("data-pe-reselect", "Select another account")
       });
       var b = dlg.querySelector("[data-pe-reselect]");
-      if (b) b.addEventListener("click", function () { backToForm(true); });
+      if (b) b.addEventListener("click", backToAccount);
     }
   }
 
@@ -525,7 +398,7 @@
     btn.disabled = true;
     setTimeout(function () {
       accountsLoadFailed = false; // demo: the retry works
-      var opts = dlg && dlg.querySelector("[data-pe-options]");
+      var opts = document.querySelector("[data-pe-options]");
       if (opts) opts.innerHTML = optionsHtml();
     }, 1000);
   }
@@ -544,11 +417,9 @@
     if (params.get("demo") === "1") renderDemo(); // hidden for client reviews
     var back = document.querySelector('a[href="oatfi-payments.html"]');
     if (back) back.setAttribute("href", "oatfi-payments.html" + keepParams());
-    initSchedule();
     if (params.get("open") === "1") openDialog(); // compare page
     document.addEventListener("click", function (e) {
       if (e.target.closest("[data-pe-open]")) openDialog();
-      if (e.target.closest("[data-pe-date]") || e.target.closest("[data-pe-date-link]")) openSchedule();
       var rf = e.target.closest("[data-pe-refresh]");
       if (rf) { e.preventDefault(); e.stopPropagation(); refreshAccounts(rf); }
       if (e.target.closest("[data-pe-page-refresh]")) {
