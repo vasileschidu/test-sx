@@ -1,0 +1,220 @@
+<!--
+  @file dashboard/oatfi-pay-early.html
+  @description Sandbox proposal (user 2026-12-23) for the OatFi SX "Initiate a Payment" page, ACH Debit loan repayment
+    (Figma R2 OatFi, Payments > ACH Debit - Pay Now Page). Scheduled account read-only in a two-column section;
+    the account is chosen only in the Pay Early dialog. Logic in oatfi-pay-early.js. All copy TODO(confirm).
+-->
+<!doctype html>
+<html class="h-full bg-gray-100 dark:bg-gray-950">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Initiate a Payment · OatFi</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
+      rel="stylesheet"
+    />
+
+    <script src="../../../src/scripts/theme-init.js?v=20261211lt"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="../../scripts/tailwind-theme.js"></script>
+    <script src="../../../src/scripts/design-tokens.js"></script>
+    <link rel="stylesheet" href="../../../src/styles/cursor.css" />
+    <link rel="stylesheet" href="../../styles/checkbox.css" />
+    <style type="text/tailwindcss">
+      @custom-variant dark (&:where(.dark, .dark *));
+    </style>
+    <script
+      src="https://cdn.jsdelivr.net/npm/@tailwindplus/elements@1"
+      type="module"
+    ></script>
+
+    <script src="../../../src/scripts/sidebar-boot.js?v=20261112cmp"></script>
+    <!-- Region (TCDM-5296): the UK / Canada SMART Exchange portal keeps its own menu here too. -->
+    <script src="../../../src/scripts/sx-region.js?v=20261208cg"></script>
+    <script src="../../../src/scripts/sx-portal-region.js?v=20261208cg"></script>
+    <script src="../../../src/scripts/sx-demo-case.js?v=20261127rn"></script>
+    <script src="../../../src/scripts/app-plans.js?v=20261221ab"></script>
+    <script src="../../../src/scripts/oatfi-shell.js?v=20261223c"></script>
+    <script src="../../../src/scripts/onboarding-sidebar.js?v=20261210uw"></script>
+    <script src="../../../src/scripts/nav-component.js?v=20261221ab"></script>
+    <script src="../../../src/scripts/stp-state.js?v=20261210uw"></script>
+    <script src="../../../src/scripts/app-switch.js?v=20261123mrg"></script>
+    <script src="../../../src/scripts/topbar-component.js?v=20261221ab"></script>
+    <script src="../../scripts/checkbox-component.js"></script>
+    <script src="../../../src/scripts/sidebar.js?v=20261210uz" defer></script>
+    <script src="../../../src/scripts/data-source.js"></script>
+    <script src="../../../src/scripts/table-ui.js?v=20261113es3" defer></script>
+    <script src="../../../src/scripts/shared.js?v=20261208td3" defer></script>
+    <script src="../../../src/scripts/shell-navigation.js?v=20261222tt3" defer></script>
+    <script src="../../../src/scripts/onboarding-modal.js"></script>
+    <script src="../../../src/scripts/oatfi-pay-early.js?v=20261223pe33" defer></script>
+  </head>
+
+  
+  <body class="h-full font-['Inter'] antialiased dark:text-gray-100">
+    <div id="app-shell" class="min-h-screen">
+      <app-nav data-page="supplier-portal.html"></app-nav>
+      <div id="main-content-wrapper" class="min-w-0 min-h-screen flex flex-col lg:pl-[360px]">
+        <app-topbar data-page="supplier-portal.html" data-title="SMART Exchange" data-crumb-tail="LC7-C"></app-topbar>
+        <main class="w-full p-2 lg:p-6">
+          <section aria-labelledby="pe-page-title" class="mx-auto max-w-[1440px] rounded-lg bg-white px-4 pb-6 shadow-sm sm:px-6 dark:bg-gray-900">
+            <div class="flex items-center justify-between gap-4 border-b border-gray-200 py-4 dark:border-white/10">
+              <div class="flex items-center gap-3">
+                <a href="oatfi-payments.html" aria-label="Back to Payments" class="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:hover:bg-white/10 dark:hover:text-gray-300">
+                  <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd" /></svg>
+                </a>
+                <h1 id="pe-page-title" class="text-base/6 font-medium text-gray-900 dark:text-white">Initiate a Payment</h1>
+              </div>
+              <button type="button" data-pe-page-refresh class="inline-flex cursor-pointer items-center gap-1 rounded bg-gray-100 px-2 py-1 text-sm/5 font-semibold whitespace-nowrap text-gray-600 transition-colors hover:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/15 dark:focus-visible:outline-blue-500">
+                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-4 text-gray-500 dark:text-gray-400"><path fill-rule="evenodd" d="M15.312 11.424a5.5 5.5 0 0 1-9.201 2.466l-.312-.311h2.433a.75.75 0 0 0 0-1.5H3.989a.75.75 0 0 0-.75.75v4.242a.75.75 0 0 0 1.5 0v-2.43l.31.31a7 7 0 0 0 11.712-3.138.75.75 0 0 0-1.449-.39Zm1.23-3.723a.75.75 0 0 0 .219-.53V2.929a.75.75 0 0 0-1.5 0V5.36l-.31-.31A7 7 0 0 0 3.239 8.188a.75.75 0 1 0 1.448.389A5.5 5.5 0 0 1 13.89 6.11l.311.31h-2.432a.75.75 0 0 0 0 1.5h4.243a.75.75 0 0 0 .53-.219Z" clip-rule="evenodd" /></svg>
+                Refresh
+              </button>
+            </div>
+
+            <div class="flex flex-col gap-4 border-b border-gray-200 py-5 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
+              <p class="text-2xl/8 font-semibold text-gray-900 dark:text-white">$6,663.00 <span class="font-normal text-gray-500 dark:text-gray-400">USD</span></p>
+              <div data-pe-head-actions class="flex flex-wrap items-center gap-2"></div>
+            </div>
+
+            <!-- Payment Info (Figma 13245:59931): plain row, no fill. -->
+            <div class="mt-6 flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
+              <div class="flex min-w-0 flex-col items-start gap-1"><span class="py-1 text-xs leading-4 font-medium tracking-[0.6px] text-gray-500 uppercase dark:text-gray-400">To be processed on</span><span class="text-base leading-6 font-medium text-gray-700 dark:text-gray-200" data-pe-when>October 28, 2025</span></div>
+              <div class="h-px w-full shrink-0 bg-gray-200 dark:bg-white/10 sm:h-[52px] sm:w-px"></div>
+              <div class="flex min-w-0 flex-col items-start gap-1"><span class="py-1 text-xs leading-4 font-medium tracking-[0.6px] text-gray-500 uppercase dark:text-gray-400">Recipient</span><span class="text-base leading-6 font-medium text-gray-700 dark:text-gray-200">OatFi</span></div>
+              <div class="h-px w-full shrink-0 bg-gray-200 dark:bg-white/10 sm:h-[52px] sm:w-px"></div>
+              <div class="flex min-w-0 flex-col items-start gap-1"><span class="py-1 text-xs leading-4 font-medium tracking-[0.6px] text-gray-500 uppercase dark:text-gray-400">Bill Reference</span><span class="flex items-center gap-2 text-base leading-6 font-medium text-gray-700 dark:text-gray-200">LC7-C<span data-pe-copy class="inline-flex"></span></span></div>
+              <div class="h-px w-full shrink-0 bg-gray-200 dark:bg-white/10 sm:h-[52px] sm:w-px"></div>
+              <div class="flex min-w-0 flex-col items-start gap-1"><span class="py-1 text-xs leading-4 font-medium tracking-[0.6px] text-gray-500 uppercase dark:text-gray-400">Payment Method</span><span class="text-base leading-6 font-medium text-gray-700 dark:text-gray-200">ACH Debit</span></div>
+              <div class="h-px w-full shrink-0 bg-gray-200 dark:bg-white/10 sm:h-[52px] sm:w-px"></div>
+              <div class="flex flex-col items-start gap-1"><span class="py-1 text-xs leading-4 font-medium tracking-[0.6px] text-gray-500 uppercase dark:text-gray-400">Attachments</span><span class="inline-flex items-center justify-center gap-0.5 rounded border py-0.5 pr-2 pl-1 text-sm/5 font-medium whitespace-nowrap border-gray-200 bg-gray-100 text-gray-800 dark:border-white/15 dark:bg-white/10 dark:text-gray-300"><img src="../../../src/assets/table/document-text-14.svg" alt="" width="14" height="14" class="size-3.5 shrink-0" />file01.xml</span></div>
+            </div>
+
+            <div data-pe-account class="mt-6 border-t border-gray-200 dark:border-white/10"></div>
+
+            <div class="border-b border-gray-200 dark:border-white/10">
+              <h2><button type="button" data-pe-acc aria-expanded="true" aria-controls="pe-summary" class="flex w-full cursor-pointer items-center justify-between py-4 text-left text-base/6 font-medium text-gray-900 hover:text-gray-600 dark:hover:text-gray-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-white">Payable Summary
+                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 text-gray-400 transition-transform in-aria-expanded:rotate-180"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg></button></h2>
+              <div id="pe-summary" class="overflow-x-auto pb-4">
+                <table class="w-full min-w-[560px] text-left text-sm/5">
+                  <thead><tr class="border-b border-dashed border-gray-200 dark:border-white/10"><th scope="col" class="py-2 text-xs/4 font-medium tracking-wide text-gray-500 uppercase dark:text-gray-400">Item (1)</th><th scope="col" class="py-2 text-xs/4 font-medium tracking-wide text-gray-500 uppercase dark:text-gray-400">Quantity</th><th scope="col" class="py-2 text-right text-xs/4 font-medium tracking-wide text-gray-500 uppercase dark:text-gray-400">Unit price</th><th scope="col" class="py-2 text-right text-xs/4 font-medium tracking-wide text-gray-500 uppercase dark:text-gray-400">Amount</th></tr></thead>
+                  <tbody><tr><td class="py-3 text-gray-900 dark:text-white">Loan repayment (Invoice #123)</td><td class="py-3 text-gray-700 dark:text-gray-300">1</td><td class="py-3 text-right font-semibold text-gray-900 dark:text-white">$6,663.00 <span class="font-normal text-gray-500 dark:text-gray-400">USD</span></td><td class="py-3 text-right font-semibold text-gray-900 dark:text-white">$6,663.00 <span class="font-normal text-gray-500 dark:text-gray-400">USD</span></td></tr></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="mt-4 border-b border-gray-200 dark:border-white/10">
+              <h2><button type="button" data-pe-acc aria-expanded="false" aria-controls="pe-activity" class="flex w-full cursor-pointer items-center justify-between py-4 text-left text-base/6 font-medium text-gray-900 hover:text-gray-600 dark:hover:text-gray-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-white">Activity Log
+                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5 text-gray-400 transition-transform in-aria-expanded:rotate-180"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg></button></h2>
+              <p id="pe-activity" hidden class="pb-4 text-sm/5 text-gray-500 dark:text-gray-400">No activity yet</p>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+    <!-- ===== SCHEDULE FOR LATER: copied from payables-pay.html #pp-schedule-dialog (ids pp- → oe-); logic in oatfi-pay-early.js ===== -->
+    <el-dialog>
+      <dialog
+        id="oe-schedule-dialog"
+        aria-labelledby="oe-schedule-dialog-title"
+        class="fixed inset-0 size-auto max-h-none max-w-none overflow-y-auto bg-transparent backdrop:bg-transparent"
+      >
+        <el-dialog-backdrop
+          class="fixed inset-0 bg-gray-900/75 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"
+        ></el-dialog-backdrop>
+        <div
+          tabindex="0"
+          class="flex min-h-full items-end justify-center p-4 text-center focus:outline-none sm:items-center sm:p-6"
+        >
+          <el-dialog-panel
+            class="relative w-full transform overflow-hidden rounded-lg bg-white text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:max-w-125 data-closed:sm:translate-y-0 data-closed:sm:scale-95 dark:bg-gray-900 dark:ring-1 dark:ring-white/10"
+          >
+            <div class="flex items-center gap-6 border-b border-gray-200 py-3 pr-4 pl-6 dark:border-white/10">
+              <h3 id="oe-schedule-dialog-title" class="flex-1 text-lg/6 font-medium text-gray-900 dark:text-white">Schedule for Later</h3>
+              <button
+                type="button"
+                command="close"
+                commandfor="oe-schedule-dialog"
+                class="shrink-0 rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400"
+              >
+                <span class="sr-only">Close</span>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
+
+            <!-- Month navigation -->
+            <div class="flex h-16 items-center gap-4 border-b border-gray-200 px-4 dark:border-white/10">
+              <div class="flex">
+                <button id="oe-schedule-prev-year" type="button" data-tooltip="Previous year" class="inline-flex cursor-pointer items-center justify-center rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-gray-400 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:disabled:hover:text-gray-500"><span class="sr-only">Previous year</span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="size-6"><path d="M11.7071 6.70711C12.0976 6.31658 12.0976 5.68342 11.7071 5.29289C11.3166 4.90237 10.6834 4.90237 10.2929 5.29289L4.29289 11.2929C3.91431 11.6715 3.90107 12.2811 4.26285 12.6757L9.76285 18.6757C10.136 19.0828 10.7686 19.1103 11.1757 18.7372C11.5828 18.364 11.6103 17.7314 11.2372 17.3243L6.38414 12.0301L11.7071 6.70711Z" /><path d="M18.7071 6.70711C19.0976 6.31658 19.0976 5.68342 18.7071 5.29289C18.3166 4.90237 17.6834 4.90237 17.2929 5.29289L11.2929 11.2929C10.9143 11.6715 10.9011 12.2811 11.2628 12.6757L16.7628 18.6757C17.136 19.0828 17.7686 19.1103 18.1757 18.7372C18.5828 18.364 18.6103 17.7314 18.2372 17.3243L13.3841 12.0301L18.7071 6.70711Z" /></svg></button>
+                <button id="oe-schedule-prev" type="button" data-tooltip="Previous month" class="inline-flex cursor-pointer items-center justify-center rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-gray-400 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:disabled:hover:text-gray-500"><span class="sr-only">Previous month</span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="size-6"><path d="M15.7071 6.7071C16.0976 6.31658 16.0976 5.68341 15.7071 5.29289C15.3166 4.90237 14.6834 4.90237 14.2929 5.29289L8.2929 11.2929C7.91432 11.6715 7.90107 12.2811 8.26285 12.6757L13.7628 18.6757C14.136 19.0828 14.7686 19.1103 15.1757 18.7372C15.5828 18.364 15.6104 17.7314 15.2372 17.3243L10.3841 12.0301L15.7071 6.7071Z" /></svg></button>
+              </div>
+              <div id="oe-schedule-month-label" aria-live="polite" class="flex-1 text-center text-base/6 font-semibold text-gray-900 dark:text-white">Month</div>
+              <div class="flex">
+                <button id="oe-schedule-next" type="button" data-tooltip="Next month" class="inline-flex cursor-pointer items-center justify-center rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-gray-400 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:disabled:hover:text-gray-500"><span class="sr-only">Next month</span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="size-6"><path d="M8.2929 6.7071C7.90237 6.31658 7.90237 5.68341 8.2929 5.29289C8.68342 4.90237 9.31659 4.90237 9.70711 5.29289L15.7071 11.2929C16.0857 11.6715 16.0989 12.2811 15.7372 12.6757L10.2372 18.6757C9.86396 19.0828 9.2314 19.1103 8.82428 18.7372C8.41716 18.364 8.38966 17.7314 8.76285 17.3243L13.6159 12.0301L8.2929 6.7071Z" /></svg></button>
+                <button id="oe-schedule-next-year" type="button" data-tooltip="Next year" class="inline-flex cursor-pointer items-center justify-center rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-gray-400 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-300 dark:disabled:hover:text-gray-500"><span class="sr-only">Next year</span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="size-6"><path d="M12.2929 6.7071C11.9024 6.31658 11.9024 5.68341 12.2929 5.29289C12.6834 4.90237 13.3166 4.90237 13.7071 5.29289L19.7071 11.2929C20.0857 11.6715 20.0989 12.2811 19.7372 12.6757L14.2372 18.6757C13.864 19.0828 13.2314 19.1103 12.8243 18.7372C12.4172 18.364 12.3897 17.7314 12.7628 17.3243L17.6159 12.0301L12.2929 6.7071Z" /><path d="M5.2929 6.7071C4.90237 6.31658 4.90237 5.68341 5.2929 5.29289C5.68342 4.90237 6.31658 4.90237 6.70711 5.29289L12.7071 11.2929C13.0857 11.6715 13.0989 12.2811 12.7372 12.6757L7.23716 18.6757C6.86396 19.0828 6.2314 19.1103 5.82428 18.7372C5.41716 18.364 5.38966 17.7314 5.76285 17.3243L10.6159 12.0301L5.2929 6.7071Z" /></svg></button>
+              </div>
+            </div>
+
+            <!-- Dates: only this month's days; past days are disabled; the due date has a dot. -->
+            <div class="px-6 pt-3 pb-4">
+              <div class="grid grid-cols-7 text-center text-sm/5 text-gray-500 dark:text-gray-400">
+                <abbr title="Sunday" class="py-2.5 no-underline">S</abbr><abbr title="Monday" class="py-2.5 no-underline">M</abbr><abbr title="Tuesday" class="py-2.5 no-underline">T</abbr><abbr title="Wednesday" class="py-2.5 no-underline">W</abbr><abbr title="Thursday" class="py-2.5 no-underline">T</abbr><abbr title="Friday" class="py-2.5 no-underline">F</abbr><abbr title="Saturday" class="py-2.5 no-underline">S</abbr>
+              </div>
+              <div
+                id="oe-schedule-grid"
+                class="grid grid-cols-7 gap-y-1 text-sm/5"
+              ></div>
+              <!-- When it pays and how that sits against the due date (renderScheduleExtras). -->
+              <div id="oe-schedule-info" aria-live="polite" class="mt-3 flex flex-col gap-1 text-xs/5 text-gray-500 dark:text-gray-400">
+                <p id="oe-schedule-due" class="hidden items-center gap-1.5">
+                  <span id="oe-schedule-legend-dot" aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-amber-500"></span>
+                  <span>Due <span id="oe-schedule-due-text" class="font-medium text-gray-700 dark:text-gray-300"></span><span id="oe-schedule-due-badge"></span></span>
+                </p>
+                <p id="oe-schedule-pays-row" class="hidden items-center gap-1.5">
+                  <span aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-blue-600 dark:bg-blue-400"></span>
+                  <span id="oe-schedule-pays-text"></span>
+                </p>
+              </div>
+            </div>
+
+            <!-- One left line: surfaces (note box, row hover) at 12px, all text at 24px. -->
+            <div class="px-3">
+              <div class="rounded-lg bg-gray-50 p-3 dark:bg-white/5">
+                <div class="flex flex-col gap-1 text-xs/4">
+                  <p class="font-semibold text-gray-900 dark:text-white">Schedule Timing</p>
+                  <p class="text-gray-500 dark:text-gray-400">Please note that all scheduled payments will be submitted on selected date starting from 9 AM (ET).</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="pb-6"></div>
+
+            <div class="flex justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-white/10">
+              <button
+                id="oe-schedule-cancel-btn"
+                type="button"
+                command="close"
+                commandfor="oe-schedule-dialog"
+                class="cursor-pointer rounded-md bg-white px-3.5 py-2.5 text-sm font-semibold text-gray-700 shadow-xs ring-1 ring-gray-300 ring-inset hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-white/5 dark:text-white dark:ring-white/10 dark:hover:bg-white/10"
+              >
+                Cancel
+              </button>
+              <button
+                id="oe-schedule-confirm-btn"
+                type="button"
+                class="cursor-pointer rounded-md bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-blue-600 dark:bg-blue-500 dark:hover:bg-blue-400 dark:disabled:hover:bg-blue-500"
+              >
+                Select
+              </button>
+            </div>
+          </el-dialog-panel>
+        </div>
+      </dialog>
+    </el-dialog>
+
+  </body>
+</html>
