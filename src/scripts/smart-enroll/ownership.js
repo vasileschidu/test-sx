@@ -69,6 +69,10 @@
       var hit = ALL_COUNTRIES.filter(function (c) { return c.value.toLowerCase() === t || c.label.toLowerCase() === t; })[0];
       return hit ? hit.value : DEMONYMS[t] || "";
     },
+    // ID type list for an address Country (code): UK / Canada have no SSN (ID_TYPES below). Submit "Provide additional
+    // details" (submission.js, Figma 29991:56044) uses the same list and labels.
+    idTypes: function (country) { return country === "GB" || country === "CA" ? ID_TYPES_UK : ID_TYPES; },
+    idTypeLabel: function (v) { var hit = ID_TYPES.filter(function (t) { return t.value === v; })[0]; return hit ? hit.label : ""; },
   };
   // Address Country = the countries the address rules know, same list and order as Sign up / Business Information
   // (Andrian 2026-12-01 screenshot): Canada, United Kingdom, United States. Nationality / ID country keep COUNTRIES.

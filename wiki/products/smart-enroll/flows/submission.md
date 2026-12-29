@@ -29,7 +29,7 @@ record it under [variants/](../variants/README.md) with a client code when it's 
 |---|---|---|
 | 1 "Hey, there is more!" | [28676:94186](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28676-94186) | Offer of the add-ons not yet added (⊕ adds and returns to the new tabs) + Connectors summary (Accounting Software Pending Verification → Validate Connection; Bank Accounts Action Required; Add bank account). Skip if nothing to show. |
 | 2 "One Final Step — Make sure everything is in order" | [28676:94333](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28676-94333) | Accordion per tab with "% complete" (every tab opens as the tab's own page header + editable form; no Connectors row) ([expanded 28676:132706](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28676-132706); with add-ons [28676:138062](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28676-138062), [28676:139259](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28676-139259)). Ownership uses the new design. Add-on tabs (Financial, Business Plan, Transactional) open like Business Information (Andrian 2026-12-04). |
-| 3 "Authorized Signatory Attestation" | [29621:11095](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=29621-11095) (Andrian 2026-12-04: replaces v1 28676:95204 "Accept the terms") | Attestation text as the step subtitle, "Are you authorized to sign?". **Yes** → Provide additional details (stacked over Submit; Full Name, DOB with calendar, Nationality, Government ID Number, Government ID card, address, contact; Edit Details) → rule + **Accept the terms**: T&C + Privacy rows (each **Review** → checkbox), "Must review…" → **Next** submits. No DDA row, no signatory block, no closing consent paragraph. **No** → "Send to an authorized signatory" (stacked; First Name, Last Name, Email, Note) → Request sent. |
+| 3 "Authorized Signatory Attestation" | [29621:11095](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=29621-11095) (Andrian 2026-12-04: replaces v1 28676:95204 "Accept the terms") | Attestation text as the step subtitle, "Are you authorized to sign?". **Yes** → Provide additional details (stacked over Submit; Full Name, DOB with calendar, Nationality, ID, ID Number, ID Issuing Country, Government ID card, address, contact; Edit Details) → rule + **Accept the terms**: T&C + Privacy rows (each **Review** → checkbox), "Must review…" → **Next** submits. No DDA row, no signatory block, no closing consent paragraph. **No** → "Send to an authorized signatory" (stacked; First Name, Last Name, Email, Note) → Request sent. |
 | 4 "Your information has been received!" | [28676:94930](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=28676-94930) | Go back to onboarding / Done. Status becomes **Pending Approval**. |
 
 DDA consent: removed from Step 3 with the 29621:11095 design (2026-12-04); the `dda` key in `se_submission_v1` is unused.
@@ -101,9 +101,16 @@ TODO(confirm): link expiry and resend; prototype: Resend from the status box, no
   names truncate with a tooltip; no Mexico) and BI's address rule: US states / Canadian provinces in State / Province, UK = no
   State field + "City / Town", "Postcode", +44 phone placeholder. **Nationality** (Andrian 2026-12-04 screenshot, overrides
   Figma 29991:56308 text field "American") = the Ownership Nationality select: every country with its flag
-  (`window.SmartEnrollNationality` from ownership.js), placeholder "Select nationality" until a value is saved, type to
-  jump; an older free-text answer maps to its country ("American" → United States of America (the)), anything unknown
-  shows the placeholder. The dialog is 512 wide, centred, **full content height** (Andrian 2026-12-04: "no scroll inside —
+  (`window.SmartEnrollNationality` from ownership.js); a new answer starts on United States of America (the) (Figma
+  29991:56044, as Ownership), a saved one keeps its value, type to jump; an older free-text answer maps to its country
+  ("American" → United States of America (the)), anything unknown shows the placeholder. **Personal Details** order
+  (2026-12-24, Figma 29991:56044 inside 29991:55520): Full Name · Date of Birth · Nationality · **ID** (select "Select ID
+  type") · **ID Number** ("Enter ID number") · **ID Issuing Country** (every country with flag, "Select country") · Upload
+  Government ID "Passport, DL". ID / ID Number / ID Issuing Country replace "Government ID Number" and are the Ownership
+  fields (same list and labels via `SmartEnrollNationality.idTypes`: Passport, Driver's License, SSN, Other government
+  issued ID; no SSN when the Address Country is UK / Canada, an SSN answer clears when the Country changes there); all three
+  required. Saved as `idType`, `idNumber`, `idCountry`; an older `govIdNumber` is read as `idNumber`. Date of Birth keeps
+  the calendar and "MM-DD-YYYY" (Figma "mm-dd-yyyy"; house rule for Enroll date fields). The dialog is 512 wide, centred, **full content height** (Andrian 2026-12-04: "no scroll inside —
   scroll on the whole screen"): a tall dialog scrolls in its own overlay layer (24 above / below), header and footer move
   with the content; the page and the Submit dialog behind do not move. Same for "Send to an authorized signatory".
   Review opens the document in a new tab (Figma draws in-app overlays 29621:11705 / 11992 — not built,
@@ -140,13 +147,14 @@ TODO(confirm): link expiry and resend; prototype: Resend from the status box, no
 
 The demo bar shows the **Submit scenario** pill only while the Submit dialog or the blocker is open (then every other demo
 pill — Status, Connectors — is hidden and the bar sits above the dialog) or while a signer request is waiting. Same button,
-panel and controls as the Connectors scenario: header + Prototype badge + close; **Data** = My data | Scenario (My data = Reset:
-your application back exactly); in Demo, **Step** (1 · 2 · 3 · 4 · Waiting · Blocker, journey order) and that step's
+panel and controls as the Connectors scenario: header + Prototype badge + close; **Step** and Step 1's controls show at once, nothing
+picked on My data (2026-12-24); **Reset this tab** at the panel's foot = your application back exactly, in the open dialog
+(disabled on My data). **Step** (1 · 2 · 3 · 4 · Waiting · Blocker, journey order) and that step's
 **Scenario** as radio rows (title + one-line description). A pick applies at once and **only the dialog content changes**:
 same dialog node, no reload, no tab switch, no scroll; the storage behind is seeded silently with saving paused. Closing the
 dialog ends the scenario (back to your data, one reload so the tabs drop the scenario data); Waiting is a page state: its
-box keeps the pill, with **Cancel request** (voids the pending request). My data → Demo returns to the last scenario
-(sessionStorage `se_demo_submit_last`). Pill label "Submit: My data" / "Submit: Step 2 · All connected · Merchant Services".
+box keeps the pill, with **Cancel request** (voids the pending request). The last combo per matrix step is kept
+(`se_demo_submit_last1` / `_last2`) for Step switches. Pill label "Submit scenario: None" / "Submit scenario: Step 2 · All connected · Merchant Services".
 
 | Step | Scenario | Figma (R1) |
 |---|---|---|
@@ -160,13 +168,13 @@ box keeps the pill, with **Cancel request** (voids the pending request). My data
 | Blocker | Info missing (Ownership empty) | 28676:95729 |
 
 - Step 1 panel = Step → **Add-ons** → **Connectors** (the dialog's order); changing either applies in place and keeps the other;
-  the last Step 1 combo comes back when Step 1 is picked again (sessionStorage `se_demo_submit_last1`). Pill "Submit: Step 1 ·
+  the last Step 1 combo comes back when Step 1 is picked again (sessionStorage `se_demo_submit_last1`). Pill "Submit scenario: Step 1 ·
   <connectors> · <add-ons>". A Step 1–4 scenario always opens that step, never the blocker (it ignores the real progress);
   only Blocker shows the blocker.
 - Step 2 panel (Andrian 2026-12-04 "look how we did Step 1 and improve Step 2") = Step → **Add-ons** → **Information** →
   **Connectors**: the two short segmented controls together at the top (a one-line note under each names the pick), the long
   Connectors list last as in Step 1. Any combination, applied in place; the last Step 2 combo comes back when Step 2 is picked
-  again (`se_demo_submit_last2`, apart from Step 1's). Pill "Submit: Step 2 · <connectors> · <add-ons>" + " · Info partial |
+  again (`se_demo_submit_last2`, apart from Step 1's). Pill "Submit scenario: Step 2 · <connectors> · <add-ons>" + " · Info partial |
   Info started | Info empty" (nothing for Complete). Add-ons "AP/AR Only" (pill "AP/AR only") = only AP/AR Payments, no
   add-ons (Andrian 2026-12-04, also Step 1's first segment). **Information** (Andrian 2026-12-04 "work more on the
   Information scenarios"), journey order Empty → Complete; with no remembered Step 2 pick the default is **Complete**.
@@ -246,3 +254,7 @@ box keeps the pill, with **Cancel request** (voids the pending request). My data
   `SUB_TO_CONN`, `submitToConnectors()`, `connFocusAfterHandover()`, `CONN_VALUE` / `submitConnFollow()`; connectors.js
   `openFlow(part)`, `focusPart(part)`; submission.js `goTo(tabId, part)`.
 - Step 2 Next also blocks on incomplete Financial and Business Plan (Merchant Services), like Business Information, Ownership and Transactional (Andrian 2026-12-07). Step 3 counter stays "Step 3 of 4" (Andrian 2026-12-07).
+
+**Submit scenario panel (2026-12-29)**: the foot's first button reads **Reset Submit** (was "Reset this tab"). With Demo on, the
+Submit dialog makes room for the floating Submit scenario row / panel (see application-shell.md "Demo QA round").
+
