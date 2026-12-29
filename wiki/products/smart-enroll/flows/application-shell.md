@@ -253,6 +253,11 @@ Refined (2026-12-07): only visiting a new add-on tab keeps the dot; it turns "!"
   3 banks (1 needs action)", "No data source · no bank") instead of "Custom" (2026-12-24).
 
 ## Demo QA round (2026-12-29)
+- **Demo controls next to their section** (2026-12-29, windows from 1280 px): each scenario control floats on the right of the
+  section it changes instead of one menu over the tabs; whole-tab controls (Form, Errors, Read-only, Reset) sit on the card's top
+  edge. "Menu | By section" above the Demo switch
+  goes back to the one menu (remembered in the browser). Narrower windows have only the menu. Same scenarios and rules as the menu; the Quick scenario lists are only in the menu
+  ("Change processor" warning = an option of Processor).
 - **Demo switch stays fixed bottom-right** (Andrian 2026-12-29; a move to the card's top edge was rejected): a dev tool over
   the page, its overlap with page fields is a known exception. **Submit scenario over the Submit dialog**: pill + switch float
   bottom-right in one row (phones: stacked); the dialog keeps room below for them (html `data-se-demo-sub`, submission.js `STEP_SIZE`). The open Submit

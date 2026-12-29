@@ -697,6 +697,13 @@ SmartEnroll.setStatus("pending-approval", { submitted: true })                  
   description (title `truncate`, description wraps, `text-pretty`), checked = blue ring), Step 1 (2026-12-04) = **Add-ons** `scnSegmented("sub-addons", …, "grid-cols-3")` (AP/AR Only · One left · All added) above **Connectors** radio rows (`name=se-scn-sub-conn`, 7 states) — `subStep1Html()`, combos from `SUB_S1_CONN` × `SUB_S1_ADDONS`; Step 2 (2026-12-04) = **Add-ons** `scnSegmented("sub-addons", …, "grid-cols-[repeat(4,minmax(max-content,1fr))]")` (AP/AR Only · 1 add-on · 2 add-ons · All 3; max-content columns so "AP/AR Only" stays one line at 375) → **Information** `scnSegmented("sub-info", …, "grid-cols-4")` (Empty · Started · Partial · Complete, journey order; default Complete; seeding `seedSubmitInfo` / `SUB_INFO_SEED`, per-tab % table in submission.md "Demo"; Merchant Services and Cross-Border re-read their storage on `demo-reload` too) → the same Connectors rows, each segmented with a `text-xs/4` gray note naming the pick — `subMatrixHtml(v, at)`, `subMatrixVariant(sp)`; last combo per step in `SUB_LASTN`; other steps keep the variant rows. A scenario applied in place emits shell `demo-reload`: Business Information, Ownership and Configuration re-read their storage and report progress (lent accordion bodies show the seeded values). Waiting adds **Cancel request** (SEButton secondary md). Shown only with the
   Submit dialog / blocker open (bar `z-60`, other pills hidden) or while waiting. A pick swaps the content of the same
   dialog node (`liveDialog()`): no reload, no re-mount. Figma ids live in `data-figma`, not in visible text.
+- **Section controls** (shell.js `secHtml`, 2026-12-29; windows >= 1280 px, under that the Scenario panel below stays; "Menu | By section" above the Demo switch picks the layout, `secLayoutHtml`): each scenario
+  group floats on the right on the line above the section it changes, right edge = the Demo switch; whole-tab groups (Form, Errors,
+  Read-only, Reset) in one line on the main card's top edge, "Reset all tabs" above the Demo switch. Built FROM the tab's panel HTML
+  (same radios, disabled options, notes): a new panel group only needs a row in `SEC_PLACE` (+ a `secAnchor` case for a new place).
+  One group = `SEC_CHIP` (`h-8 rounded-lg p-1 shadow-lg ring-1`); several = `SEC_STACK`, one row each (`px-1.5 py-1`, `border-t`
+  between, labels / options in subgrid columns). On / off group = blue `w-9` switch, 3+ options = segments (`SEC_OPTION`). No icon.
+  No Quick scenario list; no auto-scroll: the used control keeps its place on screen.
 - **Scenario panel** (one pattern for the Connectors, Financial, Transactional (Cross-Border), Business Information and Ownership panels; Andrian 2026-12-08, back to the
   0e04c6b dropdown — the 2026-12-07 grouped "Quick scenario rows" were removed): toggle `SCN_TOGGLE` on the main card's top edge (Demo switch on; see Demo controls) + panel opening downward
   `w-96 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-12.5rem)] rounded-xl` (header tile + Prototype badge + `SCN_CLOSE`), body
@@ -770,7 +777,7 @@ SmartEnroll.setStatus("pending-approval", { submitted: true })                  
     `SmartEnrollConfiguration.demo` / `SmartEnrollBusinessPlan.demo` (`scenarios`, `demoKey`, `spec`, `specKey`); backups
     `CFG_BACKUP` / `BPLAN_BACKUP` (whole-session snapshot, like `OWN_BACKUP`); Errors on an incomplete tab → leftTabs "!".
   - **Switching = `scnReload(url)`** (every panel, 2026-12-15): `location.replace` instead of `reload()` + `@view-transition`
-    in application.html (old page held 150 ms, 150 ms crossfade, none with reduced motion); page + panel scroll kept in
+    in application.html (old page held still until `html[data-se-drawn]` = the new one is drawn, max 1.5 s, then a 250 ms crossfade; none with reduced motion); page + panel scroll kept in
     `se_demo_scenario_view` and put back once on the same tab (`scnRestoreView`). A same-address switch gets a throwaway
     `&v=` (Chrome turns a same-URL navigation into a reload) that the next load removes.
   - **Ownership** (`ownershipDemoHtml`, Ownership tab only, no Quick scenario; reworked 2026-12-08 "relevant for Ownership"):
