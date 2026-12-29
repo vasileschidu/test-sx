@@ -573,14 +573,21 @@ window.SmartEnrollCrossBorder = (function () {
     return Object.assign({}, TX_FULL);
   }
 
-  /** Writes the preset of ?crossborder= over both Cross-Border keys (after restore, so it always wins on this load). */
+  /**
+   * Writes the preset of ?crossborder= (after restore, so it always wins on this load). Per tab (Andrian 2026-12-24): the
+   * Transactional / Added after submit presets write only se_tab_transactional, the FX presets only se_tab_connectors-fx —
+   * the other part stays the user's own.
+   */
   function applyScenario() {
     var key = scenarioKey();
     if (!key || !added()) return;
-    values = scenarioTx(key);
-    writeStore(TAB, values);
-    fx = key === "fx-progress" || key === "fx-details" ? { monex: { status: "in-progress", path: "existing" } } : {};
-    saveFx();
+    if (/^fx-/.test(key)) {
+      fx = key === "fx-progress" || key === "fx-details" ? { monex: { status: "in-progress", path: "existing" } } : {};
+      saveFx();
+    } else {
+      values = scenarioTx(key);
+      writeStore(TAB, values);
+    }
     scenarioFx = { missing: "missing", "fx-none": "fx", "fx-menu": "menu", "fx-existing": "existing", "fx-new": "new", "fx-progress": "options", "fx-details": "details" }[key] || null;
   }
 

@@ -61,11 +61,11 @@ Applicant Name, Applicant Business Role, Applicant Email, Applicant Phone Number
 - Uploads take **one file**; "Upload another" replaces it (multi-file is R2).
 
 ## Demo scenarios (`?bi=<form>.<country>.<dba>`, `&biimg=on`, `&biview=ro`; Andrian 2026-12-08)
-**Business Info scenario** panel, Business Information tab only: My data | Scenario, then **Form**, **Country**, **DBA**,
+**Business Information scenario** panel, Business Information tab only (2026-12-24: shown at once, nothing picked on My data; a first pick starts from `partial`): **Form**, **Country**, **DBA** (Not answered · No · Yes; "Not answered" = what Empty / Partial / Missing leave, TODO(confirm) label, 2026-12-24),
 **Icon & Logo** and **View** segmented (no Quick scenario). Presets change only this business's Business Information data, run in Pending Enrollment
-Data and stay editable (signed in too); **My data** restores the session byte for byte. One part alone works
+Data and stay editable (signed in too); **Reset this tab** (panel foot, disabled when the tab runs no scenario; **Reset all tabs** beside it ends every scenario) restores the session byte for byte. One part alone works
 (`?bi=complete` = complete.us, `?bi=ca` = partial.ca); the old `none` / `uploaded` keys are hidden aliases for `us`.
-The floating toggle shows only what runs ("My data", "Missing", "Complete · UK · Icon & Logo"…).
+The floating toggle shows "Scenario:" + what runs ("None", "Missing", "Complete · UK · Icon & Logo"…).
 
 | Section | Key | State | Figma |
 |---|---|---|---|
@@ -97,3 +97,11 @@ Taxpayer Reference (UTR), Registered Charity Number (Andrian 2026-12-01 screensh
 Number, Business Number, Company Key, Invoice json, Bank Statements, Ballance Sheet, Profit Loss (screenshot +
 Andrian; spelling TODO(confirm));
 US = the default list. Changing Country clears a type not in the new list.
+
+- **Demo status (Andrian 2026-12-24):** this tab's scenario presets keep the application status; only View Read-only holds
+  Pending Approval while it runs (see application-shell.md, "Tab presets keep the application status").
+
+**DBA in the panel (2026-12-29)**: "Not answered" is the DBA state of Empty / Partial / Missing; picking Form Complete turns it
+into No (Complete always answers it), so the URL (`complete.us.no`), the panel and the pill agree. The pill names DBA only when it
+is not the Form's own answer: "Complete · DBA: Yes", "Partial · DBA: Yes".
+

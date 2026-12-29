@@ -72,9 +72,13 @@ while the rest of Connectors is read-only. FX is not required, so it never holds
   late-left / late-ready; No + a Transactional segment = that preset). A segment is selected only when the running preset
   maps to it. late-left opens Ownership, as in Figma 28598:278194. The URL param stays `?crossborder=`.
 - **FX presets** live in the **Connectors scenario** panel: "FX provider" section (Not started / Setup / In progress + Setup step
-  or View), shown while Cross-Border is added; it combines with the Connectors presets, and "My data" restores both.
-Presets change only Cross-Border data; **My data** restores the session as it was. Non-late presets run in Pending Enrollment
-Data and stay editable (signed in too); "Added after submit" ones run in Pending Approval.
+  or View), shown while Cross-Border is added; it combines with the Connectors presets, and the Connectors panel's **Reset this tab** ends an FX preset too.
+Presets change only Cross-Border data; **Reset this tab** (Transactional panel foot, disabled when it runs no scenario; 2026-12-24 no
+"My data | Scenario" switch) restores the session as it was. **Per tab + status kept (Andrian 2026-12-24):** Transactional
+presets write only `se_tab_transactional` (+ its left mark), FX presets only `se_tab_connectors-fx` (+ the Connectors
+new-section dot); the other part stays the user's own, and ending a preset gives back only what it wrote (`CB_BACKUP.wrote`).
+Non-late presets keep the application status (no switch to Pending Enrollment Data); "Added after submit" ones run in
+Pending Approval and leaving them puts back the status from before.
 
 | Group | Key | State |
 |---|---|---|
@@ -82,3 +86,9 @@ Data and stay editable (signed in too); "Added after submit" ones run in Pending
 | Transactional | `empty` · `partial` · `missing` · `yes` · `complete` | blank / some answers / errors shown / activities YES / all answered |
 | FX provider (Connectors panel) | `fx-none` · `fx-menu` · `fx-existing` · `fx-new` | Begin Setup / menu open / "existing" dialog / "new" dialog |
 | FX in progress (Connectors panel) | `fx-progress` · `fx-details` | In Progress card / View details dialog |
+
+**Transactional panel groups (2026-12-29)**: **Form** (was "Transactional") Empty / Partial / Missing / Complete — the Business
+Information / Financial wording and order — then **Activities** No / Yes (No = the Complete preset, Yes = every field filled
+with YES picked; pill "Complete · Activities: Yes"), then Added after submit. The Connectors panel's **FX provider** group
+picks the user's own FX state when no FX preset runs (In progress once a request was sent, else Not started).
+

@@ -596,13 +596,16 @@
     // account (Empty form only: a Filled one keeps its saved account) and Max below Min; the Early Payment card likewise.
     // Once per load; focus stays where it is.
     if (demo.errors && !ctx.readOnly) {
+      var esp = demo.errors;
       demo.errors = false;
-      min.value = DEMO_ERR.min;
-      max.value = DEMO_ERR.max;
-      if (!select.value) setAccountError(ERR_ACCOUNT);
-      validateAmounts();
-      syncSave();
-      var ep = el.querySelector("[data-cfg-ep]");
+      if (demoErrIn(esp, "ap")) {
+        min.value = DEMO_ERR.min;
+        max.value = DEMO_ERR.max;
+        if (!select.value) setAccountError(ERR_ACCOUNT);
+        validateAmounts();
+        syncSave();
+      }
+      var ep = demoErrIn(esp, "ep") ? el.querySelector("[data-cfg-ep]") : null;
       if (ep && !ep.hidden) {
         [["#se-cfg-ep-rate", DEMO_ERR.rate], ["#se-cfg-ep-min", DEMO_ERR.epMin], ["#se-cfg-ep-max", DEMO_ERR.epMax]].forEach(function (f) {
           var inp = ep.querySelector(f[0]);
@@ -622,6 +625,9 @@
   var DEMO_SCENARIOS = [
     { key: "empty", group: "Form", label: "Empty" }, // TODO(confirm) label
     { key: "filled", group: "Form", label: "Filled" }, // TODO(confirm) label
+    // Early Payment Preferences (Supply Chain Financing), its own group (Andrian 2026-12-24); only used while the add-on is on.
+    { key: "ep-empty", group: "Early Payment", label: "Empty" },
+    { key: "ep-filled", group: "Early Payment", label: "Filled" },
     { key: "ok", group: "Validation", label: "None" }, // TODO(confirm) label
     { key: "errors", group: "Validation", label: "Errors" }, // TODO(confirm) label
     { key: "edit", group: "View", label: "Edit" }, // TODO(confirm) label
@@ -642,14 +648,21 @@
       if (!q || g[q.group]) return null;
       g[q.group] = q.key;
     }
-    return demoFix({ form: g.Form || "empty", check: g.Validation || "ok", view: g.View || "edit" });
+    return demoFix({ form: g.Form || "empty", ep: g["Early Payment"] ? g["Early Payment"].slice(3) : null, check: g.Validation || "ok", view: g.View || "edit" });
   }
+  // Early Payment state of a spec: its own pick, else (older links without it: ?cfg=filled…) the AP/AR form's.
+  function demoEp(sp) { return sp.ep || sp.form; }
   function demoFix(sp) {
-    if (sp.form === "empty" || sp.check === "errors") sp.view = "edit";
+    if (sp.form === "empty" || sp.check === "errors" || (epOn() && demoEp(sp) === "empty")) sp.view = "edit";
     return sp;
   }
   function demoKeyOf(sp) {
-    return sp ? [sp.form, sp.check, sp.view].join(".") : null;
+    return sp ? [sp.form].concat(sp.ep ? ["ep-" + sp.ep] : [], [sp.check, sp.view]).join(".") : null;
+  }
+  // Errors go to the filled section(s); with none filled, to both (AP/AR: no account + Max below Min).
+  function demoErrIn(sp, part) {
+    var ap = sp.form === "filled", ep = epOn() && demoEp(sp) === "filled";
+    return part === "ep" ? ep || !ap : ap || !ep;
   }
   function demoUrlKey() {
     return demoKeyOf(demoSpecOf(new URLSearchParams(window.location.search).get("cfg")));
@@ -663,21 +676,23 @@
     if (!sp) return;
     var acc = bankAccounts()[0];
     persist(sp.form === "filled" ? { account: acc ? acc.id : "", min: DEMO_FILLED.min, max: DEMO_FILLED.max } : { account: "", min: "", max: "" });
-    if (epOn()) persistEp(sp.form === "filled" ? Object.assign({}, DEMO_EP) : null);
-    demo.errors = sp.check === "errors";
+    if (epOn()) persistEp(demoEp(sp) === "filled" ? Object.assign({}, DEMO_EP) : null);
+    demo.errors = sp.check === "errors" ? sp : false;
   }
 
   window.SmartEnrollConfiguration = window.SmartEnrollConfiguration || {};
   window.SmartEnrollConfiguration.demo = {
-    /** [{ key, group, label }]: group Form | Validation | View, in panel order. */
+    /** [{ key, group, label }]: group Form | Early Payment | Validation | View, in panel order. */
     scenarios: DEMO_SCENARIOS.map(function (q) { return Object.assign({}, q); }),
     /** Normalised "<form>.<check>.<view>" of ?cfg= on this load, null = the user's own data. */
     demoKey: demoUrlKey,
-    /** Spec { form, check, view } of a key (coerced), null when unknown; specKey(spec) → the normalised key. */
+    /** Spec { form, ep, check, view } of a key (coerced; ep null = follows form), null when unknown; specKey(spec) → the normalised key. */
     spec: demoSpecOf,
     specKey: function (sp) { return demoKeyOf(demoFix(Object.assign({}, sp))); },
     /** true while Supply Chain Financing is added (the Early Payment card shows and is part of the presets). */
     earlyPayment: function () { return epOn(); },
+    /** Early Payment state ("empty" | "filled") a spec gives the card. */
+    ep: demoEp,
   };
   /** Currency code ("USD" / "CAD" / "GBP") of a Connectors bank account id, by its country; unknown / none → "USD". */
   window.SmartEnrollConfiguration.currency = function (accountId) { return currencyOf(bankAccounts(), accountId); };
@@ -728,7 +743,34 @@
   window.SmartEnroll.on("addon-change", function (d) {
     if (d.addon !== EP_ADDON) return;
     if (!d.added) { var out = document.querySelector("[data-cfg-ep-out]"); if (out) out.remove(); }
+    // A Configuration scenario running (Andrian 2026-12-24): AP/AR stays as it is, Early Payment starts at its group's default
+    // (Empty) unless the user picked it — written into ?cfg= so a reload keeps it; Errors shows there too when it applies.
+    var sp = d.added ? demoSpecOf(new URLSearchParams(window.location.search).get("cfg")) : null;
+    if (sp && !sp.ep) {
+      sp.ep = "empty";
+      demoFix(sp);
+      var u = new URL(window.location.href);
+      u.searchParams.set("cfg", demoKeyOf(sp));
+      window.history.replaceState(null, "", u);
+    }
+    if (sp) persistEp(demoEp(sp) === "filled" ? Object.assign({}, DEMO_EP) : null);
+    // Supply Chain removed while a Configuration scenario runs: its Early Payment part leaves ?cfg= too (QA 2026-12-29: a
+    // stale "ep-…" stayed in the URL), the AP/AR part keeps running.
+    var spOff = !d.added ? demoSpecOf(new URLSearchParams(window.location.search).get("cfg")) : null;
+    if (spOff && spOff.ep) {
+      spOff.ep = null;
+      var u2 = new URL(window.location.href);
+      u2.searchParams.set("cfg", demoKeyOf(demoFix(spOff)));
+      window.history.replaceState(null, "", u2);
+    }
     epPlace(true);
+    var ep = sp && sp.check === "errors" && demoErrIn(sp, "ep") && mounted && mounted.el.isConnected ? document.querySelector("[data-cfg-ep]") : null;
+    if (ep && !ep.hidden) {
+      [["#se-cfg-ep-rate", DEMO_ERR.rate], ["#se-cfg-ep-min", DEMO_ERR.epMin], ["#se-cfg-ep-max", DEMO_ERR.epMax]].forEach(function (f) {
+        var inp = ep.querySelector(f[0]);
+        if (inp) { inp.value = f[1]; inp.dispatchEvent(new Event("blur")); }
+      });
+    }
   });
   // Resubmitted (the "New" mark goes, the card turns read-only with the tab) or edit mode on / off: card in its place again.
   window.SmartEnroll.on("status-change", function () { if (epOn()) epPlace("auto"); });

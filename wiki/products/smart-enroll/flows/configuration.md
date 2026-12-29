@@ -75,3 +75,23 @@ accelerate payments from buyers on approved invoices, in exchange for a discount
   returns to the select either way. In a Submit scenario nothing is persisted (`se_app_v1` unchanged).
 - Error text for max < min (not drawn; agent-written copy accepted by the product owner 2026-11-25): "Max. invoice amount must be greater than Min. invoice amount."
 - A bank added from "Add New Bank Account" is selected in the list automatically; Save stores it (Andrian 2026-12-07).
+- **Demo: Configuration scenario + Supply Chain Financing** (2026-12-24): while `?cfg=` runs, adding Supply Chain Financing
+  fills the new Early Payment Preferences card from the running preset (Filled → sample rate 2.5 / min 10 / max 45,
+  TODO(confirm) values; Empty → empty; Errors → its errors), so "Scenario: Filled" stays true; removing it drops the card.
+  Reset this tab gives back the user's own Configuration and Early Payment values (the card's values only while the add-on
+  is still added); the add-on itself stays as the user left it. See application-shell.md, demo controls.
+- **Demo: two form groups** (Andrian 2026-12-24, supersedes "Filled fills the card"): the panel has **Payment Preferences
+  (AP/AR)** Empty / Filled and, only while Supply Chain Financing is added, **Early Payment (Supply Chain Financing)** Empty /
+  Filled; then Validation (Errors go to the filled section(s), to both when neither is filled) and View (Read-only needs both
+  filled, no errors). Pill: "Filled" / "Empty" without SCF, "AP/AR filled · SCF empty" with it (+ " · Errors" / " · Read-only").
+  Adding SCF while a preset runs keeps AP/AR and starts Early Payment Empty (unless picked; written into `?cfg=` so a reload
+  keeps it) → the Configuration tab gets the new-section dot until Early Payment is filled. URL
+  `?cfg=<empty|filled>[.ep-<empty|filled>].<ok|errors>.<edit|ro>`; old links without `ep-` → Early Payment follows the form
+  (`cfg=filled` = both filled).
+
+- **Demo status (Andrian 2026-12-24):** this tab's scenario presets keep the application status; only View Read-only holds
+  Pending Approval while it runs (see application-shell.md, "Tab presets keep the application status").
+
+**Removing Supply Chain Financing while a Configuration scenario runs** (2026-12-29): the `ep-…` part leaves `?cfg=` at once
+(e.g. `filled.ep-empty.ok.edit` → `filled.ok.edit`), the AP/AR part keeps running.
+

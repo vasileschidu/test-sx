@@ -2190,7 +2190,9 @@ window.SmartEnrollConnectors = (function () {
 
   // Bank names a scenario seeds ("" = Action Required). Single source for seedDemo and the panel's chips.
   function demoBankNames(sp) {
-    if (sp.n === 2) return ["", "Payroll account"]; // legacy "demo"
+    // 2 banks (2026-12-24: the panel's Bank account segment has 0 / 1 / 2 / 3, so the "ERP + 2 banks" quick scenario shows
+    // as picked); mixed = the legacy "demo" pair.
+    if (sp.n === 2) return sp.bank === "connected" ? ["Operating Account", "Payroll Account"] : sp.bank === "action" ? ["", ""] : ["", "Payroll account"];
     if (sp.n === 3) return sp.bank === "connected" ? ["Operating Account", "Savings Account", "Payroll Account"] : sp.bank === "action" ? ["", "", ""] : ["Operating Account", "", "Payroll Account"];
     if (sp.n === 1) return [sp.bank === "action" ? "" : "Operating Account"];
     return [];
@@ -2231,7 +2233,7 @@ window.SmartEnrollConnectors = (function () {
   }
 
   // Scenario panel model (Andrian 2026-12-03): src none | erp | batch | api, erp pending | connected | switching (| empty),
-  // n 0 | 1 | 3 banks, bank connected | action | mixed. Key = "<src>.<erp|->.<n>.<bank|->", e.g. "erp.pending.3.mixed";
+  // n 0 | 1 | 2 | 3 banks, bank connected | action | mixed. Key = "<src>.<erp|->.<n>.<bank|->", e.g. "erp.pending.3.mixed";
   // the old pill keys still resolve (DEMO_LEGACY).
   var DEMO_LEGACY = {
     "erp-empty": { src: "erp", erp: "empty" }, "erp-pending": { src: "erp", erp: "pending" }, "erp-connected": { src: "erp", erp: "connected" },
@@ -2244,7 +2246,7 @@ window.SmartEnrollConnectors = (function () {
     key = DEMO_ALIASES[key] || key;
     var raw = DEMO_LEGACY[key];
     if (!raw) {
-      var m = /^(none|erp|batch|api)\.([a-z]+|-)\.([013])\.([a-z]+|-)$/.exec(key || "");
+      var m = /^(none|erp|batch|api)\.([a-z]+|-)\.([0-3])\.([a-z]+|-)$/.exec(key || "");
       if (!m) return null;
       raw = { src: m[1], erp: m[2] === "-" ? null : m[2], n: +m[3], bank: m[4] === "-" ? null : m[4] };
     }
@@ -2255,7 +2257,7 @@ window.SmartEnrollConnectors = (function () {
     return sp;
   }
   function demoKey(sp) {
-    return sp.src + "." + (sp.src === "erp" ? sp.erp || "pending" : "-") + "." + sp.n + "." + (sp.n ? sp.bank || (sp.n === 3 ? "mixed" : C) : "-");
+    return sp.src + "." + (sp.src === "erp" ? sp.erp || "pending" : "-") + "." + sp.n + "." + (sp.n ? sp.bank || (sp.n >= 2 ? "mixed" : C) : "-");
   }
   /** Spec of the current URL (?connectors=); null = My data or an unknown key. */
   function demoSpec() {

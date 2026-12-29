@@ -8,6 +8,7 @@
 //   node tools/ui-qa/code-audit.mjs --pages src/pages/dashboard/vendors.html[,…]
 //        [--scope "main"] [--viewports 1440,390] [--dark] [--files <changed files>] [--out dir]
 //        [--init <js file>]  (runs before every page, e.g. to seed localStorage for a demo case)
+// Controls inside [data-qa-ignore-overlap] (prototype-only floating dev controls, e.g. SE #se-demo-bar) skip controls-overlap.
 import fs from "node:fs";
 import path from "node:path";
 import { execSync } from "node:child_process";
@@ -91,7 +92,8 @@ const MEASURE = ({ scope, SPACING, RADIUS, FONT, PALETTE }) => {
     }
     return b;
   };
-  const ctrls = [...root.querySelectorAll("button, input:not([type=hidden]), select, a[href]")].filter(vis).map((el) => [el, clip(el)]).filter(([, r]) => r.right - r.left > 1 && r.bottom - r.top > 1);
+  // [data-qa-ignore-overlap]: prototype-only dev controls that float over the page by design (e.g. SE #se-demo-bar).
+  const ctrls = [...root.querySelectorAll("button, input:not([type=hidden]), select, a[href]")].filter(vis).filter((el) => !el.closest("[data-qa-ignore-overlap]")).map((el) => [el, clip(el)]).filter(([, r]) => r.right - r.left > 1 && r.bottom - r.top > 1);
   for (let i = 0; i < ctrls.length; i++) for (let j = i + 1; j < ctrls.length; j++) {
     const [a, ra] = ctrls[i], [b, rb] = ctrls[j];
     if (a.contains(b) || b.contains(a) || a.closest("label") === b.closest("label") && a.closest("label")) continue;

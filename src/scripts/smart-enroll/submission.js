@@ -14,7 +14,8 @@
  *                       tabs, Configuration) holds the tab's page header (SmartEnroll.tabHeader) + own form (SmartEnroll.tabBody);
  *                       no Connectors row)
  *                     → 3 "Authorized Signatory Attestation" (Are you authorized to sign? Yes → Provide additional details (stacked
- *                       over Submit) → Accept the terms (T&C + Privacy) → Next; No → Send to an authorized signatory (stacked) →
+ *                       over Submit; Personal Details per 29991:56044: Full Name, Date of Birth, Nationality (US for a new answer),
+ *                       ID, ID Number, ID Issuing Country (= Ownership's fields), Upload Government ID; then Address, Contact) → Accept the terms (T&C + Privacy) → Next; No → Send to an authorized signatory (stacked) →
  *                       Request sent) → 4 "Your information has been received!" →
  *                     SmartEnroll.setStatus('pending-approval').
  *                     While a signer request is open: amber "Waiting for signature" box under the status box (Resend, demo email
@@ -28,7 +29,7 @@
  *                                       note, requestedBy: { name, role, email }, sentAt, summary: [{ title, rows: [[label, value]] }],
  *                                       status: 'pending' | 'signed' | 'void', signedBy, confirmedAt, applied } } }
  *                                     localStorage (not sessionStorage) so the signer's tab and the applicant's tab share it.
- *   sessionStorage se_submission_v1   { <businessId>: { choice: 'yes' | 'no', details, dda (unused since 29621:11095), reviewed: {terms, privacy},
+ *   sessionStorage se_submission_v1   { <businessId>: { choice: 'yes' | 'no', details (… idType, idNumber, idCountry; an older govIdNumber is read as idNumber), dda (unused since 29621:11095), reviewed: {terms, privacy},
  *                                       agreed: {terms, privacy}, submittedAt } }
  *
  * API: window.SmartEnrollSubmission = { open(), missingTabs(), request(), reset() } (application page only).
@@ -717,7 +718,10 @@
     // the sides. Width: Andrian 2026-12-04: max 1280 (Figma draws 1656 for Steps 1-2, 1340 for Steps 3-4) for every step.
     // Sub-dialogs (details, signer) 512 (Modal 29621:29289).
     var PANEL = "relative flex w-full flex-col rounded-lg bg-white shadow-xl dark:bg-gray-900 dark:ring-1 dark:ring-white/10";
-    var STEP_SIZE = "sm:my-6.5 sm:max-h-[calc(100dvh-(--spacing(25)))] sm:max-w-[min(--spacing(320),calc(100%-(--spacing(10))))]";
+    // Demo on (prototype): the Submit scenario row floats bottom-right over the dialog (shell.js renderDemo) — the dialog
+    // keeps 64 below for it (phones: scroll room). The scenario panel floats over it and never moves it (shell subPlacePanel).
+    var STEP_SIZE = "sm:my-6.5 sm:max-h-[calc(100dvh-(--spacing(25)))] sm:max-w-[min(--spacing(320),calc(100%-(--spacing(10))))]" +
+      " in-data-se-demo-sub:mb-16 sm:in-data-se-demo-sub:mb-10 sm:in-data-se-demo-sub:max-h-[calc(100dvh-(--spacing(29)))]";
     var SIZES = { wide: STEP_SIZE, mid: STEP_SIZE, narrow: "max-w-lg" };
     function sizeOf(size) { return size === true ? "narrow" : size || "wide"; }
 
@@ -1337,6 +1341,17 @@
     function nationalityOptions() {
       return (nat() ? nat().countries : []).map(function (c) { return { value: c.value, label: c.label, icon: nat().flag(c), title: true }; });
     }
+    // ID / ID Number / ID Issuing Country (Figma 29991:56044, replaces "Government ID Number") = the Ownership fields:
+    // same ID type list and labels (SmartEnrollNationality.idTypes: no SSN when the Address Country is UK / Canada) and
+    // every country with its flag for the issuing country.
+    function idTypeOptions(code) {
+      return (nat() && nat().idTypes ? nat().idTypes(code) : []).map(function (t) { return { value: t.value, label: t.label }; });
+    }
+    function idTypeHtml(d) {
+      var opts = idTypeOptions(d.country);
+      if (opts.every(function (o) { return o.value !== d.idType; })) d.idType = "";
+      return selectField("se-sub-idType", "ID", d.idType, opts, "Select ID type");
+    }
 
     function selectField(id, label, value, options, placeholder) {
       var opts = options.map(function (o) {
@@ -1354,14 +1369,16 @@
     }
 
     function group(title, html) {
-      return '<section class="shrink-0 overflow-hidden rounded-lg border border-gray-200 dark:border-white/10">' +
-        '<h4 class="border-b border-gray-200 bg-gray-50 px-3 py-2 type-title-small text-default dark:border-white/10 dark:bg-white/5">' + esc(title) + "</h4>" +
-        '<div class="flex flex-col gap-4 p-3">' + html + "</div></section>";
+      // Figma 29991:56044: 1px inside stroke, p-16, head px-16 → a ring (takes no width) keeps fields 432 in a 464 card.
+      return '<section class="shrink-0 overflow-hidden rounded-lg ring-1 ring-gray-200 dark:ring-white/10">' +
+        '<h4 class="border-b border-gray-200 bg-gray-50 px-4 py-2 type-title-small text-default dark:border-white/10 dark:bg-white/5">' + esc(title) + "</h4>" +
+        '<div class="flex flex-col gap-4 p-4">' + html + "</div></section>";
     }
 
     var DETAIL_FIELDS = [
       { key: "fullName", label: "Full Name" }, { key: "dob", label: "Date of Birth" }, { key: "nationality", label: "Nationality", select: true },
-      { key: "govIdNumber", label: "Government ID Number" }, { key: "country", label: "Country", select: true },
+      { key: "idType", label: "ID", select: true }, { key: "idNumber", label: "ID Number" },
+      { key: "idCountry", label: "ID Issuing Country", select: true }, { key: "country", label: "Country", select: true },
       { key: "address1", label: "Address Line 1" }, { key: "city", label: "City" }, { key: "state", label: "State / Province", select: true },
       { key: "zip", label: "Zip / Postal Code" }, { key: "phone", label: "Phone Number" },
     ];
@@ -1369,19 +1386,25 @@
     function renderDetails() {
       var a = applicant();
       var saved = sub().details;
-      details = JSON.parse(JSON.stringify(saved || { fullName: a.name, dob: "", nationality: "", govIdNumber: "", govId: [], country: "US", address1: "", address2: "", city: "", state: "", zip: "", phone: a.phone }));
+      // A new answer starts with Nationality = United States (Figma 29991:56044, Ownership `initial: "US"`); saved ones keep theirs.
+      details = JSON.parse(JSON.stringify(saved || { fullName: a.name, dob: "", nationality: "US", idType: "", idNumber: "", idCountry: "", govId: [], country: "US", address1: "", address2: "", city: "", state: "", zip: "", phone: a.phone }));
       details.country = countryOf(details.country); // older answers could hold MX (the Figma list)
       if (nat()) details.nationality = nat().code(details.nationality); // older answers: free text ("American")
+      if (details.govIdNumber && !details.idNumber) details.idNumber = details.govIdNumber; // older answers: "Government ID Number"
+      delete details.govIdNumber;
+      if (nat()) details.idCountry = nat().code(details.idCountry);
       var body =
         // No inner scroller: the whole dialog scrolls in its OBModal layer (SUB_PANEL).
-        '<form id="se-sub-details" novalidate class="flex flex-col gap-4 px-4 py-5 sm:px-5">' +
+        '<form id="se-sub-details" novalidate class="flex flex-col gap-4 px-4 py-5 sm:px-6">' +
         group("Personal Details",
           textField({ id: "se-sub-fullName", label: "Full Name", value: details.fullName, placeholder: "e.g. Johnny Anderson", autocomplete: "name" }) +
           textField({ id: "se-sub-dob", label: "Date of Birth", value: details.dob, placeholder: "MM-DD-YYYY", inputmode: "numeric", maxlength: 10, autocomplete: "bday", calendar: true }) +
           (nat()
             ? selectField("se-sub-nationality", "Nationality", details.nationality, nationalityOptions(), "Select nationality")
             : textField({ id: "se-sub-nationality", label: "Nationality", value: details.nationality, placeholder: "e.g. American" })) +
-          textField({ id: "se-sub-govIdNumber", label: "Government ID Number", value: details.govIdNumber, placeholder: "AAA - GG - SSSS" }) +
+          '<div data-sub-idtype class="flex flex-col">' + idTypeHtml(details) + "</div>" +
+          textField({ id: "se-sub-idNumber", label: "ID Number", value: details.idNumber, placeholder: "Enter ID number", autocomplete: "off" }) +
+          selectField("se-sub-idCountry", "ID Issuing Country", details.idCountry, nationalityOptions(), "Select country") +
           '<div class="flex flex-col gap-1"><p id="se-sub-govid-label" class="flex items-baseline gap-2"><span class="' + F().LABEL + '">Upload Government ID</span><span class="' + F().HELPER + '">Passport, DL</span></p>' +
           '<div data-sub-govid></div></div>') +
         group("Address",
@@ -1434,6 +1457,14 @@
       box.innerHTML = geoHtml(details);
       var phone = detailInput("phone");
       if (phone && geo()) phone.placeholder = geo().phonePlaceholder(details.country);
+      // ID type list follows the Country (Ownership rule): redraw only when the list changes (UK / Canada = no SSN).
+      var idBox = subDlg.querySelector("[data-sub-idtype]");
+      var idTrigger = detailInput("idType");
+      if (idBox && idBox.querySelectorAll("el-option").length !== idTypeOptions(details.country).length) {
+        var idErr = idTrigger && idTrigger.getAttribute("aria-invalid") === "true";
+        idBox.innerHTML = idTypeHtml(details);
+        if (idErr && !details.idType) validateDetail(DETAIL_FIELDS.filter(function (x) { return x.key === "idType"; })[0]);
+      }
     }
 
     // Field + calendar button + calendar card are one unit: no "required" error while picking; validated once focus left
@@ -1766,7 +1797,7 @@
       backdrop.addEventListener("keydown", function (event) {
         if (event.key === "Escape" && listOpen) event.stopPropagation();
       });
-      // Enter on a closed select (Country, Nationality, State in the details form): el-select would submit the form (Save).
+      // Enter on a closed select (Nationality, ID, ID Issuing Country, Country, State in the details form): el-select would submit the form (Save).
       // Open the list instead, as ArrowDown does (date-picker.js does the same for Month / Year).
       backdrop.addEventListener("keydown", function (event) {
         var t = event.target;
@@ -1841,7 +1872,7 @@
       } else if (sp.signer !== "ask") { // ask = "Are you authorized to sign?" not answered yet
         st.choice = "yes";
         st.details = {
-          fullName: a.name, dob: "04-12-1980", nationality: "US", govIdNumber: "X1234567",
+          fullName: a.name, dob: "04-12-1980", nationality: "US", idType: "drivers-license", idNumber: "X1234567", idCountry: "US",
           govId: [{ name: "passport.pdf", size: 245760, type: "PDF" }], country: "US", address1: "120 Harbor View Drive", address2: "",
           city: "Portland", state: "Oregon", zip: "97209", phone: a.phone,
         };
