@@ -22,6 +22,7 @@
     <script src="../../scripts/theme-init.js?v=20261211lt"></script>
     <!-- Demo switch state before the first paint (shell.js DEMO_ON_KEY): on phones the tab strip makes room for the scenario
          pill on the card's top edge, so nothing shifts when the pills draw. -->
+    <script>setTimeout(function () { document.documentElement.setAttribute("data-se-drawn", ""); }, 1500); // the old page never stays longer (see @view-transition below)</script>
     <script>try { if (localStorage.getItem("se_demo_on_v1") === "1") document.documentElement.setAttribute("data-se-demo", ""); } catch (e) {}</script>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <!-- Hard-refresh flash (Andrian 2026-12-07): the business menu popover showed top-left for a moment. Cause: shell.js
@@ -33,11 +34,13 @@
       el-popover:not(:defined), el-options:not(:defined), el-menu:not(:defined), el-dialog:not(:defined) { display: none; }
       /* Demo scenario switches navigate with location.replace (shell.js scnReload): crossfade old → new page instead of a
          white flash (2026-12-15). Same-origin only; nothing with reduced motion. The new page is live under the
-         transition but draws its tab ~100 ms after the first frame (data fetched first): the old page holds for 150 ms,
-         then the crossfade (150 ms), so the empty shell frame is never seen. */
+         transition but draws its tab later (data fetched first): the old page holds still until shell.js marks the new one
+         as drawn (html[data-se-drawn], scnMarkDrawn: layout steady, at most 1.5 s), then one crossfade. A fixed delay showed
+         the page building up and the demo controls jumping (2026-12-29). */
       @media (prefers-reduced-motion: no-preference) {
         @view-transition { navigation: auto; }
-        ::view-transition-old(root), ::view-transition-new(root) { animation-delay: 150ms; animation-duration: 150ms; }
+        ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 250ms; animation-timing-function: ease-in-out; animation-play-state: paused; }
+        html[data-se-drawn]::view-transition-group(root), html[data-se-drawn]::view-transition-old(root), html[data-se-drawn]::view-transition-new(root) { animation-play-state: running; }
       }
     </style>
     <style type="text/tailwindcss">
@@ -64,7 +67,7 @@
     <script src="../../scripts/shared.js?v=20261208td3" defer></script>
     <script src="../../scripts/smart-enroll/buttons.js?v=20261204lib3" defer></script>
     <script src="../../scripts/smart-enroll/file-upload.js?v=20261207fuhas1" defer></script>
-    <script src="../../scripts/smart-enroll/shell.js?v=20261229e" defer></script>
+    <script src="../../scripts/smart-enroll/shell.js?v=20261229sec9" defer></script>
     <!-- Tab scripts: each registers its tab with SmartEnroll.registerTab -->
     <script src="../../scripts/smart-enroll/invite.js?v=20261204lib3" defer></script>
     <script src="../../scripts/smart-enroll/business-information.js?v=20261224dba" defer></script>

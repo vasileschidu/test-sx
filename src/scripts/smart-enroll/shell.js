@@ -19,6 +19,7 @@
  * different tabs stack (several params at once, one snapshot of the user's data: syncTabDemos). Panel foot: "Reset this
  * tab" (ends only this tab's scenario; disabled on My data) + "Reset all tabs" link (every scenario + the Status demo, the
  * user's data back byte for byte; disabled when nothing runs).
+ * From 1280 px the open tab's panel is shown as section controls next to what they change (secHtml, 2026-12-29).
  * Card heading: tab.cardTitle || tab.title (smart-enroll.json); the tab strip and prev/next always use tab.title.
  *
  * API (window.SmartEnroll) — for the tab tasks (T2+):
@@ -3112,6 +3113,7 @@ window.SmartEnroll = (function () {
   // isn't fully visible. Focus never moves.
   var SCN_SCROLL_KEY = "se_demo_scenario_scroll";
   function scnScrollTarget(name, value) {
+    if (secOn()) return; // section controls sit next to what they change: the page stays still
     var tab = { "bi": "business-information", "fin": "financial", "cb": "transactional", "own": "ownership" }[name.split("-")[0]];
     var to = null;
     if (name === "bi-form" || name === "cb-tx" || name === "fin-ans" || name === "fin-form") to = value === "missing" ? "error" : name === "fin-ans" ? "[data-ms-yn]" : "top";
@@ -3277,7 +3279,7 @@ window.SmartEnroll = (function () {
   // Manual sections of the Financial / Cross-Border panels: segmented controls (scnSegmented) whose every option is an
   // existing preset key. SCN_SEG[name][value] = preset key; segOf(kind, key) = which option each control shows for a preset.
   var SCN_SEG = {
-    "fin-proc": { picker: "picker", prysym: "prysym-no", own: "own" },
+    "fin-proc": { picker: "picker", prysym: "prysym-no", own: "own", discard: "discard" }, // discard: section controls only (secHtml)
     "fin-own": { empty: "own", filled: "own-filled" },
     "fin-ans": { no: "prysym-no", yes: "prysym-yes", filled: "prysym-filled", missing: "missing" },
     "fin-terms": { none: "att-none", reviewed: "terms-agreed", accepted: "terms-accepted", signer: "signer-filled", sent: "terms-sent" },
@@ -3556,6 +3558,132 @@ window.SmartEnroll = (function () {
         })).concat(biImg() ? ["Icon & Logo"] : []).concat(biView() ? ["Read-only"] : []).join(" · ");
       })()) + "</div>";
   }
+  // Section controls (2026-12-29): instead of one panel over the tabs, each scenario group floats on the right, on the line
+  // above the section it changes; the whole-tab ones (Form, Errors, Read-only, Reset) on the card's top edge. Built FROM the
+  // tab's panel (same radios, values, disabled options and notes), so the scenario rules live in one place: a new panel group
+  // only needs a row in SEC_PLACE (without one it goes to the card's top edge). Under 1280 px the panel stays (no room). They
+  // sit in the scenario slot, never inside the tab panel: a tab re-render would drop them and a pick would count as the user's
+  // own edit; scnPlaceSections lines them up. The Quick scenario lists are left out: the groups reach the same states.
+  var SEC_CHIP = "flex h-8 items-center gap-1 rounded-lg bg-white p-1 text-xs/4 shadow-lg ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10";
+  var SEC_LABEL = "pr-1 pl-2 font-medium whitespace-nowrap text-gray-500 dark:text-gray-400";
+  var SEC_OPTION = "flex h-6 cursor-pointer items-center rounded-md px-2 font-medium whitespace-nowrap text-gray-700 hover:bg-gray-100 hover:text-gray-900 active:bg-gray-200 has-checked:bg-blue-50 has-checked:text-blue-700 has-disabled:cursor-not-allowed has-disabled:bg-transparent has-disabled:text-gray-400 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:active:bg-white/15 dark:has-checked:bg-blue-400/15 dark:has-checked:text-blue-300 dark:has-focus-visible:outline-blue-500 dark:has-disabled:bg-transparent dark:has-disabled:text-gray-500";
+  var SEC_RESET = "flex h-6 cursor-pointer items-center rounded-md px-2 font-medium whitespace-nowrap text-gray-700 hover:bg-gray-100 hover:text-gray-900 active:bg-gray-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent aria-disabled:text-gray-400 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:active:bg-white/15 dark:focus-visible:outline-blue-500 dark:aria-disabled:hover:bg-transparent dark:aria-disabled:text-gray-500";
+  // Several groups at one place stack, one row each with a line between, labels and options in columns (a single long row was hard to read).
+  var SEC_STACK = "grid grid-cols-[auto_auto] rounded-lg bg-white text-xs/4 shadow-lg ring-1 ring-gray-900/10 dark:bg-gray-800 dark:ring-white/10";
+  var SEC_LINE = '<span aria-hidden="true" class="mx-1 h-4 w-px shrink-0 bg-gray-200 dark:bg-white/10"></span>';
+  // group name (se-scn-<name>) → [place (secAnchor), label (default: the group's title), [on, off, switch label]].
+  // A switch only where the group is a plain on / off; everything else = segments.
+  var SEC_PLACE = {
+    "bi-form": ["top"], "bi-view": ["top", "", ["ro", "edit", "Read-only"]], "bi-img": ["bi-images", "", ["uploaded", "empty", "Icon & Logo uploaded"]],
+    "bi-g0": ["bi-country"], "bi-g1": ["bi-dba"],
+    "own-view": ["top", "", ["ro", "edit", "Read-only"]], "own-owners": ["head", "Owners"], "own-type": ["head", "Type"], "own-share": ["head", "Share"],
+    "own-country": ["own-total", "Address"], "own-total": ["own-total", "Total"], "own-doc": ["own-doc", "", ["doc", "nodoc", "Document attached"]],
+    "src": ["conn-source"], "erp": ["conn-source"], "n": ["conn-bank", "Banks"], "bank": ["conn-bank", "Status"],
+    "fx": ["conn-fx"], "fx-step": ["conn-fx", "Step"], "fx-view": ["conn-fx", "View"],
+    "cfg-check": ["top", "", ["errors", "ok", "Errors"]], "cfg-view": ["top", "", ["ro", "edit", "Read-only"]], "cfg-form": ["cfg-form", "AP/AR"], "cfg-ep": ["cfg-ep", "Early Payment"],
+    "fin-form": ["top"], "fin-late": ["head"], "fin-proc": ["fin-proc"], "fin-own": ["fin-own"], "fin-ans": ["fin-ans"], "fin-terms": ["fin-terms"],
+    "bplan-check": ["top", "", ["errors", "ok", "Errors"]], "bplan-view": ["top", "", ["ro", "edit", "Read-only"]], "bplan-late": ["head"],
+    "bplan-file": ["bplan-file", "", ["attached", "empty", "Plan attached"]], "bplan-creator": ["bplan-creator"],
+    "cb-tx": ["top"], "cb-late": ["head"], "cb-act": ["cb-act"]
+  };
+  function secOn() { return window.matchMedia("(min-width: 80rem)").matches; }
+  function secLabel(t) { return '<span aria-hidden="true" class="' + SEC_LABEL + '">' + esc(t) + "</span>"; }
+  // g = { name, title, note, options: [{ value, text, checked, disabled }] } read from the panel.
+  function secSegments(g, label, stacked, row) {
+    // role=group, not <fieldset>: a fieldset can't be a subgrid
+    return '<div data-se-sec-row role="radiogroup" aria-label="Demo: ' + esc(g.title) + '" class="' + (stacked ? "col-span-2 grid grid-cols-subgrid px-1.5 py-1" + (row ? " border-t border-gray-200 dark:border-white/10" : "") : "flex gap-1") + ' items-center">' + secLabel(label || g.title) + '<div class="flex items-center gap-1">' + g.options.map(function (o) {
+      return '<label class="' + SEC_OPTION + '"' + (o.disabled && g.note ? ' title="' + esc(g.note) + '"' : "") + '><input type="radio" name="se-scn-' + g.name + '" value="' + esc(o.value) + '"' + (o.checked ? " checked" : "") + (o.disabled ? " disabled" : "") + ' class="sr-only">' + esc(o.text) + "</label>";
+    }).join("") + "</div></div>";
+  }
+  function secSwitch(g, sw, icon) {
+    var opt = function (v) { return g.options.filter(function (o) { return o.value === v; })[0] || {}; };
+    var on = !!opt(sw[0]).checked, off = !on && !!opt(sw[0]).disabled;
+    return '<label' + (off && g.note ? ' title="' + esc(g.note) + '"' : "") + ' class="flex h-6 items-center gap-2 rounded-md pr-1 font-medium whitespace-nowrap ' + (off ? "cursor-not-allowed text-gray-400 dark:text-gray-500" : "cursor-pointer text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white") + '">' + (icon ? secLabel(sw[2]) : '<span class="pl-1.5">' + esc(sw[2]) + "</span>") +
+      '<span class="group relative inline-flex h-5 w-9 shrink-0 rounded-full bg-gray-200 p-0.5 inset-ring inset-ring-gray-900/5 outline-offset-2 outline-blue-600 transition-colors duration-200 ease-in-out has-checked:bg-blue-600 has-focus-visible:outline-2 has-disabled:opacity-50 motion-reduce:transition-none dark:bg-white/10 dark:inset-ring-white/10 dark:outline-blue-500 dark:has-checked:bg-blue-500">' +
+      '<span class="size-4 rounded-full bg-white shadow-xs ring-1 ring-gray-900/5 transition-transform duration-200 ease-in-out group-has-checked:translate-x-4 motion-reduce:transition-none"></span>' +
+      '<input type="checkbox" role="switch" name="se-scn-' + g.name + '" data-on="' + sw[0] + '" data-off="' + sw[1] + '" aria-label="Demo: ' + esc(sw[2]) + '"' + (on ? " checked" : "") + (off ? " disabled" : "") + ' class="absolute inset-0 size-full cursor-pointer appearance-none focus:outline-hidden disabled:cursor-not-allowed"></span></label>';
+  }
+  /** The open tab's scenario panel (its HTML) as section controls; "" when the tab has none. */
+  function secHtml(panelHtml) {
+    if (!panelHtml) return "";
+    var t = document.createElement("template");
+    t.innerHTML = panelHtml;
+    var places = { top: [] };
+    t.content.querySelectorAll("[data-se-scn-group]").forEach(function (f) {
+      var name = f.getAttribute("data-se-scn-group"), sec = f.closest("section");
+      var g = { name: name, title: f.querySelector("legend").textContent, note: [].map.call(sec ? sec.querySelectorAll("p") : [], function (p) { return p.textContent; }).join(" "),
+        options: [].map.call(f.querySelectorAll("label"), function (l) {
+          var i = l.querySelector("input"), full = l.querySelector(".max-sm\\:sr-only");
+          return { value: i.value, text: i.value === "missing" ? "Errors" : (full || l).textContent.trim(), checked: i.hasAttribute("checked"), disabled: i.hasAttribute("disabled") };
+        }) };
+      // "Change processor warning" was only in Financial's Quick scenario list, left out here: an option of Processor.
+      if (name === "fin-proc") {
+        var warn = new URLSearchParams(window.location.search).get("financial") === "discard";
+        if (warn) g.options.forEach(function (o) { o.checked = false; });
+        g.options.push({ value: "discard", text: "Change warning", checked: warn });
+      }
+      var at = SEC_PLACE[name] || ["top"];
+      (places[at[0]] = places[at[0]] || []).push(function (stacked, row) { return at[2] ? secSwitch(g, at[2], !row) : secSegments(g, at[1], stacked, row); });
+    });
+    var rst = t.content.querySelector("[data-se-scn-reset]");
+    if (rst) { var rstHtml = '<button type="button" data-se-scn-reset="' + rst.getAttribute("data-se-scn-reset") + '"' + (rst.getAttribute("aria-disabled") === "true" ? ' aria-disabled="true"' : "") + ' aria-label="Reset this tab\'s scenario" class="' + SEC_RESET + '">' + (places.top.length ? "Reset" : "Reset this tab") + "</button>"; places.top.push(function () { return rstHtml; }); }
+    try { window.sessionStorage.setItem(SCN_OPEN_KEY, "0"); } catch (err) { /* private mode */ } // a panel (narrow window) starts closed
+    return Object.keys(places).map(function (k) {
+      var stacked = k !== "top" && places[k].length > 1; // the card's top edge has no room for rows: one line
+      return '<div data-se-sec="' + k + '" class="' + (stacked ? SEC_STACK : SEC_CHIP) + (k === "top" ? "" : " invisible absolute top-0 right-0 -translate-y-1/2") + '">' + places[k].map(function (f, i) { return f(stacked, i); }).join(stacked ? "" : SEC_LINE) + "</div>";
+    }).join("");
+  }
+  // The line (viewport y) each place sits on, clear of the fields and buttons around it; null = section not on screen: hidden.
+  function secAnchor(key, rows) { // rows = groups stacked there
+    var root = document.getElementById("se-panel-" + state.activeTab);
+    var q = function (s) { var e = root && root.querySelector(s); return e && e.getClientRects().length ? e : null; };
+    var top = function (e, d) { return e ? e.getBoundingClientRect().top + (d || 0) : null; };
+    var bottom = function (e, d) { return e ? e.getBoundingClientRect().bottom + (d || 0) : null; };
+    var up = function (e, s) { return e && e.closest(s); };
+    var el;
+    switch (key) {
+      case "head": el = document.querySelector("[data-se-title]"); return bottom(el && el.parentElement.parentElement, rows > 2 ? 18 : 0); // line under the tab's title
+      case "bi-images": el = q("[data-se-bi-images]"); return top(el && el.previousElementSibling);
+      case "bi-country": el = q("[data-se-bi-structure]"); return top(el && el.parentElement.parentElement.previousElementSibling);
+      case "bi-dba": return bottom(up(q("[data-se-bi-dba-group]"), ".rounded-lg"), 8); // under the box: Yes / No is at its top
+      case "own-total": return bottom(q("[data-own-total]"), rows > 1 ? 37 : 24);
+      case "own-doc": return top(q('[data-own-upload="se-own-orgdoc"]'), -16);
+      case "conn-source": return top(q("section"), rows > 1 ? -21 : -4);
+      case "conn-bank": return top(q('section[aria-labelledby="sec-bank-title"]') || root && root.querySelectorAll("section")[1], rows > 1 ? -21 : -4);
+      case "conn-fx": return top(q('section[aria-labelledby="sxb-fx-title"]'), rows > 1 ? -21 : -4);
+      case "cfg-form": return top(q('section[aria-labelledby="se-cfg-title"]'), -4);
+      case "cfg-ep": return top(q('section[aria-labelledby="se-cfg-ep-title"]'), -4);
+      case "fin-proc": // the divider above the picker, or the "Current option" box
+        el = q('section[aria-label="Business and Financial Information"]');
+        el = el && el.nextElementSibling;
+        return top(el, el && el.getBoundingClientRect().height > 4 ? -8 : 0);
+      case "fin-own": return top(q('section[aria-labelledby="ms-own-processing-title"]'), -16);
+      case "fin-ans": return top(q('section[aria-labelledby="ms-processing-title"]'), -16);
+      case "fin-terms": return top(q("[data-ms-attestation]"), -32);
+      case "bplan-file": el = q("[data-se-body] > div"); return bottom(el && el.children[0], 10);
+      case "bplan-creator": el = q("[data-se-body] > div"); return bottom(el && el.children[1], 8);
+      case "cb-act": el = q("[data-sxb-yn]"); return bottom(up(el, "[data-se-body] > div > div"), 8);
+    }
+    return null;
+  }
+  var secObserver = null;
+  function scnPlaceSections() {
+    var slot = document.querySelector('[data-se-demo-slot="scenario"]');
+    if (!slot) return;
+    if (!slot.querySelector("[data-se-sec]")) { slot.style.right = ""; return; }
+    // Right edge = the Demo switch's (#se-demo-bar, right-4 of the window), at every width.
+    var sw = document.getElementById("se-demo-switch");
+    if (sw) slot.style.right = Math.round(slot.offsetParent.getBoundingClientRect().right - sw.getBoundingClientRect().right) + "px";
+    var base = slot.getBoundingClientRect().top;
+    slot.querySelectorAll("[data-se-sec]:not([data-se-sec=top])").forEach(function (el) {
+      var y = secAnchor(el.getAttribute("data-se-sec"), el.querySelectorAll("[data-se-sec-row]").length);
+      el.classList.toggle("invisible", y == null);
+      if (y != null) el.style.top = Math.round(y - base) + "px";
+    });
+    var panels = document.querySelector("[data-se-panels]");
+    if (!secObserver && panels && window.ResizeObserver) { secObserver = new ResizeObserver(scnPlaceSections); secObserver.observe(panels); }
+  }
+
   // Reload with ?bi=<key> (null = My data); one tab demo at a time: a Financial / Cross-Border preset ends.
   // view: true = &biview=ro (read-only), false = edit, undefined = keep; img: true = &biimg=on (Icon & Logo uploaded), same.
   function biApply(key, keepOpen, view, img) {
@@ -3826,12 +3954,29 @@ window.SmartEnroll = (function () {
   // and the open panel's list) is kept in SCN_VIEW_KEY and put back once on the next load, only on the same tab — a plain
   // refresh has no key and starts at the top as before. url: the new address (default: the current one).
   var SCN_VIEW_KEY = "se_demo_scenario_view";
+  var secPicked = null; // the section control just used: { key, top (viewport y) }, it stays under the pointer after the switch
+  function secNote(t) {
+    var el = t.closest && t.closest("[data-se-sec]");
+    secPicked = el ? { key: el.getAttribute("data-se-sec"), top: el.getBoundingClientRect().top } : null;
+  }
+  /** The new page is drawn: height and section controls unchanged for 4 frames → the crossfade may start (application.html). */
+  function scnMarkDrawn() {
+    var root = document.documentElement, last = "", same = 0;
+    var tick = function () {
+      if (root.hasAttribute("data-se-drawn")) return;
+      var sig = root.scrollHeight + "|" + window.scrollY + [].map.call(document.querySelectorAll("[data-se-sec]"), function (e) { var r = e.getBoundingClientRect(); return "|" + Math.round(r.top) + "," + Math.round(r.left); }).join("");
+      same = sig === last ? same + 1 : 0;
+      last = sig;
+      if (same >= 4) root.setAttribute("data-se-drawn", ""); else window.requestAnimationFrame(tick);
+    };
+    window.requestAnimationFrame(tick);
+  }
   function scnReload(url) {
     var href = String(url || window.location.href);
     try {
       var list = document.querySelector("[data-se-scn-panel]:not([hidden]) .overflow-y-auto, [data-se-sub-panel]:not([hidden]) .overflow-y-auto");
       var to = new URL(href, window.location.href).searchParams.get("tab") || state.activeTab;
-      window.sessionStorage.setItem(SCN_VIEW_KEY, JSON.stringify({ tab: to, from: state.activeTab, y: window.scrollY, list: list ? list.scrollTop : 0 }));
+      window.sessionStorage.setItem(SCN_VIEW_KEY, JSON.stringify({ tab: to, from: state.activeTab, y: window.scrollY, list: list ? list.scrollTop : 0, sec: secPicked }));
     } catch (err) { /* private mode */ }
     // Same address as now (history already replaced): Chrome treats that as a reload (no view transition), so mark it.
     if (href === window.location.href) {
@@ -3851,7 +3996,10 @@ window.SmartEnroll = (function () {
     if (!job || job.tab !== state.activeTab || job.from !== state.activeTab) return;
     var tries = 0;
     var apply = function () {
-      if (job.y) window.scrollTo(0, job.y);
+      var y = job.y, el = job.sec && document.querySelector('[data-se-sec="' + job.sec.key + '"]:not(.invisible)');
+      if (el) y = Math.max(0, Math.round(window.scrollY + el.getBoundingClientRect().top - job.sec.top)); // the used control keeps its place
+      if (y !== Math.round(window.scrollY)) window.scrollTo({ top: y, behavior: "instant" });
+      if (job.sec) { if (++tries < 20) window.requestAnimationFrame(apply); return; } // the tab can still grow above it
       var list = document.querySelector("[data-se-scn-panel]:not([hidden]) .overflow-y-auto, [data-se-sub-panel]:not([hidden]) .overflow-y-auto");
       if (list && job.list) list.scrollTop = job.list;
       if (Math.abs(window.scrollY - job.y) > 1 && ++tries < 60) window.requestAnimationFrame(apply);
@@ -4390,6 +4538,7 @@ window.SmartEnroll = (function () {
     if (subDialogOpen) return { status: "", scenario: "", submit: submitDemoHtml() };
     // One scenario panel at a time: Cross-Border (Transactional only), else Connectors (Connectors tab), else Financial.
     var conn = crossBorderDemoHtml() || connectorsDemoHtml() || financialDemoHtml() || businessInfoDemoHtml() || ownershipDemoHtml() || tabScenarioDemoHtml();
+    if (secOn()) conn = secHtml(conn);
     var status =
       '<el-dropdown class="block">' +
       // Andrian 2026-12-08: no "Status:" text — the status's own colour dot (statuses[].tone, as in the menu rows) + its name.
@@ -4477,7 +4626,7 @@ window.SmartEnroll = (function () {
       if (t.closest("[data-se-sub-toggle]")) { subSetOpen(bar, demoQ("[data-se-sub-panel]").hidden); return; }
       if (t.closest("[data-se-sub-close]")) { subSetOpen(bar, false); return; }
       var rst = t.closest("[data-se-scn-reset]");
-      if (rst) { if (rst.getAttribute("aria-disabled") !== "true") scnReset(bar, rst.getAttribute("data-se-scn-reset")); return; }
+      if (rst) { if (rst.getAttribute("aria-disabled") !== "true") secNote(rst), scnReset(bar, rst.getAttribute("data-se-scn-reset")); return; }
       var rsa = t.closest("[data-se-scn-reset-all]");
       if (rsa) { if (rsa.getAttribute("aria-disabled") !== "true") demoResetAll(); return; }
       var api = window.SmartEnrollSubmission;
@@ -4505,6 +4654,9 @@ window.SmartEnroll = (function () {
       if (btn) btn.focus();
     });
     root.addEventListener("change", function (e) {
+      secNote(e.target);
+      // Section switch: takes the panel value of its new side, then goes on as that radio.
+      if (e.target.hasAttribute && e.target.hasAttribute("data-on")) e.target.value = e.target.getAttribute(e.target.checked ? "data-on" : "data-off");
       if (e.target.name && /^se-scn-(bi-|own-(total|owners|type|share|country|doc|view)$|fin-(form|ans|terms)$|cb-tx$)/.test(e.target.name)) scnScrollTarget(e.target.name.replace("se-scn-", ""), e.target.value);
       var subSel = e.target.closest && e.target.closest("[data-se-sub-select]");
       if (subSel) { if (subSel.value) subChange(bar, { name: "se-scn-" + subSel.getAttribute("data-se-sub-select"), value: subSel.value }); return; }
@@ -4579,6 +4731,8 @@ window.SmartEnroll = (function () {
       // Another tab switched Demo on / off (storage fires in the other tabs only).
       window.addEventListener("storage", function (e) { if (e.key === DEMO_ON_KEY) renderDemo(); });
       window.addEventListener("resize", subPlacePanel);
+      window.addEventListener("resize", scnPlaceSections);
+      window.matchMedia("(min-width: 80rem)").addEventListener("change", syncDemo); // section controls ↔ panel
       // Light dismiss: a press anywhere outside the panel and its button closes it (pointerdown, so a re-render can't
       // detach the target first; the event is never stopped, so the clicked control still works; focus stays where it went).
       document.addEventListener("pointerdown", function (e) {
@@ -4610,7 +4764,8 @@ window.SmartEnroll = (function () {
     var parts = on ? demoParts() : { status: "", scenario: "", submit: "" };
     var sw2 = document.getElementById("se-demo-switch");
     if (sw2) sw2.setAttribute("aria-checked", on ? "true" : "false");
-    bar.querySelector("[data-se-demo-stack]").innerHTML = parts.submit;
+    bar.querySelector("[data-se-demo-stack]").innerHTML = parts.submit + (on && !subDialogOpen && secOn() && demoResettable()
+      ? '<button type="button" data-se-scn-reset-all class="cursor-pointer rounded-lg bg-white px-3 py-1.5 text-xs/4 font-medium text-gray-700 shadow-lg ring-1 ring-gray-900/10 hover:bg-gray-50 hover:text-gray-900 active:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-gray-800 dark:text-gray-300 dark:ring-white/10 dark:hover:bg-gray-700 dark:hover:text-white dark:active:bg-gray-600 dark:focus-visible:outline-blue-500">Reset all tabs</button>' : "");
     // Card slots: the pill first, its panel / menu below it (DOM order = Tab order; the panel is absolute under the pill).
     [["status", parts.status], ["scenario", parts.scenario]].forEach(function (p) {
       var slot = document.querySelector('[data-se-demo-slot="' + p[0] + '"]');
@@ -4619,7 +4774,11 @@ window.SmartEnroll = (function () {
       var wrap = slot.querySelector("[data-se-scn]"), tg = wrap && wrap.querySelector("[data-se-scn-toggle]");
       if (tg && wrap.firstElementChild !== tg) wrap.insertBefore(tg, wrap.firstElementChild);
       slot.hidden = !p[1];
+      var sec = !!slot.querySelector("[data-se-sec]"); // section controls: on the right; else the pill, left
+      slot.classList.toggle("left-4", !sec);
+      slot.classList.toggle("right-4", sec);
     });
+    scnPlaceSections();
     // Fixed bottom-right as before (Andrian 2026-12-29: a dev tool floating over the page). Over the Submit dialog (QA 2026-12-29:
     // the pill covered its Next): pill + switch in one row (z-60) and the dialog keeps room below for it (html[data-se-demo-sub],
     // read by submission.js STEP_SIZE); the Submit panel floats above the row and never moves the dialog (subPlacePanel).
@@ -5184,6 +5343,7 @@ window.SmartEnroll = (function () {
     renderTabAlert();
     bindTabTip();
     bindLoaderLinks();
+    scnMarkDrawn();
     resolveReady(state.data); // with the Sign up / saved businesses (withAccount), so the tabs see the same list
   }
 
