@@ -3586,7 +3586,18 @@ window.SmartEnroll = (function () {
     "bplan-file": ["bplan-file", "", ["attached", "empty", "Plan attached"]], "bplan-creator": ["bplan-creator"],
     "cb-tx": ["top"], "cb-late": ["head"], "cb-act": ["cb-act"]
   };
-  function secOn() { return window.matchMedia("(min-width: 80rem)").matches; }
+  // Two layouts of the same controls, picked above the Demo switch (kept in this browser): "By section" (default) | "Menu"
+  // = the one panel over the tabs. Under 1280 px only the menu, so no choice there.
+  var SEC_LAYOUT_KEY = "se_demo_layout_v1"; // localStorage: "menu" | none
+  function secWide() { return window.matchMedia("(min-width: 80rem)").matches; }
+  function secMenu() { try { return window.localStorage.getItem(SEC_LAYOUT_KEY) === "menu"; } catch (err) { return false; } }
+  function secOn() { return secWide() && !secMenu(); }
+  function secLayoutHtml() {
+    var opt = function (v, text, on) {
+      return '<label class="' + SEC_OPTION + '"><input type="radio" name="se-demo-layout" value="' + v + '"' + (on ? " checked" : "") + ' class="sr-only">' + text + "</label>";
+    };
+    return '<div role="radiogroup" aria-label="Demo controls layout" class="' + SEC_CHIP + '">' + opt("menu", "Menu", secMenu()) + opt("sections", "By section", !secMenu()) + "</div>";
+  }
   function secLabel(t) { return '<span aria-hidden="true" class="' + SEC_LABEL + '">' + esc(t) + "</span>"; }
   // g = { name, title, note, options: [{ value, text, checked, disabled }] } read from the panel.
   function secSegments(g, label, stacked, row) {
@@ -4654,6 +4665,16 @@ window.SmartEnroll = (function () {
       if (btn) btn.focus();
     });
     root.addEventListener("change", function (e) {
+      if (e.target.name === "se-demo-layout") {
+        try {
+          if (e.target.value === "menu") window.localStorage.setItem(SEC_LAYOUT_KEY, "menu"); else window.localStorage.removeItem(SEC_LAYOUT_KEY);
+          window.sessionStorage.setItem(SCN_OPEN_KEY, "0");
+        } catch (err) { /* private mode */ }
+        renderDemo();
+        var picked = document.querySelector('#se-demo-bar input[name="se-demo-layout"]:checked');
+        if (picked) picked.focus({ preventScroll: true });
+        return;
+      }
       secNote(e.target);
       // Section switch: takes the panel value of its new side, then goes on as that radio.
       if (e.target.hasAttribute && e.target.hasAttribute("data-on")) e.target.value = e.target.getAttribute(e.target.checked ? "data-on" : "data-off");
@@ -4729,7 +4750,7 @@ window.SmartEnroll = (function () {
       // Phones (< 640): the bar sits in the page flow after the card (renderDemo), so it needs no room there.
       if (refs.main) refs.main.classList.add("sm:pb-16", "lg:pb-8");
       // Another tab switched Demo on / off (storage fires in the other tabs only).
-      window.addEventListener("storage", function (e) { if (e.key === DEMO_ON_KEY) renderDemo(); });
+      window.addEventListener("storage", function (e) { if (e.key === DEMO_ON_KEY || e.key === SEC_LAYOUT_KEY) renderDemo(); });
       window.addEventListener("resize", subPlacePanel);
       window.addEventListener("resize", scnPlaceSections);
       window.matchMedia("(min-width: 80rem)").addEventListener("change", syncDemo); // section controls ↔ panel
@@ -4765,7 +4786,8 @@ window.SmartEnroll = (function () {
     var sw2 = document.getElementById("se-demo-switch");
     if (sw2) sw2.setAttribute("aria-checked", on ? "true" : "false");
     bar.querySelector("[data-se-demo-stack]").innerHTML = parts.submit + (on && !subDialogOpen && secOn() && demoResettable()
-      ? '<button type="button" data-se-scn-reset-all class="cursor-pointer rounded-lg bg-white px-3 py-1.5 text-xs/4 font-medium text-gray-700 shadow-lg ring-1 ring-gray-900/10 hover:bg-gray-50 hover:text-gray-900 active:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-gray-800 dark:text-gray-300 dark:ring-white/10 dark:hover:bg-gray-700 dark:hover:text-white dark:active:bg-gray-600 dark:focus-visible:outline-blue-500">Reset all tabs</button>' : "");
+      ? '<button type="button" data-se-scn-reset-all class="cursor-pointer rounded-lg bg-white px-3 py-1.5 text-xs/4 font-medium text-gray-700 shadow-lg ring-1 ring-gray-900/10 hover:bg-gray-50 hover:text-gray-900 active:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-gray-800 dark:text-gray-300 dark:ring-white/10 dark:hover:bg-gray-700 dark:hover:text-white dark:active:bg-gray-600 dark:focus-visible:outline-blue-500">Reset all tabs</button>' : "") +
+      (on && !subDialogOpen && secWide() ? secLayoutHtml() : "");
     // Card slots: the pill first, its panel / menu below it (DOM order = Tab order; the panel is absolute under the pill).
     [["status", parts.status], ["scenario", parts.scenario]].forEach(function (p) {
       var slot = document.querySelector('[data-se-demo-slot="' + p[0] + '"]');
@@ -4787,7 +4809,7 @@ window.SmartEnroll = (function () {
     subPlacePanel();
     // Room under the card for each pill in the bar (Demo switch + Submit scenario); sm+ only.
     if (refs.main) {
-      var pills = 1 + bar.querySelectorAll("[data-se-sub-toggle]").length;
+      var pills = Math.min(3, 1 + bar.querySelector("[data-se-demo-stack]").children.length);
       var pad = { 1: ["sm:pb-16", "lg:pb-8"], 2: ["sm:pb-28", "lg:pb-24"], 3: ["sm:pb-40", "lg:pb-36"] };
       Object.keys(pad).forEach(function (n) { pad[n].forEach(function (c) { refs.main.classList.toggle(c, +n === pills); }); });
     }
