@@ -1064,10 +1064,12 @@
     { key: "us", group: "Country", label: "US", hint: "The business of this application, US address.", figma: "28471:37074", tab: null },
     { key: "uk", group: "Country", label: "UK", hint: "London business: Postcode, +44 phone, CRN.", figma: "", tab: null },
     { key: "ca", group: "Country", label: "Canada", hint: "Toronto business: Ontario, postal code, Business Number.", figma: "", tab: null },
+    // "Not answered" (2026-12-24): the DBA state of Empty / Partial / Missing, so the panel always shows the running one picked.
+    { key: "unanswered", group: "DBA", label: "Not answered", hint: "DBA question left unanswered.", figma: "", tab: null }, // TODO(confirm) label
     { key: "no", group: "DBA", label: "No", hint: "Doing Business As answered No.", figma: "28476:47758", tab: null },
     { key: "yes", group: "DBA", label: "Yes", hint: "DBA name typed, statement uploaded.", figma: "28570:56408", tab: null },
   ];
-  var DEMO_DBA = ["no", "yes"];
+  var DEMO_DBA = ["unanswered", "no", "yes"];
   // "Icon & Logo" (Andrian 2026-12-08, shell &biimg=on, not part of the key): Uploaded = both images as pickImage stores
   // them ([{ name, size, type, url }]); Empty = none (the dashed Upload Container). Invented "Brightline" art.
   var DEMO_IMAGES = {
@@ -1120,7 +1122,7 @@
   /** { form, country, dba } of a key ("complete", "uk", "complete.uk.yes"); dba null = the Form's own answer. */
   function demoSpecOf(key) {
     var p = demoParts(key);
-    return p ? { form: p.form || "partial", country: p.country || "us", dba: p.dba || null } : null;
+    return p ? { form: p.form || "partial", country: p.country || "us", dba: p.dba && p.dba !== "unanswered" ? p.dba : null } : null;
   }
 
   /** "<form>.<country>[.<dba>]": complete always names its DBA (No by default); empty / partial / missing only when set. */
