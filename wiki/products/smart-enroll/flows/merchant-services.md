@@ -86,18 +86,31 @@ data file (several files).
 
 ## Demo: Financial scenario (prototype)
 Andrian 2026-12-07 ("Fă și aici scenarii cum avem la connectors"): on the Financial tab the demo bar shows a **Financial
-scenario** button + panel, built like the Connectors scenario. **My data** shows the user's own answers; **Demo** →
-**Quick scenario** list. A pick reloads with `?financial=<key>` (a deep link works the same; it switches the Merchant
-Services add-on on if needed). Saving is paused during a scenario, and "My data" brings back the user's own Financial
+scenario** button + panel, built like the Connectors scenario. **Form** first (Andrian 2026-12-24, Business Information's
+wording): Empty / Partial / Missing / Complete = the presets `picker` / `prysym-filled` (filled + uploads) / `missing`
+(required errors shown) / `complete`; it fills only Financial, sets Added after submit to No and **never changes the status**
+(no Financial / Business Plan preset does, except Added after submit and Business Plan Read-only → Pending Approval; leaving
+those puts back the status from before). Then its sections (Processor — with Answers + Terms for the Prysym presets that set them; Terms has "Not answered" — then Added after submit, Quick scenario; text only, 2026-12-24)
+show at once; on **My data** (the user's own answers) nothing is picked (2026-12-24, no "My data | Scenario" switch). A pick reloads with `?financial=<key>` (a deep link works the same; it switches the Merchant
+Services add-on on if needed). Saving goes on during a scenario with the user's own values (shell `demoUserRecord`, 2026-12-24), and **Reset this tab** (panel foot; disabled when the tab runs no scenario; **Reset all tabs** ends every scenario) brings back the user's own Financial
 answers, add-ons and "left incomplete" marks exactly (shell `FIN_BACKUP`; when signed in, the saved copy).
 
 Listed (Andrian 2026-12-07 "prea multe": 15, in this order; the list shows one group open at a time):
 
 | Group | Key | Label | Figma |
 |---|---|---|---|
-| Added after submit | `late` | New tabs (blue dot): status Pending Approval, Merchant Services in the `se_changes_v1` add-on mark → sonar dot on Financial + Business Plan, both empty | 28597:82011 |
-| | `late-left` | Financial left incomplete: Parent Company edited and left → amber "!" (`se_left_tabs_v1`), Business Plan keeps the dot | 28597:82011 |
-| | `late-ready` | New tabs filled: both complete and visited (green checks), Next Step → Submit to resubmit | — |
+| Added after submit | `added` | New tab (blue dot): status Pending Approval, Merchant Services in the `se_changes_v1` add-on mark → sonar dot on Financial, empty | 28597:82011 |
+| | `added-left` | New tab left incomplete: Parent Company edited and left → amber "!" (`se_left_tabs_v1`) | 28597:82011 |
+| | `added-ready` | New tab filled: complete and visited (green check) | — |
+
+**Per tab (Andrian 2026-12-24):** the Financial presets change only Financial. Business Plan has its own "Added after submit"
+group (No / New / Incomplete / Filled, after Validation, before View; same hint) → `?bplan=…​.late-<new|left|filled>`: New =
+empty + dot, Incomplete = no file + left mark ("!"), Filled = attached + left mark (check); Pending Approval, read-only off. The
+Merchant Services mark is on while either tab's late scenario runs (`DEMO_OWNS`: financial `m:merchant`, bplan `m:merchant`;
+Reset this tab on one keeps the other's; the mark goes when the last ends). Old links `?financial=late | late-left | late-ready`
+still change both tabs: init rewrites them to `added*` + `?bplan=empty|attached.notstarted.ok.edit.late-<new|filled>` (an
+existing `?bplan=` wins). While only one tab's scenario runs, the other tab is a late add-on tab too (one mark per add-on): it
+shows the dot until it is filled or left with changes.
 | Processor | `picker` | Processor picker | 28597:82011 |
 | | `own` | Own processor form, empty | 28597:86859 |
 | | `discard` | Change processor warning: "Information will be discarded" open over Prysym USA (MCC 7631) as drawn — not over the own form | 28582:56004 |
@@ -190,3 +203,7 @@ Figma (current): SE (In Progress) [4991:343061](https://www.figma.com/design/JXl
   (kept multi-file).
 
 **Business Plan decisions (Andrian 2026-12-07):** upload hint stays "PNG, JPG, GIF, PDF up to 10MB" (not Figma's "Docs, PDF"); the attach text stays as drawn (same copy as Articles of Incorporation); the competitors button reads "Add Another Competitor".
+
+**Financial panel (2026-12-29)**: the Form group has no hint line any more; a Form preset's pill reads the option name
+(Empty / Partial / Missing / Complete), not the preset's own label ("Processor picker", "Filled + uploads").
+

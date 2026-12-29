@@ -162,23 +162,25 @@ event `smart-enroll:connectors-rendered`); the Submit warning (T11) reads `Smart
 Andrian 2026-12-03: switch the tab between its states while demoing, without the wizards. On the Connectors tab the
 floating demo bar (bottom-right, above "Status: …") shows the dark round **"Scenario"** button (sliders icon), the same
 panel as the SMART Disburse "Demo scenario": header "Demo scenario" + "Prototype only. Changes reload the page." +
-**Reset** (= My data) + close X; body = segmented controls (components skill); then the Quick scenario select (no dialog launcher: dialogs are opened from their real
+close X; body = segmented controls (components skill); then the Quick scenario select; **Reset this tab** / **Reset all tabs** pinned at the
+panel's foot (= My data; disabled while My data runs — 2026-12-24, no "My data | Scenario" switch any more) (no dialog launcher: dialogs are opened from their real
 buttons on the page). Each change applies at once (reload; the panel stays open; Esc closes).
 
 | Control | Options | Shown |
 |---|---|---|
 | Data source | None · ERP · Batch · API | always |
-| ERP status | Pending · Connected · Switching | only with ERP |
-| Bank accounts | 0 · 1 · 3 | always |
-| Bank status | Connected · Action required (· Mixed for 3) | only with 1 or 3 banks |
-| Quick scenario | preset select | always in Demo |
+| ERP status (own group) | Pending · Connected · Switching | only with ERP |
+| Bank account | 0 · 1 · 2 · 3 (2 = the "ERP + 2 banks" quick scenario, 2026-12-24) | always |
+| Bank status (own group) | Connected · Action required (· Mixed for 2 or 3) | with 1 or more banks |
+| Quick scenario | preset select, text only (name + a states line in the list; "Custom" when no preset matches) | always in Demo |
 
 Key: `?connectors=<source>.<erp|->.<banks>.<bank|->`, e.g. `erp.pending.3.mixed`, `batch.-.1.connected`,
 `none.-.0.-` (nothing connected). An old `&open=<dialog>` is ignored. Seeded states: ERP pending / connected (Sage Intacct, e-mail = the signed-in user's `erpEmail()`),
 Switching = the cards with ERP as Current connection; 1 bank = Bank of America; 3 banks = BofA, Wells Fargo, Chase
 (Mixed = Connected, Action required, Connected; bank holder = the active business's legal name). Old pill keys
-(`erp-pending`, `banks`, `demo`, `api`…) still resolve (`DEMO_LEGACY`). No ?connectors = My data;
-a control picked from My data starts from None / 0.
+(`erp-pending`, `banks`, `demo`, `api`…) still resolve (`DEMO_LEGACY`). No ?connectors = My data
+(every control shown, nothing picked); a control picked from My data starts from the first scenario: ERP pending, 1 bank,
+Action required (2026-12-24).
 
 - **Never saved over the user's data**: with the param, saving to localStorage `se_app_v1` pauses (`se_app_paused_v1`)
   and the shell keeps the tab's own value in sessionStorage `se_connectors_demo_backup_v1`. **My data** drops the param:

@@ -68,7 +68,7 @@ Hovering the icon shows a dark tooltip with the status and "filled / required" (
 Optional fields don't count. A tab is ✓ when all its required fields are filled and valid.
 
 ## Statuses (D-12)
-Figma [R1] "Application Progress" 28370:15445 has 5 statuses; "Not submitted" (before the first submission) is not a Figma status, it is the plain application without a status box. Set by compliance in the back office. The prototype simulates them with a "Demo status" pill (the 5 statuses; "Back to before submission" link returns to the draft) (also `?status=<id>`). Demo controls show only with the "Demo" switch (bottom right, remembered in the browser, off by default): then the Status pill sits on the top edge of the Application Progress card (in the menu drawer below 1024 px) and the tab's scenario pill ("My data" / preset) on the top edge of the main card; both open downward. Each status seeds a consistent state: Pending Approval / Approved / Declined / Suspended fill every tab with valid demo data (Application Progress 100%, tab icons done / clock, read-only); Not submitted / Pending enrollment data restore what the user had. The Financial and Business Plan tabs (Merchant Services add-on) are not seeded.
+Figma [R1] "Application Progress" 28370:15445 has 5 statuses; "Not submitted" (before the first submission) is not a Figma status, it is the plain application without a status box. Set by compliance in the back office. The prototype simulates them with a "Demo status" pill (the 5 statuses, Pending Enrollment Data first; no "Back to before submission" footer since 2026-12-29 — Not submitted comes only from the real flow (`?status=not-submitted`, Sign up) or Reset all tabs restoring the user's own status) (also `?status=<id>`). Demo controls show only with the "Demo" switch (bottom right, remembered in the browser, off by default; it floats over the page like a dev tool — Andrian 2026-12-29: covering a field there is accepted, qa:code skips it via `data-qa-ignore-overlap`): then the Status pill sits on the top edge of the Application Progress card (in the menu drawer below 1024 px) and the tab's scenario pill ("My data" / preset) on the top edge of the main card; both open downward. Every scenario panel (Connectors, Financial, Business Plan, Business Information, Ownership, Configuration, Transactional, Submit; 2026-12-24) follows one rule set — title = the tab's name + " scenario"; a group's hint only under its control; options are text only — no icons anywhere in a scenario panel (Andrian 2026-12-24; the Quick scenario lists too); lists of described states are selects with a hint line (Submit Connectors / Scenario); sub-choices are groups of their own; while a scenario runs every group shows its value (groups that don't apply are hidden); order = main state group, tab-specific groups, Added after submit, View last (a Quick scenario list closes the panel where there is one) — and shows its controls at once — no "My data | Scenario" switch: on My data nothing is picked and the first pick starts a scenario; the pill reads "Scenario: None" while the tab shows what the user filled in (tooltip "No scenario: the tab shows what you filled in.") and "Scenario: <preset>" while one runs. **Scenarios of different tabs stack** (2026-12-24, Cristian's bug: Ownership Complete then Business Information Complete dropped Ownership): every tab's param stays in the URL together (`?own=…&bi=…&connectors=…&cfg=…`, also `financial`, `crossborder`, `bplan`), each tab keeps its scenario, tab icons and progress %, a reload keeps them all, and with every tab complete Next Step opens Submit Step 1 without the blocker. One snapshot of the user's own session is taken before the first scenario (sessionStorage `se_demo_snap_v1`: status, status-seed backup, `?status=`). **The user's own entries are never lost** (Andrian 2026-12-24): a tab without a scenario ("Scenario: None") is the user's real data — typed while other tabs run scenarios too — and stays on Reset this tab, Reset all tabs and any reload; signed in, saving goes on while scenarios run (the saved copy gets the user's values, each running scenario's changes taken out). Ending a scenario gives back only what it changed: each scenario's backup holds the user's values of what it writes (`own`: its tab storage keys, its tab's "left incomplete" mark, its add-on's "added after submit" mark, an add-on it switched on, the Connectors new-section dot; Configuration Filled also takes out the demo bank it added). Shared keys are never restored whole: add-ons, Update My Details edit marks, role and members keep the user's current value (an add-on the user added or removed while a scenario ran stays as the user left it; only an add-on the scenario itself switched on goes off). The last scenario to end (Reset this tab) also puts back the status it started from; Reset all tabs sets Pending Enrollment Data (2026-12-29). A Status-pill pick while tab scenarios run seeds the other tabs; the next scenario load undoes that seed on the tabs without a scenario. **Running scenarios follow add-on changes** (2026-12-24): adding Supply Chain Financing while Configuration runs "Filled" fills the new Early Payment Preferences card too ("Empty" leaves it empty, "Errors" shows its errors), so the label stays true; removing it drops the card and the pill keeps its label. Removing Merchant Services / Cross-Border while the Financial / Business Plan / Transactional scenario runs ends that scenario (its tab is gone; a reload doesn't switch the add-on on again). Business Information and Ownership have no add-on sections; a Connectors scenario does not describe the FX provider section (that is the Transactional panel's FX presets), so it is left as the user has it. A late add-on tab a running scenario fills (Business Plan "Attached", Financial / Transactional "Filled") shows the Completed icon, not the blue "new" dot; the dot stays only while the new tab is not filled. When several scenarios need different statuses, the last one picked wins (`se_demo_last_v1`; TODO(confirm)). The panel's foot has **Reset this tab** (ends only that tab's scenario; that tab shows the user's data again, the others keep running; disabled when the tab runs none) and **Reset all tabs (n)** (ends every scenario, the Submit one and a Status-pill pick; what the scenarios changed comes back byte for byte and the status is set to Pending Enrollment Data — 2026-12-29, the user's entries on other tabs stay; disabled when nothing runs). A Submit scenario pauses the tab scenarios and gives them back when it ends. Each status seeds a consistent state: Pending Approval / Approved / Declined / Suspended fill every tab with valid demo data (Application Progress 100%, tab icons done / clock, read-only); Not submitted / Pending enrollment data restore what the user had. The Financial and Business Plan tabs (Merchant Services add-on) are not seeded.
 
 A tab-level warning alert (`SmartEnroll.setTabAlert`) sits above the tab strip, e.g. "Bank account name missing" on Connectors (SE `6017:347689`).
 The application is **editable only before submission and in Pending enrollment data**; every other status is read-only.
@@ -152,7 +152,9 @@ Figma is desktop only (1728). We build 375 / 768 / 1280 ourselves: below 1024 th
 drawer opened from the top bar, tabs scroll horizontally.
 
 ## After submission (Andrian 2026-12-04)
-- Pending Approval / Approved: every tab shows the green check (not the clock); the top bar shows "Everything up to Date"
+- Pending Approval / Approved: every **complete** tab shows the green check (not the clock); an incomplete tab in any
+  read-only / final status (Pending Approval, Approved, Declined, Suspended — Andrian 2026-12-29) shows its real state
+  (In progress spinner, or the amber "!" when flagged) with the matching tooltip, and the progress badge turns green only at 100 %; the top bar shows "Everything up to Date"
   (blue-50, check, blue-600; "Up to date" below sm) instead of Next Step. TODO(confirm): no Figma frame for this pill.
 - Added add-on rows show no clock icon (Andrian). Add-ons not yet added stay active. Adding one after submission (Andrian 2026-12-07, same pattern as
   Update My Details) **keeps the status** and the status box and marks "changes not submitted": its row turns Added=On with the blue In-progress spinner
@@ -218,3 +220,61 @@ a visit, goes when the user makes a choice in the section, turns into the amber 
 choice, and clears when the add-on is removed. Any status, late add-on included.
 A new add-on tab that the user leaves with required fields still empty loses the dot and shows the amber "!" like any other tab (Attention).
 Refined (2026-12-07): only visiting a new add-on tab keeps the dot; it turns "!" only when the user changed something in that tab and then left it incomplete.
+
+**Dot whenever an add-on is added, only while not filled** (Andrian 2026-12-24):
+- Adding an add-on gives its new tabs the sonar dot in **every status**, not only after submit (before submit: `se_new_tabs_v1`,
+  screen-reader text "New tab, not filled in yet"; after submit: the `se_changes_v1` add-on mark, "New, not submitted yet").
+  Visiting keeps it; changing something and leaving gives the tab its normal icon ("!" / In progress); removing the add-on (or
+  a status change) clears it, and a re-added add-on starts new again.
+- The dot (new tab **or** new section) shows only while that new part is not filled: a complete tab shows the green check, a
+  new section that holds data (Configuration "Early Payment Preferences", Connectors "FX provider") shows the tab's own icon —
+  whether the user or a running scenario filled it (e.g. Configuration "Filled" + adding Supply Chain Financing → check).
+- The dot has a hover tooltip (shared `data-tooltip`, 2026-12-29): "New, not filled in yet" (new tab before submit),
+  "New, not submitted yet" (added after submit), "New section, not filled in yet" (new section); screen readers keep the sr-only text.
+- A just-added add-on tab always opens clean: an old left-incomplete mark from an earlier copy of the add-on is dropped on
+  add (it showed every required error and the "!"), Financial's error flags reset. A running "Added after submit" scenario
+  keeps its add-on mark when the demo Status pill changes the status (the dot stays on both new tabs).
+- Demo "Added after submit" is per tab (Andrian 2026-12-24): Financial's group changes only Financial, Business Plan has its
+  own group; the Merchant Services mark is on while either runs. Details in merchant-services.md.
+- Tab scenarios never write another tab (2026-12-24 audit): Transactional ↔ FX provider split (cross-border.md). Known
+  exception kept: Configuration AP/AR "Filled" adds the demo bank to Connectors when it has none (the account needs one;
+  removed again when the scenario ends).
+- **Tab presets keep the application status** (Andrian 2026-12-24, every tab panel: Business Information, Ownership,
+  Financial, Business Plan, Transactional / FX, Configuration): the status stays as the user / Status pill set it. Held
+  statuses (shell `demoStatusHold`, put back when the preset ends or changes): View **Read-only** (Business Information,
+  Ownership, Configuration, Business Plan) and **Added after submit** (Financial, Business Plan, Transactional) → Pending
+  Approval. Still changing the status by meaning: the **Submit** scenario (its step's status, e.g. Step 4 = Pending
+  Approval) and a Connectors bank in **Action Required** under a submitted status (the real rule sends the application
+  back to Pending Enrollment Data). Reset all tabs also undoes a Status pill change and sets Pending Enrollment Data (2026-12-29).
+- A new-section dot also needs its add-on on (2026-12-24 bug: a left-over `se_new_sections_v1` mark from an earlier
+  Cross-Border showed the dot on Connectors with no add-on); left-over section / new-tab marks of add-ons that are off are
+  dropped on load.
+- Connectors pill: a combination no quick preset matches shows its short label ("ERP connected · 1 bank", "API current ·
+  3 banks (1 needs action)", "No data source · no bank") instead of "Custom" (2026-12-24).
+
+## Demo QA round (2026-12-29)
+- **Demo switch stays fixed bottom-right** (Andrian 2026-12-29; a move to the card's top edge was rejected): a dev tool over
+  the page, its overlap with page fields is a known exception. **Submit scenario over the Submit dialog**: pill + switch float
+  bottom-right in one row (phones: stacked); the dialog keeps room below for them (html `data-se-demo-sub`, submission.js `STEP_SIZE`). The open Submit
+  scenario panel never moves the dialog (Andrian 2026-12-29): it floats over the dialog's right side, anchored above the pill,
+  and is lifted / capped to end above the dialog's footer so Next / Back stay visible.
+- **Reset all tabs → Pending Enrollment Data** (Andrian 2026-12-29): the status is always the first demo step, not the one from
+  before the demo; the tabs come back exactly as the user had them (snapshot; a Status pill seed is undone, PED seeds nothing).
+- The Demo status menu has no "Back to Before Submission" footer any more.
+- **Status held by a scenario ends with it**: Read-only / Added after submit (Pending Approval) and a Connectors bank in
+  Action Required (Pending Enrollment Data under a submitted status) hold the status only while they run; resetting one while
+  other scenarios run brings back the user's status (`se_demo_snap_v1.userStatus` — the status they started from, or the one
+  they picked / reached since: Status pill, Submit, removing an add-on).
+- **New add-on tab stays clean whatever the visit path**: "changed" = a trusted input / change / drop / button press inside
+  the tab (not the stored value, which tab scripts normalise on mount). Before, adding Cross-Border, visiting Connectors and
+  coming back showed 9 errors and the "!".
+- **New-section dot in every editable status** (supersedes 2026-12-08 "an empty pre-submit tab gets no dot"): adding Supply
+  Chain Financing / Cross-Border gives Configuration / Connectors the dot also in Not submitted, until the new part is filled.
+- **Which tabs run a scenario**: no marker on the tabs (a sliders glyph was rejected, Andrian 2026-12-29); **Reset all tabs**
+  has a hover / focus tooltip listing them in tab order, e.g. "Business Information, Ownership, Connectors" ("Submit" for the
+  Submit scenario, "Demo status" for a Status pill pick), none when disabled; its aria-label carries the same list.
+- With Demo on, a tab alert (e.g. Connectors "Bank account name missing") starts 20 px lower so the scenario pill on the main
+  card's top edge no longer covers its title.
+- **"Added after submit" is per tab**: while only Financial's (or only Business Plan's / Transactional's) late preset runs,
+  only that tab gets the "new" dot — unless the user's own data had the add-on marked already.
+

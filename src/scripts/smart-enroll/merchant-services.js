@@ -224,9 +224,11 @@
   // Andrian 2026-12-07 "prea multe": 15 listed in the panel, in this order. hidden = not listed, the ?financial= key still loads
   // (old links keep working).
   var SCENARIOS = [
-    { key: "late", group: "Added after submit", label: "New tabs (blue dot)", hint: "Financial + Business Plan added later.", node: "28597:82011", tab: "new", status: "Pending Approval" },
-    { key: "late-left", group: "Added after submit", label: "Financial left incomplete", hint: "Amber “!”, Business Plan keeps the dot.", node: "28597:82011", tab: "attention", status: "Pending Approval" },
-    { key: "late-ready", group: "Added after submit", label: "New tabs filled", hint: "Ready to resubmit: Next Step → Submit.", node: "", tab: "complete", status: "Pending Approval" },
+    // Per tab (Andrian 2026-12-24): these change only Financial; Business Plan has its own "Added after submit" group.
+    // Old ?financial=late | late-left | late-ready links still change both tabs (the shell rewrites them to added* + ?bplan=).
+    { key: "added", group: "Added after submit", label: "New tab (blue dot)", hint: "Financial added later, empty.", node: "28597:82011", tab: "new", status: "Pending Approval" },
+    { key: "added-left", group: "Added after submit", label: "New tab left incomplete", hint: "Amber “!”, Financial partly filled.", node: "28597:82011", tab: "attention", status: "Pending Approval" },
+    { key: "added-ready", group: "Added after submit", label: "New tab filled", hint: "Financial complete: green check.", node: "", tab: "complete", status: "Pending Approval" },
     { key: "picker", group: "Processor", label: "Processor picker", hint: "Prysym USA card + processor search.", node: "28597:82011", tab: "progress" },
     { key: "own", group: "Processor", label: "Own processor form", hint: "Barclaycard HISO, empty form.", node: "28597:86859", tab: "progress" },
     { key: "discard", group: "Processor", label: "Change processor warning", hint: "“Information will be discarded” open.", node: "28582:56004", tab: "progress" },
@@ -258,6 +260,7 @@
   /** ?financial= key of this load when it names a preset, else null (My data). */
   function scenarioKey() {
     var k = new URLSearchParams(window.location.search).get("financial");
+    k = { late: "added", "late-left": "added-left", "late-ready": "added-ready" }[k] || k; // old links (the shell rewrites them too)
     return SCENARIOS.some(function (q) { return q.key === k; }) ? k : null;
   }
 
@@ -292,10 +295,10 @@
     // Operating Status as Figma draws it: "InActive" in 84519 / 85894 / 53700 / 16433 / 58389, placeholder in 86859; the
     // picker frame 82011 (and the late add-on presets built on it) has no value.
     if (key === "search" || key === "own-picked" || key === "discard" || key === "missing" || /^prysym/.test(key) || TERMS_KEYS[key]) fin.v.operatingStatus = "inactive";
-    if (key === "picker" || key === "search" || key === "late") return fin;
-    if (key === "late-left") { fin.v.parentCompany = (SE.getBusiness() || {}).legalName || "ABM Industries Incorporated"; return fin; } // edited, then left
+    if (key === "picker" || key === "search" || key === "added") return fin;
+    if (key === "added-left") { fin.v.parentCompany = (SE.getBusiness() || {}).legalName || "ABM Industries Incorporated"; return fin; } // edited, then left
     if (key === "own-picked") { fin.pending = OWN_DEMO; return fin; }
-    if (key === "complete" || key === "late-ready") return demoFin();
+    if (key === "complete" || key === "added-ready") return demoFin();
     fin.selecting = false;
     if (key === "discard") { fin.v.mcc = "7631"; return fin; } // Figma 28582:56004: Prysym USA, MCC "Watch, Clock and Jewelry Repair"
     if (OWN_KEYS[key]) { fin.processor = OWN_DEMO; return key === "own" ? fin : ownFilled(fin, key); }
@@ -344,9 +347,7 @@
     if (!key || !SE.hasAddon(ADDON)) return;
     S.fin = scenarioFin(key);
     save("fin");
-    // Added after submit: the add-on's tabs start empty (the status seed / seedDemo filled them as "submitted").
-    if (key === "late" || key === "late-left") { S.bp = blankBp(); save("bp"); }
-    if (key === "late-ready") { S.bp = { files: { businessPlan: [DEMO_FILE] } }; save("bp"); }
+    // Added after submit: only Financial (Andrian 2026-12-24) — Business Plan follows its own scenario / the user's data.
     scenarioFx = { search: "search", discard: "discard", industry: "industry", "pay-new": "payment", "pay-bank": "payment", missing: "missing", "signer-empty": "signer", "signer-filled": "signer-filled" }[key] ||
       (TERMS_KEYS[key] ? "attestation" : null);
   }
@@ -1567,6 +1568,11 @@
     { key: "errors", group: "Validation", label: "Errors" }, // TODO(confirm) label
     { key: "edit", group: "View", label: "Edit" }, // TODO(confirm) label
     { key: "ro", group: "View", label: "Read-only" }, // TODO(confirm) label
+    // Added after submit (Andrian 2026-12-24, per tab): New = dot + empty, Incomplete = amber "!" (left without the file),
+    // Filled = attached + green check; Pending Approval with the Merchant Services "added after submit" mark (shell).
+    { key: "late-new", group: "Late", label: "New" },
+    { key: "late-left", group: "Late", label: "Incomplete" },
+    { key: "late-filled", group: "Late", label: "Filled" },
   ];
   var BP_DEMO_FILE = { name: "Business plan.pdf", size: 318464, type: "PDF" }; // TODO(confirm) sample file
   var BP_CREATOR_AT = { progress: 3, done: 6 }; // wizard step the preset opens at (0 intro … 5, 6 Done)
@@ -1581,15 +1587,17 @@
       if (!q || g[q.group]) return null;
       g[q.group] = q.key;
     }
-    return bpFix({ file: g.File || "empty", creator: g.Creator || "notstarted", check: g.Validation || "ok", view: g.View || "edit" });
+    return bpFix({ file: g.File || "empty", creator: g.Creator || "notstarted", check: g.Validation || "ok", view: g.View || "edit", late: g.Late ? g.Late.slice(5) : null });
   }
   function bpFix(sp) {
+    // Added after submit decides the file (New / Incomplete: none, Filled: attached); a new tab is editable.
+    if (sp.late) { sp.file = sp.late === "filled" ? "attached" : "empty"; sp.view = "edit"; }
     if (sp.file === "attached") sp.check = "ok";
     if (sp.file !== "attached" || sp.creator !== "notstarted" || sp.check === "errors") sp.view = "edit";
     return sp;
   }
   function bpKeyOf(sp) {
-    return sp ? [sp.file, sp.creator, sp.check, sp.view].join(".") : null;
+    return sp ? [sp.file, sp.creator, sp.check, sp.view].concat(sp.late ? ["late-" + sp.late] : []).join(".") : null;
   }
   function bpUrlKey() {
     return bpKeyOf(bpSpecOf(new URLSearchParams(window.location.search).get("bplan")));
@@ -2161,6 +2169,7 @@
   SE.on("addon-change", function (d) {
     if (d.addon !== ADDON) return;
     if (d.added) {
+      finTried = false; // a just-added Financial opens clean (no required errors) until show-missing / Submit
       restore();
       seedDemo();
       pushProgress();

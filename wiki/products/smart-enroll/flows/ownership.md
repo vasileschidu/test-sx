@@ -78,17 +78,18 @@ kept the same way across a tab switch / reload (form reopens, Save changes enabl
 opening another owner or Add owner drop them.
 
 ## Demo scenarios (prototype only, Andrian 2026-12-08)
-"Ownership scenario" panel (scenario pill on the main card, Ownership tab only): **My data | Scenario**, then seven sections in the order a
+"Ownership scenario" panel (scenario pill on the main card, Ownership tab only): seven sections (2026-12-24: shown at once; on My data nothing is picked and the
+first pick starts from `one.ind.ge20.under.us.nodoc`) in the order a
 user builds the breakdown; each section's options follow from the ones above (an impossible one is disabled with a
 one-line note, and a deep link with that mix is coerced to the nearest real state). Every pick reloads with
-`?own=<owners>.<type>.<share>.<total>.<country>.<doc>` (+ `&ownview=ro`); **My data** puts the user's own application back
+`?own=<owners>.<type>.<share>.<total>.<country>.<doc>` (+ `&ownview=ro`); **Reset this tab** (panel foot, disabled when the tab runs no scenario; **Reset all tabs** beside it ends every scenario) puts the user's own application back
 byte for byte (shell `OWN_BACKUP`). One tab demo at a time: picking it ends a Business Information / Financial /
 Cross-Border demo. The tab's own behaviour is unchanged (T5 TCDM-5245, Vasile): `ownership.js` only writes a preset into
 its storage, and every preset is a state the real tab can reach by typing.
 
 | Section | Options | What the tab shows |
 |---|---|---|
-| Number of owners | None / 1 / 2 / 3 | Owner rows (the open one of Over / Missing included). None = empty state, 0 / 100% ([29761:29724](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=29761-29724)); disables every owner section (only Document and View apply). |
+| Number of owners | None / 1 / 2 / 3 | Owner rows (the open one of Over / Missing included). None = empty state, 0 / 100% ([29761:29724](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=29761-29724)); hides the owner sections (only Document and View apply; 2026-12-24, no blank group while a scenario runs). |
 | Owner type | Individual / Legal Entity / Mixed | Every owner Individual, every owner Legal Entity ([30219:68324](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=30219-68324)), or Individual, Legal Entity, Individual. Mixed needs 2+ owners. For Missing it is the open owner's Entity Type (Individual vs Legal Entity errors). |
 | Ownership share | 20% or more / Under 20% | Owner 1's share: Yes + Additional Details filled (Individual: ID upload) ([30219:54511](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=30219-54511)) / No, no Additional Details ([30219:50256](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=30219-50256)). Other owners follow the shares below (Yes only at 20%+). |
 | Total breakdown | Under 100% / 100% / Over 100% / Missing | Under: saved total 60% (1 owner under 20%: 15%), red with "!". 100%: ✓ ([30219:75173](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=30219-75173)). Over: the saved owners stay under 100% (Add Owner offered) and the last owner is open, filled, with a share that takes the total above 100% → "The total ownership can't exceed 100%.", Save blocked (as when typing; 1 owner = 120%). Missing: the last owner open with every required error, as after Next Step, tab amber "!" ([30198:47456](https://www.figma.com/design/jLooCmHwqJcYV5p5d8BHnO/-R1--SMART-Enroll?node-id=30198-47456)). 1 owner under 20% → 100% / Over disabled. |
@@ -102,3 +103,6 @@ Missing open · 60+open · 40+20+open (open "No" · 15+open · 15+45+open). Key 
 defaults (1 · Individual · 20%+ · Under 100% · US). Old links still load: `empty` = None, `incomplete` = 1 Individual Under
 100%, `complete` = 2 owners Mixed 100%. Toggle label = owners + Total + only what differs, e.g. "2 owners · Mixed types ·
 100%", "3 owners · 100% · Mixed countries", "1 owner · Over 100%", "No owners · Document".
+
+- **Demo status (Andrian 2026-12-24):** this tab's scenario presets keep the application status; only View Read-only holds
+  Pending Approval while it runs (see application-shell.md, "Tab presets keep the application status").

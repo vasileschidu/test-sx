@@ -718,7 +718,10 @@
     // the sides. Width: Andrian 2026-12-04: max 1280 (Figma draws 1656 for Steps 1-2, 1340 for Steps 3-4) for every step.
     // Sub-dialogs (details, signer) 512 (Modal 29621:29289).
     var PANEL = "relative flex w-full flex-col rounded-lg bg-white shadow-xl dark:bg-gray-900 dark:ring-1 dark:ring-white/10";
-    var STEP_SIZE = "sm:my-6.5 sm:max-h-[calc(100dvh-(--spacing(25)))] sm:max-w-[min(--spacing(320),calc(100%-(--spacing(10))))]";
+    // Demo on (prototype): the Submit scenario row floats bottom-right over the dialog (shell.js renderDemo) — the dialog
+    // keeps 64 below for it (phones: scroll room). The scenario panel floats over it and never moves it (shell subPlacePanel).
+    var STEP_SIZE = "sm:my-6.5 sm:max-h-[calc(100dvh-(--spacing(25)))] sm:max-w-[min(--spacing(320),calc(100%-(--spacing(10))))]" +
+      " in-data-se-demo-sub:mb-16 sm:in-data-se-demo-sub:mb-10 sm:in-data-se-demo-sub:max-h-[calc(100dvh-(--spacing(29)))]";
     var SIZES = { wide: STEP_SIZE, mid: STEP_SIZE, narrow: "max-w-lg" };
     function sizeOf(size) { return size === true ? "narrow" : size || "wide"; }
 
